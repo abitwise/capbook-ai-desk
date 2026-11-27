@@ -4,6 +4,11 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch). The budget numbers are initial values, `UNKNOWN - verify` until measured on the example book in the context-pack slice (greenfield plan §7 slice 8); the unit, the fill rule and the overflow behaviour are the decision.
 
+Amended 2026-11-27 (subtask gf-arch6).
+- ADR-0024: `context … --run` stores its pack through the guarded writer. It is a write: lock, step 2a scan, `readonly` denies it. Without `--run` it stays a read.
+- ADR-0026: a role and workflow pair with no builder is refused with exit 2 `PACK_UNDEFINED`.
+- ADR-0025: a `--subject proposal:<id16>` that is not a proposal of the run named by `--run` is refused with `PROPOSAL_NOT_IN_RUN`.
+
 ## Context
 
 §6.2: the core builds one markdown pack per role and task, deterministically, in three layers (standing, situation, memory); each role's pack has a size budget, set per role and tested; the core fills it in priority order and reports anything left out. FR-05, NFR-01 (byte-identical packs), NFR-07 (still within budget after three simulated years). The Compliance Checker's pack holds only the artifact, the `check`/`verify` results, the policy limits and the required-evidence checklist.

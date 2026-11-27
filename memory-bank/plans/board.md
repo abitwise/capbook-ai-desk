@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-11-27 by Orchestrator
+_Updated: 2026-11-27 by BA/PM
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -104,7 +104,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [EPIC-006] M5 Learning loop  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-007] M6 Portability  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-008] M7 Public release  (owner: BA/PM, since: 2026-11-27)
-- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-27)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-11-27)
@@ -139,17 +138,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-047] verify required status-pack blocks and one as-of  (owner: BA/PM, since: 2026-11-27)
 - [CAP-048] Artifact revisions after a Compliance FAIL  (owner: BA/PM, since: 2026-11-27)
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
+- [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
+- [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
 ## Ready (WIP 8/8)
 
 - [CAP-008] doctor reports changes made around the core  (owner: BA/PM, since: 2026-11-27)
-- [CAP-012] Owner approval records on gated writes  (owner: BA/PM, since: 2026-11-27)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: BA/PM, since: 2026-11-27)
 - [CAP-015] Position versions, heads and positions diff  (owner: BA/PM, since: 2026-11-27)
 - [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-27)
 - [CAP-004] CI pipeline on the Node and OS matrix  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
+- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 
 ## In Analysis (WIP 0/2)
 
@@ -159,13 +160,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 - [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Orchestrator, since: 2026-11-27)
-- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
+- [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
 
 - [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Software Engineer, since: 2026-11-27)
+- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Software Engineer, since: 2026-11-27)
 
 ## In Review (WIP 0/3)
 

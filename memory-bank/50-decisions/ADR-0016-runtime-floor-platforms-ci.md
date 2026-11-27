@@ -27,7 +27,7 @@ Toolchain engines and peers, read from `registry.npmjs.org` on 2026-11-27. Every
 | eslint | 10.16.0 | `^20.19.0 \|\| ^22.13.0 \|\| >=24` | MIT |
 | @eslint/js | 10.0.1 | `^20.19.0 \|\| ^22.13.0 \|\| >=24` | MIT |
 | vitest, @vitest/coverage-v8 | 5.1.2 | `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0`; peer `@types/node ^22.0.0 \|\| >=24.0.0` | MIT |
-| vite (vitest peer) | 8.4.0 | `^20.19.0 \|\| >=22.12.0` | MIT |
+| vite (vitest peer) | 7.3.8, pinned as a direct dev dependency `^7.3.8` (ADR-0001 amendment, gf-arch5). Latest is 8.4.0, but vite 8 hard-depends on `lightningcss` (MPL-2.0), which is not allowlisted. | `^20.19.0 \|\| >=22.12.0` (7.3.8 and 8.4.0 alike) | MIT (vite itself) |
 | prettier | 3.10.1 | `>=14` | MIT |
 | fast-check | 4.11.0 | `>=12.17.0` | MIT |
 | yaml (runtime) | 2.9.1 | `>= 14.6` | ISC |
@@ -77,7 +77,7 @@ That is five jobs. The exact-floor job proves the `engines` claim, and one OS is
 - NFR-13 is updated to this matrix and platform statement.
 - Contributors need Node 24.11.0 or later.
 - Every tool in the dev tree supports both LTS lines today. The typescript-eslint peer range still holds TypeScript at 6.0.x (unchanged from ADR-0001).
-- The transitive dependency tree is still unchecked, because no scaffold exists yet. The licence gate (ADR-0001) checks it at CAP-001.
+- ~~The transitive dependency tree is still unchecked, because no scaffold exists yet.~~ Updated 2026-11-27 (gf-arch5): a lockfile probe of the transitive tree found vite 8's `lightningcss` dependency (MPL-2.0). The ADR-0001 amendment pins vite 7.3.x, and the probed tree is then fully allowlisted. The licence gate (ADR-0001) re-checks the real lockfile at CAP-001.
 
 ## Rollback
 

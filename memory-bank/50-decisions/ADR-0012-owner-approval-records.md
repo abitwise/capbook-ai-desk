@@ -12,6 +12,11 @@ Amended 2026-11-27 (subtask gf-arch4) by ADR-0021, for owner decision 10.
 
 ADR-0020 defines `approval_mode` inside `.capdesk/config.yaml` schema 1.
 
+Amended 2026-11-27 (subtask gf-arch6) by ADR-0025.
+- New item kind `mapping`, with id `imports/mappings/<source>.yaml@sha256:<hex>`. A `positions import` apply that adds mapping entries names the mapping file in its `items` next to the version.
+- The ledger-replay check also expects a `mapping` item on every import entry that writes a mapping file.
+- ADR-0024: `ledger adopt` is exempt from the ADR-0021 run rules and records `run: null`.
+
 ## Context
 
 The System Analyst set the behaviour rules for M0 approvals.

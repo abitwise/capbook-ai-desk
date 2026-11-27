@@ -60,5 +60,10 @@ ADR-0018 `positions add` trade batch and exact stored arithmetic, ADR-0019 M0 ag
 cases; ADR-0006/0007 amended so a refused import writes nothing. Remaining M0 gaps (subtask gf-arch4): ADR-0020 book config schema 1
 and the forced role-load setting, ADR-0021 Compliance before owner gates (proposals, pre-gate verdicts,
 `VERDICT_REQUIRED`), ADR-0022 record-reference tokens checked by `verify`; ADR-0005 amended with the
-install order `init` → `adapter generate` → setup.
+install order `init` → `adapter generate` → setup. M0 edge cases (subtask gf-arch6): ADR-0023 one artifact
+chain per run and kind (`ARTIFACT_DUPLICATE`, `SUPERSEDES_REQUIRED`), ADR-0024 `context --run` is a write,
+a run blocked by an out-of-band edit, and `ledger adopt` during a run, ADR-0025 import mappings as
+proposals and approval items, and Compliance subjects from the same run only, ADR-0026 codes for the
+remaining M0 refusals; ADR-0018 amended (trade-batch `AS_OF_BEFORE_HEAD` per touched account) and
+ADR-0002 amended (the `Math` ban as a class, `**` banned in `src/core/model`, lint ignores `tools/grugops/`).
 NFRs: `plans/nfr-catalog.md`.

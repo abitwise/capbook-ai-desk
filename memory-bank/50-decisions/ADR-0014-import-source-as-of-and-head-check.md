@@ -4,6 +4,11 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch2). Amends ADR-0006 (position version shape, mapping order, mapping file) and ADR-0007 (`positions import|add` flags). Answers System Analyst question SA-Q14. It also fixes the "head moved between dry run and apply" mechanism, which FEAT-003's behaviour table left to the Architect (context `gf-analysis`).
 
+Amended 2026-11-27 (subtask gf-arch6).
+- ADR-0025: the dry run also returns `data.mapping_additions[]` and `data.mapping`. With `--run` it records the mapping file as a `mapping` proposal, and the apply's approval names it.
+- ADR-0026 names the codes for the two calls this ADR's Consequences left open. Both are refused: `ROW_DUPLICATE`, and `CURRENCY_MISMATCH` for a row currency that differs from the master.
+- ADR-0018 (gf-arch6): a trade batch's `AS_OF_BEFORE_HEAD` compares with each touched account's `accounts[].as_of`.
+
 ## Context
 
 ADR-0006 saves mappings in `imports/mappings/<source>.yaml`, but nothing says how `<source>` is chosen per import. A position version has one `as_of`, but nothing says whether it is the export date or the import date. The generic CSV has no date column.
@@ -55,7 +60,7 @@ The owner confirms a dry-run diff and the apply happens afterwards. If the head 
 
 - The Bookkeeper's dry run, the owner's confirmation and the apply are bound by the head id. Kit steps pass `data.head` through.
 - The position-version schema gains `accounts[]`, and `origin` changes its key. Golden files for versions change. The format is still free to change before M7 (ADR-0006).
-- Duplicate rows for one instrument and account, and a row currency that differs from the master, remain `UNKNOWN - verify` behaviour calls in FEAT-003. Each needs a merge-or-refuse decision, which is not made here.
+- ~~Duplicate rows for one instrument and account, and a row currency that differs from the master, remain `UNKNOWN - verify` behaviour calls in FEAT-003. Each needs a merge-or-refuse decision, which is not made here.~~ (gf-arch6) BA/PM decided to refuse both. The codes are `ROW_DUPLICATE` and `CURRENCY_MISMATCH` (ADR-0026).
 - Tests needed: default and named source, saved-mapping hit on a second import, `--map` saved on apply, `MAPPING_CONFLICT`, `INSTRUMENT_UNKNOWN`, `AS_OF_BEFORE_HEAD`, `NO_CHANGE` vs a later as-of, `HEAD_MOVED`, and `--expect-head none` on the first import.
 
 ## Rollback

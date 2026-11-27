@@ -17,6 +17,9 @@
 | 2026-11-27T22:18:55.665Z | decision | architect-design | high |  | NFR-02 Portability across harnesses: "Verified by" amended. File: memory-bank/plans/nfr/NFR-02.md. |
 | 2026-11-27T22:19:24.534Z | decision | architect-design | high |  | Supersedes 20261127T221855Z-architect-design-decision-d1b283e4, which mislabelled the affected tickets (CAP-034 is the kit charter and role files, not verdict storage). |
 | 2026-11-27T22:19:24.582Z | decision | architect-design | high |  | Supersedes 20261127T221855Z-architect-design-decision-d94f48e5, which mislabelled CAP-034 as the run-lifecycle ticket. It is CAP-025. |
+| 2026-11-27T22:20:11.469Z | decision | architect-design | high |  | gf-arch4 design summary: the remaining M0 design gaps that held back EPIC-001 tickets are decided. |
+| 2026-11-27T22:20:11.519Z | claim | architect-design | UNKNOWN - verify |  | Handover and open items from gf-arch4. These are unverified judgements, not load-bearing until confirmed. |
+| 2026-11-27T22:20:11.576Z | observation | architect-design | high |  | gf-arch4 artifacts written. Recorded as an observation because a scripted host refuses artifact-ref. |
 
 ## Superseded (history)
 

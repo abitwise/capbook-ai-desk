@@ -4,6 +4,12 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch4). Records the structural side of owner decision 10 (context `owner-decisions`: Compliance runs before every owner gate, answering System Analyst SA-Q5). Amends ADR-0006 (layout `runs/<id>/proposals/`, manifest `proposals[]` and `verdicts[]`, `compliance-verdict` front matter), ADR-0007 (`policy set --dry-run`, `artifact submit --dry-run`, `--run` on dry runs, new codes), ADR-0012 (a gated write inside a run needs a passing verdict) and ADR-0013 (how a stored artifact finds its verdict; the revision bound for proposals). Answers the CAP-037 and CAP-038 Architect gap (context `gf-tickets`, note 20261127T220455Z-ba-pm-observation-80ec42f7).
 
+Amended 2026-11-27 (subtask gf-arch6).
+- ADR-0025: the item kinds gain `mapping`. An import dry run with `--run` that would add mapping entries records a second proposal, `mapping-<id16>.yaml`, which needs its own `PASS`.
+- ADR-0025: `--subject proposal:<id16>` must be a proposal of the run named by `--run`, else `PROPOSAL_NOT_IN_RUN`.
+- ADR-0024: rule 5 does not apply to `ledger adopt`. `context --run` is a write, like a dry run with `--run`.
+- ADR-0023: one artifact chain per run and kind. Proposals are not counted.
+
 ## Context
 
 Design 6.3: the Compliance Checker runs before any artifact reaches the owner in an interactive workflow. Its pack holds only the artifact under review, the `check` and `verify` results, the policy limits and the workflow's evidence checklist. Its `PASS` or `FAIL` verdict is recorded in the run manifest. Owner decision 10 puts it before every owner gate.

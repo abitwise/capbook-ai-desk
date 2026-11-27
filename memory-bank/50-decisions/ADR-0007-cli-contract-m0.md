@@ -15,6 +15,13 @@ Amended 2026-11-27 (subtask gf-arch4) by three ADRs:
 
 The install order is `init`, then `adapter generate`, then setup (ADR-0005 rule 7). The edited sentence is marked "(gf-arch4)".
 
+Amended 2026-11-27 (subtask gf-arch6) by four ADRs:
+- ADR-0023: `ARTIFACT_DUPLICATE`, `SUPERSEDES_REQUIRED` (one artifact chain per run and kind).
+- ADR-0024: `context … --run` is a write (lock, step 2a scan, `readonly` denies it).
+- ADR-0025: the import dry run returns `data.mapping_additions[]`, `data.mapping` and `data.mapping_proposal`; `PROPOSAL_NOT_IN_RUN`.
+- ADR-0026: `ROW_DUPLICATE`, `ROW_ACCOUNT_MISMATCH`, `CURRENCY_MISMATCH` on import rows and `prices set`, `BOOK_EXISTS`, `INIT_TARGET_NOT_EMPTY`, `NOT_A_BOOK`, `POSITIONS_HEAD_NONE`, `POLICY_HEAD_NONE`, `NOTHING_TO_ADOPT`, `PACK_UNDEFINED`.
+The text below is not edited. Those ADRs win where they add to it.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).

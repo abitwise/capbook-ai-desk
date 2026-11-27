@@ -9,6 +9,11 @@ Amended 2026-11-27 (subtask gf-arch4).
 - A dry run given `--run` records a proposal under `runs/` (ADR-0021). It is a write, so step 2a applies to it.
 - `runs/**`, proposals included, stays not adoptable.
 
+Amended 2026-11-27 (subtask gf-arch6).
+- ADR-0024: `context` with `--run` moves from the read list to the writes, and step 2a applies to it. While a blocking finding is pending, every write in an open run is refused, `run finish` and `run abandon` included. The owner reverts or adopts, and the same run continues.
+- ADR-0024: `ledger adopt` works with a run open. It takes no `--run`, is exempt from `RUN_FLAG_REQUIRED` and `VERDICT_REQUIRED`, and its ledger entry has `run: null`.
+- ADR-0026: a path with no pending finding is refused with `NOTHING_TO_ADOPT`.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.

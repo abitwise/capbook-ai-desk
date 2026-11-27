@@ -28,7 +28,7 @@ Feature-level outcomes. Tickets refine these in Workflow 03; this feature is not
 
 - **Given** an artifact with one digit changed inside a computed block, **when** `capdesk verify` runs, **then** it exits `2` and names the block.
 - **Given** a failing artifact, **when** `capdesk artifact submit` runs, **then** it is refused and no file in the book changes.
-- **Given** an artifact that mentions a decision id that does not exist, **when** `capdesk verify` runs, **then** it exits `2` and names the id.
+- **Given** an artifact that mentions a decision that does not exist with the token `capdesk:decision/<id>` outside any computed block, **when** `capdesk verify` runs, **then** it exits `2` with `REF_NOT_FOUND` and names the kind, the id and the line. A mention without the token is not detected (ADR-0022). (Revised 2026-11-27 by BA/PM, context `gf-plan3`.)
 
 ## Requirements
 - Functional: FR-06

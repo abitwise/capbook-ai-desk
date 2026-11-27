@@ -11,6 +11,12 @@ Amended 2026-11-27 (subtask gf-arch4) by ADR-0021, for owner decision 10, which 
 
 The sentence below leaving Compliance timing to BA/PM is answered by that decision.
 
+Amended 2026-11-27 (subtask gf-arch6) by ADR-0023.
+- A run holds at most one chain per artifact kind, `compliance-verdict` excepted.
+- A second artifact of a kind without `supersedes` is refused with `SUPERSEDES_REQUIRED`. Identical bytes are refused with `ARTIFACT_DUPLICATE`.
+- So "every chain head" in `run finish` means at most one head per kind.
+- ADR-0024: `run abandon` stays a write. It is refused while a blocking out-of-band finding is pending.
+
 ## Context
 
 A run's manifest records one as-of, the pack ids, the artifacts and the verdicts (§9.5, ADR-0006). Agents crash, and harness sessions end mid-run, so a run can be left `open` (SA-Q19). A second `run start` while one is open would interleave writes from two runs.
