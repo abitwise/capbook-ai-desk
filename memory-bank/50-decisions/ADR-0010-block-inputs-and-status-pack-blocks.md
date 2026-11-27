@@ -6,6 +6,8 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch2). Amends ADR-0003 (inpu
 
 Amended by ADR-0017 (2026-11-27, subtask gf-arch3, owner decisions 11 and 14): the `stale` block gains its judgement column, and the valuation kinds carry valuation coverage. The edited table cells are marked "(gf-arch3)".
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering System Analyst SA-Q39 (context `gf-analysis4`). The `inbox` row's refs are now final: `policy`, `positions`, `prices`, `unknowns`. No `instruments=` ref, because the valued/unvalued classification reads a close's own currency, not the master's (ADR-0017 decision 2, gf-arch8). No `doctor=` ref, because BA/PM's M0 inbox has two sources, open unknowns and unvalued holdings (context `gf-plan3`, CAP-046). The `stale` row keeps its refs for the same reason. The edited cell is marked "(gf-arch8)".
+
 ## Context
 
 Design 8.1 says the status pack holds: what changed, weights against targets, breaches, cash buckets, concentration with coverage, the inbox, and stale data. ADR-0003 has block kinds only for weights, drift, cash-buckets, caps, concentration, coverage and unknowns. Any figure under "what changed", "inbox" or "stale data" would therefore be an unchecked prose number, which is the case anti-goal 1 forbids.
@@ -33,7 +35,7 @@ ADR-0003 also assumes every input ref resolves to a stored, immutable input (ver
 | `unknowns` | `unknowns` | the open unknowns list |
 | `changes` (new) | `base`, `positions` | position and cash diff, per account and instrument, from the base version to the head: added, removed, quantity, cost-basis and cash changes |
 | `stale` (new) | `policy`, `positions`, `prices` | per held instrument, the date of the selected close and its age in days at the as-of. The same for each FX rate used, and for each account's positions `as_of` (ADR-0014). Ages are date arithmetic on the as-of, never the clock. (gf-arch3, ADR-0017) Each row has a status: `ok`, `stale` (age strictly greater than `monitoring.stale_price_days` for closes and FX, `monitoring.stale_positions_days` for accounts) or `missing` (never priced at the as-of). The `policy=` ref is there because the base currency fixes which FX rates are needed and the policy version holds the thresholds |
-| `inbox` (new) | `unknowns` (plus `doctor` if SA-Q15 includes doctor findings) | one count per M0 inbox source. The sources are fixed by BA/PM (SA-Q15). This ADR fixes only that each source is a derived ref and a count |
+| `inbox` (new) | ~~`unknowns` (plus `doctor` if SA-Q15 includes doctor findings)~~ (gf-arch8) `policy`, `positions`, `prices`, `unknowns` | one count per M0 inbox source. The sources are fixed by BA/PM (SA-Q15). This ADR fixes only that each source is a derived ref and a count. (gf-arch8) M0 sources: open unknowns (`unknowns=`) and unvalued holdings, `PRICE_NEVER` or `FX_NEVER` at the as-of (`policy=` for the base currency, `positions=`, `prices=`). With 4 refs, the inbox begin line is as long as the valuation kinds' |
 
 **`changes` base.** `render changes [--since <position-version-id|none>]`. The default base is the `positions` id in the manifest of the latest **finished** `status` run (ADR-0013), which is the last state the owner was shown. With no such run, the base is `none`. `base=none` renders the fixed body "No earlier status pack; nothing to compare." A base equal to the head renders "No change since <id16>." The default rule is a pure read of the book. Verify never applies the default: it uses the `base=` written in the marker.
 

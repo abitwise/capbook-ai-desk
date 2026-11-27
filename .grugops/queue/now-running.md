@@ -3,6 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-001-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-27T22:47:43.115Z |
-| cap-005-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-27T22:47:43.143Z |
-| gf-arch8 | grugops-architect-design | grugops-architect-design |  | 2026-11-27T22:47:43.186Z |
+| cap-001-tl2 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-27T22:56:02.930Z |
+| cap-005-tl2 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-27T22:56:37.608Z |

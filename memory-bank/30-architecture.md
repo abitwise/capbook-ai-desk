@@ -23,6 +23,7 @@ no database, no UI, no network except the optional price provider and notifier.
 - `src/core/book` — the one guarded writer of the book: capability profile check, hash-chained ledger, git auto-commit, `doctor`.
 - `src/core/context` — deterministic per-role context packs (standing / situation / memory) within a budget.
 - `src/core/artifacts` — `render` computed blocks, `artifact submit`, `verify`.
+- `src/core/codes.ts`, `src/core/result.ts` — the shared result contract (error-code registry, result object); leaf modules every core module and the CLI import (ADR-0007, gf-arch8).
 - `src/cli` — thin `capdesk` CLI; the only place that reads clock, env and argv; exit codes 0/1/2/10.
 - `src/adapters` — generates per-harness files from `kit/` (Claude Code and Antigravity CLI first).
 - `kit/` — charter, role files, workflow skills, templates, presets. `examples/book/` — synthetic fixture and demo.
@@ -66,4 +67,7 @@ a run blocked by an out-of-band edit, and `ledger adopt` during a run, ADR-0025 
 proposals and approval items, and Compliance subjects from the same run only, ADR-0026 codes for the
 remaining M0 refusals; ADR-0018 amended (trade-batch `AS_OF_BEFORE_HEAD` per touched account) and
 ADR-0002 amended (the `Math` ban as a class, `**` banned in `src/core/model`, lint ignores `tools/grugops/`).
+Subtask gf-arch8: ADR-0027 M0 passive-core preset (proposed, awaiting owner approval); ADR-0018 average cost
+on partial sells; ADR-0017 stale reading confirmed and cash rows in the `cash` sleeve; ADR-0008 Compliance
+budget 32 KiB; ADR-0007 CLI usage codes and contract modules; ADR-0026 refusal order and head-refusing builders.
 NFRs: `plans/nfr-catalog.md`.

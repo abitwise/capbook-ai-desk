@@ -10,6 +10,11 @@ Amended 2026-11-27 (subtask gf-arch6).
 - ADR-0024: rule 5 does not apply to `ledger adopt`. `context --run` is a write, like a dry run with `--run`.
 - ADR-0023: one artifact chain per run and kind. Proposals are not counted.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8).
+- Rule 5: the `ledger adopt` exemption (ADR-0024 decision 4) is now written into the rule text itself, so the rule cannot be read without it. ADR-0024 decided it; this only makes the ADRs consistent. The edited sentence is marked "(gf-arch8)".
+- Rule 3 follow-up answered: the Compliance budget is now 32 KiB (ADR-0008, gf-arch8).
+- Rule 7: System Analyst SA-Q42 (FAILs on one account's proposals count toward the next account's limit at a multi-account setup) is open for BA/PM. The Architect's structural recommendation, a revision scope per item, is in context `gf-arch8`. Rule 7 is unchanged until BA/PM decides.
+
 ## Context
 
 Design 6.3: the Compliance Checker runs before any artifact reaches the owner in an interactive workflow. Its pack holds only the artifact under review, the `check` and `verify` results, the policy limits and the workflow's evidence checklist. Its `PASS` or `FAIL` verdict is recorded in the run manifest. Owner decision 10 puts it before every owner gate.
@@ -51,7 +56,7 @@ A draft the owner rejects stays in the run as a record of what was proposed, and
 - for `policy`, `instruments` and `positions`, the diff against the current head, or "no head yet";
 - for an artifact, its `verify` result.
 
-Over budget, the command fails with exit 2 `PACK_REQUIRED_OVER_BUDGET` (ADR-0008), and the kit splits the gate's items into more than one verdict. Whether 24 KiB holds a strategy and its policy together, which the Strategist bar needs (every policy field cites a strategy sentence), is `UNKNOWN - verify` on the example inputs. The ADR-0008 budgets are initial values.
+Over budget, the command fails with exit 2 `PACK_REQUIRED_OVER_BUDGET` (ADR-0008), and the kit splits the gate's items into more than one verdict. Whether 24 KiB holds a strategy and its policy together, which the Strategist bar needs (every policy field cites a strategy sentence), is `UNKNOWN - verify` on the example inputs. The ADR-0008 budgets are initial values. (gf-arch8) The budget is now 32 KiB (ADR-0008). The strategy and policy proposals stay in one verdict when the kit splits.
 
 **4. Pre-gate verdicts.** A `compliance-verdict` artifact names exactly one of:
 - `subject: <stored artifact path>`, a review after submit, as for the status pack (ADR-0013, unchanged);
@@ -74,7 +79,7 @@ Submitting a verdict stays ungated (ADR-0012).
 - A `FAIL` after a `PASS` on the same item revokes the `PASS`.
 - The error names each item with its latest verdict, or `none`.
 - The check runs in ADR-0004 step 3, after the approval checks, so a refusal leaves the book unchanged.
-- A gated write without `--run` while a run is open is refused with exit 2 `RUN_FLAG_REQUIRED`, naming the open run. The hint is "pass `--run <id>`, or `capdesk run abandon <id>`". Without this rule, leaving out `--run` would skip the check.
+- A gated write without `--run` while a run is open is refused with exit 2 `RUN_FLAG_REQUIRED`, naming the open run. (gf-arch8) The one exception is `ledger adopt`: it takes no `--run`, is never refused `RUN_FLAG_REQUIRED` or `VERDICT_REQUIRED`, and records `run: null` (ADR-0024 decision 4). The hint is "pass `--run <id>`, or `capdesk run abandon <id>`". Without this rule, leaving out `--run` would skip the check.
 - With no run open, a gated write needs no verdict. This is the owner's own terminal command, outside any workflow and so outside any gate (ADR-0012, unchanged).
 
 **6. A stored artifact's verdict (amends ADR-0013).** For `run finish`, the latest verdict of a stored artifact is the latest entry in `verdicts[]` that either names its path in `artifact` or holds an `artifact` item with its content hash in `items`. So a gate-1 `PASS` on the strategy, digest and profile proposals covers the artifacts stored after the gate, with no second review.

@@ -22,6 +22,8 @@ Amended 2026-11-27 (subtask gf-arch6) by four ADRs:
 - ADR-0026: `ROW_DUPLICATE`, `ROW_ACCOUNT_MISMATCH`, `CURRENCY_MISMATCH` on import rows and `prices set`, `BOOK_EXISTS`, `INIT_TARGET_NOT_EMPTY`, `NOT_A_BOOK`, `POSITIONS_HEAD_NONE`, `POLICY_HEAD_NONE`, `NOTHING_TO_ADOPT`, `PACK_UNDEFINED`.
 The text below is not edited. Those ADRs win where they add to it.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering the CAP-006 Tech Lead plan's open items (context `cap-006`, note 20261127T224415Z-tech-lead-decision-ab17d85e) and the CAP-033 code question. The decisions are in the section "CLI usage codes, flag misuse and the contract modules (gf-arch8)" below. ADR-0026 (gf-arch8) places the usage checks first in the refusal order.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -55,6 +57,30 @@ The text below is not edited. Those ADRs win where they add to it.
 - `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments.
 - The text output prints the same list and commands. The owner adds the instrument and re-runs; nothing is queued.
 
+**CLI usage codes, flag misuse and the contract modules (gf-arch8).**
+- **Usage codes, ratified as named in the CAP-006 plan.** All follow the existing `<NOUN>_<STATE>` pattern (`INSTRUMENT_UNKNOWN`, `CONFIG_INVALID`, `APPROVAL_REQUIRED`):
+
+  | Code | Exit | When |
+  |---|---|---|
+  | `COMMAND_UNKNOWN` | 2 | no registered command matches the positionals; the hint lists the commands |
+  | `FLAG_UNKNOWN` | 2 | a flag that neither the globals nor this command's own options define |
+  | `FLAG_VALUE_INVALID` | 2 | a flag with a missing or malformed value, or an empty `--book ""`; `field` names the flag |
+  | `ARGUMENT_UNEXPECTED` | 2 | more positionals than the command takes |
+  | `ARGUMENT_MISSING` | 2 | fewer positionals than the command needs |
+  | `AS_OF_INVALID` | 2 | `--as-of` is not a real calendar date `YYYY-MM-DD`; `field: as-of` |
+  | `PROFILE_INVALID` | 2 | `--profile` is not `interactive` or `readonly` (M0); `field: profile` |
+  | `INTERNAL_ERROR` | 1 | an unexpected throw; the exit-1 class of this ADR |
+
+- **`FLAG_NOT_APPLICABLE` is the one code for a known flag used where it does not apply** (ADR-0021 introduced it for `--instruments` without `--dry-run`). `field` names the flag without dashes. It covers:
+  - `--as-of` on a command that does not take it, `field: as-of`;
+  - `artifact submit --dry-run` with an ungated kind (`status-pack`, `compliance-verdict`), `field: dry-run`, hint "this kind is not gated; submit it without `--dry-run`" (CAP-033). Only `strategy`, `strategy-digest` and `profile` take `--dry-run` (ADR-0021).
+  The split with `FLAG_UNKNOWN`: a flag this command's option set does not define at all is `FLAG_UNKNOWN`, from the strict parse (for example `ledger adopt --run R`, since adopt has no `--run`, ADR-0024). A flag the command defines, or a global flag, given in a combination or on a command where it has no meaning is `FLAG_NOT_APPLICABLE`. `APPROVAL_NOT_APPLICABLE` (ADR-0012) stays as it is: it predates this rule and its hint is specific.
+- **Contract modules.** `src/core/codes.ts` (the code registry) and `src/core/result.ts` (the result object, `Problem`, `succeed`, `fail`, `exitCodeFor`) sit at the root of `src/core`, as the CAP-006 plan proposes. They are the library's shared contract (library parity, below): every `src/core` module returns that result, and `src/cli` only prints it. Rules:
+  - they import nothing from `src/core` except each other (`result.ts` imports `codes.ts`), so no core module can create an import cycle through them;
+  - they are pure data and types, under the `src/core/**` lint tier (no clock, env, argv or cwd);
+  - when the library entry `src/index.ts` first exports a command function, it also exports the result types and `CODES`.
+  Not `src/core/model`: that folder is policy maths and compute (30-architecture), and the contract is not maths. Not `src/cli`: the library returns the result object without the CLI.
+
 **Library parity.** Every command is a function in the library taking explicit arguments (book root, as-of, profile, injected `now`) and returning the same result object the JSON output serialises. `src/cli` only parses, injects and prints (ADR-0002).
 
 ## Alternatives
@@ -62,6 +88,8 @@ The text below is not edited. Those ADRs win where they add to it.
 - Extra exit codes (for example 3 for profile denial): more precise for scripts, but §10.5 is a design contract and the scheduler wrapper only branches on `10`. Rejected; the JSON `errors[].code` carries the detail.
 - Upward search for the book (like git): convenient, but a harness working in a subfolder could act on an unexpected book. Rejected.
 - JSON Lines output: no M0 command streams. Rejected.
+- (gf-arch8) A separate code per misapplied flag (`AS_OF_NOT_APPLICABLE`, `DRY_RUN_NOT_APPLICABLE`): more codes for one rule, with `field` already naming the flag. Rejected.
+- (gf-arch8) The contract modules under `src/core/model` or a new `src/core/contract/` folder: the first mixes contract with maths, the second adds a folder for two files. Rejected.
 
 ## Consequences
 

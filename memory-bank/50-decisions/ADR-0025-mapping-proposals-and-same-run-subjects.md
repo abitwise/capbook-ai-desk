@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch6). Amends ADR-0012 (a new approval item kind `mapping`), ADR-0014 (dry-run result, the mapping saved on apply) and ADR-0021 (proposals and the Compliance pack subject). Answers System Analyst SA-Q37 and SA-Q38 (context `gf-analysis3`, decision 20261127T222551Z-system-analyst-decision-b13b05bb edges E1 and E2, carried as SA-Q37 and SA-Q38 in note 20261127T222636Z-system-analyst-observation-c6ef7519).
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8). Confirms System Analyst SA-Q43 (context `gf-analysis4`), no rule change. When two accounts import from the same source in one run (one dry run, gate and apply per account, in sequence, owner decision 7A of the second set), the second account's dry run follows the first apply. Its `mapping` proposal is the full file as the first apply saved it, plus the second account's additions. Its Compliance diff is against that saved file. The first account's applied mapping proposal is not touched. A second dry run made before the first apply is caught by the apply: the mapping bytes it would write differ from the proposal's hash, so it gets `VERDICT_REQUIRED` (and the position head check gives `HEAD_MOVED`). Then the Bookkeeper re-runs the dry run.
+
 ## Context
 
 **SA-Q37.** A positions import apply stores three things in one change set (ADR-0014):

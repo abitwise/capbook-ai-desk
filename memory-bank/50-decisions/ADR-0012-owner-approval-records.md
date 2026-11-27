@@ -6,7 +6,7 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch2). Amends ADR-0004 (ledg
 
 Amended 2026-11-27 (subtask gf-arch4) by ADR-0021, for owner decision 10.
 - A gated write that carries `--run <id>` also needs a `PASS` Compliance verdict in that run on each approved item, matched by kind and content hash (`VERDICT_REQUIRED`).
-- A gated write without `--run` while a run is open is refused (`RUN_FLAG_REQUIRED`).
+- A gated write without `--run` while a run is open is refused (`RUN_FLAG_REQUIRED`). (gf-arch8) Except `ledger adopt`, which takes no `--run` (ADR-0024 decision 4, and the next amendment below).
 - With no run open, the owner's own command needs no verdict, as before.
 - `--approval` on a `--dry-run` stays `APPROVAL_NOT_APPLICABLE`. That holds when the dry run records a proposal with `--run`, too.
 

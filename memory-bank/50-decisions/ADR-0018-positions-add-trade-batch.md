@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch3), except the partial-sell cost-basis rule, which waits for the owner (see Decision 6). Records owner decision 12 of 2026-11-27 (context `owner-decisions`, note 20261127T215026Z-orchestrator-decision-66aefe35), which answers System Analyst SA-Q8. Fixes the `positions add` flags that ADR-0007 left to the ticket (CAP-020). Amends ADR-0006 (manual change scope, version `origin`) and ADR-0002 rule 5 (exact decimal arithmetic for values the core stores).
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8). The owner chose **average cost** for a partial sell (second decision set, item 3A, context `owner-decisions`, note 20261127T224416Z-orchestrator-decision-1ca3a5ae). Decision 6 is now decided, with the rounding rule below, and the whole ADR is accepted. CAP-020 is no longer blocked on it. The edited text is marked "(gf-arch8)".
+
 Amended 2026-11-27 (Architect/Design, subtask gf-arch6), answering System Analyst SA-Q34 (context `gf-analysis3`). The `AS_OF_BEFORE_HEAD` check in Decision 4 now compares `--as-of` with each touched account's `accounts[].as_of`, not with the head's top-level `as_of`. Decision 7 states what the top-level `as_of` means. The edited sentences are marked "(gf-arch6)".
 
 ## Context
@@ -78,6 +80,19 @@ entries:                      # applied in this order
 
 The Architect recommends (a), because it matches "the core computes" and costs the owner no time. No other part of this contract depends on the choice.
 
+(gf-arch8) **Decided: (a) average cost** (owner, second decision set, item 3A). The rule:
+- It applies to a `sell` that leaves a quantity above zero. A full sell removes the row and divides nothing.
+- `q_prev` is the quantity held at that point in the batch, after earlier entries (Decision 3). `q_rest = q_prev − quantity`. `B_prev` is the position's `cost_basis` at that point.
+- `B_rest = B_prev × q_rest ÷ q_prev`, computed exactly as a rational, then rounded **once**, **half to even**, to scale `s = max(scale(B_prev), 2)`, where `scale` counts the digits after the point in the stored string.
+- The stored `cost_basis` becomes `B_rest`. The removed basis `B_prev − B_rest` is exact by construction, so `B_rest + removed = B_prev` holds with no rounding drift. M0 stores neither the removed basis nor a realised gain. The dry run shows each touched row before and after (Decision 8), so the owner sees the new basis.
+- `decimal.ts` gains one operation, a division rounded half to even to a given scale, on `BigInt` scaled integers. It is used only here. Every other stored value stays unrounded (Decision 5).
+- Worked examples, normative for the CAP-020 tests:
+  - `B_prev "1234.56"`, `q_prev "12.5"`, sell `"5"`: `1234.56 × 7.5 ÷ 12.5 = 740.736`, so `"740.74"`.
+  - `B_prev "1.00"`, `q_prev "8"`, sell `"7"`: `1.00 × 1 ÷ 8 = 0.125`, a tie, so `"0.12"` (half to even).
+  - `B_prev "1.000"`, `q_prev "8"`, sell `"7"`: scale 3, so `"0.125"`, exact.
+  - `B_prev "10"`, `q_prev "3"`, sell `"1"`: `20 ÷ 3`, scale `max(0, 2) = 2`, so `"6.67"`.
+- Two partial sells in one batch apply in file order. The second divides the first's rounded `B_rest`, the value a later batch would also see.
+
 **7. The version written.** One command makes one version, which is the "one position version per confirmed batch" of decision 12.
 - `parent` is the head.
 - `origin: {kind: manual, accounts: [<touched accounts, sorted>], file: sha256:<64hex>, format: trades}`. The batch file is stored once as `imports/<id16>.yaml`, immutable like a raw import, so the figures the owner stated stay beside the result the core computed. The approval record (ADR-0012) holds the owner's words.
@@ -105,7 +120,8 @@ The agent shows these figures to the owner by quoting the JSON, never by computi
 
 ## Consequences
 
-- CAP-020 can name its flags, schema and codes from this ADR. It stays blocked only on Decision 6.
+- CAP-020 can name its flags, schema and codes from this ADR. ~~It stays blocked only on Decision 6.~~ (gf-arch8) Decision 6 is decided (average cost), so CAP-020 has no ADR blocker.
+- (gf-arch8) Tests for Decision 6: the four worked examples byte for byte; two partial sells of one position in one batch; a property test that `B_rest + (B_prev − B_rest) = B_prev` exactly and that `B_rest` lies between 0 and `B_prev`; and the half-to-even tie.
 - New codes, all exit 2 with the book unchanged: `DECIMAL_STRING_REQUIRED`, `ACCOUNT_UNKNOWN`, `CURRENCY_MISMATCH`, `POSITION_NOT_HELD`, `QUANTITY_EXCEEDS_HELD`, `TRADES_EMPTY`. New warning: `CASH_NEGATIVE`. Reused: `INSTRUMENT_UNKNOWN`, `HEAD_MOVED`, `AS_OF_BEFORE_HEAD`, `APPROVAL_REQUIRED`, `PROFILE_DENIED`.
 - Tests needed:
   - the worked examples above, byte for byte;

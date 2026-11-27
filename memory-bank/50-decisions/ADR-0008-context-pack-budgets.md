@@ -9,6 +9,8 @@ Amended 2026-11-27 (subtask gf-arch6).
 - ADR-0026: a role and workflow pair with no builder is refused with exit 2 `PACK_UNDEFINED`.
 - ADR-0025: a `--subject proposal:<id16>` that is not a proposal of the run named by `--run` is refused with `PROPOSAL_NOT_IN_RUN`.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8). The Compliance Checker's initial budget rises from 24 KiB to **32 KiB**, answering the ADR-0021 follow-up. Reasoning in "Compliance budget at setup gate 1" below. Still an initial value, `UNKNOWN - verify` until measured, like every row. The SA-Q41 builder rule (which builders refuse on a missing head) is in ADR-0026 (gf-arch8). The edited cell is marked "(gf-arch8)".
+
 ## Context
 
 §6.2: the core builds one markdown pack per role and task, deterministically, in three layers (standing, situation, memory); each role's pack has a size budget, set per role and tested; the core fills it in priority order and reports anything left out. FR-05, NFR-01 (byte-identical packs), NFR-07 (still within budget after three simulated years). The Compliance Checker's pack holds only the artifact, the `check`/`verify` results, the policy limits and the required-evidence checklist.
@@ -27,9 +29,11 @@ Amended 2026-11-27 (subtask gf-arch6).
 | Strategist | 48 KiB | Full strategy text, policy, profile and the presets. |
 | Bookkeeper | 32 KiB | Dry-run import result (parsed rows, diff, unknowns), mapping, current version, instrument master. The raw import file is not in the pack. |
 | Portfolio Analyst | 32 KiB | Computed state, diff, previous report, unknowns. |
-| Compliance Checker | 24 KiB | The artifact, verify result, limits, checklist. |
+| Compliance Checker | ~~24 KiB~~ 32 KiB (gf-arch8) | The artifact, verify result, limits, checklist. At setup gate 1: up to five proposals at once (ADR-0021). |
 
 **Pack shape.** YAML front matter (`role`, `workflow`, `subject`, `as_of`, `budget_bytes`, `core_version`, `kit_version`, `policy`, `positions`, `prices`), then sections, each a `## ` heading preceded by `<!-- capdesk:section id=<id> layer=<standing|situation|memory|task> -->`, then a closing `## Omitted` section. No timestamps, no absolute paths. The pack id is `sha256:` of its bytes.
+
+**Compliance budget at setup gate 1 (gf-arch8).** ADR-0021 puts every gate-1 item before Compliance at once: the `instruments`, `policy`, `strategy`, `strategy-digest` and `profile` proposals, each required, plus the charter and each artifact's verify result. Nothing has been measured yet, because none of these texts exist. A planning estimate from the parts' intended sizes: charter about 4 to 6 KiB, strategy about 4 to 8 KiB, digest one page (about 3 KiB), profile about 2 to 3 KiB, policy with defaults materialised about 1 to 2 KiB, an instruments draft for the example book about 2 to 4 KiB, verify results about 1 KiB, plus front matter and the fixed 1 KiB `## Omitted` reserve. That is about 18 to 28 KiB of required sections, so 24 KiB would often fail with `PACK_REQUIRED_OVER_BUDGET`, and the kit would split gate 1 into two verdicts on every setup. 32 KiB holds the estimate with room for the limits and checklist sections, matches the Bookkeeper and Portfolio Analyst budgets, and stays well below the Strategist's 48 KiB, whose pack holds the same texts plus the presets. The split fallback (ADR-0021 rule 3) stays: a long owner strategy still splits, and the strategy and policy proposals must stay in the same verdict so the Strategist bar can be checked. The measured sizes on the example inputs (CAP-027, CAP-043) confirm or move the figure.
 
 **Fill order.**
 1. Front matter and the `## Omitted` reserve (fixed 1 KiB) — always.
@@ -49,6 +53,7 @@ Amended 2026-11-27 (subtask gf-arch6).
 
 - Token budgets: model-specific, so not deterministic.
 - Truncating a section to fill the last bytes: produces half-tables an agent may quote. Rejected.
+- (gf-arch8) Keep the Compliance budget at 24 KiB and always split setup gate 1 into two verdicts: an extra Compliance pass and more kit sequence on every setup, to keep a number that was never measured. Rejected.
 - Budgets in `.capdesk/config.yaml`: lets a user break the tested guarantee of NFR-07. Rejected.
 - Section lists in role front matter: splits one design fact between markdown and code; the builder needs code for computed sections anyway.
 

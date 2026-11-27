@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch6). Amends ADR-0008 (pack storage), ADR-0011 (read and write commands) and ADR-0021 (rule 5, `RUN_FLAG_REQUIRED` and `VERDICT_REQUIRED`). Answers System Analyst SA-Q33 (context `gf-analysis2`, carried in `gf-analysis3` note 20261127T222636Z-system-analyst-observation-c6ef7519).
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8). Rule 2's order gains two earlier steps: the CLI usage checks, then `NOT_A_BOOK`, both before `PROFILE_DENIED` (ADR-0026, gf-arch8, SA-Q40). Decision 4 (the `ledger adopt` exemption) is now also written into ADR-0021 rule 5 and ADR-0012, so the three ADRs agree.
+
 ## Context
 
 ADR-0011 lists `context` among the read commands, which warn on a blocking out-of-band finding and still answer. ADR-0008 makes `context … --run <id>` write the pack to `runs/<id>/packs/<role>.md` and add it to the manifest. That is a ledgered change set through the guarded writer. ADR-0021 states that a dry run given `--run` is a write. `context --run` has no matching statement (SA-Q33).
