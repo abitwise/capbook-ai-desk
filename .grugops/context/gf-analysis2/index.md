@@ -1,0 +1,22 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: gf-analysis2
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-27T22:07:01.488Z | decision | orchestrator | high |  | Subtask gf-analysis2 — System Analyst: refresh the M0 behavior map against the newer ADRs and owner decisions. |
+| 2026-11-27T22:16:03.333Z | observation | system-analyst | high |  | M0 behavior map refresh, part 1 of 3: write path, ledger, adopt, runs and dispatch (FEAT-001, FEAT-005, FEAT-008). System Analyst, subtask gf-analysis2. This replaces the matching parts of gf-analysis notes 20261127T214007Z-system-analyst-observation-17137526 and 20261127T214007Z-system-analyst-observation-1798a99f, which are in another context and stay there unchanged. Full tables: the `## Behavior` section of each FEAT file. |
+| 2026-11-27T22:16:03.385Z | observation | system-analyst | high |  | M0 behavior map refresh, part 2 of 3: setup and update, imports, trade batches (FEAT-002, FEAT-003). System Analyst, subtask gf-analysis2. This replaces the matching parts of gf-analysis note 20261127T214007Z-system-analyst-observation-9d8ffd9c. Full tables: the `## Behavior` sections of FEAT-002.md and FEAT-003.md. |
+| 2026-11-27T22:16:03.433Z | observation | system-analyst | high |  | M0 behavior map refresh, part 3 of 3: prices, valuation, blocks, verify and the status flow (FEAT-004, FEAT-006, FEAT-007). System Analyst, subtask gf-analysis2. This replaces the matching parts of gf-analysis note 20261127T214007Z-system-analyst-observation-4f1606a4. Full tables: the `## Behavior` sections of FEAT-004.md, FEAT-006.md and FEAT-007.md. |
+| 2026-11-27T22:19:16.556Z | observation | system-analyst | high |  | M0 behavior map refresh, addendum: ADR-0020, ADR-0021 and ADR-0022 (gf-arch4) are folded into the FEAT `## Behavior` sections. Read this together with parts 1 to 3 in this context: 20261127T221603Z-system-analyst-observation-eaa6ae4f, -823d9e2c and -ed072109. Where they say "open, gf-arch4" for these three items, this note and the FEAT files win. |
+| 2026-11-27T22:19:16.607Z | observation | system-analyst | high |  | Revised after gf-arch4 published ADR-0020 to ADR-0022; supersedes 20261127T221610Z-system-analyst-observation-5ced7aee. Status of every question in the first M0 behavior map (gf-analysis note 20261127T214014Z-system-analyst-observation-9846657d, and the BLOCKED note 20261127T214014Z-system-analyst-observation-fae98990). Checked against ADR-0001 to ADR-0022, the 16 owner decisions (context owner-decisions) and the final BA/PM answers (gf-tickets note 20261127T220440Z-ba-pm-decision-5a42c8cb). The FEAT `## Behavior` sections now carry each answer. "OD n" = owner decision n. |
+| 2026-11-27T22:19:16.658Z | observation | system-analyst | medium |  | Revised after gf-arch4 published ADR-0020 to ADR-0022; supersedes 20261127T221610Z-system-analyst-observation-6d922b02. Open questions after the gf-analysis2 refresh of the M0 behavior map, by decider. Nothing here is guessed. SA-Q30 to SA-Q36 are new in this pass, found by walking the flows against ADR-0009 to ADR-0019. The FEAT `## Behavior` tables point at these labels. |
+| 2026-11-27T22:19:33.483Z | observation | system-analyst | high |  | gf-analysis2 artifacts written. Recorded as an observation because a scripted host refuses artifact-ref. |
+
+## Superseded (history)
+
+| at | kind | by | superseded-by | note |
+| --- | --- | --- | --- | --- |
+| 2026-11-27T22:16:10.710Z | observation | system-analyst | 20261127T221916Z-system-analyst-observation-947f93be | Status of every question in the first M0 behavior map (gf-analysis note 20261127T214014Z-system-analyst-observation-9846657d, and the BLOCKED note 20261127T214014Z-system-analyst-observation-fae98990). Checked against ADR-0001 to ADR-0019, the 16 owner decisions (context owner-decisions) and the final BA/PM answers (gf-tickets note 20261127T220440Z-ba-pm-decision-5a42c8cb). The FEAT `## Behavior` sections now carry each answer. "OD n" = owner decision n. |
+| 2026-11-27T22:16:10.755Z | observation | system-analyst | 20261127T221916Z-system-analyst-observation-b3dbc58a | Open questions after the gf-analysis2 refresh of the M0 behavior map, by decider. Nothing here is guessed. SA-Q30 to SA-Q36 are new in this pass, found by walking the flows against ADR-0009 to ADR-0019. The FEAT `## Behavior` tables point at these labels. |

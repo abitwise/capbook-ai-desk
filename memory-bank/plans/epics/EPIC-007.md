@@ -5,7 +5,7 @@ title: "Portability"
 milestone: M6
 column: Backlog
 priority: P2
-features: [FEAT-033, FEAT-034, FEAT-035]
+features: [FEAT-033, FEAT-034, FEAT-035, FEAT-040]
 requirements: [FR-24, NFR-02]
 source: 2026-11-27-capbook-ai-desk-design.md section 17 (M6)
 created: 2026-11-27 by BA/PM
@@ -19,9 +19,11 @@ The same kit runs on all five harnesses with identical agents, workflows and res
 - FEAT-033 Codex, OpenCode and Pi adapters
 - FEAT-034 Installer and uninstaller
 - FEAT-035 Conformance suite and agent evaluations
+- FEAT-040 Native Windows support (P3, added 2026-11-27 by BA/PM for owner decision 3). Not part of this epic's exit criterion and not in the first release: it starts after EPIC-008 ships, at parity with the coding-agent CLIs' own Windows support (ADR-0016, NFR-13).
 
 ## Out of scope
 - Public CI runs of conformance (needs vendor credentials; maintainer-run, design section 15).
+- Native Windows in the first release. The first release supports Linux, macOS and Windows through WSL 2 (owner decision 3, ADR-0016); FEAT-040 follows it.
 
 ## Exit criterion
 Taken from design section 17, restated as observable outcomes.

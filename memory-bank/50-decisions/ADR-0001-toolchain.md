@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch). A builder decision under design §18 "Left to the builder"; cheap to change before the first public release (M7).
 
+Amended by ADR-0016 (2026-11-27, subtask gf-arch3, owner decisions 2 to 4): the runtime floor is now Node `>=24.11.0` (Node 24 LTS), `@types/node` follows the floor's major version, the CI matrix is Node 24.11.0 / 24.x / 26.x, GitHub Actions is confirmed as the CI host, and the platform statement (Linux and macOS; Windows through WSL; native Windows later) is recorded there. The two superseded rows below are marked; every other row stands.
+
 ## Context
 
 The design fixes TypeScript on Node 22+, a library with a thin `capdesk` CLI (§18 calls 2–3), few runtime dependencies (NFR-09), permissive licences only (§16), no network except the price provider and notifier (NFR-08). The greenfield plan §3 proposed a tool set; this ADR ratifies or replaces each item. Registry facts below were read from `registry.npmjs.org` on 2026-11-27 and Node's release schedule from `github.com/nodejs/Release`.
@@ -17,7 +19,7 @@ The design fixes TypeScript on Node 22+, a library with a thin `capdesk` CLI (§
 | Module format | ESM only (`"type": "module"`) | — | |
 | Language | TypeScript `~6.0.3`, `strict: true`, `noUncheckedIndexedAccess: true` | Apache-2.0 | **Not** `typescript@latest` (7.0.2): typescript-eslint 8.74 declares `typescript >=4.8.4 <6.1.0`. Move to 7.x when typescript-eslint supports it. |
 | Build | `tsc` to `dist/`; no bundler | — | |
-| Runtime floor | `"engines": { "node": ">=22.13.0" }` | — | 22.13 is the lowest version on which the dev tools run (eslint 10: `^22.13.0`; vitest 5: `^22.12.0`). One floor for users and contributors. |
+| Runtime floor | ~~`"engines": { "node": ">=22.13.0" }`~~ **superseded by ADR-0016: `>=24.11.0`** | — | Original reason: 22.13 is the lowest version on which the dev tools run (eslint 10: `^22.13.0`; vitest 5: `^22.12.0`). One floor for users and contributors. |
 | Tests | vitest 5 + `@vitest/coverage-v8`; `fast-check` for property tests | MIT, MIT, MIT | Handles TS without a loader, JSON reporter gives the skip count the gate needs, coverage threshold 0.8 per config. |
 | Lint | ESLint 10 flat config + `typescript-eslint` (type-aware) + `@eslint/js` | MIT | Carries the determinism and boundary rules of ADR-0002. |
 | Format | Prettier 3 | MIT | |
@@ -28,7 +30,7 @@ The design fixes TypeScript on Node 22+, a library with a thin `capdesk` CLI (§
 | Hashing | `node:crypto` SHA-256 | — | |
 | Git | `child_process.execFile('git', …)` with `-C <book>`; never a shell string | — | Boring; the book is a normal git repo. Details in ADR-0004. |
 | Licence gate | `scripts/check-licences.mjs` reads `package-lock.json` and fails on any package whose `license` is not in an allowlist (MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0) | — | Runs in CI. A package outside the list needs an ADR. No checker dependency. |
-| CI | GitHub Actions: `npm ci`, lint, typecheck, unit + coverage, build, licence gate; matrix Node 22.x / 24.x / 26.x on ubuntu and macos | — | Host choice `UNKNOWN - verify` with the owner. No vendor credentials in public CI (§15). |
+| CI | GitHub Actions: `npm ci`, lint, typecheck, unit + coverage, build, licence gate; ~~matrix Node 22.x / 24.x / 26.x on ubuntu and macos~~ **matrix superseded by ADR-0016** | — | Host confirmed by the owner on 2026-11-27 (ADR-0016). No vendor credentials in public CI (§15). |
 
 Runtime dependencies are exactly `yaml` and `zod`. Adding a third needs an ADR.
 
@@ -44,7 +46,7 @@ Runtime dependencies are exactly `yaml` and `zod`. Adding a third needs an ADR.
 
 ## Consequences
 
-- Contributors need Node >= 22.13. Node 22 reaches end of life on 2027-04-30, likely before M7; whether to raise the floor to 24 before the public release is an owner question (design call 2 says "22+", so it is not reopened here).
+- ~~Contributors need Node >= 22.13.~~ Superseded: the owner raised the floor to Node 24 LTS on 2026-11-27, so contributors need Node >= 24.11.0 (ADR-0016).
 - Two runtime dependencies satisfy NFR-09 and keep the licence surface small (NFR-12).
 - The licence gate makes §16 a CI check, not a review habit.
 - AGENTS.md command slots stay `UNKNOWN - verify` until the scaffold slice proves them.

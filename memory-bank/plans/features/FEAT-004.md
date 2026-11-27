@@ -42,23 +42,43 @@ FEAT-002, FEAT-003.
 
 
 ## Behavior
-_Added 2026-11-27 by System Analyst (context `gf-analysis`). The design wins on conflict; structure follows ADR-0002, ADR-0003 and ADR-0006. `SA-Qn` labels refer to the open-questions note in context `gf-analysis`._
+_Added 2026-11-27 by System Analyst (context `gf-analysis`). Refreshed 2026-11-27 (context `gf-analysis2`) against ADR-0002, ADR-0006, ADR-0010, ADR-0011, ADR-0012, ADR-0015, ADR-0017 and the owner decisions (context `owner-decisions`). The design wins on conflict. `SA-Qn` labels refer to the question notes in contexts `gf-analysis` and `gf-analysis2`. "BA/PM rule" means the gf-tickets decision note on the System Analyst questions._
 
-`prices set`: one end-of-day close per instrument per date with currency and `source: manual`; FX the same way. Adding is allowed. A different value for an existing instrument and date is refused (`PRICE_CONFLICT`, ADR-0006). Refused with exit `2`, book unchanged: unknown instrument, non-positive price, missing currency or date. A currency differing from the instrument master: proposed refusal, `UNKNOWN - verify`.
+Actors: owner (supplies every price in M0); the agent that transcribes an owner-stated price; core CLI. Who enters prices, and at which workflow step: SA-Q30 (BA/PM).
 
-`compute`. Inputs: the policy, the head position version, the instrument master, and the price selection (per instrument, the latest close and FX dated on or before `--as-of`). The core never reads the clock. `--as-of` defaults to today in the CLI and is echoed in the output and recorded in the manifest (ADR-0002, ADR-0007).
-Outputs: weights per position and per sleeve; drift per sleeve in absolute points and relative percent (breach when either band triggers); cash buckets (permanent = floor × portfolio value; the rest is excess); position cap at market; concentration by sector, country and non-base currency, each with coverage %; a list of coverage gaps. The cap at cost applies to buys only (design 9.1), so it is not an M0 output. Display rounding: 2 dp (ADR-0002).
+`prices set <instrument|pair> <value> --date <d> --currency <c>`: one end-of-day close per instrument per date with currency and `source: manual`; FX the same way. Not gated (ADR-0012); allowed with no run open (ADR-0013). Adding is allowed. A different value for an existing instrument and date is refused `PRICE_CONFLICT`. Refused with exit `2`, book unchanged: unknown instrument, non-positive value, missing currency or date, a currency differing from the instrument master (BA/PM rule; error code `UNKNOWN - verify`, Architect).
+
+Correction (`--correct --reason <text>`, ADR-0015; ticket CAP-045 in EPIC-001): replaces the existing manual entry and appends `{previous, reason}` to its `corrections`, oldest first. `NOTHING_TO_CORRECT` when no entry exists; warning `NO_CHANGE` when the value is equal; `--reason` required and non-empty. This is the only correction route: a hand edit of an existing price entry gives `PRICE_CONFLICT` on adopt (ADR-0011).
+
+`compute` (a pure read, allowed under `readonly`). Inputs: the policy head, the head position version, the instrument master, and the price selection: per held instrument the latest close dated on or before `--as-of`, FX on the same rule (ADR-0006). The core never reads the clock; `--as-of` defaults to today in the CLI, is echoed, and is recorded in a run's manifest.
+
+Valuation at the as-of (owner decisions 11, 13, 14; ADR-0017):
+- A stale price is still used, shown with its date and its age in days (a civil-day count from the two ISO dates).
+- A row is **valued** when a close exists and, outside the base currency, a rate exists too. Cash is valued in the base currency or with a rate.
+- A row is **unvalued** with `PRICE_NEVER` (no close on or before the as-of, including an instrument priced only later) or `FX_NEVER` (a close but no rate). Cash in a currency with no rate is `FX_NEVER`.
+- Portfolio value V = valued holdings + valued cash. Weights, drift, cap at market, cash buckets and concentration use V; an unvalued row is excluded from numerator and denominator, never valued at cost or at zero.
+- Valuation coverage = "valued N of M holdings (x.xx%)", a count of rows (position rows plus cash rows). This measure is the Architect's choice; BA/PM may change it.
+- Unvalued rows are derived gaps, recomputed on every read and never written to `unknowns.yaml`; a gap clears when `prices set` adds the price.
+
+Outputs: weights per position and per sleeve; drift per sleeve in absolute points and relative percent (breach when either band triggers); cash buckets (permanent = floor × V; the rest is excess, shown as an amount with no breach while `excess_must_be_labelled` is `false`, the M0 default); position cap at market; concentration by sector, country and non-base currency, each with its coverage %; valuation coverage; the list of gaps. The cap at cost applies to buys only (design 9.1), so it is not an M0 output. Reported figures are binary64 rounded once at output (ADR-0002); stored amounts are exact decimals (ADR-0018).
 
 | Case | Expected observable result |
 |---|---|
-| run twice, same book and as-of | byte-identical, also under a different TZ and locale |
-| held instrument has no price or FX on or before as-of | recorded as an unknown and a coverage gap, never guessed. Whether weights cover the priced subset or compute refuses: SA-Q7 |
-| price dated after as-of | ignored |
-| old price, stale-data section | M0 policy schema has no `monitoring` thresholds (ADR-0006): SA-Q17 |
-| instrument with no sleeve | coverage gap; whether it counts in the portfolio total: `UNKNOWN - verify` |
-| sleeve with target 0 (relative drift undefined) | `UNKNOWN - verify` (Architect) |
+| run twice, same book and as-of | byte-identical, also under a different TZ, locale and clock |
+| held instrument's last close is older than the as-of | that close is used; its date and age are shown; it is flagged `stale` when the age is strictly greater than `monitoring.stale_price_days` (the `stale` block, FEAT-006). Reading "flagged stale = past the threshold" awaits owner confirmation (ADR-0017) |
+| held instrument never priced on or before the as-of | `PRICE_NEVER`: excluded from weights; listed under valuation coverage with quantity, cost basis in its own currency and reason; coverage below 100% |
+| close exists but no FX rate to base | `FX_NEVER`: excluded the same way |
+| cash in a currency with no rate | `FX_NEVER`: excluded from V and from the cash buckets |
+| valuation coverage below 100% | each weight-based output carries "Excludes N unvalued holdings (see coverage)." |
+| price dated after the as-of | ignored |
+| instrument with no sleeve | counts in V; reported as a gap (BA/PM rule) |
+| sleeve with target 0 | only the absolute band applies; relative drift is not judged (BA/PM rule) |
 | sleeve with no holdings | weight 0, drift = −target |
-| missing sector/country/currency exposure | coverage gap with percentage |
-| excess cash with no label (labels are M1) | SA-Q16 |
-| no position version yet | refused; exit code `UNKNOWN - verify` |
-| owner mistyped a manual price | M0 refuses a re-set (`PRICE_CONFLICT`), so the only route is an out-of-band edit plus `ledger adopt`. Artifacts rendered with the old price then fail `BLOCK_INPUT_MISSING` on a later verify. SA-Q29 |
+| missing sector/country/currency exposure | coverage gap with percentage, never filled in; also queued as an unknown by the `instruments set` that recorded the instrument (BA/PM rule) |
+| excess cash with `excess_must_be_labelled: false` (M0 default) | excess shown as an amount, no breach (owner decision 13) |
+| excess cash with `excess_must_be_labelled: true` set explicitly | every excess shown as an unlabelled-excess breach; `policy set` warned `EXCESS_LABELS_UNAVAILABLE` |
+| no position version yet | refused, exit `2` (BA/PM rule); error code `UNKNOWN - verify` (Architect) |
+| no policy head yet (instruments set, policy not yet set, during setup) | no rule states it: `UNKNOWN - verify` (BA/PM for the behaviour, Architect for the code). Nothing in the setup flow computes in that window (ADR-0009) |
+| owner mistyped a manual price | `prices set … --correct --reason`; later verify of artifacts rendered with the old value gives a `BLOCK_STALE` warning naming `prices`, never a failure (ADR-0010, ADR-0015) |
+| `prices set` while a run is open, after its blocks were rendered | the derived `prices=` ref moves; that run's `artifact submit` is refused `BLOCK_STALE` and the agent re-renders (ADR-0010) |
+| a blocking out-of-band edit pending | `compute` still answers, with warning `OUT_OF_BAND_PENDING` (ADR-0011) |

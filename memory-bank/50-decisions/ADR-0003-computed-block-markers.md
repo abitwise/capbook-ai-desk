@@ -4,6 +4,10 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch). The assumption that agents on both M0 harnesses copy the markers unchanged is `UNKNOWN - verify` until the computed-block round-trip slice (greenfield plan §7 slice 2) proves it.
 
+Amended by ADR-0010 (stored vs derived input refs, `instruments=` ref, block kinds `changes`, `stale`, `inbox`, required blocks per artifact kind, one as-of per artifact).
+
+Amended 2026-11-27 (subtask gf-arch4) by ADR-0022. `verify` gains a record-reference check outside computed blocks: a mention is a `capdesk:<kind>/<id>` token, and an unknown kind, an empty id or a missing record fails with exit 2. Block bodies and marker lines are not scanned, so the block grammar is unchanged.
+
 ## Context
 
 §10.3: `render` produces computed sections as markdown blocks, each wrapped in markers carrying a hash of its inputs. Agents place the blocks unchanged and write around them. `artifact submit` runs `verify`, which checks that every block is intact and matches its inputs. Anti-goal 1: an agent states a number it did not get from the core. The format must (a) be invisible in rendered markdown, (b) survive an agent copying it, (c) let `verify` tell "altered" apart from "inputs have moved on", and (d) let `verify` recompute the block from immutable inputs.

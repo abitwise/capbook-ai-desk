@@ -4,6 +4,10 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch).
 
+Amended by ADR-0011 (pending out-of-band edits block writes, `ledger adopt` rules, crash recovery is revert and re-run) and ADR-0012 (optional `approval` field on ledger entries).
+
+Corrected 2026-11-27 (subtask gf-arch3, owner decision 8): the example entry below listed `unknowns.yaml` for `positions import`. A refused import writes nothing, and a successful import does not write `unknowns.yaml`, so the example now shows what a successful import writes (ADR-0006, ADR-0014). Paths in every stored record are POSIX (ADR-0016).
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -13,7 +17,7 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch).
 **Ledger file.** `.capdesk/ledger.jsonl` (the design's `.capdesk/ledger`; the extension is added for tooling). UTF-8, one JSON object per line in the canonical form of ADR-0002, append-only. One entry per state change (one core command that wrote anything), not one per file:
 
 ```json
-{"at":"2026-11-27T21:30:00Z","command":"positions import","files":[{"op":"write","path":"positions/0002-1a2b3c4d5e6f7a8b.yaml","sha256":"<64hex>"},{"op":"write","path":"unknowns.yaml","sha256":"<64hex>"}],"hash":"<64hex>","prev":"<64hex>","profile":"interactive","run":"0003-update","seq":2}
+{"at":"2026-11-27T21:30:00Z","command":"positions import","files":[{"op":"write","path":".capdesk/state.yaml","sha256":"<64hex>"},{"op":"write","path":"imports/9f8e7d6c5b4a3f2e.csv","sha256":"<64hex>"},{"op":"write","path":"imports/mappings/generic.yaml","sha256":"<64hex>"},{"op":"write","path":"positions/0002-1a2b3c4d5e6f7a8b.yaml","sha256":"<64hex>"}],"hash":"<64hex>","prev":"<64hex>","profile":"interactive","run":"0003-update","seq":2}
 ```
 
 - `seq`: 1-based, contiguous. `prev`: the previous entry's `hash`; the first entry (written by `init`) has `prev` = 64 zeros.

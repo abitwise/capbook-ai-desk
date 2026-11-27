@@ -1,0 +1,1 @@
+{"id":"20261127T215026Z-orchestrator-decision-66aefe35","kind":"decision","by":"orchestrator","at":"2026-11-27T21:50:26.733Z","verified_by":"","confidence":"high","refs":[".grugops/factory.config.json","memory-bank/20-product.md","NFR-10","NFR-11","ADR-0001","ADR-0006","ADR-0007","EPIC-001","EPIC-002","EPIC-007","FEAT-003"],"supersedes":null}

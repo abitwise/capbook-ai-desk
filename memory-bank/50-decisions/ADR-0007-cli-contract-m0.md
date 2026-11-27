@@ -4,13 +4,28 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch). Command names follow §10.1; exact per-command flags beyond those below are settled ticket by ticket and recorded in `docs/commands.md`.
 
+Amended by ADR-0009 (`instruments set`, `policy validate --instruments`), ADR-0010 (`render changes --since`), ADR-0011 (`OUT_OF_BAND_PENDING`, adopt classes), ADR-0012 (`--approval`/`--approval-file` on gated commands), ADR-0013 (`run abandon`, `RUN_OPEN`, `REVISION_LIMIT`), ADR-0014 (`positions import --source --map --expect-head`) and ADR-0015 (`prices set --correct --reason`).
+
+Amended 2026-11-27 (subtask gf-arch3) by owner decision 8 (context `owner-decisions`): the refused-import output contract below is added, and a refused import writes nothing. Amended by ADR-0016 (the CLI runs on Node >= 24.11.0) and ADR-0018 (`positions add <file>` with a trade batch, its flags and codes). The edited sentences are marked "(gf-arch3)".
+
+Amended 2026-11-27 (subtask gf-arch4) by three ADRs:
+- ADR-0020: `init --dispatch auto|role-load`; the `run start` dispatch resolution; `CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`, `DISPATCH_REQUIRED`, and the warning `DISPATCH_FORCED`.
+- ADR-0021: `policy set --dry-run [--instruments <draft>]`; `artifact submit --dry-run` for the gated kinds; `--run <id>` on a dry run records a proposal; `context compliance-checker --subject proposal:<id16>`; `VERDICT_REQUIRED`, `RUN_FLAG_REQUIRED`, `VERDICT_SUBJECT_INVALID`, `FLAG_NOT_APPLICABLE`.
+- ADR-0022: `verify` record-reference codes `REF_NOT_FOUND`, `REF_KIND_UNKNOWN`, `REF_MALFORMED`.
+
+The install order is `init`, then `adapter generate`, then setup (ADR-0005 rule 7). The edited sentence is marked "(gf-arch4)".
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
 
 ## Decision
 
-**M0 commands.** `init`, `doctor`, `ledger adopt <path>…`, `policy validate [<file>]`, `policy show`, `policy set <file>`, `positions add`, `positions import <file> --account <id> [--dry-run]`, `positions diff [<a> <b>]`, `prices set <instrument|pair> <value> --date <d> --currency <c>`, `compute`, `context <role> --workflow <w> [--subject <id>] [--run <id>]`, `show <record>` (fetches a section a pack omitted, ADR-0008), `render <block>`, `artifact submit <file> --kind <k> --run <id> --role <r>`, `verify <artifact>`, `run start --workflow <w> [--profile <p>] [--dispatch spawn|role-load] [--harness <h>]`, `run finish <id>`, `run status [<id>]`, `adapter generate --harness <h>`, `--version`, `--help`.
+**M0 commands.** `init`, `doctor`, `ledger adopt <path>…`, `policy validate [<file>]`, `policy show`, `policy set <file>`, `positions add <file> [--dry-run] [--expect-head <id|none>]` (gf-arch3, trade batch, ADR-0018), `positions import <file> --account <id> [--dry-run]`, `positions diff [<a> <b>]`, `prices set <instrument|pair> <value> --date <d> --currency <c>`, `compute`, `context <role> --workflow <w> [--subject <id>] [--run <id>]`, `show <record>` (fetches a section a pack omitted, ADR-0008), `render <block>`, `artifact submit <file> --kind <k> --run <id> --role <r>`, `verify <artifact>`, `run start --workflow <w> [--profile <p>] [--dispatch spawn|role-load] [--harness <h>]`, `run finish <id>`, `run status [<id>]`, `adapter generate --harness <h>`, `--version`, `--help`. (gf-arch4) Also:
+- `init [--dispatch auto|role-load]` (ADR-0020).
+- `policy set <file> --dry-run [--instruments <draft>]` and `artifact submit … --dry-run` for `strategy`, `strategy-digest` and `profile` (ADR-0021).
+- Every gated command's `--dry-run` accepts `--run <id>`, which records the proposal under the run (ADR-0021).
+- `run start` resolves `--dispatch` against the config setting, and refuses an omitted `--dispatch` when the setting is `auto` (ADR-0020).
 
 **Global flags.** `--book <dir>` (default: the working directory; no upward search, so a command never acts on a book the user did not point at), `--json`, `--as-of <YYYY-MM-DD>` on time-dependent commands (default: today's local date, resolved in `src/cli` and echoed in every result), `--profile <interactive|readonly>` (M2 adds `monitor`; the effective profile is the most restrictive of this flag and the run's pinned profile, §10.4).
 
@@ -26,6 +41,12 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch). Command names follow �
 - `1` unexpected failure: I/O, git, book locked, internal error.
 - `2` validation failure: bad flags or arguments, schema errors, refused import, `verify` failure, profile denial, refused adapter target, a required pack section over budget, `doctor` findings. The book is unchanged (NFR-10).
 - `10` reserved for `signals scan` (M2). No M0 command returns it.
+
+**Refused import (gf-arch3, owner decision 8).** `positions import` with any unmappable or invalid row exits 2 on both `--dry-run` and apply, and writes nothing (no version, no `imports/` file, no mapping, no `unknowns.yaml` entry; NFR-10 unchanged). The result lists **every** failing row, never only the first:
+- `errors[]`: one error per failing row, with `line`, `field` where one applies, and a stable code. An unmapped row is `ROW_UNMAPPED`; invalid values keep their own validation codes.
+- `data.unmapped[]`: one entry per unmapped row, `{line, account, identifiers {instrument?, isin?, symbol?}, currency?, reason, instrument_draft, add_command, map_command}`. `reason` is `NOT_IN_MASTER`, `AMBIGUOUS_ISIN` or `AMBIGUOUS_SYMBOL`. `instrument_draft` is the YAML entry for an `instruments set` file with the row's identifiers and currency filled in and the fields only the owner can give (`id`, `name`, `type`, `sleeve`) left as `null`, never guessed. `add_command` is the exact command to add the instrument: `capdesk instruments set .capdesk/scratch/instruments-add.yaml --dry-run` (ADR-0009, then applied with the owner's approval). `map_command` is the exact import re-run binding the identifier to an instrument already in the master (`--map <isin|symbol>:<value>=<instrument-id>`, ADR-0014), for when the instrument exists under another identifier.
+- `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments.
+- The text output prints the same list and commands. The owner adds the instrument and re-runs; nothing is queued.
 
 **Library parity.** Every command is a function in the library taking explicit arguments (book root, as-of, profile, injected `now`) and returning the same result object the JSON output serialises. `src/cli` only parses, injects and prints (ADR-0002).
 

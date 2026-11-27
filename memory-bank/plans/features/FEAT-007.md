@@ -44,28 +44,40 @@ FEAT-002 to FEAT-006.
 
 
 ## Behavior
-_Added 2026-11-27 by System Analyst (context `gf-analysis`). The design wins on conflict. `SA-Qn` labels refer to the open-questions note in context `gf-analysis`. `setup` steps are in FEAT-002; `update` steps are in FEAT-003._
+_Added 2026-11-27 by System Analyst (context `gf-analysis`). Refreshed 2026-11-27 (context `gf-analysis2`) against ADR-0005, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0017, ADR-0019, ADR-0020, ADR-0021 and the owner decisions (context `owner-decisions`). The design wins on conflict. `SA-Qn` labels refer to the question notes in contexts `gf-analysis` and `gf-analysis2`. "BA/PM rule" means the gf-tickets decision note on the System Analyst questions. `setup` steps are in FEAT-002; `update` steps are in FEAT-003._
 
-Routing (FR-25). The Desk Lead maps a plain request to `setup`, `update` or `status` (skills `capdesk-setup`, `capdesk-update`, `capdesk-status`, ADR-0005).
-- No book yet: `setup`.
+Flow spine, the same in every M0 workflow: route → announce the dispatch mode → `run start` → for each role: the core builds the pack (`context … --run`) → the role works → the role submits through the core and returns a path and a one-line status → Compliance before every owner gate (owner decision 10): each gated write is first run as a dry run with `--run`, which records a proposal, and Compliance submits a verdict naming those proposals and the gate (ADR-0021) → the owner gate where the workflow has one → each gated write applied with `--run` and the owner's words (`--approval-file`, ADR-0012), refused `VERDICT_REQUIRED` without a `PASS` → `run finish` → closing message (done / needs a decision / next). Files are the handoff: the Desk Lead passes paths, never content. Agents do no arithmetic: every figure they show the owner is quoted from a core result.
+
+Routing (FR-25, BA/PM rules). The Desk Lead maps a plain request to `setup`, `update` or `status` (skills `capdesk-setup`, `capdesk-update`, `capdesk-status`, ADR-0005).
+- A book with no policy head: `setup`. (What counts as configured after an interrupted setup: SA-Q36.)
+- `status` asked for before setup has finished: routed to `setup`.
+- `setup` asked for on a configured book: the Desk Lead offers `status` or `update`; no run starts.
 - A request that could mean two workflows with different consequences: ask back.
-- A workflow M0 does not have (for example "deploy my 1000"): say it is not available. Proposed: do not improvise, because that would produce numbers outside the core; `UNKNOWN - verify` (BA/PM).
-- `status` before `setup` has finished: proposed route to `setup`; `UNKNOWN - verify`.
+- A workflow M0 does not have (for example "deploy my 1000"): "not available"; no run starts; nothing improvised.
 
 `status` flow (Portfolio Analyst → Compliance; no owner gate):
-1. Route; announce dispatch mode; `run start --workflow status` with one as-of for the run.
-2. `context portfolio-analyst --workflow status --run <id>`.
-3. The Portfolio Analyst renders blocks, drafts in `.capdesk/scratch/` with the blocks unchanged, and runs `artifact submit --kind status-pack`. It returns the path and a one-line status.
-4. `context compliance-checker --workflow status --subject <path> --run <id>`. The Checker submits a `compliance-verdict` (`PASS`/`FAIL` with reasons); the verdict lands in the manifest.
-5. `run finish`. The closing message says what was done, what needs a decision (open unknowns, pending `doctor` findings) and what happens next.
+1. Route; `run start --workflow status --dispatch <mode> --as-of <d>`; announce `data.dispatch_mode` from the result (ADR-0020). `RUN_OPEN`: abandon the leftover run and report it. `OUT_OF_BAND_PENDING`: ask the owner to adopt or revert first; no pack can be produced until then.
+2. `context portfolio-analyst --workflow status --run <id>`, with the run's as-of.
+3. The Portfolio Analyst renders the nine required blocks (`changes`, `weights`, `drift`, `caps`, `cash-buckets`, `concentration`, `coverage`, `inbox`, `stale`) at the run's as-of, drafts in `.capdesk/scratch/` with the blocks unchanged, and runs `artifact submit --kind status-pack` (not gated). It returns the path and a one-line status.
+4. `context compliance-checker --workflow status --subject <path> --run <id>`. The Checker submits a `compliance-verdict` with `subject: <path>`, `gate: status` and `PASS`/`FAIL` with reasons; the verdict lands in the manifest.
+5. On `FAIL`: the Portfolio Analyst submits a revision with `supersedes: <path>`; Compliance checks it again. At most 3 submissions per chain (`REVISION_LIMIT`), then the Desk Lead stops and hands back to the owner (ADR-0013).
+6. `run finish`: `finished` if the chain head has `PASS`, otherwise `failed` with `outcome_reasons`.
+7. Closing message: what was done; what needs a decision (open unknowns, valuation gaps and stale rows from the pack, non-blocking `doctor` findings); what happens next. For a `failed` run it states that Compliance failed the pack, quotes the reasons from `run status`, and names the latest revision. A leftover run it abandoned is reported.
 
-Observable result: a status pack with the design 8.1 contents (changes, weights against targets, breaches, cash buckets, concentration with coverage, inbox, stale data); `verify` exits 0; the manifest holds both pack ids and the verdict.
+Observable result: a stored status pack holding all nine required blocks; `verify` exits 0; the manifest holds both pack ids, the `PASS` verdict and `status: finished`. On the example book the M0 agent-evaluation cases (ADR-0019, owner decision 16: `status-figures-example`, `status-figures-gaps`, `status-figures-after-update`) check that every figure in the pack's prose also appears in a block of the same pack.
 
 | Case | Expected observable result |
 |---|---|
-| first status, no earlier version or report | the changes section says there is no earlier state; it does not show an empty diff |
-| missing price at as-of | gap shown, nothing guessed; SA-Q7 |
-| Compliance `FAIL` | the status pack is already stored in `reports/`. What the owner sees, and the revision loop and its bound: SA-Q18 |
-| inbox content in M0 (the inbox is FEAT-011, M1) | SA-Q15 |
-| changes, inbox and stale-data figures have no block kind | SA-Q28 |
-| status pack stored in `reports/` without owner approval vs invariant 5 | SA-Q6 |
+| first status, no finished status run before | `changes` renders "No earlier status pack; nothing to compare." with `base=none`; not an empty diff |
+| status after an update | `changes` diffs from the positions id of the latest finished status run, so the owner sees every update since then, not only the last |
+| a held instrument has an older last close | used; date, age and (past the threshold) `stale` shown in the `stale` block (owner decisions 11, 14) |
+| a held instrument never priced at the as-of | excluded from weights; listed under valuation coverage; `stale` row `missing`; every weight-based block carries the exclusion line (ADR-0017) |
+| no prices entered at all | every holding unvalued; valuation coverage 0%; the pack still verifies. Which step enters prices in M0: SA-Q30 (BA/PM) |
+| an account's positions older than `stale_positions_days` | `stale` row for that account; a trade batch does not refresh it, only an import (ADR-0018) |
+| Compliance `FAIL` | the failed pack stays in `reports/` with its verdict (BA/PM rule, was SA-Q6; ADR-0013); revision loop as step 5 |
+| Compliance `FAIL` on the third submission | `run finish` gives `failed` with the reasons; the closing message quotes them |
+| status pack stored without owner approval | intended: the status gate is "none" (design 8; BA/PM rule, was SA-Q6) |
+| inbox content in M0 | one count: open unknowns (BA/PM rule). Missing prices are not unknowns (ADR-0017), so they are not counted there |
+| a blocking `doctor` finding at status time | `run start` is refused, so a stored pack never shows one; only non-blocking findings can appear in the closing message (ADR-0011) |
+| Compliance before an owner gate in `setup` and `update`, where nothing has been submitted yet | the verdict names run proposals (`items`), recorded by dry runs with `--run`; the apply needs a `PASS` on its item (ADR-0021). Gates: `setup-1`, `setup-2`, `update` |
+| setup to first status pack | in one session (NFR-11) |

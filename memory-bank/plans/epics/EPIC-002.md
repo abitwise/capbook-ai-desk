@@ -5,8 +5,8 @@ title: "Allocations, journal and dossiers"
 milestone: M1
 column: Backlog
 priority: P1
-features: [FEAT-009, FEAT-010, FEAT-011, FEAT-012, FEAT-013, FEAT-014]
-requirements: [FR-06, FR-07, FR-08, FR-09, FR-14, FR-20, NFR-01, NFR-11]
+features: [FEAT-009, FEAT-010, FEAT-011, FEAT-012, FEAT-013, FEAT-014, FEAT-041]
+requirements: [FR-01, FR-06, FR-07, FR-08, FR-09, FR-14, FR-20, NFR-01, NFR-11]
 source: 2026-11-27-capbook-ai-desk-design.md section 17 (M1)
 created: 2026-11-27 by BA/PM
 ---
@@ -22,6 +22,7 @@ Delivers the first decision the owner acts on: a contribution proposal that pass
 - FEAT-012 Owner-stated holding dossiers
 - FEAT-013 Allocator role with allocate and rebalance workflows
 - FEAT-014 Monthly report
+- FEAT-041 Setup interview path (added 2026-11-27 by BA/PM for owner decision 15; ticket CAP-044)
 
 ## Out of scope
 - Signal rules and monitoring (EPIC-003).
@@ -36,7 +37,7 @@ Taken from design section 17, restated as observable outcomes.
 - **Then** the decision record reaches status `RECONCILED`, and the next monthly review lists that decision with status `RECONCILED` and passes `verify` (exit 0).
 
 ## Requirements covered
-- Functional: FR-06, FR-07, FR-08, FR-09, FR-14, FR-20
+- Functional: FR-01 (interview path, FEAT-041), FR-06, FR-07, FR-08, FR-09, FR-14, FR-20
 - Non-functional: NFR-01, NFR-11
 
 ## Dependencies

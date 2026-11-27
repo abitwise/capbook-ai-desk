@@ -1,0 +1,4 @@
+{"id":"20261127T221315Z-orchestrator-decision-d3f3663d","kind":"decision","by":"orchestrator","at":"2026-11-27T22:13:15.920Z","verified_by":"","confidence":"high","refs":["CAP-001"],"supersedes":null}
+{"id":"20261127T221752Z-tech-lead-observation-0f542403","kind":"observation","by":"tech-lead","at":"2026-11-27T22:17:52.585Z","verified_by":"","confidence":"high","refs":["CAP-001","ADR-0001","ADR-0016","NFR-12"],"supersedes":null}
+{"id":"20261127T221843Z-tech-lead-decision-cd1dbd49","kind":"decision","by":"tech-lead","at":"2026-11-27T22:18:43.794Z","verified_by":"","confidence":"high","refs":["CAP-001","EPIC-001","ADR-0001","ADR-0002","ADR-0007","ADR-0016","NFR-01","NFR-08","NFR-09","NFR-12","NFR-13","memory-bank/plans/tickets/CAP-001.md"],"supersedes":null}
+{"id":"20261127T221947Z-orchestrator-decision-210d831a","kind":"decision","by":"orchestrator","at":"2026-11-27T22:19:47.526Z","verified_by":"","confidence":"high","refs":["CAP-001","EPIC-001"],"supersedes":null}

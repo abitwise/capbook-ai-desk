@@ -51,4 +51,14 @@ toolchain ADR. Open structural items for ADRs: `greenfield-plan.md` §8 (O-1…O
 M0 structure is decided in `50-decisions/`: ADR-0001 toolchain (O-11), ADR-0002 determinism and
 numbers (O-12), ADR-0003 computed-block markers and ADR-0004 ledger, guarded writer and git
 (O-13), ADR-0005 adapter output location (O-14), ADR-0006 book layout and ADR-0007 CLI contract
-(O-1, M0 part), ADR-0008 context-pack budgets (O-2). NFRs: `plans/nfr-catalog.md`.
+(O-1, M0 part), ADR-0008 context-pack budgets (O-2). M0 follow-ups (subtask gf-arch2): ADR-0009 instrument
+master writer, ADR-0010 block input classes and status-pack blocks, ADR-0011 out-of-band edits
+and `ledger adopt`, ADR-0012 owner approval records, ADR-0013 run lifecycle and revisions,
+ADR-0014 import source, as-of and head check, ADR-0015 manual price correction. Owner decisions of 2026-11-27 (subtask gf-arch3): ADR-0016 Node runtime floor
+(24 LTS), platforms and CI, ADR-0017 valuation gaps, staleness thresholds and M0 policy defaults,
+ADR-0018 `positions add` trade batch and exact stored arithmetic, ADR-0019 M0 agent-evaluation
+cases; ADR-0006/0007 amended so a refused import writes nothing. Remaining M0 gaps (subtask gf-arch4): ADR-0020 book config schema 1
+and the forced role-load setting, ADR-0021 Compliance before owner gates (proposals, pre-gate verdicts,
+`VERDICT_REQUIRED`), ADR-0022 record-reference tokens checked by `verify`; ADR-0005 amended with the
+install order `init` → `adapter generate` → setup.
+NFRs: `plans/nfr-catalog.md`.

@@ -24,6 +24,7 @@ The owner starts from a preset or an interview and ends with a confirmed policy,
 ## Out of scope
 - Remaining presets (FEAT-037).
 - The Challenger question at setup (FEAT-024).
+- The interview path (FEAT-041, EPIC-002; moved to M1 by owner decision 15). M0 setup is preset-only.
 
 ## Acceptance outline
 Feature-level outcomes. Tickets refine these in Workflow 03; this feature is not yet at the Definition of Ready.
@@ -44,30 +45,54 @@ FEAT-001.
 
 
 ## Behavior
-_Added 2026-11-27 by System Analyst (context `gf-analysis`). The design wins on conflict; structure follows ADR-0006 and ADR-0007. `SA-Qn` labels refer to the open-questions note in context `gf-analysis`. The owner-confirmation rules are in the gf-analysis decision note on M0 confirmation._
+_Added 2026-11-27 by System Analyst (context `gf-analysis`). Refreshed 2026-11-27 (context `gf-analysis2`) against ADR-0005, ADR-0006, ADR-0007, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0017, ADR-0020, ADR-0021 and the owner decisions (context `owner-decisions`). The design wins on conflict. `SA-Qn` labels refer to the question notes in contexts `gf-analysis` and `gf-analysis2`. "BA/PM rule" means the gf-tickets decision note on the System Analyst questions._
 
-`setup` flow (design 8: Strategist → Bookkeeper → Compliance; owner gates: policy/digest/profile, then positions).
-Preconditions: kit and adapter installed (ADR-0005); `capdesk` runs; a target directory. What the M0 "example book" is: SA-Q2.
-1. The owner starts `setup` (`capdesk-setup` skill, or a plain request the Desk Lead routes).
-2. No book yet: `init` runs first, then `run start --workflow setup --dispatch <mode>`. The manifest lives in the book, so `init` must come first.
-3. The Strategist reads its pack (`context strategist --workflow setup --run <id>`). The owner picks the preset (M0 ships one) or is interviewed (SA-Q20). The Strategist drafts in `.capdesk/scratch/`: strategy, policy, digest, profile, instrument entries.
-4. `policy validate <draft>` passes before the owner sees the policy.
-5. Owner gate 1. The owner confirms the policy, digest and profile, item by item. Only after that: `policy set`, then `artifact submit` for kinds `strategy`, `strategy-digest`, `profile`. The approval instruction is stored (confirmation decision note). Compliance before this gate or only at the end: SA-Q5.
-6. Instrument entries are written; no M0 command for that exists (SA-Q27).
-7. The Bookkeeper loads the first positions through the `update` path (FEAT-003). Owner gate 2: the owner confirms the positions.
-8. The Compliance Checker submits a `compliance-verdict`; `run finish`; the Desk Lead's closing message.
+`setup` flow (design 8: Strategist → Bookkeeper → Compliance; owner gates: policy, instruments, strategy, digest and profile at gate 1, then positions at gate 2). Compliance runs before EVERY owner gate (owner decision 10).
 
-Observable end state: `policy validate` exits 0; the digest and profile are stored with the owner's confirmation recorded; every instrument has exactly one sleeve or an unknown entry; position version 1 exists with `parent: null`; the manifest lists roles, pack ids, dispatch mode and the verdict; `doctor` exits 0.
+Preconditions:
+- A book exists and holds the adapter: `capdesk init` in an empty directory, then `capdesk adapter generate --harness <h>`. ADR-0005 refuses adapter output without `.capdesk/config.yaml`, so the Desk Lead can only be loaded inside a book that `init` made. This order is being confirmed by the Architect (context `gf-arch4`); until then `UNKNOWN - verify`.
+- The example inputs (owner decision 9): the preset choice, an instruments list, one generic CSV export per account (at least 2 accounts), and manual prices and FX for one as-of. Setup builds the book from them.
+- M0 is preset-only (owner decision 15; the interview path is FEAT-041 in EPIC-002). M0 ships one preset, passive core, whose values are still owed by the owner (CAP-013).
 
-Policy validation (ADR-0006): sleeve ids unique; targets in [0, 1] summing to 1 within 1e-9; vehicle weights sum to 1 within a sleeve; vehicle instruments exist; unknown keys refused.
+Steps (ADR-0021 sequence, run `R`):
+1. The owner starts `setup` (`capdesk-setup` skill, or a plain request the Desk Lead routes). Routing: a book with no policy head goes to `setup`; `setup` on a configured book offers `status` or `update` instead (BA/PM rule).
+2. The Desk Lead reads the adapter's capability statement and runs `run start --workflow setup --dispatch <mode> --as-of <d>`. It announces `data.dispatch_mode` from the result, never its own guess (ADR-0020). `RUN_OPEN` (a leftover run): the Desk Lead runs `run abandon <id>`, says so in its closing message, and starts again. `OUT_OF_BAND_PENDING`: the Desk Lead asks the owner to adopt or revert first (FEAT-001).
+3. The Strategist reads its pack (`context strategist --workflow setup --run R`). The owner picks the preset. The Strategist drafts in `.capdesk/scratch/` (git-ignored, not ledgered): strategy, policy, digest, profile, and instrument entries. The preset writes `cash.excess_must_be_labelled: false` and `monitoring.stale_price_days: 7`, `monitoring.stale_positions_days: 45` explicitly (ADR-0017). No thesis lines in M0 (BA/PM rule, was SA-Q3).
+4. Proposals: each gated write is first run as a dry run with `--run R`, which records the exact bytes the apply would store under `runs/R/proposals/` and in the manifest's `proposals[]` (ADR-0021): `instruments set <instr> --dry-run --run R` (warns `SLEEVES_UNCHECKED`); `policy set <policy> --dry-run --instruments <instr> --run R` (every `policy set` check against the master merged with the draft, defaults materialised); `artifact submit <draft> --kind strategy|strategy-digest|profile --role strategist --run R --dry-run` (runs `verify`, stores nothing). A refused dry run records nothing.
+5. Compliance before gate 1 (owner decision 10): `context compliance-checker --workflow setup --run R --subject proposal:<id16>` (repeatable), then a `compliance-verdict` with `items` naming the proposals and `gate: setup-1`. On `FAIL`, the Strategist revises in scratch and records new proposals; after three `FAIL` verdicts on one item kind in the run, another proposal of that kind is refused `REVISION_LIMIT` and the Desk Lead hands back to the owner. If the proposals do not fit the Compliance pack (`PACK_REQUIRED_OVER_BUDGET`), the kit splits gate 1 into several verdicts.
+6. Owner gate 1, item by item: policy, instruments, strategy, digest, profile. Each item is approved only by the owner's own message about that item; an approval of one item does not cover an item that was not shown (gf-analysis decision on M0 confirmation, rule 2). The owner rejecting a draft is not a Compliance `FAIL` and does not count toward the bound.
+7. The writes, in this order, each with `--run R` and the owner's words via `--approval-file` (ADR-0012). Each is refused `VERDICT_REQUIRED` unless every item it writes has a latest verdict of `PASS` in the run, matched by content hash (ADR-0021):
+   - `instruments set <instr>`: for each instrument without a sleeve, the same change set queues an unknown `instrument:<id>` / `sleeve`. Missing exposure maps are queued as unknowns too (BA/PM rule; their field naming is the Architect's).
+   - `policy set <policy>`: checks both directions (`SLEEVE_UNKNOWN`, `SLEEVE_IN_USE`), materialises every default, writes `policy/<NNNN>-<id16>.yaml` and `policy.yaml`.
+   - `artifact submit --kind strategy` (writes `strategy.md`), then `--kind strategy-digest`, then `--kind profile` (stored under `reports/<kind>/`). The first policy is a creation, not a `POLICY_CHANGE` (BA/PM rule).
+8. The Bookkeeper loads the first positions through the `update` import path (FEAT-003), one account at a time: `positions import <csv> --account <a> --dry-run --run R` (proposal `positions`, `data.head`), Compliance verdict with `gate: setup-2`, owner gate 2, then apply with `--expect-head`, `--run R` and the approval. The first apply passes `--expect-head none`. Because each apply is bound to the head its own dry run saw (ADR-0014), a second account's dry run must run after the first account is applied; see SA-Q35.
+9. Manual prices: no M0 workflow step enters them, though the example inputs hold them and `status` needs them (SA-Q30, BA/PM).
+10. `run finish` (exit 0; `data.status` is `finished` or `failed` with `outcome_reasons`). A stored artifact's verdict is the latest one naming its path or holding an `artifact` item with its content hash, so the gate-1 `PASS` on the strategy, digest and profile proposals covers the stored artifacts with no second review (ADR-0021). Then the Desk Lead's closing message (done / needs a decision / next).
+
+Observable end state: `policy validate` exits 0; `strategy.md`, the digest and the profile are stored; the ledger-replay check finds exactly one approval record per confirmed item (policy, instruments, strategy, digest, profile, and each positions apply), each naming the item's id and quoting an owner message (ADR-0012); every instrument has exactly one sleeve or an open `sleeve` unknown; position version 1 has `parent: null`; the manifest lists roles, pack ids, `dispatch_mode`, `dispatch_forced`, the proposals and the `setup-1` and `setup-2` verdicts, with `status: finished`; `doctor` exits 0 (see SA-Q31 for exports kept inside the book).
+
+Policy validation (ADR-0006, ADR-0009, ADR-0017): sleeve ids unique; targets in [0, 1] summing to 1 within 1e-9; vehicle weights sum to 1 within a sleeve; vehicle instruments exist; no sleeve dropped that an instrument still uses; `monitoring` thresholds are integers ≥ 0; unknown keys refused everywhere, inside `monitoring` too.
 
 | Case | Expected observable result |
 |---|---|
-| owner rejects or edits the policy draft | nothing written to the book; the Strategist revises in scratch |
+| owner rejects or edits a draft at gate 1 | book state unchanged: no policy version, `instruments.yaml`, `strategy.md`, digest or profile is written and `.capdesk/state.yaml` is unchanged. Run records do change (manifest, packs, proposals, verdicts); the rejected proposal stays in the run as a record (ADR-0021). The Strategist revises, records new proposals, and Compliance runs again before the gate is shown again. CAP-037 acceptance 2 ("nothing is written to the book") needs this wording (BA/PM) |
+| Compliance `FAIL` on the proposals before gate 1 | the owner is not asked to confirm a failing item; the Strategist revises. Three `FAIL`s on one item kind in the run: the next proposal of that kind is refused `REVISION_LIMIT`; the Desk Lead hands back to the owner (ADR-0021) |
+| a gated write in the run with no `PASS` verdict on its item (none, a `FAIL`, or a `PASS` revoked by a later `FAIL`) | exit `2` `VERDICT_REQUIRED`, naming each item and its latest verdict; nothing written |
+| a gated write without `--run` while the setup run is open | exit `2` `RUN_FLAG_REQUIRED`, naming the open run |
+| `run start` without `--dispatch` while config `dispatch: auto` | exit `2` `DISPATCH_REQUIRED` (ADR-0020) |
+| a gated write run without `--approval`/`--approval-file` | exit `2` `APPROVAL_REQUIRED`, nothing written |
+| an approval passed to `--dry-run` or to an ungated command | exit `2` `APPROVAL_NOT_APPLICABLE`, nothing written |
 | targets do not sum to 1.0 | exit `2`, error `field` names the sleeve targets |
-| a typo key in the policy | exit `2`, names the key |
-| instrument with no sleeve | accepted; queued in `unknowns.yaml`; `compute` reports a coverage gap |
-| instrument whose `sleeve` is not a policy sleeve | exit `2` (ADR-0006: "must name a policy sleeve") |
-| `setup` re-run on a configured book | SA-Q2 |
+| a typo key in the policy or in `monitoring` | exit `2`, names the key |
+| a negative or non-integer stale threshold | exit `2`, names the field (ADR-0017) |
+| `excess_must_be_labelled: true` set explicitly in M0 | accepted with warning `EXCESS_LABELS_UNAVAILABLE` (exit 0); every excess then shows as a breach (ADR-0017, owner decision 13) |
+| instrument with no sleeve | accepted; unknown `instrument:<id>`/`sleeve` queued in the same change set; `compute` reports a coverage gap; the unknown is removed when a later `instruments set` supplies the sleeve |
+| instrument whose `sleeve` is not a policy sleeve, once a policy head exists | exit `2` `SLEEVE_UNKNOWN` |
+| policy draft drops a sleeve an instrument still uses | exit `2` `SLEEVE_IN_USE`, naming the instruments |
+| `instruments set` with content equal to the master | warning `NO_CHANGE`, exit 0, nothing written |
+| duplicate `id`, or duplicate `isin` across the master | exit `2` |
+| `config.yaml` `approval_mode` other than `chat` | config validation fails, `APPROVAL_MODE_UNSUPPORTED` (ADR-0012) |
+| `setup` asked for on a configured book | the Desk Lead offers `status` or `update`; no run starts (BA/PM rule) |
 | a policy field with no strategy sentence behind it | Compliance `FAIL`. The schema carries no citation, so this check is judgement, not mechanical |
-| thesis lines at setup | SA-Q3 |
+| a later Compliance review of a stored `strategy`/`strategy-digest`/`profile` artifact gives `FAIL` | the stored artifact's latest verdict is now `FAIL`, so `run finish` gives `failed`. A revision is a new gated submit with `supersedes` (ADR-0013), which needs a new proposal, a `PASS` and the owner's approval again; at most 3 submissions per chain, then `REVISION_LIMIT` |
+| setup session ends before `run finish` | the run stays `open`; the next `run start` gets `RUN_OPEN`; the Desk Lead abandons it and reports it. Items already written stay written; their approval records remain in the ledger. What "configured book" means for routing then (a policy head but no position version, or some accounts still unimported), and whether `setup` resumes where it stopped: SA-Q36 (BA/PM) |

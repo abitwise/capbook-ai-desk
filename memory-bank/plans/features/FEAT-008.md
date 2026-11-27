@@ -42,18 +42,26 @@ FEAT-007.
 
 
 ## Behavior
-_Added 2026-11-27 by System Analyst (context `gf-analysis`). The design wins on conflict; structure follows ADR-0005 and ADR-0007. `SA-Qn` labels refer to the open-questions note in context `gf-analysis`._
+_Added 2026-11-27 by System Analyst (context `gf-analysis`). Refreshed 2026-11-27 (context `gf-analysis2`) against ADR-0005, ADR-0007, ADR-0011, ADR-0012, ADR-0013, ADR-0016, ADR-0019, ADR-0020 and the owner decisions (context `owner-decisions`). The design wins on conflict. `SA-Qn` labels refer to the question notes in contexts `gf-analysis` and `gf-analysis2`. "BA/PM rule" means the gf-tickets decision note on the System Analyst questions._
 
-Mode selection at run start: role-load mode if the force setting is on, or if the adapter's capability statement says the harness cannot spawn; otherwise spawn mode. The decision reads the capability, never the harness name (design 6.5). The Desk Lead announces the mode and passes `--dispatch spawn|role-load` to `run start`; the manifest records `dispatch_mode`.
+Install order: `capdesk init` in an empty directory, then `capdesk adapter generate --harness <h>` in that book, then the owner opens the harness there and starts `setup`. ADR-0005 refuses adapter output without `.capdesk/config.yaml`; `adapter generate` writes only install files and is exempt from the pending-edit check (ADR-0011). The Architect is confirming this order (context `gf-arch4`); until then `UNKNOWN - verify`.
 
-Role-load mode: the Desk Lead reads the role file from `.capdesk/kit/` and that role's stored pack, does the role's work, submits the artifact, drops the role, and moves on. The Compliance pack is rebuilt from disk and holds only the artifact. The book outputs match spawn mode; only `dispatch_mode` differs.
+Force setting (ADR-0020): `.capdesk/config.yaml` key `dispatch`, `auto` (default) or `role-load`. Set at creation with `capdesk init --dispatch auto|role-load`; changed later only by editing the file and running `ledger adopt .capdesk/config.yaml` with the owner's approval. `spawn` cannot be forced. No `config set` command in M0.
+
+Mode selection at run start: the Desk Lead reads the adapter's capability statement (never the harness name, design 6.5) and passes the mode it allows as `--dispatch spawn|role-load`. The core resolves it: with `dispatch: auto` the passed mode is recorded (omitted: `DISPATCH_REQUIRED`); with `dispatch: role-load` the run is role-load whatever was passed (warning `DISPATCH_FORCED` if `spawn` was passed). The manifest records `dispatch_mode` and `dispatch_forced`. The Desk Lead announces `data.dispatch_mode` from the result and keeps that mode for the whole run. The recorded mode is the Desk Lead's declaration; the core cannot observe spawning (accepted, BA/PM rule, was SA-Q21). The same limit holds for approval records (ADR-0012).
+
+Role-load mode: the Desk Lead reads the role file from `.capdesk/kit/` and that role's stored pack, does the role's work, submits the artifact, drops the role, and moves on. The Compliance pack is rebuilt from disk and holds only the subject. The book outputs match spawn mode; only `dispatch_mode` and `dispatch_forced` differ. The core enforces the revision bound (`REVISION_LIMIT`, ADR-0013, ADR-0021), the approval requirement (`APPROVAL_REQUIRED`, ADR-0012) and the pre-gate verdict (`VERDICT_REQUIRED`, ADR-0021) in both modes, so a weaker model in role-load mode cannot loop, skip Compliance, or skip a gate's record.
 
 | Case | Expected observable result |
 |---|---|
-| force setting on Claude Code, then `setup` + `status` | manifest `dispatch_mode: role-load`; status pack `verify` exits 0 |
-| where the force setting lives, and its invalid values | `UNKNOWN - verify` (no ADR names it; `.capdesk/config.yaml` holds local settings per design 9) |
-| what the recorded mode proves | the core cannot observe spawning; `dispatch_mode` is the Desk Lead's declaration (SA-Q21) |
-| spawning fails partway through a spawn-mode run | fall back to role-load or stop: `UNKNOWN - verify` |
+| book made with `init --dispatch role-load` on Claude Code, then `setup` + `status` | both manifests record `dispatch_mode: role-load` and `dispatch_forced: true`; status pack `verify` exits 0 |
+| `init --dispatch spawn`, or any value but `auto`/`role-load` | exit `2` `DISPATCH_SETTING_INVALID`, nothing written |
+| `dispatch` hand-edited in config | `run start` refused `OUT_OF_BAND_PENDING` until adopted; adopt refuses an invalid value `DISPATCH_SETTING_INVALID`, book unchanged |
+| `run start` with no `--dispatch` under `dispatch: auto` | exit `2` `DISPATCH_REQUIRED` |
+| spawning fails partway through a spawn-mode run | out of M0 scope (CAP-042 defers the fallback). In M0 the run stays `open` and the next `run start` gets `RUN_OPEN`; behaviour inside the failing run is `UNKNOWN - verify` (BA/PM) |
 | adapters regenerated from unchanged kit sources | byte-identical (golden `test/golden/adapters/<harness>.golden.txt`, ADR-0005) |
-| adapter target inside this repository, or under any `.grugops/` ancestor | refused, exit `2` `ADAPTER_TARGET_REFUSED` (ADR-0005) |
+| adapter target inside this repository, under any `.grugops/` ancestor, or without `.capdesk/config.yaml` | refused, exit `2` `ADAPTER_TARGET_REFUSED` (ADR-0005) |
+| an installed kit or adapter file edited in the book | `doctor` reports `INSTALL_DRIFT`; non-blocking, writes proceed (ADR-0011) |
 | owner text in `AGENTS.md` outside the adapter markers | untouched |
+| agent-evaluation run (ADR-0019) | `prepare` builds the book in a temp directory outside the repository through core commands only, then generates the adapter there; the maintainer drives the harness; unattended driving is `UNKNOWN - verify` until CAP-002 |
+| platform | Linux and macOS; Windows through WSL 2 as Linux; native Windows later (owner decision 3, ADR-0016, FEAT-040) |
