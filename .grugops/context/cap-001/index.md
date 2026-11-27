@@ -17,3 +17,5 @@
 | 2026-11-27T22:54:58.938Z | observation | qe-e2e | high |  | QE/E2E acceptance evidence for CAP-001, criterion by criterion, plus the tests QE added. Published as observation; the artifact-ref kind is refused on this host. |
 | 2026-11-27T22:54:59.078Z | observation | qe-e2e | high |  | QE/E2E verdict for CAP-001: BLOCKED_NEEDS_FIX. All five acceptance criteria hold as written, and the four mandatory gates are green. The block comes from one review item that ADR-0002 assigns to this review, and from two holes in the licence and dependency gate's fail-closed floor. All three are agent-fixable product or config changes for the Software Engineer. QE did not change product code or config. Head under test: 73fc22e, plus QE tests 7a2f0e4. |
 | 2026-11-27T22:55:57.886Z | failed-attempt | orchestrator | high |  | Cause: gate |
+| 2026-11-27T22:59:39.031Z | decision | tech-lead | high |  | Move: re-plan |
+| 2026-11-27T23:02:22.583Z | decision | orchestrator | high |  | Human answer (Workflow 04 step 15, gate-failure stop): **yes**. |

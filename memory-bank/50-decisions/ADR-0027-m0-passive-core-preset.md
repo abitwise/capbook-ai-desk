@@ -2,7 +2,9 @@
 
 ## Status
 
-proposed — awaiting owner approval (2026-11-27, Architect/Design, subtask gf-arch8). Owner decision 2A of the second set (context `owner-decisions`, note 20261127T224416Z-orchestrator-decision-1ca3a5ae): the Architect proposes the preset values, and the owner approves or adjusts them in one pass. Nothing here is accepted until the owner answers. When the owner approves, the Orchestrator records the answer, and this status becomes `accepted` with the owner's adjustments written in place. Once accepted, it unblocks CAP-013, CAP-014, CAP-037, CAP-043 and CAP-049.
+accepted — approved by the owner (Olger Oeselg) on 2026-11-27 without adjustments; recorded by the Orchestrator in context `owner-decisions`. Original proposal text follows.
+
+Was: proposed — awaiting owner approval (2026-11-27, Architect/Design, subtask gf-arch8). Owner decision 2A of the second set (context `owner-decisions`, note 20261127T224416Z-orchestrator-decision-1ca3a5ae): the Architect proposes the preset values, and the owner approves or adjusts them in one pass. Nothing here is accepted until the owner answers. When the owner approves, the Orchestrator records the answer, and this status becomes `accepted` with the owner's adjustments written in place. Once accepted, it unblocks CAP-013, CAP-014, CAP-037, CAP-043 and CAP-049.
 
 The structural rule this preset depends on (cash rows count in the sleeve `cash`) is not part of this proposal. It is ADR-0017 decision 8 (gf-arch8), accepted on Architect authority, because any policy with a `cash` sleeve needs it, the design 9.1 example included.
 
@@ -24,7 +26,7 @@ The Strategist bar (design 6.3, CAP-013 criterion 2): every policy field names t
 
 Copying the design 9.1 example would not work for passive core. It has a `stocks` sleeve. Its position caps (0.06 at cost, 0.10 at market) would breach on day one for a single global index fund. Its country cap (0.20) and non-base-currency cap (0.30) would breach for any euro investor holding a global equity fund, because such a fund is mostly non-euro and has one dominant country. A preset that breaches at target teaches the owner to ignore breaches, and that costs owner time (NFR-11).
 
-## Decision (proposed)
+## Decision
 
 **1. Files.** `kit/presets/passive-core/strategy.md` (the strategy text) and `kit/presets/passive-core/policy.yaml` (the policy draft). How a policy field cites its sentence (for example a YAML comment holding a sentence label) is CAP-013's choice. `policy set` re-serialises the stored version, so comments in the draft never reach the book.
 

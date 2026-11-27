@@ -17,3 +17,5 @@
 | 2026-11-27T22:55:54.444Z | observation | qe-e2e | high |  | CAP-005 QE result: BLOCKED_NEEDS_FIX. One blocking gap: gap 1. The other gaps are non-blocking. Reviewed commits 71df22f..aa5998f. Gates ran on the whole tree (see the gate observation). |
 | 2026-11-27T22:55:54.511Z | observation | qe-e2e | high |  | CAP-005 QE tests added. Recorded as an observation because this host refuses artifact-ref without a gate stamp. |
 | 2026-11-27T22:56:37.525Z | failed-attempt | orchestrator | high |  | Cause: gate |
+| 2026-11-27T23:00:47.062Z | decision | tech-lead | high |  | Move: re-plan |
+| 2026-11-27T23:02:22.631Z | decision | orchestrator | high |  | Human answer (Workflow 04 step 15, gate-failure stop): **yes**. |
