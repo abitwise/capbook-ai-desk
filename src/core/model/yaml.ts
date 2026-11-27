@@ -15,5 +15,10 @@ const BOOK_YAML_OPTIONS = Object.freeze({
  * Output is LF and ends with exactly one newline.
  */
 export function stringifyBook(value: unknown): string {
-  return stringify(value, BOOK_YAML_OPTIONS);
+  // yaml returns undefined for a top-level undefined or function; the string type must hold.
+  const out: unknown = stringify(value, BOOK_YAML_OPTIONS);
+  if (typeof out !== "string") {
+    throw new TypeError("stringifyBook: value has no YAML form");
+  }
+  return out;
 }

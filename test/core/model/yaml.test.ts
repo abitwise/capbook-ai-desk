@@ -57,4 +57,10 @@ describe("stringifyBook", () => {
     expect(out.endsWith("\n\n")).toBe(false);
     expect(out).not.toContain("\r");
   });
+
+  it("throws instead of returning undefined for a value with no YAML form", () => {
+    expect(() => stringifyBook(undefined)).toThrow(TypeError);
+    // yaml 2.9.1 throws its own Error ("Tag not resolved for Function value") for a function.
+    expect(() => stringifyBook(() => 1)).toThrow("Tag not resolved");
+  });
 });
