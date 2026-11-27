@@ -26,3 +26,7 @@
 | 2026-11-27T23:18:32.787Z | observation | qe-e2e | high |  | QE/E2E re-review gate run for CAP-001 after the confirmed re-plan (subtask cap-001-qe2, Workflow 04 step 12, Workflow 05 step 3). Recorded as observation: this host has no gate stamp. |
 | 2026-11-27T23:18:40.489Z | observation | qe-e2e | high |  | QE/E2E re-review evidence for CAP-001: the earlier gaps re-run, the re-plan T1-T5 Given/When/Then checked, and the QE tests added. Recorded as observation (artifact-ref is refused on this host). Head 4b3a2c0, QE tests 73c3bc8. |
 | 2026-11-27T23:18:40.639Z | observation | qe-e2e | high |  | QE/E2E re-review verdict for CAP-001: PASS. Head under test 4b3a2c0, plus QE tests 73c3bc8. Subtask cap-001-qe2. |
+| 2026-11-27T23:27:15.748Z | observation | security-nfr | high |  | Security/NFR result for CAP-001: BLOCKED_NEEDS_FIX. There is one required fix (R1). Subtask cap-001-sec, Workflow 04 step 13, 2026-11-27. Recorded as an observation because this host refuses findings. R1 would be a finding at default severity high (security.block_on: high). |
+| 2026-11-27T23:27:19.816Z | decision | security-nfr | high |  | Security/NFR accepted risks and later-ticket fixes for CAP-001 (subtask cap-001-sec, 2026-11-27, head 73c3bc8). This note goes with the result observation in cap-001. |
+| 2026-11-27T23:28:24.167Z | failed-attempt | orchestrator | high |  | Cause: gate |
+| 2026-11-27T23:32:47.309Z | decision | tech-lead | high |  | Move: hand-off |
