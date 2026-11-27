@@ -24,6 +24,11 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch9). This records owner deci
 - The gf-arch7 consequence that left this question open is resolved.
 - Unchanged: display precision, the `toFixed` rounding, the `num.ts` vector table, ADR-0018 decision 6 (half-to-even for average cost) and CAP-005's scope.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch11). This ratifies the two rule 2 floor additions of the CAP-001 re-plan (context `cap-001`, Tech Lead note 20261127T225939Z-tech-lead-decision-fe34970e task T5, implemented in commit 8a12023). The edited text is marked "(gf-arch11)".
+- `globalThis` and `global` are banned as restricted globals in every `src/core` tier.
+- The `src/core` tier globs and the type-aware block cover `.ts`, `.mts` and `.cts`.
+- Lint is named as a tripwire for direct use, not a containment boundary. The known evasions go to Security/NFR as residuals. They are recorded under Consequences and not decided here.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -54,6 +59,10 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
   - the bare-name twins of the banned `node:` modules;
   - `randomUUID`, `randomBytes` and `randomInt` as named imports from `node:crypto` or `crypto`, and `crypto.randomInt` as a property;
   - `env`, `argv` and `cwd` as named imports from `node:process` in `src/core/**`.
+- (gf-arch11) **The global object is banned in `src/core/**`.** `no-restricted-globals` lists `globalThis` and `global` in the shared `coreGlobals` array, so every tier inherits them. A reference to the global object is how `globalThis.fetch`, `globalThis.Date.now()`, `globalThis["fe" + "tch"]` and an alias such as `const g = globalThis` reach a banned value past the name-based rules. No core code needs the global object, because rule 1 passes values in. Only references that resolve to the global scope are flagged, so a local binding named `global` is allowed. This is ratified as CAP-001 implements it. Enumerating `{ object: "globalThis", property }` pairs is rejected (see Alternatives).
+- (gf-arch11) **Tier globs cover every TypeScript module extension.** The three `src/core` tier blocks and the type-aware block match `*.{ts,mts,cts}`, and not only `*.ts`. `tsconfig.json` includes `src/**/*.mts` and `src/**/*.cts`, so the project service finds those files. Before this, a `.mts` or `.cts` file under `src/core` matched no config block. `eslint .` skipped it silently, while `tsc` still compiled it when a `.ts` file imported it. Any later `src/core` block, including the CAP-020 `decimal.ts` exception and the M2 provider exception, uses the same extension set.
+  - The type-aware block matches `**/*.{ts,mts,cts}`, but the tsconfig adds `.mts` and `.cts` only under `src/`. A `.mts` or `.cts` file elsewhere therefore fails lint with a project-service error. That failure is loud, not silent, so it is accepted. The file's ticket widens the include when it needs one.
+  - `tsconfig.build.json` keeps `src/**/*.ts`. Lint coverage does not depend on it.
 - (gf-arch6) **Lint scope.** The lint run ignores `tools/grugops/`, the grugops kit tooling the factory installer copies into this repository. That code carries its own licence file, is not capdesk code, and fails `@eslint/js` recommended. CAP-001 ignored all of `tools/`. That is narrowed to `tools/grugops/`, so that any capdesk script later placed under `tools/` is linted. The one-line correction in `eslint.config.js` belongs to the CAP-001 review. No other path is ignored beyond `dist/`, `coverage/` and `test/fixtures/`.
 - The price provider (M2) will live in `src/core/prices/providers/` with its own lint exception for network imports, recorded in that milestone's ADR.
 
@@ -211,6 +220,8 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch9) Compare with an epsilon tolerance (for example `v > L + 1e-12`). Rejected. The display is not judged by any epsilon, so flag and figure could still disagree, and an epsilon is one more magic number.
 - (gf-arch9) Use `Math.round(x * 10000)`. Rejected. It disagrees with `formatWeight` on ties and on negative values (the `toBasisPoints` vectors).
 - (gf-arch9) Compare the `formatWeight` strings directly. Rejected. Comparing decimal strings numerically takes more code than reading them as integers.
+- (gf-arch11) Ban `globalThis.<name>` pairs with `no-restricted-properties` (QE's suggestion), instead of the global object itself. Rejected. It misses computed keys built at run time and aliases (`const g = globalThis; g.fetch`). The list would also have to repeat every banned global.
+- (gf-arch11) Forbid `.mts` and `.cts` files under `src/core`, instead of linting them. Rejected for now. That needs a separate file-name check, and it is a module-format rule, not a determinism rule. Linting them costs four glob edits. Security/NFR may still choose it to close the `.cts` part of the residuals below.
 
 ## Consequences
 
@@ -227,6 +238,37 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
   The model code at 88a5da1 already has no `**` operator: a grep of `src/core/model` finds `**` only in JSDoc comments. Read 2026-11-27, gf-arch7.
 - (gf-arch7) Scaling for comparisons (CAP-022, CAP-023). Compute converts the policy's `drift_band.abs_pp` and `drift_band.rel_pct` to fractions (÷ 100) once, where it reads the policy. ~~Every breach test (drift bands, caps, cash floor) then compares binary64 fraction with fraction, unrounded. As a result, a drift that displays as `"5.00"` pp can still breach a 5 pp band (`0.65 − 0.60` is 0.050000000000000044). Whether a breach should instead be judged on the displayed, rounded figure is **open, not decided here** (`UNKNOWN - verify`). It goes to BA/PM with the CAP-022 Tech Lead plan, and is in scope of the M1 rounding ADR owed above.~~ (gf-arch9) The owner decided this question (decision 1A, third set). Rule 5 "Breach comparisons" now judges every breach on `toBasisPoints` of both sides. That drift is 500 bp against a 500 bp band, so it is not a breach. The ÷ 100 conversion of `abs_pp` and `rel_pct` at policy read still stands.
 - (gf-arch9) Golden files need a boundary case per breach type: a value equal to its limit after rounding is not a breach (rows 1, 2 and 5 of the worked examples), and 1 bp more is a breach.
+- (gf-arch11) **Lint scope of the first consequence.** Rule 2 catches **direct** use: the banned name, property, syntax or static import written in a `src/core` file. It is a tripwire against accidental use. It is not a containment boundary against code written to evade it. Rule 6 tests and review cover the rest.
+- (gf-arch11) **Residuals for Security/NFR, not decided here.** The owner of NFR-08 rates these.
+  - Probe: on 2026-11-27, against the CAP-001 config at 4b3a2c0 with the type-aware layer off (`disableTypeChecked`, as the lint tests run), each snippet below was linted as a file under `src/core/model/`.
+  - Not flagged:
+    - dynamic `import("node:http")`. `no-restricted-imports` checks only static imports.
+    - `createRequire` from `node:module`, followed by a call to the function it returns.
+    - direct `eval("…")`.
+    - an alias such as `const D = Date; D.now()`.
+    - `Reflect.get(Date, "now")`.
+  - Flagged: `require("node:http")` in a `.cts` file, by `@typescript-eslint/no-require-imports`. That rule comes from typescript-eslint's recommended set, not from rule 2.
+  - Not checked: `new Function("…")` under the full type-aware run, where `@typescript-eslint/no-implied-eval` may flag it (`UNKNOWN - verify`).
+  - **Recommendation (Architect, for Security/NFR to accept or reject):** close only the two network-reaching module vectors, because NFR-08 is a stated owner-held target. Leave the alias, `eval` and `Reflect` class to review.
+    - The cheap close is three rule 2 additions in `src/core/**`:
+      - `node:module` and `module` added to the banned modules;
+      - a `no-restricted-syntax` selector `ImportExpression`, added to `coreSyntax` so every tier inherits it, the CAP-005 `modelSyntax` included;
+      - `require` added to `coreGlobals`.
+    - No M0 core code loads modules dynamically. A grep of `src/` on the CAP-001 and CAP-005 branches finds no `import(`, `require(` or `createRequire`.
+    - Adding these needs an amendment to this rule (one line each), cut as a ticket by BA/PM or carried by CAP-006 under that amendment. The M2 provider exception (above) would then also have to lift the `ImportExpression` selector, if the provider needs it.
+    - No ADR-0001 change is needed.
+  - **The esbuild install script.** esbuild 0.28.2 is a dev-only package (`"dev": true` in the lockfile; vite pulls it in). Its `hasInstallScript` is not approved by npm, so `npm ci` warns, and lint, typecheck, tests and build all pass without it. This is a toolchain supply-chain question, so it belongs to ADR-0001, not to this ADR.
+    - Recommendation: keep it unapproved, and make that an explicit ADR-0001 rule instead of a standing warning. No dependency install script runs; approving one needs an ADR-0001 amendment that names the package and the version. CI keeps the same posture through CAP-004.
+    - That is a short ADR-0001 amendment, written after Security/NFR rates it. It is not made here.
+- (gf-arch11) **CAP-005 rebase onto the CAP-001 fix.** Measured on 2026-11-27 with a three-way `git merge-tree` of base 73fc22e, CAP-001 at 4b3a2c0 and CAP-005 at 0a5715c, with no ref written.
+  - `eslint.config.js` merges cleanly.
+  - The result must keep all of the following:
+    - CAP-005's `tier({ …, syntax = coreSyntax })` parameter, and its `modelSyntax` built as `[...coreSyntax, …]`;
+    - `coreGlobals` used unchanged by every tier, so `globalThis` and `global` reach the model tier;
+    - the `{ts,mts,cts}` glob on all four blocks, the model tier call included (it carries `syntax: modelSyntax`);
+    - the `tools/grugops/` ignore.
+  - `test/lint/determinism.test.ts` conflicts, because both branches add `it` cases at the same place. Keep both sets: CAP-001's `globalThis`, `global`, `.mts` and `.cts` cases, and CAP-005's `**`/`**=` and bare-`Date()` cases. Neither side's case is edited or dropped.
+  - CAP-005's check that `pow-operator.ts` gives no findings under `src/core/book` holds only while that fixture does not use the global object.
 
 ## Rollback
 
@@ -234,5 +276,6 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 
 (gf-arch7) To undo the `num.ts` contract (the negative-zero rule, or the `formatWeight` unit), amend the table here, change `num.ts` and its test together, and regenerate the golden files. Until CAP-022 and CAP-030 commit golden files, nothing else depends on it.
 - (gf-arch9) To go back to unrounded breach tests, replace `toBasisPoints` on both sides with the plain fractions in the CAP-022 and CAP-023 comparisons, and regenerate the golden files that hold boundary cases. No book record holds a breach flag, so no data migrates. Rendered blocks in stored artifacts do show breaches: a later `verify` of an older artifact then reports `BLOCK_STALE` as a warning (ADR-0003 step 4), as for the gf-arch7 rollback above.
+- (gf-arch11) To undo the global-object ban or the wider globs, edit `coreGlobals` or the four `files` values in `eslint.config.js`, and the `tsconfig.json` include, then amend rule 2. No code or data depends on them.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.
