@@ -20,7 +20,7 @@ Positions stay true and complete, and a second import from the same broker asks 
 - Import scoped to one account; other accounts carried forward.
 - All-or-nothing: an import with any unmapped or invalid row is refused whole (exit 2, 0 bytes changed in the book). Unmapped rows are reported as unknowns in the dry-run result and the errors, with line number and identifiers, for the owner to resolve in the same `update` run (BA/PM decision on SA-Q1, option a, context `gf-tickets`, 2026-11-27).
 - Saved import mappings per source.
-- `positions add` / `positions close` for a change described in conversation.
+- `positions add` for a change described in conversation. `positions close` is deferred to M1 (EPIC-002), BA/PM decision in context `gf-plan4`: a removal by sale is a full `sell` in `positions add`, and any other removal (transfer out, delisting) is picked up by the account's next `positions import`, which replaces that account's rows whole (ADR-0014).
 - Bookkeeper role; the `update` workflow with a dry run and owner confirmation.
 
 ## Out of scope

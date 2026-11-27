@@ -106,8 +106,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [EPIC-006] M5 Learning loop  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-007] M6 Portability  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-008] M7 Public release  (owner: BA/PM, since: 2026-11-27)
-- [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-27)
-- [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-27)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-11-27)
 - [CAP-018] Import sources, saved mappings and the map flag  (owner: BA/PM, since: 2026-11-27)
 - [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
@@ -144,13 +142,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
 ## Ready (WIP 8/8)
+- [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-27)
+- [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-27)
 
 - [CAP-008] doctor reports changes made around the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: BA/PM, since: 2026-11-27)
 - [CAP-015] Position versions, heads and positions diff  (owner: BA/PM, since: 2026-11-27)
-- [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-27)
-- [CAP-004] CI pipeline on the Node and OS matrix  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 
@@ -158,8 +156,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 4/6)
-- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Orchestrator, since: 2026-11-27)
+## Ready for Dev (WIP 5/6)
+- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Orchestrator, since: 2026-11-27)
+- [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Orchestrator, since: 2026-11-27)
 
 - [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
@@ -168,7 +167,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 0/3)
 
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-005] Determinism primitives for canonical output and hashing  (owner: QE/E2E, since: 2026-11-27)
 
 
 ## In Security/NFR (WIP 1/2)
