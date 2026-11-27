@@ -95,6 +95,8 @@ limit (default from `factory.config.json#wip_limits`):
 WIP limits come from config (`wip_limits`); the numbers above are the lean defaults.
 
 ## Backlog (WIP unlimited)
+- [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Orchestrator, since: 2026-11-27)
+- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
 
 - [EPIC-001] M0 Walking skeleton  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-002] M1 Allocations, journal and dossiers  (owner: BA/PM, since: 2026-11-27)
@@ -156,10 +158,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 5/6)
+## Ready for Dev (WIP 3/6)
 
-- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
-- [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
