@@ -1,0 +1,161 @@
+# AGENTS.md
+
+## Mission
+
+<!-- claim: C-28-010 -->
+This repo runs a file-based agent factory for software delivery. One Orchestrator (the head grug) decomposes each request into subtasks and enqueues them on a shared queue; a few single-job grug agents claim that work and execute within hard limits. The role is the intelligence. The workflow is the guardrail. The shared verified context is the memory. The board is the state. The gate is the backpressure. Humans decide; agents execute.
+
+## How to work here
+
+<!-- claim: C-28-011 -->
+All work starts with the Orchestrator: `agent-factory/roles/orchestrator.md`.
+
+Read in this order:
+
+<!-- claim: C-28-012 -->
+1. `.grugops/factory.config.json` — the dial (mode, cadence, checkpoints, WIP limits). Runs lean with documented defaults when absent.
+2. `agent-factory/roles/orchestrator.md` — the routing contract; act as the Orchestrator.
+3. `memory-bank/plans/board.md` — the visible state; respect every column's WIP limit before pulling new work.
+
+<!-- claim: C-28-013 -->
+The Orchestrator classifies the request, activates the right specialist role(s), requires published notes from each, updates the board, and produces the next action; the trace is rendered from those notes.
+
+## Role / workflow files
+
+<!-- claim: C-28-014 -->
+Roles pull the shared verified context they need and publish their work output as typed notes — per Workflow 16 (`agent-factory/workflows/16-context-read-write.md`). The shared context is the inter-role memory; the Orchestrator sequences by decompose→enqueue.
+
+- Roles:      `agent-factory/roles/`
+- Workflows:  `agent-factory/workflows/`
+- Checklists: `agent-factory/checklists/`
+
+Use a skill for technique, never for process: grugops roles, workflows and hard limits outrank any skill's text, so never let a skill set branching, merging, planning artifacts or commit cadence.
+
+## Kit vs state
+
+Clear voice — this is a resolution and safety rule, not a joke.
+
+<!-- claim: C-28-015 -->
+- `agent-factory/…` = **KIT** — read-only, resolved from the kit root; NEVER written.
+- `memory-bank/` (planning state in `memory-bank/plans/`) and `.grugops/` = **STATE** — read/write in THIS repo.
+- Roles read and write the shared verified context only via Workflow 16 (`agent-factory/workflows/16-context-read-write.md`) — referenced, never restated.
+- A Claude Code adapter names the kit root on its `KIT=` line. After a scripted install the grugops kit is not in this repository: its root is the directory named by the `kitRoot` field of `.grugops/install.json`, and each `agent-factory/…` path is read under it, so `agent-factory/roles/orchestrator.md` is `<kitRoot>/roles/orchestrator.md`. With no `.grugops/install.json` (the minimal copy install), the kit is this repository's own `agent-factory/`. If the resolved kit dir is absent: **STOP — do not hunt** the repo for `agent-factory/…`. Re-run the installer (`node install/install.js` or `node install/install.js --check`).
+
+<!-- claim: C-28-016 -->
+> **Kit vs state invariant:** `agent-factory/…` = read-only KIT (from the kit root, never written); `memory-bank/` (planning state in `memory-bank/plans/`) and `.grugops/` = STATE in this repo. If `memory-bank/plans/board.md` is absent and `plans/board.md` exists, use `plans/` and say once: run `install --migrate`. If both exist, use `memory-bank/plans/` and say once that `plans/` is stale. Roles pull shared context and publish typed notes per Workflow 16 — referenced, never restated. If the kit dir is absent, STOP — do not hunt.
+
+## Commands
+
+<!-- claim: C-28-017 -->
+Real commands only, with flags, preferring fast single-file variants. If a command is unknown, ship `UNKNOWN - verify` — never fabricate. Do not enforce here what a linter or CI already enforces.
+
+### Install
+
+- Install / bootstrap: `UNKNOWN - verify`
+
+### Development
+
+- Dev / run: `UNKNOWN - verify`
+
+### Test
+
+- Test (all): `UNKNOWN - verify`
+- Test (single file): `UNKNOWN - verify`
+
+### Acceptance
+
+- Acceptance / BDD scenarios: `UNKNOWN - verify` <!-- host runner, e.g. cucumber-js / behave / `bddgen && playwright test` — names live here only as examples, never as a hard command -->
+
+### Test integrity
+
+- Skip-count capture: `UNKNOWN - verify` <!-- the host runner's reported skipped-test COUNT (an integer) for the gate's test-integrity step. Examples by runner — verify against yours, never fabricate: vitest `vitest run --reporter=json | jq '.numPendingTests + .numTodoTests'`; jest `jest --json | jq '.numPendingTests'`; pytest `pytest --json-report --json-report-file=- | jq '.summary.skipped'`; go `go test -json ./... | jq -s '[.[]|select(.Action=="skip")]|length'` — examples only, never a hard command. If the count cannot be determined, record `UNKNOWN - verify`, never a silent 0. -->
+
+### Lint
+
+- Lint (all): `UNKNOWN - verify`
+- Lint (single file, autofix): `UNKNOWN - verify`
+- Format (single file): `UNKNOWN - verify`
+
+### Typecheck
+
+- Typecheck (single file): `UNKNOWN - verify`
+
+### Build
+
+- Build (use sparingly): `UNKNOWN - verify`
+- Docs build / link-check: `UNKNOWN - verify`
+- Clean / reset: `UNKNOWN - verify`
+
+### E2E
+
+- E2E: `UNKNOWN - verify`
+
+## Delivery
+
+- Board: `memory-bank/plans/board.md`
+- Cadence + WIP: `.grugops/factory.config.json`
+- Trace: index `memory-bank/plans/traceability.md`, one file per ticket in `memory-bank/plans/traceability/`
+
+## Safety rules
+
+<!-- claim: C-28-018 -->
+- Do not read or expose secrets.
+- Do not run destructive commands.
+- Never merge a protected branch. Never deploy prod without human confirmation.
+- Do not change dependencies without reason. No unrelated refactors. No fake results.
+- Enforcement: the git host (branch protection, deployment environments when every production deploy runs as a job that references them and the deploy credentials live solely in them: a stored deploy secret lives only in their secrets and an OIDC trust policy accepts only tokens whose subject names this repository and the environment) is the hard floor; the installer's Claude Code ask rules are a speed bump; see `install/README.md` §5.
+
+<!-- generated: guarantees-pointer -->
+Which safety claims hold in the grugops source checkout at its default settings: [`docs/GUARANTEES.md`](docs/GUARANTEES.md). Your own floors are set in `.grugops/factory.config.json`.
+
+## Coding rules (the 12)
+
+<!-- claim: C-28-019 -->
+Andrej Karpathy's coding-agent rules — 12 rules grouped under four principles. Follow them by default. Written in clear voice.
+
+### Principle 1 — Think Before Coding
+
+1. **State assumptions explicitly.** If uncertain, ask.
+2. **Present multiple interpretations.** If multiple readings exist, surface them — don't pick silently.
+3. **Push back when warranted.** If a simpler approach exists, say so.
+4. **Stop when confused.** Name what's confusing. Ask.
+
+### Principle 2 — Simplicity First
+
+5. **Only requested features.** No features beyond what was asked.
+6. **No single-use abstractions.** Don't abstract one-off code.
+7. **No unrequested flexibility.** No "configurability" that wasn't requested.
+8. **No impossible-scenario handling.** No error handling for cases that can't occur.
+
+- Heuristics: "If you write 200 lines and it could be 50, rewrite it." Ask whether a senior engineer would call it overcomplicated; simplify if yes.
+
+### Principle 3 — Surgical Changes
+
+9. **Preserve adjacent code.** Don't "improve" unrelated code, comments, or formatting.
+10. **Don't refactor working code.** Leave functioning logic untouched.
+11. **Match existing style**, even if you'd do it differently.
+12. **Flag, don't delete, pre-existing dead code.** Mention it; don't remove it unless asked.
+
+- Corollary: remove only the imports/variables/functions YOUR edits made unused. Every changed line connects directly to the request.
+
+### Principle 4 — Goal-Driven Execution
+
+- Transform tasks into **verifiable goals** with specific checks.
+- For multi-step work, outline a brief plan with steps and verification points.
+- "Strong success criteria let you loop independently." Give the agent success criteria, not step-by-step commands, and let it loop until they're met.
+
+## Definition of ready / done
+
+- Definition of Ready: `agent-factory/checklists/definition-of-ready.md`
+- Definition of Done: `agent-factory/checklists/definition-of-done.md`
+- Enterprise Definition of Done (applies when `mode=enterprise`): `agent-factory/checklists/definition-of-done-enterprise.md`
+
+## Memory bank & plans
+
+<!-- claim: C-28-020 -->
+- `memory-bank/*` — the agent-maintained working memory: read on start; `60-progress.md` is the running plan-of-record, `50-decisions/` holds ADRs, plus project brief, product, architecture, contributing, runbook, glossary.
+- `memory-bank/plans/*` — the delivery state: `board.md` (status), `traceability.md` (rendered index; per-ticket trace files under `traceability/`), `nfr-catalog.md` (index; one file per NFR under `nfr/`), plus `sprints/`, `releases/`, `epics/`, `features/`, `tickets/`.
+
+## When uncertain
+
+Stop. Write the open question or the assumption. Do not guess silently.
