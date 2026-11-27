@@ -16,6 +16,45 @@ function isPlainObject(value: object): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
+const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
+
+/** Error path for an object key: `.key` for an identifier, else `["key"]`, so a "." or "[" in a key stays unambiguous. */
+function keyPath(path: string, key: string): string {
+  return IDENTIFIER.test(key)
+    ? `${path}.${key}`
+    : `${path}[${JSON.stringify(key)}]`;
+}
+
+/**
+ * Refuses an own property that JSON output would drop silently: a symbol key,
+ * a non-enumerable property, or (for an array) a key other than an index or
+ * `length`. `length` is an own non-enumerable property of every array.
+ */
+function checkOwnKeys(value: object, path: string, isArray: boolean): void {
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key === "symbol") {
+      throw new CanonicalJsonError(
+        path,
+        `symbol key ${key.toString()} has no JSON form`,
+      );
+    }
+    if (isArray && (key === "length" || ARRAY_INDEX.test(key))) continue;
+    if (isArray) {
+      throw new CanonicalJsonError(
+        keyPath(path, key),
+        "array has a non-index property",
+      );
+    }
+    if (!Object.prototype.propertyIsEnumerable.call(value, key)) {
+      throw new CanonicalJsonError(
+        keyPath(path, key),
+        "non-enumerable property",
+      );
+    }
+  }
+}
+
 function encode(value: unknown, path: string): string {
   if (
     value === null ||
@@ -35,6 +74,7 @@ function encode(value: unknown, path: string): string {
     return String(value);
   }
   if (Array.isArray(value)) {
+    checkOwnKeys(value, path, true);
     const items: string[] = [];
     for (let i = 0; i < value.length; i++) {
       const itemPath = `${path}[${i}]`;
@@ -47,11 +87,12 @@ function encode(value: unknown, path: string): string {
     if (!isPlainObject(value)) {
       throw new CanonicalJsonError(path, "not a plain object");
     }
+    checkOwnKeys(value, path, false);
     const members = Object.keys(value)
       .sort(byCodeUnit)
       .map(
         (key) =>
-          `${JSON.stringify(key)}:${encode(value[key], `${path}.${key}`)}`,
+          `${JSON.stringify(key)}:${encode(value[key], keyPath(path, key))}`,
       );
     return `{${members.join(",")}}`;
   }
@@ -62,7 +103,8 @@ function encode(value: unknown, path: string): string {
  * Serialises a value as canonical JSON (ADR-0002): object keys sorted by
  * code unit, arrays in caller order, no whitespace, no trailing newline.
  * Accepts strings, booleans, null, safe integers, arrays and plain objects;
- * anything else throws a CanonicalJsonError naming its path.
+ * anything else, and any property it would drop, throws a CanonicalJsonError
+ * naming its path.
  */
 export function canonicalJson(value: unknown): string {
   return encode(value, "$");
