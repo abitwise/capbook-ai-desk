@@ -89,6 +89,17 @@ describe("formatters refuse values with no decimal form", () => {
     },
   );
 
+  it("refuse a non-number instead of coercing it, naming it by typeof", () => {
+    const bad = [null, [], "0.5", true, undefined, {}, 1n, Object.create(null)];
+    for (const format of all) {
+      for (const x of bad) {
+        expect(() => format(x as number)).toThrow(RangeError);
+      }
+    }
+    expect(() => formatWeight(null as unknown as number)).toThrow("a object");
+    expect(() => formatWeight("0.5" as unknown as number)).toThrow("a string");
+  });
+
   it("formatWeight range-checks the scaled value", () => {
     // ADR-0002 table row: 1e19 x 100 is 1e21.
     expect(() => formatWeight(1e19)).toThrow(RangeError);

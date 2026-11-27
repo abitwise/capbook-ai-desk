@@ -11,12 +11,21 @@ function checkFormattable(x: number, what = String(x)): void {
   }
 }
 
+/** Refuses a non-number before any scaling; names it by typeof (String() can throw). */
+function checkNumber(x: unknown): asserts x is number {
+  if (typeof x !== "number" || !Number.isFinite(x)) {
+    const what = typeof x === "number" ? String(x) : `a ${typeof x}`;
+    throw new RangeError(`cannot format ${what}: not a finite number`);
+  }
+}
+
 function dropNegativeZero(s: string): string {
   return NEGATIVE_ZERO.test(s) ? s.slice(1) : s;
 }
 
 /** Amount with 2 decimals. */
 export function formatAmount(x: number): string {
+  checkNumber(x);
   checkFormattable(x);
   return dropNegativeZero(x.toFixed(2));
 }
@@ -26,6 +35,7 @@ export function formatAmount(x: number): string {
  * The x100 for display happens only here; the range check runs on the scaled value.
  */
 export function formatWeight(x: number): string {
+  checkNumber(x);
   const points = x * 100;
   checkFormattable(points, `${String(x)} (x100 = ${String(points)})`);
   return dropNegativeZero(points.toFixed(2));
@@ -33,6 +43,7 @@ export function formatWeight(x: number): string {
 
 /** Quantity with up to 6 decimals; trailing fraction zeros and a bare dot removed. */
 export function formatQuantity(x: number): string {
+  checkNumber(x);
   checkFormattable(x);
   // toFixed(6) always has a dot, so only zeros after it are stripped.
   return dropNegativeZero(x.toFixed(6).replace(/0+$/, "").replace(/\.$/, ""));

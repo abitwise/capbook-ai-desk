@@ -112,8 +112,7 @@ describe("num.ts range boundaries (ADR-0002 rule 5)", () => {
   });
 
   it("formatAmount and formatQuantity refuse a non-number instead of coercing it", () => {
-    // formatWeight is left out on purpose: it coerces (null -> "0.00"); reported
-    // as a QE gap in context cap-005, not pinned here.
+    // formatWeight refuses the same inputs; pinned in num.test.ts.
     for (const bad of ["1.5", null, undefined, true]) {
       const x = bad as unknown as number;
       expect(() => formatAmount(x)).toThrow(RangeError);
