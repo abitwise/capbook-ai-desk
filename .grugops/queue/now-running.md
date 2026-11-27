@@ -3,5 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| gf-analysis4 | grugops-system-analyst | grugops-system-analyst |  | 2026-11-27T22:38:58.152Z |
-| cap-005-r2 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-11-27T22:43:00.334Z |
+| cap-001-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-27T22:47:43.115Z |
+| cap-005-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-27T22:47:43.143Z |
+| gf-arch8 | grugops-architect-design | grugops-architect-design |  | 2026-11-27T22:47:43.186Z |

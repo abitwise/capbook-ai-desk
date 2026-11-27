@@ -164,11 +164,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 
-## In Development (WIP 1/3)
+## In Development (WIP 0/3)
 
-- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Software Engineer, since: 2026-11-27)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-005] Determinism primitives for canonical output and hashing  (owner: QE/E2E, since: 2026-11-27)
 
 - [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: QE/E2E, since: 2026-11-27)
 

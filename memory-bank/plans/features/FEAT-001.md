@@ -57,7 +57,7 @@ Write path, the same for every mutating command (guarded writer, ADR-0004 as ame
 5. Commit only the ledgered paths (auto-commit on by default), so a core commit never carries an out-of-band edit.
 Observable result: +1 ledger entry, +1 commit, `doctor` exits 0 when nothing else is pending.
 Refusal order: the steps run in this order, so a command reports the first step that refuses: `PROFILE_DENIED`, then `BOOK_LOCKED`, then `OUT_OF_BAND_PENDING`, then the step 3 codes. Example: with an edit pending and a run left open, `run start` reports `OUT_OF_BAND_PENDING`; only after the findings clear does it report `RUN_OPEN` (ADR-0024).
-Every command except `init`, `--version` and `--help`, read or write, also needs `--book` (default: the working directory) to be a book, meaning `.capdesk/ledger.jsonl` exists; otherwise exit `2` `NOT_A_BOOK`, naming the directory, with no upward search (ADR-0007, ADR-0026). The lock and the scan need a book, so it precedes them; whether it is checked before or after `PROFILE_DENIED` is not stated: `UNKNOWN - verify` (Architect, low).
+Every command except `init`, `--version` and `--help`, read or write, also needs `--book` (default: the working directory) to be a book, meaning `.capdesk/ledger.jsonl` exists; otherwise exit `2` `NOT_A_BOOK`, naming the directory, with no upward search (ADR-0007, ADR-0026). The lock and the scan need a book, so it precedes them; whether it is checked before or after `PROFILE_DENIED` is not stated: `UNKNOWN - verify` (Architect, SA-Q40).
 
 Blocking and non-blocking findings (ADR-0011). `doctor` itself reports every finding and exits `2` on any of them; the split only decides whether writes proceed.
 
