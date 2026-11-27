@@ -23,16 +23,23 @@ export const RUNTIME_DEPENDENCIES = ["yaml", "zod"];
 /** @param {string} a @param {string} b */
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+const isMap = (value) =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 /**
  * One line per lockfile package whose licence is missing or not allowlisted.
  * The root entry (key "") is our own package and is skipped.
- * @param {{ packages?: Record<string, { version?: string, license?: unknown }> }} lock
+ * A lockfile without a packages map fails closed: nothing can be checked.
+ * @param {{ packages?: unknown }} lock
  * @returns {string[]}
  */
 export function licenceProblems(lock) {
+  if (!isMap(lock.packages)) return ["lockfile has no packages map"];
   const problems = [];
-  for (const [path, entry] of Object.entries(lock.packages ?? {})) {
+  for (const [path, value] of Object.entries(lock.packages)) {
     if (path === "") continue;
+    const entry = isMap(value) ? value : {};
     const licence = entry.license;
     if (typeof licence === "string" && ALLOWED_LICENCES.has(licence)) continue;
     const shown =
@@ -41,14 +48,40 @@ export function licenceProblems(lock) {
         : typeof licence === "string"
           ? licence
           : JSON.stringify(licence);
-    problems.push(`${path} ${entry.version ?? "(no-version)"} ${shown}`);
+    const version =
+      typeof entry.version === "string" ? entry.version : "(no-version)";
+    problems.push(`${path} ${version} ${shown}`);
   }
   return problems.sort(byCodeUnit);
 }
 
 /**
- * One line per runtime dependency that is extra or missing.
- * @param {{ dependencies?: Record<string, string> }} pkg
+ * Names in a dependency field that fall outside RUNTIME_DEPENDENCIES.
+ * Map fields are optionalDependencies/peerDependencies; bundle fields are arrays.
+ * Any other shape (bundleDependencies: true included) fails closed.
+ * @param {string} field @param {unknown} value @param {boolean} isBundle
+ * @returns {string[]}
+ */
+function extraFieldProblems(field, value, isBundle) {
+  if (value === undefined) return [];
+  const names = isBundle
+    ? Array.isArray(value) && value.every((n) => typeof n === "string")
+      ? value
+      : null
+    : isMap(value)
+      ? Object.keys(value)
+      : null;
+  if (names === null)
+    return [`dependency not allowed (${field}): ${JSON.stringify(value)}`];
+  return names
+    .filter((name) => !RUNTIME_DEPENDENCIES.includes(name))
+    .map((name) => `dependency not allowed (${field}): ${name}`);
+}
+
+/**
+ * One line per runtime dependency that is extra or missing, across every field
+ * npm installs for users. devDependencies are left to the licence check.
+ * @param {{ dependencies?: Record<string, string>, optionalDependencies?: unknown, peerDependencies?: unknown, bundleDependencies?: unknown, bundledDependencies?: unknown }} pkg
  * @returns {string[]}
  */
 export function dependencyProblems(pkg) {
@@ -58,7 +91,28 @@ export function dependencyProblems(pkg) {
   return [
     ...extra.map((name) => `dependency not allowed: ${name}`),
     ...missing.map((name) => `dependency missing: ${name}`),
+    ...extraFieldProblems(
+      "optionalDependencies",
+      pkg.optionalDependencies,
+      false,
+    ),
+    ...extraFieldProblems("peerDependencies", pkg.peerDependencies, false),
+    ...extraFieldProblems("bundleDependencies", pkg.bundleDependencies, true),
+    ...extraFieldProblems("bundledDependencies", pkg.bundledDependencies, true),
   ].sort(byCodeUnit);
+}
+
+/** Thrown when an input file cannot be read or parsed. */
+class UnreadableError extends Error {}
+
+/** @param {string} path @returns {any} */
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new UnreadableError(`cannot read ${path}: ${reason}`);
+  }
 }
 
 /**
@@ -66,11 +120,18 @@ export function dependencyProblems(pkg) {
  * @returns {string[]}
  */
 export function check(lockfilePath) {
-  const lock = JSON.parse(readFileSync(lockfilePath, "utf8"));
-  const pkg = JSON.parse(
-    readFileSync(join(dirname(lockfilePath), "package.json"), "utf8"),
-  );
-  return [...licenceProblems(lock), ...dependencyProblems(pkg)];
+  const lock = readJson(lockfilePath);
+  const pkg = readJson(join(dirname(lockfilePath), "package.json"));
+  const version = isMap(lock) ? lock.lockfileVersion : undefined;
+  const versionProblems =
+    version === 2 || version === 3
+      ? []
+      : [`lockfile not supported: lockfileVersion ${version}, need 2 or 3`];
+  return [
+    ...versionProblems,
+    ...licenceProblems(isMap(lock) ? lock : {}),
+    ...dependencyProblems(isMap(pkg) ? pkg : {}),
+  ];
 }
 
 /**
@@ -79,7 +140,17 @@ export function check(lockfilePath) {
  */
 export function main(args) {
   const lockfilePath = args[0] ?? "package-lock.json";
-  const problems = check(lockfilePath);
+  let problems;
+  try {
+    problems = check(lockfilePath);
+  } catch (error) {
+    if (!(error instanceof UnreadableError)) throw error;
+    return {
+      code: 1,
+      stdout: "",
+      stderr: `check-licences: ${error.message}\n`,
+    };
+  }
   if (problems.length === 0) {
     return {
       code: 0,

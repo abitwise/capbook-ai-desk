@@ -1,4 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
@@ -125,5 +128,145 @@ describe("check", () => {
     expect(check(fixture("extra-dep"))).toEqual([
       "dependency not allowed: fixture-third-dep",
     ]);
+  });
+});
+
+describe("lockfile shape fails closed", () => {
+  it("cli exits 1 and names a missing packages map", () => {
+    const result = runCli(fixture("no-packages"));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("lockfile has no packages map");
+  });
+
+  it("cli exits 1 and names lockfileVersion 1", () => {
+    const result = runCli(fixture("lockfile-v1"));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "lockfile not supported: lockfileVersion 1, need 2 or 3",
+    );
+  });
+
+  it("refuses a missing or unknown lockfileVersion", () => {
+    const dir = mkdtempSync(join(tmpdir(), "capdesk-lock-"));
+    try {
+      writeFileSync(
+        join(dir, "package.json"),
+        JSON.stringify({ dependencies: { yaml: "^2", zod: "^4" } }),
+      );
+      writeFileSync(join(dir, "package-lock.json"), '{"packages":{}}');
+      expect(check(join(dir, "package-lock.json"))).toEqual([
+        "lockfile not supported: lockfileVersion undefined, need 2 or 3",
+      ]);
+      writeFileSync(
+        join(dir, "package-lock.json"),
+        '{"lockfileVersion":4,"packages":{}}',
+      );
+      expect(check(join(dir, "package-lock.json"))).toEqual([
+        "lockfile not supported: lockfileVersion 4, need 2 or 3",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("licenceProblems reports a missing, null or array packages map", () => {
+    const expected = ["lockfile has no packages map"];
+    expect(licenceProblems({})).toEqual(expected);
+    expect(licenceProblems({ packages: null })).toEqual(expected);
+    expect(licenceProblems({ packages: [] })).toEqual(expected);
+    expect(licenceProblems({ packages: "x" })).toEqual(expected);
+  });
+
+  it("licenceProblems reports a non-object entry without crashing", () => {
+    expect(
+      licenceProblems({ packages: { "node_modules/x": null, "": {} } }),
+    ).toEqual(["node_modules/x (no-version) (none)"]);
+  });
+});
+
+describe("every runtime-dependency field is checked", () => {
+  const base = { dependencies: { yaml: "^2", zod: "^4" } };
+
+  it("cli exits 1 and names an optional dependency", () => {
+    const result = runCli(fixture("optional-dep"));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "dependency not allowed (optionalDependencies): fixture-extra-opt",
+    );
+  });
+
+  it("names an extra peer dependency, allows zod as a peer", () => {
+    expect(
+      dependencyProblems({
+        ...base,
+        peerDependencies: { "fixture-peer": "^1" },
+      }),
+    ).toEqual(["dependency not allowed (peerDependencies): fixture-peer"]);
+    expect(
+      dependencyProblems({ ...base, peerDependencies: { zod: "^4" } }),
+    ).toEqual([]);
+  });
+
+  it("fails closed on bundle fields", () => {
+    expect(dependencyProblems({ ...base, bundleDependencies: true })).toEqual([
+      "dependency not allowed (bundleDependencies): true",
+    ]);
+    expect(
+      dependencyProblems({
+        ...base,
+        bundledDependencies: ["fixture-bundled", "yaml"],
+      }),
+    ).toEqual([
+      "dependency not allowed (bundledDependencies): fixture-bundled",
+    ]);
+  });
+
+  it("names a non-object map field", () => {
+    expect(
+      dependencyProblems({ ...base, optionalDependencies: ["fixture-x"] }),
+    ).toEqual(['dependency not allowed (optionalDependencies): ["fixture-x"]']);
+  });
+});
+
+describe("unreadable input", () => {
+  it("returns exit 1 and one readable line for a missing lockfile", () => {
+    const missing = fixture("does-not-exist");
+    const result = main([missing]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr.startsWith("check-licences: cannot read")).toBe(true);
+    expect(result.stderr).toContain(missing);
+    expect(result.stderr.trimEnd().split("\n")).toHaveLength(1);
+  });
+
+  it("names the package.json path when it is missing beside the lockfile", () => {
+    const dir = mkdtempSync(join(tmpdir(), "capdesk-lock-"));
+    try {
+      writeFileSync(
+        join(dir, "package-lock.json"),
+        '{"lockfileVersion":3,"packages":{}}',
+      );
+      const result = main([join(dir, "package-lock.json")]);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain(
+        `check-licences: cannot read ${join(dir, "package.json")}`,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("names a lockfile that is not valid JSON", () => {
+    const dir = mkdtempSync(join(tmpdir(), "capdesk-lock-"));
+    try {
+      writeFileSync(join(dir, "package-lock.json"), "{not json");
+      const result = main([join(dir, "package-lock.json")]);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain(
+        `check-licences: cannot read ${join(dir, "package-lock.json")}`,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
