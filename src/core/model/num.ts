@@ -1,35 +1,41 @@
-// The single rounding point for displayed numbers (ADR-0002 rule 5).
+// The single rounding point for displayed numbers (ADR-0002 rule 5, num.ts contract).
 // toFixed's result is fixed by the spec and does not depend on locale.
-// Negative zero keeps toFixed's literal "-0.00" / "-0" until the Architect
-// decides (CAP-005 plan, open item).
+// No formatter returns a negative zero: a result matching ^-0(\.0+)?$ loses its "-".
 
 const LIMIT = 1e21; // toFixed switches to exponent notation at 1e21.
+const NEGATIVE_ZERO = /^-0(\.0+)?$/;
 
-function checkFormattable(x: number): void {
+function checkFormattable(x: number, what = String(x)): void {
   if (!Number.isFinite(x) || Math.abs(x) >= LIMIT) {
-    throw new RangeError(
-      `cannot format ${String(x)}: not finite or |x| >= 1e21`,
-    );
+    throw new RangeError(`cannot format ${what}: not finite or |x| >= 1e21`);
   }
+}
+
+function dropNegativeZero(s: string): string {
+  return NEGATIVE_ZERO.test(s) ? s.slice(1) : s;
 }
 
 /** Amount with 2 decimals. */
 export function formatAmount(x: number): string {
   checkFormattable(x);
-  return x.toFixed(2);
+  return dropNegativeZero(x.toFixed(2));
 }
 
-/** Weight with 2 decimals, in the unit the caller displays (no scaling here). */
+/**
+ * Weight as percentage points with 2 decimals; x is a fraction (0.1234 -> "12.34").
+ * The x100 for display happens only here; the range check runs on the scaled value.
+ */
 export function formatWeight(x: number): string {
-  checkFormattable(x);
-  return x.toFixed(2);
+  const points = x * 100;
+  checkFormattable(points, `${String(x)} (x100 = ${String(points)})`);
+  return dropNegativeZero(points.toFixed(2));
 }
 
 /** Quantity with up to 6 decimals; trailing fraction zeros and a bare dot removed. */
 export function formatQuantity(x: number): string {
   checkFormattable(x);
   // toFixed(6) always has a dot, so only zeros after it are stripped.
-  return x.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+  return dropNegativeZero(x.toFixed(6).replace(/0+$/, "").replace(/\.$/, ""));
 }
 
 const DECIMAL_STRING = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/;

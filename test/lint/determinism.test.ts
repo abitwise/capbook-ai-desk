@@ -105,6 +105,20 @@ describe("ADR-0002 determinism lint rules", () => {
     );
   });
 
+  it("flags ** and **= in src/core/model but not elsewhere in src/core (ADR-0002 gf-arch7)", async () => {
+    const findings = await lintAs(
+      "pow-operator.ts",
+      "src/core/model/fixture.ts",
+    );
+    const pow = findings.filter(
+      (f) => f.rule === "no-restricted-syntax" && f.message.includes("**"),
+    );
+    expect(pow).toHaveLength(2);
+    expect(await lintAs("pow-operator.ts", "src/core/book/fixture.ts")).toEqual(
+      [],
+    );
+  });
+
   it("flags the global object alias in src/core", async () => {
     const [result] = await eslint.lintText("export const g = global;\n", {
       filePath: `${root}src/core/fixture.ts`,
@@ -127,6 +141,14 @@ describe("ADR-0002 determinism lint rules", () => {
       await lintAs("date-now.mts", "src/core/model/fixture.cts"),
       "no-restricted-properties",
       "Date.now",
+    );
+  });
+
+  it("still flags bare Date() in src/core/model (the model syntax list keeps the src/core selectors)", async () => {
+    expectError(
+      await lintAs("date-bare.ts", "src/core/model/fixture.ts"),
+      "no-restricted-syntax",
+      "Date()",
     );
   });
 });
