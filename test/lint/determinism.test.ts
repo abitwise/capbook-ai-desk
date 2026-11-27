@@ -93,4 +93,40 @@ describe("ADR-0002 determinism lint rules", () => {
       [],
     );
   });
+
+  it("flags globalThis.fetch in src/core/model but not in src/cli", async () => {
+    expectError(
+      await lintAs("global-this-fetch.ts", "src/core/model/fixture.ts"),
+      "no-restricted-globals",
+      "globalThis",
+    );
+    expect(await lintAs("global-this-fetch.ts", "src/cli/fixture.ts")).toEqual(
+      [],
+    );
+  });
+
+  it("flags the global object alias in src/core", async () => {
+    const [result] = await eslint.lintText("export const g = global;\n", {
+      filePath: `${root}src/core/fixture.ts`,
+    });
+    expect(result?.messages.map((m) => m.ruleId)).toContain(
+      "no-restricted-globals",
+    );
+  });
+
+  it("lints .mts files under src/core (flags Date.now)", async () => {
+    expectError(
+      await lintAs("date-now.mts", "src/core/fixture.mts"),
+      "no-restricted-properties",
+      "Date.now",
+    );
+  });
+
+  it("lints .cts files under src/core/model (flags Date.now)", async () => {
+    expectError(
+      await lintAs("date-now.mts", "src/core/model/fixture.cts"),
+      "no-restricted-properties",
+      "Date.now",
+    );
+  });
 });

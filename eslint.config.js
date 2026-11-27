@@ -13,6 +13,11 @@ const banModules = (names, why) =>
 const coreGlobals = [
   { name: "Intl", message: "Locale-dependent; banned in src/core (ADR-0002)." },
   { name: "fetch", message: "No network in src/core (ADR-0002, NFR-08)." },
+  ...["globalThis", "global"].map((name) => ({
+    name,
+    message:
+      "No access to the global object in src/core; values are passed in (ADR-0002, NFR-08).",
+  })),
 ];
 const coreProperties = [
   ...[
@@ -124,11 +129,12 @@ const tier = ({ files, imports, properties = coreProperties }) => ({
 });
 
 export default defineConfig(
-  // tools/grugops is installed by the grugops kit, not part of capdesk.
-  { ignores: ["dist/", "coverage/", "test/fixtures/", "tools/"] },
+  // tools/grugops is installed by the grugops kit, not part of capdesk; any other
+  // script under tools/ is capdesk code and is linted (ADR-0002 rule 2, gf-arch6).
+  { ignores: ["dist/", "coverage/", "test/fixtures/", "tools/grugops/"] },
   js.configs.recommended,
   {
-    files: ["**/*.ts"],
+    files: ["**/*.{ts,mts,cts}"],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: { parserOptions: { projectService: true } },
   },
@@ -140,15 +146,15 @@ export default defineConfig(
     },
   },
   tier({
-    files: ["src/core/**/*.ts"],
+    files: ["src/core/**/*.{ts,mts,cts}"],
     imports: [...coreImportsBase, ...processNamedImports],
   }),
   tier({
-    files: ["src/core/{context,artifacts}/**/*.ts"],
+    files: ["src/core/{context,artifacts}/**/*.{ts,mts,cts}"],
     imports: dataOnlyImports,
   }),
   tier({
-    files: ["src/core/model/**/*.ts"],
+    files: ["src/core/model/**/*.{ts,mts,cts}"],
     imports: dataOnlyImports,
     properties: modelProperties,
   }),
