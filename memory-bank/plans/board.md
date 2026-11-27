@@ -15,7 +15,7 @@ _Updated: 2026-11-27 by Orchestrator
 
   HEADINGS. A column heading is an H2 whose suffix is one of exactly THREE forms:
 
-    ## In Development (WIP 1/3)         limited   — live count left, config limit right
+    ## In Development (WIP 0/3)         limited   — live count left, config limit right
     ## Backlog (WIP unlimited)          unlimited
     ## Blocked (visible, time-tracked)  blocked   — this exact name, and no WIP limit
 
@@ -158,18 +158,18 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 4/6)
-- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Orchestrator, since: 2026-11-27)
+## Ready for Dev (WIP 3/6)
 - [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Orchestrator, since: 2026-11-27)
 
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 
-## In Development (WIP 1/3)
-- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Software Engineer, since: 2026-11-27)
+## In Development (WIP 0/3)
 
 
-## In Review (WIP 0/3)
+## In Review (WIP 2/3)
+- [CAP-004] CI pipeline on the Node and OS matrix  (owner: QE/E2E, since: 2026-11-27)
+- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: QE/E2E, since: 2026-11-27)
 
 
 ## In Security/NFR (WIP 0/2)
