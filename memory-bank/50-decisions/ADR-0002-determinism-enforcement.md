@@ -29,6 +29,11 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch11). This ratifies the two 
 - The `src/core` tier globs and the type-aware block cover `.ts`, `.mts` and `.cts`.
 - Lint is named as a tripwire for direct use, not a containment boundary. The known evasions go to Security/NFR as residuals. They are recorded under Consequences and not decided here.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch13). This answers the `Temporal` finding in the CAP-006 Tech Lead plan (context `cap-006`, note 20261127T233058Z-tech-lead-decision-f324b7dc). The edited text is marked "(gf-arch13)".
+- Rule 1: `Temporal.Now` is a clock read.
+- Rule 2: the `Temporal` global joins the `src/core` banned globals, landed by CAP-052.
+- The CAP-052 items L1 to L4 are not ratified here; that is a separate amendment.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -36,6 +41,12 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
 ## Decision
 
 **1. One boundary.** Only `src/cli/` may read the clock, `process.env`, `process.argv`, `process.cwd()`, stdin, or produce random values. It resolves them once into explicit arguments: the as-of date (`YYYY-MM-DD`), the book root, the profile, the run id, and an injected `now` (ISO-8601 UTC) used only for audit timestamps (ledger entry `at`, manifest `started_at` / `finished_at`). `now` never reaches `src/core/model`, `src/core/context` or `src/core/artifacts`.
+
+(gf-arch13) **`Temporal.Now` is a clock read.**
+- Each of its methods reads the system clock: `instant`, `plainDateTimeISO`, `zonedDateTimeISO`, `plainDateISO` and `plainTimeISO`. `timeZoneId` reads the process time zone, which is part of the environment.
+- So under this rule only `src/cli` may call them, as for `Date.now()`.
+- Node 26 has `Temporal` as a global. On v26.12.1 on Linux, `typeof Temporal` is `"object"` and `Temporal.Now.instant` is a function (measured 2026-11-27, gf-arch13). Whether the Node 24.11.0 floor (ADR-0016) has it without a flag is `UNKNOWN - verify`.
+- Until the floor is shown to have it, no code under `src` uses `Temporal`, `src/cli` included. `src/cli` resolves the as-of date and `now` through `Date`, as the CAP-006 plan already does. The test fake clock may patch `Temporal.Now` where it exists (CAP-006); that is test code.
 
 **2. Lint rules (ESLint, per directory).**
 - `src/core/**`: `no-restricted-globals` / `no-restricted-properties` / `no-restricted-syntax` ban `Date.now`, `new Date()` with no argument, `Date()` called bare, `performance.now`, `Math.random`, `crypto.randomUUID`, `crypto.randomBytes`, `process.env`, `process.argv`, `process.cwd`, `Intl`, `String.prototype.localeCompare`, `toLocaleString`, `toLocaleDateString`, `fetch`. `no-restricted-imports` bans `node:os`, `node:http`, `node:https`, `node:net`, `node:dns`, `node:tls`, `node:dgram`.
@@ -64,6 +75,12 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
   - The type-aware block matches `**/*.{ts,mts,cts}`, but the tsconfig adds `.mts` and `.cts` only under `src/`. A `.mts` or `.cts` file elsewhere therefore fails lint with a project-service error. That failure is loud, not silent, so it is accepted. The file's ticket widens the include when it needs one.
   - `tsconfig.build.json` keeps `src/**/*.ts`. Lint coverage does not depend on it.
 - (gf-arch6) **Lint scope.** The lint run ignores `tools/grugops/`, the grugops kit tooling the factory installer copies into this repository. That code carries its own licence file, is not capdesk code, and fails `@eslint/js` recommended. CAP-001 ignored all of `tools/`. That is narrowed to `tools/grugops/`, so that any capdesk script later placed under `tools/` is linted. The one-line correction in `eslint.config.js` belongs to the CAP-001 review. No other path is ignored beyond `dist/`, `coverage/` and `test/fixtures/`.
+- (gf-arch13) **`Temporal` is a banned global in `src/core/**`.** It is added to the shared `coreGlobals` array, so every tier inherits it. The whole object is banned, not only `Temporal.Now`:
+  - no M0 core code needs it, because ADR-0017 counts civil days from ISO date strings;
+  - its zoned and calendar parts read the time-zone and calendar data of the Node build, which can differ between Node versions;
+  - a name ban on the global also catches an alias such as `const N = Temporal.Now`.
+
+  This adds a ban and relaxes nothing. It lands with **CAP-052**, next to its L3 clock reads. It does not land in CAP-006 or in the CAP-001 re-fix. CAP-052 adds lint cases: `Temporal.Now.instant()` and `Temporal.PlainDate.from("2026-01-01")` linted as `src/core/book/x.ts` and as `src/core/model/x.ts` each give a `no-restricted-globals` error, and the same text as `src/cli/x.ts` gives none from this ban. Whether `no-restricted-globals` flags `Temporal` when the lint config does not declare it as a known global is `UNKNOWN - verify`, and those cases prove it.
 - The price provider (M2) will live in `src/core/prices/providers/` with its own lint exception for network imports, recorded in that milestone's ADR.
 
 **3. Ordering.** Every list that reaches output is sorted by a key with one comparator, `byCodeUnit(a, b)` (`a < b ? -1 : a > b ? 1 : 0`). Directory listings are always sorted before use. Objects built from data (exposure maps, per-currency totals) are emitted with keys sorted by `byCodeUnit`. Objects with a schema (policy, position version, manifest) are emitted in schema field order, fixed in code.
@@ -269,6 +286,8 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
     - the `tools/grugops/` ignore.
   - `test/lint/determinism.test.ts` conflicts, because both branches add `it` cases at the same place. Keep both sets: CAP-001's `globalThis`, `global`, `.mts` and `.cts` cases, and CAP-005's `**`/`**=` and bare-`Date()` cases. Neither side's case is edited or dropped.
   - CAP-005's check that `pow-operator.ts` gives no findings under `src/core/book` holds only while that fixture does not use the global object.
+
+- (gf-arch13) Until CAP-052 lands, `Temporal` in `src/core` fails no lint rule. Measured in the CAP-006 plan: `coreGlobals` in `eslint.config.js` at 685848f lists `Intl`, `fetch`, `globalThis` and `global`. Review catches it meanwhile. No `src` code uses `Temporal`: on 2026-11-27 a `git grep` of `src` at 685848f and on the CAP-006 branch at a3308a4 found only a comment in `src/cli/main.ts` saying it is not used.
 
 ## Rollback
 

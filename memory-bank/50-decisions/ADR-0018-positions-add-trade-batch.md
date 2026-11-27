@@ -8,6 +8,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8). The owner chose **avera
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch6), answering System Analyst SA-Q34 (context `gf-analysis3`). The `AS_OF_BEFORE_HEAD` check in Decision 4 now compares `--as-of` with each touched account's `accounts[].as_of`, not with the head's top-level `as_of`. Decision 7 states what the top-level `as_of` means. The edited sentences are marked "(gf-arch6)".
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch13). Decision 2 names the codes for a figure that fails the pattern or its range, which this ADR left unnamed. They are the generic cell codes ratified in ADR-0026 (gf-arch13). The edited text is marked "(gf-arch13)". No new code.
+
 ## Context
 
 FR-03: a position change described in conversation becomes a new position version. Invariant 7: agents do no arithmetic. ADR-0014 already binds the dry run to the apply with `--expect-head`, and ADR-0012 gates the apply behind an owner approval.
@@ -45,6 +47,7 @@ entries:                      # applied in this order
 - `action` is `buy`, `sell`, `deposit` or `withdrawal`. Unknown keys are refused.
 - Every figure is a **quoted decimal string** matching the ADR-0002 pattern. A YAML number is refused with `DECIMAL_STRING_REQUIRED`, so YAML float parsing can never change a figure the owner stated.
 - Ranges: `quantity` > 0, `price` > 0, `fees` ≥ 0, `amount` > 0. `currency` is ISO 4217.
+- (gf-arch13) A quoted figure that fails the ADR-0002 rule 5 pattern (for example `"1,5"`) is refused with `DECIMAL_INVALID`. A figure outside its range is refused with `VALUE_INVALID` and a message stating the range. Each error has `field: entries[i].<field>`. A figure is checked for range only after it passes the pattern, and the range is decided on the string, never through a number (ADR-0026, "Sign of imported figures").
 - `deposit` and `withdrawal` move cash with no computation. They are in schema 1 so that a buy funded by new money can be recorded without negative cash. BA/PM may schedule them in a later ticket without changing the schema.
 
 **3. What the core computes.** The core computes with exact decimal arithmetic (Decision 5).

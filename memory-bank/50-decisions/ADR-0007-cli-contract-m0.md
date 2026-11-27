@@ -26,6 +26,11 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering the CAP-006 T
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch10), answering System Analyst SA-Q46 (context `gf-analysis5`): a missing required flag gets the new usage code `FLAG_MISSING`, added to the usage-code table below with the rule that splits it from the `*_REQUIRED` codes. CAP-006 seeds it. The edits are marked "(gf-arch10)".
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch13) by ADR-0026 (gf-arch13); the text below is not edited.
+- The refused-import contract's "invalid values keep their own validation codes" now has names: the generic CSV reader codes (CAP-016).
+- A command stops at the first failing check of the refusal order, and that check lists every fault it finds. The import's row check lists every failing row in one result, as this ADR requires.
+- The "refused adapter target" in the exit 2 list is now narrower. `ADAPTER_TARGET_REFUSED` is only for a book inside a grugops-governed repository. A non-book target is `NOT_A_BOOK` (ADR-0005 rule 2, gf-arch13).
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
