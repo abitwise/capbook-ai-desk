@@ -158,7 +158,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 3/6)
+## Ready for Dev (WIP 4/6)
+- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Orchestrator, since: 2026-11-27)
 
 - [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
@@ -167,11 +168,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 0/3)
 
 
-## In Review (WIP 1/3)
-- [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: QE/E2E, since: 2026-11-27)
+## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Security/NFR, since: 2026-11-27)
 
 ## Ready for UAT (WIP 0/4)
 
@@ -182,7 +183,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Done (WIP unlimited)
 
 ## Blocked (visible, time-tracked)
-- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Tech Lead, since: 2026-11-27)
 
 ## Conventions
 

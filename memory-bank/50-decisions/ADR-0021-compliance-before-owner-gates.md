@@ -15,6 +15,10 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8).
 - Rule 3 follow-up answered: the Compliance budget is now 32 KiB (ADR-0008, gf-arch8).
 - Rule 7: System Analyst SA-Q42 (FAILs on one account's proposals count toward the next account's limit at a multi-account setup) is open for BA/PM. The Architect's structural recommendation, a revision scope per item, is in context `gf-arch8`. Rule 7 is unchanged until BA/PM decides.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch12). Rule 7 now counts `FAIL` verdicts per **revision scope**, not per item kind. This records the BA/PM decision on SA-Q42 (context `gf-plan4`, note 20261127T231311Z-ba-pm-decision-b679caac), which adopted the gf-arch8 recommendation. CAP-048 owns it (criteria 6 to 8). The edited text is marked "(gf-arch12)".
+- One correction to the gf-arch8 recommendation: a `mapping` proposal's bytes do not name its source (ADR-0014: the file is `{schema, entries}`). So the scope cannot come from the bytes alone for that one kind. The manifest's `proposals[]` entry for a `mapping` proposal gains `source` (ADR-0025 and ADR-0006, gf-arch12). Every other scope still comes from the proposal bytes.
+- The sequence comment and the test list are updated to match.
+
 ## Context
 
 Design 6.3: the Compliance Checker runs before any artifact reaches the owner in an interactive workflow. Its pack holds only the artifact under review, the `check` and `verify` results, the policy limits and the workflow's evidence checklist. Its `PASS` or `FAIL` verdict is recorded in the run manifest. Owner decision 10 puts it before every owner gate.
@@ -84,7 +88,39 @@ Submitting a verdict stays ungated (ADR-0012).
 
 **6. A stored artifact's verdict (amends ADR-0013).** For `run finish`, the latest verdict of a stored artifact is the latest entry in `verdicts[]` that either names its path in `artifact` or holds an `artifact` item with its content hash in `items`. So a gate-1 `PASS` on the strategy, digest and profile proposals covers the artifacts stored after the gate, with no second review.
 
-**7. Revision bound for proposals (amends ADR-0013).** ADR-0013's bound applies to proposals too: three Compliance reviews per run and item kind. After three `FAIL` verdicts on proposals of one kind in a run, recording another proposal of that kind in that run is refused with exit 2 `REVISION_LIMIT`, and the Desk Lead hands back to the owner. The owner rejecting a draft at the gate is not a `FAIL` and does not count.
+**7. Revision bound for proposals (amends ADR-0013).** ~~ADR-0013's bound applies to proposals too: three Compliance reviews per run and item kind. After three `FAIL` verdicts on proposals of one kind in a run, recording another proposal of that kind in that run is refused with exit 2 `REVISION_LIMIT`, and the Desk Lead hands back to the owner.~~ (gf-arch12) ADR-0013's bound applies to proposals too: three Compliance reviews per run and **revision scope**. The owner rejecting a draft at the gate is not a `FAIL` and does not count.
+
+(gf-arch12) The rule, owned by CAP-048 (criteria 6 to 8):
+- **The scope of a proposal.** Each proposal has exactly one scope:
+
+  | Item kind | Scope | Read from |
+  |---|---|---|
+  | `positions`, from `positions import` | `positions` + the account | the version's `origin.account` (`origin.kind: import`) |
+  | `positions`, from `positions add` | `positions` alone | `origin.kind: manual`. A batch may touch several accounts (ADR-0018), so it has no single account. This scope is separate from every account scope. |
+  | `mapping` | `mapping` + the source | the `source` field of its `proposals[]` entry (ADR-0025, gf-arch12) |
+  | `artifact` | `artifact` + the artifact kind | the front matter `kind`: `strategy`, `strategy-digest` or `profile` |
+  | `policy` | `policy` alone | the item kind |
+  | `instruments` | `instruments` alone | the item kind |
+
+- **Counting.** The count for a scope is the number of entries in this run's `verdicts[]` with verdict `FAIL` whose `items` hold at least one proposal of that scope. A `FAIL` therefore counts **once in each distinct scope its items touch**. Two items in one scope count once. A review after submit (`artifact` set, `items` empty) never counts here; ADR-0013's chain bound covers it.
+- **Refusal.** Recording a new proposal whose scope already has three `FAIL`s in the run is refused with exit 2 `REVISION_LIMIT`. The error names the item kind and the scope (for example `positions`, `ACC-1`). The Desk Lead hands back to the owner. Proposals in other scopes are still recorded.
+- **One change set.** An import dry run that would record a `positions` and a `mapping` proposal together is refused whole when either scope is at the limit, and records nothing (NFR-10).
+- **Re-record.** Re-recording byte-identical bytes is still the rule 2 no-op (exit 0, nothing written). The bound applies only when a new proposal would be written (CAP-048 criterion 4 uses new bytes).
+
+(gf-arch12) Worked examples (normative for CAP-048's tests):
+
+1. **Two accounts.** Setup run R imports ACC-1 and ACC-2 in sequence (owner decision 7A). No rows need new mapping entries. Three verdicts at gate `setup-2` each FAIL a `positions` proposal for ACC-1. Count: (`positions`, ACC-1) = 3. A dry run for ACC-2 with `--run R` records its proposal, because (`positions`, ACC-2) = 0. A fourth ACC-1 dry run is refused with `REVISION_LIMIT` naming `positions` and ACC-1, and the book is unchanged. Under the old per-kind rule, the ACC-2 dry run would have been refused too.
+2. **Strategy, digest and profile no longer share one counter.** At gate `setup-1`:
+   - FAIL 1 lists all five proposals (instruments, policy, strategy, digest, profile).
+   - FAILs 2 and 3 list only the revised strategy and policy, which the kit keeps in one verdict (rule 3).
+   - Counts: (`artifact`, `strategy`) = 3, (`policy`) = 3, (`artifact`, `strategy-digest`) = 1, (`artifact`, `profile`) = 1, (`instruments`) = 1.
+   - A new strategy proposal and a new policy proposal are each refused with `REVISION_LIMIT`. A revised digest or profile is recorded.
+   - Under the old per-kind rule, item kind `artifact` stood at 3 after FAIL 3, so the profile and digest revisions were refused although Compliance had failed them only once.
+3. **A mapping shared by two accounts.** Update run U imports ACC-1 from source `broker-x`, and the dry run adds two mapping entries. It records (`positions`, ACC-1) and (`mapping`, `broker-x`) in one change set. The kit reviews both in one verdict, and that verdict FAILs three times. Count: 3 in each scope.
+   - An ACC-2 dry run from `broker-x` that would also add mapping entries is refused whole with `REVISION_LIMIT` naming `mapping` and `broker-x`, although (`positions`, ACC-2) = 0.
+   - An ACC-2 dry run from `broker-x` that adds no entries records only its `positions` proposal, so it is accepted.
+   - An ACC-2 dry run from `broker-y` is accepted.
+   - The source scope is shared by every account that imports from that source. This follows from the BA/PM rule as decided. The kit can keep a `mapping` FAIL off the positions scope, and the reverse, by reviewing the two proposals in separate verdicts. Whether it should is a kit (BA/PM) choice and is not decided here.
 
 **Sequence, setup (kit `capdesk-setup`, run `R`).**
 
@@ -97,7 +133,7 @@ policy set <policy> --dry-run --instruments <instr> --run R           proposal p
 artifact submit <draft> --kind strategy|strategy-digest|profile --role strategist --run R --dry-run   3 proposals
 context compliance-checker --workflow setup --run R --subject proposal:<id16> …
 artifact submit <verdict> --kind compliance-verdict --role compliance-checker --run R     items, gate setup-1
-  FAIL: the Strategist revises in scratch and records new proposals (at most 3 FAIL per kind)
+  FAIL: the Strategist revises in scratch and records new proposals (at most 3 FAIL per revision scope, rule 7, gf-arch12)
 OWNER GATE 1, item by item
 instruments set <instr> --run R --approval-file …                     VERDICT_REQUIRED check
 policy set <policy> --run R --approval-file …
@@ -137,6 +173,7 @@ run finish R                                                          finished: 
   - each `VERDICT_SUBJECT_INVALID` case;
   - `run finish` counting a gate-1 verdict for stored artifacts;
   - `REVISION_LIMIT` on the fourth proposal after three `FAIL`s;
+  - (gf-arch12) the rule 7 scopes: the three worked examples, one `FAIL` counted once in each scope its items touch, two items of one scope counted once, a review after submit not counted, an import dry run refused whole when its `mapping` scope is at the limit, and the byte-identical re-record still a no-op at the limit;
   - the scripted setup and update sequences above, judged on book state.
 
 ## Rollback

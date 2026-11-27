@@ -8,6 +8,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering System Analys
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch10), answering System Analyst SA-Q44 (context `gf-analysis5`): the refusal order below gains the config check (`CONFIG_INVALID` and the config field codes, ADR-0020), placed after the step 2a scan, at the head of step 3 for a write, and after the scan for a read. Step 1 also gains `FLAG_MISSING` (ADR-0007, gf-arch10). The edits are marked "(gf-arch10)". No new code here.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch12). This settles the case the gf-arch8 builder rule left open: a non-required section that needs **both** heads while both are missing. BA/PM marked it `UNKNOWN - verify` in CAP-026's test notes. Such a section renders both fixed lines, **policy line first**. The same order holds for the two codes when a required section refuses on both. This corrects the BA/PM reading "position line first". The edits are marked "(gf-arch12)". No new code.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -78,9 +80,25 @@ The way out of an invalid config is to make the file valid first: revert it with
 | `strategist` | `setup` | No. Charter, preset, strategy text, policy and profile. At setup none of these is a head yet, and the builder shows what exists. This is what lets setup start on a fresh book. |
 | `compliance-checker` | `setup`, `update`, `status` | No. Its required sections are the subjects: proposal bytes with the diff against the head or "no head yet" (ADR-0021 rule 3), or a stored artifact with its verify result. A first `positions` proposal shows "no head yet". The policy-limits section (not required) comes from the policy head, else from a `policy` proposal among the subjects, else the fixed line. |
 | `bookkeeper` | `setup`, `update` | No. The dry-run result is required and needs no head. The head version section shows "no head yet" at setup. |
-| `desk-lead` | `setup`, `update`, `status` | No. The inbox section's unvalued-holdings count needs both heads. With either missing, that count renders the fixed line, and the open-unknowns count still renders. |
+| `desk-lead` | `setup`, `update`, `status` | No. The inbox section's unvalued-holdings count needs both heads. With either missing, that count renders the fixed line, and the open-unknowns count still renders. (gf-arch12) With both missing, it renders both lines, policy line first. |
 
 A builder added later states its required sections in code (ADR-0008), and this rule decides its head refusals with no new ADR.
+
+(gf-arch12) **Both heads missing.**
+- A non-required section that needs both heads renders both fixed lines, each on its own line, in this order:
+  1. "Not available: no policy version yet."
+  2. "Not available: no position version yet."
+
+  The two lines take the place of the part of the section that needs the heads, and nothing is rendered between them. The rest of the section still renders, for example the Desk Lead's open-unknowns count. When only one head is missing, only that head's line renders.
+- Whenever both codes are listed (`compute`, `render`, or a builder whose required section needs both heads), `errors[]` lists `POLICY_HEAD_NONE` before `POSITIONS_HEAD_NONE`. This ADR does not decide an order for `errors[]` in general. It fixes this pair only, so that the golden files are fixed.
+- Why policy first:
+  - Sorting the two lines, or the two codes, with ADR-0002 rule 3's single comparator `byCodeUnit` gives this order ("pol" < "pos"), so no order needs to be special-cased in code.
+  - The pack front matter already lists `policy` before `positions` (ADR-0008).
+  - Setup stores the policy at gate 1 and the positions at gate 2, so the owner reads the two remedies (`policy set`, then `positions import`) in the order they happen.
+- Rejected:
+  - Position line first (the BA/PM reading in CAP-026). No rule gives that order; it only follows the order in which the lines are mentioned above.
+  - One combined line, such as "no policy or position version yet". It adds a third fixed string, and an agent could no longer match one line per head.
+- In M0 this case occurs only in the Desk Lead's inbox on a book with neither head, such as a fresh book at the start of setup. After setup gate 1 stores the policy, only the position line renders.
 
 ## Alternatives
 
@@ -108,6 +126,10 @@ A builder added later states its required sections in code (ADR-0008), and this 
   - CAP-009 (`NOTHING_TO_ADOPT`);
   - CAP-026 (`PACK_UNDEFINED`).
 - (gf-arch8) CAP-007 tests `NOT_A_BOOK` before `PROFILE_DENIED` (for example `--profile readonly` on a non-book still gives `NOT_A_BOOK`). CAP-026 to CAP-029 test the builder table: the Portfolio Analyst refused on a fresh book, every other M0 builder answering there with the fixed lines.
+- (gf-arch12) Tests for the both-heads rule:
+  - CAP-026: a test builder whose non-required section needs both heads, on a book with neither head, renders exactly the two lines, policy line first.
+  - CAP-028: the Desk Lead's golden pack on a fresh book shows both lines in place of the unvalued count, plus the open-unknowns count.
+  - CAP-022, CAP-027 and CAP-030: when both codes are listed, `errors[]` holds `POLICY_HEAD_NONE` then `POSITIONS_HEAD_NONE`.
 - (gf-arch10) The config cases in the table above are tests for CAP-007 (config load on every command; `CONFIG_INVALID` with no `field` for a missing or unparseable file; the read refusal with the scan warning), CAP-009 (adopt refused while the config is invalid; the corrected config adopted together with `strategy.md`), CAP-024 (`run start` gives `OUT_OF_BAND_PENDING` on an invalid hand edit) and CAP-008 (`doctor` finding). CAP-006 is not affected: it opens no book.
 - Tests: each code with the NFR-10 byte compare. For `ROW_DUPLICATE`, also two identifiers resolving to one instrument, and a file that has both duplicate and unmapped rows, where every failing row is listed.
 

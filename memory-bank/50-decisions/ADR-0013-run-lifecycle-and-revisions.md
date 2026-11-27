@@ -6,7 +6,7 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch2). Amends ADR-0006 (mani
 
 Amended 2026-11-27 (subtask gf-arch4) by ADR-0021, for owner decision 10, which answers SA-Q5: Compliance runs before every owner gate.
 - For `run finish`, a stored artifact's latest verdict may be a pre-gate verdict whose `items` hold an `artifact` item with the same content hash.
-- The three-review bound also applies per run and item kind to proposals: after three `FAIL` verdicts, recording another proposal of that kind is refused with `REVISION_LIMIT`.
+- The three-review bound also applies per run and item kind to proposals: after three `FAIL` verdicts, recording another proposal of that kind is refused with `REVISION_LIMIT`. (gf-arch12) Now per run and **revision scope**, not per item kind: positions by account, mapping by source, artifact by artifact kind, policy and instruments by kind (ADR-0021 rule 7, CAP-048).
 - Every verdict carries a `gate`.
 
 The sentence below leaving Compliance timing to BA/PM is answered by that decision.
