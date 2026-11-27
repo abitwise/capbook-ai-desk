@@ -3,4 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-004-tl | grugops-tech-lead | grugops-tech-lead |  | 2026-11-27T23:35:41.412Z |
+| gf-plan6 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-27T23:36:41.873Z |
+| cap-006-dev | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-11-27T23:39:35.928Z |
