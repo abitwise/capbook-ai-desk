@@ -1,5 +1,5 @@
 # Board
-_Updated: <ISO date> by <role>_
+_Updated: 2026-11-27 by BA/PM_
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -95,6 +95,15 @@ limit (default from `factory.config.json#wip_limits`):
 WIP limits come from config (`wip_limits`); the numbers above are the lean defaults.
 
 ## Backlog (WIP unlimited)
+
+- [EPIC-001] M0 Walking skeleton  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-002] M1 Allocations, journal and dossiers  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-003] M2 Monitoring  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-004] M3 Research and valuation  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-005] M4 Exploration  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-006] M5 Learning loop  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-007] M6 Portability  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-008] M7 Public release  (owner: BA/PM, since: 2026-11-27)
 
 ## Ready (WIP 0/8)
 

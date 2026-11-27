@@ -1,5 +1,5 @@
 # Architecture
-_Updated: <date>_
+_Updated: 2026-11-27 by greenfield-mapper; ADR pointers by architect-design_
 
 <!--
   FORMAT — read before you fill this in. (clear voice; this is a technical file, not a role prompt.)
@@ -11,8 +11,44 @@ _Updated: <date>_
 
 ## System context
 
+Four parts with a strict line between the shared kit and the owner's private data (design §5):
+harness → generated adapter → kit (markdown roles, workflows, templates, presets) → core
+(`capdesk` library + CLI) → book (a separate private git repository: one portfolio, one
+strategy). The owner talks to the harness; cron runs the token-free scan unattended. No server,
+no database, no UI, no network except the optional price provider and notifier.
+
 ## Key components
+
+- `src/core/model` — pure policy maths, compute, solvers, signal rules, screen; "as of" is an argument.
+- `src/core/book` — the one guarded writer of the book: capability profile check, hash-chained ledger, git auto-commit, `doctor`.
+- `src/core/context` — deterministic per-role context packs (standing / situation / memory) within a budget.
+- `src/core/artifacts` — `render` computed blocks, `artifact submit`, `verify`.
+- `src/cli` — thin `capdesk` CLI; the only place that reads clock, env and argv; exit codes 0/1/2/10.
+- `src/adapters` — generates per-harness files from `kit/` (Claude Code and Antigravity CLI first).
+- `kit/` — charter, role files, workflow skills, templates, presets. `examples/book/` — synthetic fixture and demo.
+
+Layout and slice order: `greenfield-plan.md` §4–§7.
 
 ## System patterns
 
+- Agents write words, the core computes numbers; computed blocks carry an input hash that `verify` checks.
+- Files are the handoff: a role reads its pack, submits one artifact, returns its path.
+- Inputs are immutable and content-hashed; corrections are new versions.
+- Same book + policy version → byte-identical output (no clock reads in computation).
+- Unattended runs are held to the `monitor` profile; the ledger exposes edits made around the core.
+- Spawn mode where the harness has subagents; forced role-load mode as the tested fallback.
+
 ## Tech context
+
+TypeScript on Node.js 22+ (design §18 call 2). `default_stack` web items (Fastify, Vue,
+PostgreSQL, Playwright, Docker, Kubernetes) are overridden by the design; the per-item record is
+in `greenfield-plan.md` §3. Permissively licensed dependencies only, few at runtime (§16,
+NFR-09). Tooling (npm, tsc, vitest, ESLint/Prettier, `yaml`, `zod`) is proposed, pending the
+toolchain ADR. Open structural items for ADRs: `greenfield-plan.md` §8 (O-1…O-15).
+
+## Decisions (ADRs)
+
+M0 structure is decided in `50-decisions/`: ADR-0001 toolchain (O-11), ADR-0002 determinism and
+numbers (O-12), ADR-0003 computed-block markers and ADR-0004 ledger, guarded writer and git
+(O-13), ADR-0005 adapter output location (O-14), ADR-0006 book layout and ADR-0007 CLI contract
+(O-1, M0 part), ADR-0008 context-pack budgets (O-2). NFRs: `plans/nfr-catalog.md`.

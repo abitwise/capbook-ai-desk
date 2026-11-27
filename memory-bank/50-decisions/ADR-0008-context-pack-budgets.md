@@ -1,0 +1,58 @@
+# ADR-0008: Context-pack size budgets and fill order for the M0 roles (O-2)
+
+## Status
+
+accepted (2026-11-27, Architect/Design, subtask gf-arch). The budget numbers are initial values, `UNKNOWN - verify` until measured on the example book in the context-pack slice (greenfield plan §7 slice 8); the unit, the fill rule and the overflow behaviour are the decision.
+
+## Context
+
+§6.2: the core builds one markdown pack per role and task, deterministically, in three layers (standing, situation, memory); each role's pack has a size budget, set per role and tested; the core fills it in priority order and reports anything left out. FR-05, NFR-01 (byte-identical packs), NFR-07 (still within budget after three simulated years). The Compliance Checker's pack holds only the artifact, the `check`/`verify` results, the policy limits and the required-evidence checklist.
+
+## Decision
+
+**Unit.** UTF-8 bytes of the pack. Tokens depend on the model and would break determinism across harnesses. For planning only, ~4 bytes per token.
+
+**Where budgets live.** In each kit role file's front matter as `pack_budget_bytes` (§6.4 contract, one added field). The core reads it; a test fails if an M0 role has none. Changing a budget changes golden files, so it is reviewed like code.
+
+**Initial M0 budgets.**
+
+| Role | Budget | Reason |
+|---|---|---|
+| Desk Lead | 12 KiB | Charter, digest, profile, inbox, workflow index; no holdings detail (§6.3). |
+| Strategist | 48 KiB | Full strategy text, policy, profile and the presets. |
+| Bookkeeper | 32 KiB | Dry-run import result (parsed rows, diff, unknowns), mapping, current version, instrument master. The raw import file is not in the pack. |
+| Portfolio Analyst | 32 KiB | Computed state, diff, previous report, unknowns. |
+| Compliance Checker | 24 KiB | The artifact, verify result, limits, checklist. |
+
+**Pack shape.** YAML front matter (`role`, `workflow`, `subject`, `as_of`, `budget_bytes`, `core_version`, `kit_version`, `policy`, `positions`, `prices`), then sections, each a `## ` heading preceded by `<!-- capdesk:section id=<id> layer=<standing|situation|memory|task> -->`, then a closing `## Omitted` section. No timestamps, no absolute paths. The pack id is `sha256:` of its bytes.
+
+**Fill order.**
+1. Front matter and the `## Omitted` reserve (fixed 1 KiB) — always.
+2. **Required** sections, never dropped: the charter, then the role's task inputs (for the Compliance Checker: the artifact and the verify result; for the Bookkeeper: the dry-run result; for the Portfolio Analyst: the computed state). If the required sections alone exceed the budget, the command fails with exit 2 `PACK_REQUIRED_OVER_BUDGET` naming the sizes. A partial artifact is never reviewed.
+3. Standing: strategy digest, then owner profile.
+4. Situation sections in the order the role's builder lists them (most decision-relevant first: breaches and unknowns before full tables).
+5. Memory sections, newest first; recent items in full, older periods as their summaries (roll-ups arrive in M5; in M0 memory is the previous report only).
+6. A section that does not fit whole is skipped, never cut mid-way; filling continues with the next smaller section. Every skipped section is listed under `## Omitted` with its id, size, and the `capdesk show` call that fetches it.
+
+**Builders.** One function per role in `src/core/context/roles/<role>.ts` declares that role's sections for each workflow. What a role sees is code, reviewed and golden-tested, not configuration.
+
+**Storage.** With `--run <id>` the pack is written to `runs/<id>/packs/<role>.md` (ledgered) and its id, size and omitted list go into the manifest (FR-05, NFR-03). The agent reads that file. Without `--run` the pack only goes to stdout.
+
+**Tests.** Golden packs per M0 role on the example book; a property test that no pack exceeds its budget for generated books of increasing size; a test that the same inputs give the same bytes (ADR-0002).
+
+## Alternatives
+
+- Token budgets: model-specific, so not deterministic.
+- Truncating a section to fill the last bytes: produces half-tables an agent may quote. Rejected.
+- Budgets in `.capdesk/config.yaml`: lets a user break the tested guarantee of NFR-07. Rejected.
+- Section lists in role front matter: splits one design fact between markdown and code; the builder needs code for computed sections anyway.
+
+## Consequences
+
+- The Compliance Checker can refuse an artifact that is too large to review whole, which is the safe failure.
+- NFR-07 becomes testable from M0 for M0 roles; later roles add budgets as they arrive.
+- The numbers above will move after measurement; each move is a front-matter change with golden updates, not a new ADR, unless the fill rule changes.
+
+## Rollback
+
+Budgets are data; the fill rule is one module. Changing either regenerates golden packs. Supersede this ADR for a rule change.

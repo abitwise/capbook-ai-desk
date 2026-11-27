@@ -1,0 +1,45 @@
+# ADR-0007: CLI contract for M0 — commands, global flags, output, exit codes (O-1, part 2)
+
+## Status
+
+accepted (2026-11-27, Architect/Design, subtask gf-arch). Command names follow §10.1; exact per-command flags beyond those below are settled ticket by ticket and recorded in `docs/commands.md`.
+
+## Context
+
+§10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
+
+## Decision
+
+**M0 commands.** `init`, `doctor`, `ledger adopt <path>…`, `policy validate [<file>]`, `policy show`, `policy set <file>`, `positions add`, `positions import <file> --account <id> [--dry-run]`, `positions diff [<a> <b>]`, `prices set <instrument|pair> <value> --date <d> --currency <c>`, `compute`, `context <role> --workflow <w> [--subject <id>] [--run <id>]`, `show <record>` (fetches a section a pack omitted, ADR-0008), `render <block>`, `artifact submit <file> --kind <k> --run <id> --role <r>`, `verify <artifact>`, `run start --workflow <w> [--profile <p>] [--dispatch spawn|role-load] [--harness <h>]`, `run finish <id>`, `run status [<id>]`, `adapter generate --harness <h>`, `--version`, `--help`.
+
+**Global flags.** `--book <dir>` (default: the working directory; no upward search, so a command never acts on a book the user did not point at), `--json`, `--as-of <YYYY-MM-DD>` on time-dependent commands (default: today's local date, resolved in `src/cli` and echoed in every result), `--profile <interactive|readonly>` (M2 adds `monitor`; the effective profile is the most restrictive of this flag and the run's pinned profile, §10.4).
+
+**Output.**
+- Without `--json`: results on stdout as plain text or markdown; diagnostics on stderr. No colour when stdout is not a TTY or `NO_COLOR` is set.
+- With `--json`: exactly one JSON document on stdout, success or failure, nothing else on stdout:
+  `{"ok": true|false, "command": "...", "as_of": "...", "data": {...}, "errors": [...], "warnings": [...]}`.
+- An error or warning is `{"code": "UPPER_SNAKE", "message": "...", "file"?: "...", "line"?: n, "field"?: "sleeves[2].target", "hint"?: "..."}`. Codes are stable and documented; messages may improve.
+- `context` writes the pack to stdout (or to `runs/<id>/packs/<role>.md` with `--run`, ADR-0008); with `--json` the pack is returned in `data.pack` with `data.id`, `data.bytes`, `data.omitted`.
+
+**Exit codes.** Exactly the four of §10.5:
+- `0` ok (including `doctor` with nothing to report).
+- `1` unexpected failure: I/O, git, book locked, internal error.
+- `2` validation failure: bad flags or arguments, schema errors, refused import, `verify` failure, profile denial, refused adapter target, a required pack section over budget, `doctor` findings. The book is unchanged (NFR-10).
+- `10` reserved for `signals scan` (M2). No M0 command returns it.
+
+**Library parity.** Every command is a function in the library taking explicit arguments (book root, as-of, profile, injected `now`) and returning the same result object the JSON output serialises. `src/cli` only parses, injects and prints (ADR-0002).
+
+## Alternatives
+
+- Extra exit codes (for example 3 for profile denial): more precise for scripts, but §10.5 is a design contract and the scheduler wrapper only branches on `10`. Rejected; the JSON `errors[].code` carries the detail.
+- Upward search for the book (like git): convenient, but a harness working in a subfolder could act on an unexpected book. Rejected.
+- JSON Lines output: no M0 command streams. Rejected.
+
+## Consequences
+
+- Agents parse `--json`; humans read text. Both come from one result object, so they cannot disagree.
+- Usage errors share exit code 2 with validation failures; scripts tell them apart by `errors[].code`.
+
+## Rollback
+
+Commands and flags are additive until M7. Renaming one before M7 means updating the kit's workflow files and golden files in the same change. Supersede this ADR.

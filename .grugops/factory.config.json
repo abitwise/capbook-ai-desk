@@ -3,7 +3,7 @@
   "mode": "lean",
   "cadence": "kanban",
   "bdd": "lean",
-  "id_prefix": "ABC",
+  "id_prefix": "CAP",
   "repo_strategy": "mono",
   "default_stack": {
     "language": "typescript",

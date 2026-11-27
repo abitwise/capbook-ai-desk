@@ -1,0 +1,37 @@
+---
+id: FEAT-034
+kind: feature
+epic: EPIC-007
+title: "Installer and uninstaller"
+requirements: [FR-24]
+source: 2026-11-27-capbook-ai-desk-design.md sections 12.4, 18
+created: 2026-11-27 by BA/PM
+---
+# FEAT-034 Installer and uninstaller
+
+Epic: EPIC-007
+
+## Value
+The owner can install, update and remove the kit on any supported harness without losing their own files.
+
+## Scope
+- Install, update and uninstall per harness.
+- Kit version recorded so a book is pinned to the kit version it last ran with.
+
+## Out of scope
+- Nothing beyond the epic's out-of-scope list.
+
+## Acceptance outline
+Feature-level outcomes. Tickets refine these in Workflow 03; this feature is not yet at the Definition of Ready.
+
+- **Given** a book with user-edited files, **when** the kit is installed, updated and uninstalled, **then** every user file is byte-identical afterwards.
+
+## Requirements
+- Functional: FR-24
+- Non-functional: none
+
+## Dependencies
+FEAT-033.
+
+## Open items
+- Packaging and distribution per harness: Architect/Design (design section 18).

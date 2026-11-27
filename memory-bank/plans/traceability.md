@@ -5,3 +5,19 @@ Each line links one ticket's trace file. tools/grugops/trace-render.js renders t
 
 | Ticket | Trace |
 | --- | --- |
+| O-1 | [O-1](traceability/O-1.md) |
+| O-10 | [O-10](traceability/O-10.md) |
+| O-11 | [O-11](traceability/O-11.md) |
+| O-12 | [O-12](traceability/O-12.md) |
+| O-13 | [O-13](traceability/O-13.md) |
+| O-14 | [O-14](traceability/O-14.md) |
+| O-15 | [O-15](traceability/O-15.md) |
+| O-2 | [O-2](traceability/O-2.md) |
+| O-3 | [O-3](traceability/O-3.md) |
+| O-4 | [O-4](traceability/O-4.md) |
+| O-5 | [O-5](traceability/O-5.md) |
+| O-6 | [O-6](traceability/O-6.md) |
+| O-7 | [O-7](traceability/O-7.md) |
+| O-8 | [O-8](traceability/O-8.md) |
+| O-9 | [O-9](traceability/O-9.md) |
+| WF-00 | [WF-00](traceability/WF-00.md) |
