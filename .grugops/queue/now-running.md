@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| gf-arch6 | grugops-architect-design | grugops-architect-design |  | 2026-11-27T22:27:28.451Z |
-| cap-005-dev | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-11-27T22:33:06.825Z |
+| gf-analysis4 | grugops-system-analyst | grugops-system-analyst |  | 2026-11-27T22:38:58.152Z |
+| cap-005-r2 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-11-27T22:43:00.334Z |

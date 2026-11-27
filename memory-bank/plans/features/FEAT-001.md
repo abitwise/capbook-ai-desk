@@ -44,18 +44,20 @@ None.
 
 
 ## Behavior
-_Added 2026-11-27 by System Analyst (context `gf-analysis`). Refreshed 2026-11-27 (context `gf-analysis2`) against ADR-0004, ADR-0006, ADR-0007, ADR-0011, ADR-0012, ADR-0014, ADR-0016, ADR-0020, ADR-0021 and the owner decisions (context `owner-decisions`). The design wins on conflict. `SA-Qn` labels refer to the question notes in contexts `gf-analysis` and `gf-analysis2`. "BA/PM rule" means the gf-tickets decision note on the System Analyst questions._
+_Added 2026-11-27 by System Analyst (context `gf-analysis`). Refreshed 2026-11-27 (context `gf-analysis2`) against ADR-0004, ADR-0006, ADR-0007, ADR-0011, ADR-0012, ADR-0014, ADR-0016, ADR-0020, ADR-0021 and the owner decisions (context `owner-decisions`). The design wins on conflict. `SA-Qn` labels refer to the question notes in contexts `gf-analysis` and `gf-analysis2`. "BA/PM rule" means the gf-tickets decision note on the System Analyst questions. Lines updated 2026-11-27 (context `gf-analysis4`) against ADR-0024 (SA-Q33: `context --run` is a write, writes under a pending edit, `ledger adopt` during a run) and ADR-0026 (error codes), and the BA/PM export rule (SA-Q31, context `gf-plan3`)._
 
 Actors: owner; core CLI (the only writer of the book); an out-of-band editor (the owner by hand, or an agent with file tools); git; the Desk Lead, which reacts to refusals and tells the owner what to do.
 
 Write path, the same for every mutating command (guarded writer, ADR-0004 as amended by ADR-0011, ADR-0012, ADR-0014):
 1. Profile check (M0: `interactive`, `readonly`). Denied: exit `2` `PROFILE_DENIED`, nothing written.
 2. Book lock. Held: exit `1` `BOOK_LOCKED`. A lock whose pid is dead on the same host is broken with a warning.
-2a. Doctor scan (ADR-0011). Any blocking finding: exit `2` `OUT_OF_BAND_PENDING`, each finding listed in `errors[]` with its doctor code and file, hint `capdesk ledger adopt <path>` or revert with git. Exempt: `init`, `adapter generate`, `ledger adopt` (adopt still refuses on `CHAIN_BROKEN`).
-3. Validate the whole change set before writing: schema and cross-file rules, the approval on gated commands (`APPROVAL_REQUIRED`, `APPROVAL_NOT_APPLICABLE`, ADR-0012), the head check for position writes under the lock (`HEAD_MOVED`, ADR-0014), and, for a gated write inside a run, a `PASS` verdict on every item it writes (`VERDICT_REQUIRED`, `RUN_FLAG_REQUIRED`, ADR-0021). Any failure: exit `2`, 0 bytes changed, error names the field or file (NFR-10).
+2a. Doctor scan (ADR-0011). Any blocking finding: exit `2` `OUT_OF_BAND_PENDING`, each finding listed in `errors[]` with its doctor code and file, hint `capdesk ledger adopt <path>` or revert with git. Exempt: `init`, `adapter generate`, `ledger adopt` (adopt still refuses on `CHAIN_BROKEN`). No other command that writes the ledger skips this scan: `context --run` (it stores a pack), every dry run with `--run` (it records a proposal), `run finish` and `run abandon` all run it (ADR-0024).
+3. Validate the whole change set before writing: schema and cross-file rules, the approval on gated commands (`APPROVAL_REQUIRED`, `APPROVAL_NOT_APPLICABLE`, ADR-0012), the head check for position writes under the lock (`HEAD_MOVED`, ADR-0014), and, for a gated write inside a run, a `PASS` verdict on every item it writes (`VERDICT_REQUIRED`, `RUN_FLAG_REQUIRED`, ADR-0021). `ledger adopt` is exempt from both `RUN_FLAG_REQUIRED` and `VERDICT_REQUIRED` (ADR-0024). Any failure: exit `2`, 0 bytes changed, error names the field or file (NFR-10).
 4. Write all files, then append ONE ledger entry for the command listing every file. A gated command's entry also carries `approval {instruction, items[], mode}` (ADR-0012).
 5. Commit only the ledgered paths (auto-commit on by default), so a core commit never carries an out-of-band edit.
 Observable result: +1 ledger entry, +1 commit, `doctor` exits 0 when nothing else is pending.
+Refusal order: the steps run in this order, so a command reports the first step that refuses: `PROFILE_DENIED`, then `BOOK_LOCKED`, then `OUT_OF_BAND_PENDING`, then the step 3 codes. Example: with an edit pending and a run left open, `run start` reports `OUT_OF_BAND_PENDING`; only after the findings clear does it report `RUN_OPEN` (ADR-0024).
+Every command except `init`, `--version` and `--help`, read or write, also needs `--book` (default: the working directory) to be a book, meaning `.capdesk/ledger.jsonl` exists; otherwise exit `2` `NOT_A_BOOK`, naming the directory, with no upward search (ADR-0007, ADR-0026). The lock and the scan need a book, so it precedes them; whether it is checked before or after `PROFILE_DENIED` is not stated: `UNKNOWN - verify` (Architect, low).
 
 Blocking and non-blocking findings (ADR-0011). `doctor` itself reports every finding and exits `2` on any of them; the split only decides whether writes proceed.
 
@@ -65,15 +67,15 @@ Blocking and non-blocking findings (ADR-0011). `doctor` itself reports every fin
 | `FILE_MODIFIED`, `FILE_MISSING` | yes | revert with git and re-run the proper command; adopt only for the adoptable classes below |
 | `OWNER_EDIT` (`strategy.md`) | yes | `ledger adopt strategy.md` with the owner's approval |
 | `FILE_UNTRACKED` under a core-managed path (layout files, `policy/`, `positions/`, `imports/`, `prices/`, `reports/`, `runs/`, `.capdesk/` minus ignored paths) | yes | delete it, or adopt if it is a new price file or mapping file |
-| `FILE_UNTRACKED` elsewhere (for example an export dropped in the book root) | no | none needed for writes; `doctor` still exits `2` (see SA-Q31) |
+| `FILE_UNTRACKED` elsewhere (for example an export dropped in the book root) | no | none needed for writes; `doctor` still exits `2` until the owner moves or deletes it (SA-Q31, BA/PM rule in context `gf-plan3`: the kit tells the owner to keep exports in `.capdesk/scratch/inputs/` or outside the book) |
 | `UNCOMMITTED` | no | the next write commits it |
 | `INSTALL_DRIFT` | no | regenerate the adapter (ADR-0005) |
 
-Read commands (`compute`, `render`, `context` without `--run`, `show`, `verify`, `policy show|validate`, `positions diff`, `run status`) run the same scan, add each blocking finding to `warnings[]` as `OUT_OF_BAND_PENDING`, and still answer. Nothing they produce can enter the book until the findings clear, because `artifact submit` is a write.
+Read commands (`compute`, `render`, `context` without `--run`, `show`, `verify`, `policy show|validate`, `positions diff`, `run status`) run the same scan, add each blocking finding to `warnings[]` as `OUT_OF_BAND_PENDING`, and still answer. Nothing they produce can enter the book until the findings clear, because `artifact submit` is a write. `context … --run <id>` is not a read: it stores the pack, so it is a write and is refused `OUT_OF_BAND_PENDING` with no pack stored (ADR-0024).
 
-`init`. BA/PM rule: runs only on an empty directory or an empty git repository. Writes the ADR-0006 layout, `.capdesk/config.yaml` schema 1 with every key explicit (`schema: 1`, `approval_mode: chat`, `dispatch: auto|role-load` from `init --dispatch`, `git.autocommit: true`; ADR-0020), `.gitignore` (scratch and lock), the book `.gitattributes` with `* -text` (ADR-0016), a genesis entry (`prev` = 64 zeros) and a commit; `doctor` exits 0. Stored paths are POSIX (ADR-0016).
+`init`. BA/PM rule: runs only on an empty directory or an empty git repository. A directory that already holds `.capdesk/` gives exit `2` `BOOK_EXISTS` (checked first); any other non-empty directory gives exit `2` `INIT_TARGET_NOT_EMPTY`, naming the directory and the entries found, sorted by code unit, `.git` excluded (ADR-0026). Writes the ADR-0006 layout, `.capdesk/config.yaml` schema 1 with every key explicit (`schema: 1`, `approval_mode: chat`, `dispatch: auto|role-load` from `init --dispatch`, `git.autocommit: true`; ADR-0020), `.gitignore` (scratch and lock), the book `.gitattributes` with `* -text` (ADR-0016), a genesis entry (`prev` = 64 zeros) and a commit; `doctor` exits 0. Stored paths are POSIX (ADR-0016).
 
-`ledger adopt <path>… --approval <text>|--approval-file <path>` (ADR-0011, ADR-0012). Gated; all-or-nothing across its paths; every path must carry a pending finding. +1 entry whose `approval.items` has one `adopt` item per path, +1 commit.
+`ledger adopt <path>… --approval <text>|--approval-file <path>` (ADR-0011, ADR-0012). Gated; all-or-nothing across its paths; every path must carry a pending finding, else exit `2` `NOTHING_TO_ADOPT`, one error per such path with `file`, nothing adopted (ADR-0026). +1 entry whose `approval.items` has one `adopt` item per path, +1 commit. Allowed while a run is open: it takes no `--run`, is exempt from `RUN_FLAG_REQUIRED` and `VERDICT_REQUIRED`, and its ledger entry has `run: null`. It still needs the owner's approval and still refuses on `CHAIN_BROKEN` (ADR-0024).
 
 | Path class | Adoptable | Checked |
 |---|---|---|
@@ -96,14 +98,20 @@ Crash recovery is revert and re-run, not adopt: every M0 command is safe to repe
 | `instruments.yaml` edited by hand | `FILE_MODIFIED`, blocking; adopt gives `NOT_ADOPTABLE`. Remedy: copy the edit to scratch, revert, run `instruments set` (ADR-0009) |
 | a price entry added by hand to a date file | adoptable after the checks above; a changed existing entry gives `PRICE_CONFLICT` |
 | an untracked file under `reports/` or `runs/` | blocking; `NOT_ADOPTABLE`; the owner deletes it |
-| an export dropped in the book root | non-blocking: imports and other writes proceed; `doctor` exits `2` until it is moved or deleted (SA-Q31) |
+| an export dropped in the book root | non-blocking: imports and other writes proceed; `doctor` exits `2` until it is moved or deleted. After a successful import the Bookkeeper says the raw file is now stored under `imports/` and that the owner may move or delete their copy; the core never deletes an owner file (SA-Q31, BA/PM rule in context `gf-plan3`) |
 | `ledger adopt` without an approval | exit `2` `APPROVAL_REQUIRED`, nothing written |
-| `ledger adopt` on a path with no pending finding | refused, exit `2` (ADR-0011); the error code is not named: `UNKNOWN - verify` (Architect) |
+| `ledger adopt` on a path with no pending finding | exit `2` `NOTHING_TO_ADOPT`, one error per such path with `file`; all-or-nothing, so no path is adopted (ADR-0011, ADR-0026) |
 | kit or adapter file edited in the book | `INSTALL_DRIFT`, non-blocking; untouched install files are ignored |
-| out-of-band edit made after `run start`, mid-run | every later write in the run is refused, which includes `artifact submit`, dry runs with `--run` (they record proposals, ADR-0021), `run finish` and `run abandon`; whether `context --run` warns (read) or is refused (it stores a pack): SA-Q33 (Architect) |
+| out-of-band edit made after `run start`, mid-run | every later write in the run is refused `OUT_OF_BAND_PENDING` with no exemption: `context --run` (no pack stored), dry runs with `--run` (no proposal recorded), `artifact submit`, the gated applies, `run finish` and `run abandon` (ADR-0024, ADR-0021). The run stays `open`; the edit does not close it. The Desk Lead stops, quotes each finding's code, file and hint, and asks the owner to revert with git or to adopt (an adopt needs the owner's own words). Once the scan is clean the SAME run continues at the refused step; records stored before the edit stay valid (ADR-0024; SA-Q33 resolved) |
+| `ledger adopt` while a run is open (for example of a mid-run `strategy.md` edit) | accepted with the owner's approval and no `--run`; not refused `RUN_FLAG_REQUIRED` or `VERDICT_REQUIRED`; its ledger entry has `run: null` (ADR-0024) |
+| an adopt mid-run moved a derived ref (a price date file or a mapping file) | the next `artifact submit` of a block rendered before the adopt gives `BLOCK_STALE`; the agent re-renders (ADR-0024, ADR-0010) |
+| a blocked run the owner wants to stop | `run abandon` is refused while the finding is pending; after a revert or adopt it works (ADR-0024) |
+| the session ends while the run is blocked | the run stays `open`; the next session's `run start` reports `OUT_OF_BAND_PENDING` first, then `RUN_OPEN` once the findings clear; the Desk Lead reports the abandoned run (ADR-0024, ADR-0013) |
+| another gated write without `--run` while a run is open | exit `2` `RUN_FLAG_REQUIRED`, naming the open run; only `ledger adopt` is exempt (ADR-0021, ADR-0024) |
 | `--profile readonly` on any mutating command | exit `2` `PROFILE_DENIED`, nothing written |
-| `init` on a non-empty directory or an existing book | refused, exit `2` (BA/PM rule); error code `UNKNOWN - verify` (Architect) |
-| `--book` (default: working directory) is not a book | exit `2` (BA/PM rule; ADR-0007 has no upward search); error code `UNKNOWN - verify` (Architect) |
+| `init` on an existing book (`.capdesk/` present) | exit `2` `BOOK_EXISTS`, naming the directory; checked before the emptiness check (BA/PM rule; ADR-0026) |
+| `init` on any other non-empty directory (anything but an empty directory or an empty git repository) | exit `2` `INIT_TARGET_NOT_EMPTY`, naming the directory and the entries found, sorted by code unit, `.git` excluded (BA/PM rule; ADR-0026) |
+| `--book` (default: working directory) is not a book, or does not exist | exit `2` `NOT_A_BOOK`, naming the directory; no upward search; applies to every command except `init`, `--version` and `--help` (BA/PM rule; ADR-0007, ADR-0026) |
 | `.capdesk/config.yaml` invalid (unknown key, missing key, bad value) | every command that opens the book exits `2` `CONFIG_INVALID` (or the field's own code) with `file` and `field`, nothing written; `doctor` reports it as a finding and still reports everything else (ADR-0020) |
 | `init --dispatch spawn` (or any value but `auto`/`role-load`) | exit `2` `DISPATCH_SETTING_INVALID`, nothing written (ADR-0020) |
 | two commands race for the book | the second gets exit `1` `BOOK_LOCKED`; nothing it would write is written |
