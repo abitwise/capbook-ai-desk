@@ -1,0 +1,155 @@
+// ESLint flat config. Determinism and boundary rules follow ADR-0002 section 2.
+// Flat config REPLACES a rule's options when a later block sets the same rule,
+// so each src/core tier is built from the shared arrays below, never from scratch.
+import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
+
+const nodeAndBare = (names) => names.flatMap((name) => [`node:${name}`, name]);
+const banModules = (names, why) =>
+  nodeAndBare(names).map((name) => ({ name, message: why }));
+
+// Tier (a): all of src/core.
+const coreGlobals = [
+  { name: "Intl", message: "Locale-dependent; banned in src/core (ADR-0002)." },
+  { name: "fetch", message: "No network in src/core (ADR-0002, NFR-08)." },
+];
+const coreProperties = [
+  ...[
+    ["Date", "now"],
+    ["performance", "now"],
+    ["Math", "random"],
+    ["crypto", "randomUUID"],
+    ["crypto", "randomBytes"],
+    ["crypto", "randomInt"],
+    ["process", "env"],
+    ["process", "argv"],
+    ["process", "cwd"],
+  ].map(([object, property]) => ({
+    object,
+    property,
+    message:
+      "Clock, randomness, env, argv and cwd are read only in src/cli and passed in (ADR-0002).",
+  })),
+  ...["localeCompare", "toLocaleString", "toLocaleDateString"].map(
+    (property) => ({
+      property,
+      message:
+        "Locale-dependent; use byCodeUnit or explicit formatting (ADR-0002).",
+    }),
+  ),
+];
+const coreSyntax = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: "new Date() reads the clock; pass the as-of date in (ADR-0002).",
+  },
+  {
+    selector: "CallExpression[callee.name='Date']",
+    message: "Date() reads the clock; pass the as-of date in (ADR-0002).",
+  },
+];
+const coreImportsBase = [
+  ...banModules(
+    ["os", "http", "https", "net", "dns", "tls", "dgram"],
+    "No OS or network modules in src/core (ADR-0002, NFR-08).",
+  ),
+  ...nodeAndBare(["crypto"]).map((name) => ({
+    name,
+    importNames: ["randomUUID", "randomBytes", "randomInt"],
+    message: "Randomness is produced only in src/cli (ADR-0002).",
+  })),
+];
+const processNamedImports = nodeAndBare(["process"]).map((name) => ({
+  name,
+  importNames: ["env", "argv", "cwd"],
+  message: "env, argv and cwd are read only in src/cli (ADR-0002).",
+}));
+
+// Tier (b): src/core/{model,context,artifacts} receive data, not paths.
+const dataOnlyImports = [
+  ...coreImportsBase,
+  ...banModules(
+    ["fs", "fs/promises", "child_process", "process"],
+    "Only src/core/book touches disk, git and the process (ADR-0002).",
+  ),
+];
+
+// Tier (c): src/core/model bans Math functions whose results the spec does not fix.
+const modelProperties = [
+  ...coreProperties,
+  ...[
+    "exp",
+    "expm1",
+    "log",
+    "log1p",
+    "log2",
+    "log10",
+    "pow",
+    "sqrt",
+    "cbrt",
+    "hypot",
+  ]
+    .concat([
+      "sin",
+      "cos",
+      "tan",
+      "asin",
+      "acos",
+      "atan",
+      "atan2",
+      "sinh",
+      "cosh",
+      "tanh",
+      "asinh",
+      "acosh",
+      "atanh",
+    ])
+    .map((property) => ({
+      object: "Math",
+      property,
+      message:
+        "Result not fixed by the spec; use + - * / and abs/min/max/floor/ceil/round/trunc/sign (ADR-0002).",
+    })),
+];
+
+const tier = ({ files, imports, properties = coreProperties }) => ({
+  files,
+  rules: {
+    "no-restricted-globals": ["error", ...coreGlobals],
+    "no-restricted-properties": ["error", ...properties],
+    "no-restricted-syntax": ["error", ...coreSyntax],
+    "no-restricted-imports": ["error", { paths: imports }],
+  },
+});
+
+export default defineConfig(
+  // tools/grugops is installed by the grugops kit, not part of capdesk.
+  { ignores: ["dist/", "coverage/", "test/fixtures/", "tools/"] },
+  js.configs.recommended,
+  {
+    files: ["**/*.ts"],
+    extends: [tseslint.configs.recommendedTypeChecked],
+    languageOptions: { parserOptions: { projectService: true } },
+  },
+  {
+    files: ["**/*.js", "**/*.mjs"],
+    languageOptions: {
+      // Listed by hand: the `globals` package is not in the ADR-0001 dev list.
+      globals: { process: "readonly", console: "readonly", URL: "readonly" },
+    },
+  },
+  tier({
+    files: ["src/core/**/*.ts"],
+    imports: [...coreImportsBase, ...processNamedImports],
+  }),
+  tier({
+    files: ["src/core/{context,artifacts}/**/*.ts"],
+    imports: dataOnlyImports,
+  }),
+  tier({
+    files: ["src/core/model/**/*.ts"],
+    imports: dataOnlyImports,
+    properties: modelProperties,
+  }),
+);
