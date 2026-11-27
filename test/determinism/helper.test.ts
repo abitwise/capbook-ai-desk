@@ -65,6 +65,19 @@ describe("determinism helper (criterion 5)", { timeout: 60_000 }, () => {
     ).toMatch(/LANG=de_DE\.UTF-8 \S+: stdout/);
   });
 
+  it("fails for nondeterminism no matrix axis causes (repeat runs catch it)", () => {
+    // Math.random is not faked; each run is a fresh process, so all 11 later runs differ.
+    const message = messageOf(() =>
+      assertDeterministic(node, [
+        "-e",
+        "process.stdout.write(String(Math.random()))",
+      ]),
+    );
+    for (const run of MATRIX.slice(1)) {
+      expect(message).toContain(`${run.label}: stdout`);
+    }
+  });
+
   it("fails when every run exits with the same unexpected status", () => {
     const message = messageOf(() =>
       assertDeterministic(node, ["-e", "process.exit(3)"]),
