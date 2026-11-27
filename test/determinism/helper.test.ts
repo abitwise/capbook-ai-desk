@@ -23,7 +23,7 @@ function messageOf(fn: () => unknown): string {
   throw new Error("expected a throw");
 }
 
-// About 90 child processes in this file.
+// About 130 spawns in this file (11 matrix runs of 12, one a missing command).
 describe("determinism helper (criterion 5)", { timeout: 60_000 }, () => {
   it("has 12 labelled runs: 3 TZ x 2 locales x 2 clocks", () => {
     expect(MATRIX).toHaveLength(12);
