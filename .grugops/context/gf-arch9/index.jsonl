@@ -1,0 +1,1 @@
+{"id":"20261127T230608Z-architect-design-decision-8e30fc29","kind":"decision","by":"architect-design","at":"2026-11-27T23:06:08.359Z","verified_by":"","confidence":"high","refs":["ADR-0002","ADR-0017","CAP-022","CAP-023","memory-bank/50-decisions/ADR-0002-determinism-enforcement.md","memory-bank/50-decisions/ADR-0017-valuation-gaps-and-staleness.md"],"supersedes":null}

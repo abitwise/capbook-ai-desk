@@ -9,6 +9,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8). The edited text is mark
 - Decision 2: the currency a close is valued in is the close's own `currency` field. This settles which inputs the valued/unvalued classification reads (System Analyst SA-Q39, ADR-0010 amendment).
 - New decision 8: cash rows count in the sleeve `cash` when the policy has one. Needed by the M0 preset (ADR-0027, proposed) and by the design 9.1 example policy.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch9). The edited text is marked "(gf-arch9)". The owner chose rounding option A (third decision set, item 1A, note 20261127T230124Z-orchestrator-decision-c9fc4373). Every breach that compute judges (drift bands, cap at market, concentration) compares the figures as displayed: both the value and the policy limit are rounded to 4 dp, and a value equal to its limit is not a breach. The normative rule, the helper `toBasisPoints` and the worked examples are in ADR-0002 rule 5, "Breach comparisons". This ADR adds only the coverage clarification in decision 4.
+
 ## Context
 
 ADR-0006 selects, per held instrument, the latest close on or before the as-of, and FX on the same rule. It said "a missing price or rate is an unknown and a coverage gap" without saying how weights treat the gap. It also did not say which command writes that unknown, and `compute` and `render` are pure reads. ADR-0010 left the `stale` block without a judgement column until thresholds existed. The policy schema had `cash.excess_must_be_labelled` as a required field, but cash labels only arrive in M1, so every M0 status pack with excess cash would show an unlabelled-excess breach.
@@ -33,6 +35,7 @@ The owner decided on 2026-11-27:
 - The `coverage` block gains a "Valuation coverage" section. It gives the count, and lists each unvalued row with its account, instrument (or cash currency), quantity, cost basis in its own currency, and reason. The cost basis shows the owner the size of the gap without a conversion.
 - When coverage is below 100%, the body of each of `weights`, `drift`, `caps`, `cash-buckets` and `concentration` carries one fixed line, rendered by the core: `Excludes N unvalued holdings (see coverage).` The line sits inside the block, so `verify` covers it. A reader of a single block cannot mistake a partial total for the whole portfolio.
 - The measure (a count of rows) is the Architect's choice. BA/PM may change it. Owner preference: `UNKNOWN - verify`.
+- (gf-arch9) **"Below 100%" is decided on the counts**: N < M, never the rounded share. Coverage has no policy limit, so the ADR-0002 breach rounding does not apply to it. With 199999 of 200000 rows valued, the share prints "100.00%", and each block still carries the exclusion line. A gap is never hidden by rounding (invariant 6).
 
 **5. Missing prices are derived gaps, not stored unknowns (amends ADR-0006).** An unvalued row is recomputed from the book on every read. It is not written to `unknowns.yaml`, because `compute` and `render` are pure reads, allowed under `readonly`. The gap clears itself when `prices set` adds the price. ADR-0006's sentence becomes: "A missing price or rate is a coverage gap, reported by `compute` and by the `coverage` and `stale` blocks, never a guess." If BA/PM counts unvalued holdings in the M0 inbox (SA-Q15), they are a derived inbox source under the `prices=` ref (the ADR-0010 seam). They are not a stored entry.
 
@@ -85,6 +88,7 @@ The owner decided on 2026-11-27:
 - NFR-01: ages and judgement are pure functions of the as-of and stored inputs. NFR-10: a negative threshold or a non-integer is refused with exit 2, naming the field.
 - Begin lines do not change, because no ref is added.
 - (gf-arch8) Decision 8 adds rows to CAP-022's scope: cash in the `cash` sleeve, the "Cash (no sleeve)" line, and a money-market fund counted in the sleeve but not in the buckets. Golden files are needed for a policy with a `cash` sleeve and for one without. FEAT-004's behaviour table gains the two cases (System Analyst). This ADR edits no ticket.
+- (gf-arch9) Breach tests in CAP-022 (drift bands, cap at market) and CAP-023 (concentration) follow ADR-0002 rule 5 "Breach comparisons": `toBasisPoints` on both sides, with strictly greater meaning a breach. Golden files need the boundary case for each test, where a value equal to its limit after rounding is not a breach. This ADR edits no ticket.
 
 ## Rollback
 

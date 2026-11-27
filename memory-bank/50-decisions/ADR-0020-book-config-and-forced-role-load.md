@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch4). Amends ADR-0006 (manifest field `dispatch_forced`), ADR-0007 (`init --dispatch`, the `run start` dispatch rule, new codes) and ADR-0011 (the "its schema" check for `.capdesk/config.yaml` is the schema below). Answers the FEAT-008 behaviour row "where the force setting lives, and its invalid values" and the CAP-042 Architect gap (context `gf-tickets`, note 20261127T220455Z-ba-pm-observation-80ec42f7).
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch10), answering System Analyst SA-Q44 (context `gf-analysis5`). Rule 1's config check has a fixed place in the refusal order: after the step 2a scan, at the head of step 3 for a write and after the scan for a read (ADR-0026 section "Where the config check sits"). Rule 3 is unchanged and now follows from that order. The edits are marked "(gf-arch10)".
+
 ## Context
 
 Design 6.5: the Desk Lead picks spawn or role-load mode by checking for the capability, never by reading the harness name, and announces the mode at the start of a run. "A setting can force role-load mode on any harness, so it can be tested everywhere." Design 12.5: both M0 harnesses spawn, so the forced setting is part of M0, and the acceptance run is repeated once on Claude Code in that mode (NFR-02, CAP-043).
@@ -25,6 +27,7 @@ git:
 - `init` writes every key, so a stored config never relies on a default (the same rule as ADR-0017's materialised policy defaults).
 - Unknown keys are refused with `CONFIG_INVALID`, naming the field. A missing key is `CONFIG_INVALID` too. `approval_mode` keeps its own code, `APPROVAL_MODE_UNSUPPORTED` (ADR-0012).
 - Every command that opens a book loads and validates the whole file. A failure exits 2 with `file: .capdesk/config.yaml` and the `field`; nothing is written. `doctor` is the exception: it reports the failure as a finding with the same code and still reports everything else, because it is the diagnosis tool.
+- (gf-arch10) Where the check runs: after `NOT_A_BOOK`, the profile check, the lock and the step 2a scan, as the first check of step 3 for a write; after the scan for a read, which refuses too (the scan's findings stay in `warnings[]`); and for `ledger adopt`, after its `CHAIN_BROKEN` refusal, so adopting any path while the config is invalid is refused. A missing or unparseable file is `CONFIG_INVALID` with `file` and no `field`. ADR-0026 has the full order and the cases.
 - Later milestones add keys additively (data provider and notifier in M2, `terminal` approval mode when it is built). `schema` increments only on an incompatible change.
 
 **2. The `dispatch` setting.**
@@ -36,6 +39,7 @@ git:
 - At creation: `capdesk init [--dispatch auto|role-load]`, default `auto`. An invalid value refuses `init` before anything is written.
 - Later: the owner edits `.capdesk/config.yaml` and runs `capdesk ledger adopt .capdesk/config.yaml --approval-file <path>` (ADR-0011 adopt class "modified, its schema"; ADR-0012 approval). Adopt validates the edited file against schema 1, so an invalid value is refused there (`DISPATCH_SETTING_INVALID`, book unchanged, the edit stays pending).
 - Until it is adopted, a hand edit is a blocking finding (`FILE_MODIFIED`). So `run start` after an unadopted edit refuses with exit 2 `OUT_OF_BAND_PENDING` naming `.capdesk/config.yaml`, whether the new value is valid or not (ADR-0011 step 2a runs before validation).
+- (gf-arch10) An invalid edit can never be adopted, and while it is on disk every other adopt is refused too (rule 1). The owner first reverts it with git or corrects it to a valid value; a corrected edit is then adopted, alone or in the same adopt as other pending paths.
 - No `config set` command in M0.
 
 **4. `run start` resolves the mode (amends ADR-0007).** The Desk Lead passes `--dispatch` with the mode the harness's capability statement allows (ADR-0005 adapter). The core applies the setting:
@@ -71,7 +75,7 @@ git:
 - CAP-007 (`init`) writes config schema 1. CAP-024 (`run start`) implements the table above.
 - The recorded mode is still a declaration: the core cannot see whether the Desk Lead actually spawned (SA-Q21). `dispatch_forced` proves only that the setting was on.
 - New codes, all exit 2 with the book unchanged (NFR-10): `CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`, `DISPATCH_REQUIRED`. New warning: `DISPATCH_FORCED`.
-- Tests needed: every row of the table; `init --dispatch` with each valid value and with `spawn`; `CONFIG_INVALID` for an unknown key and a missing key; adopt accepting a valid edit and refusing an invalid one; `run start` refused while an edit is pending; `doctor` reporting an invalid config as a finding; the manifest fields.
+- Tests needed: every row of the table; `init --dispatch` with each valid value and with `spawn`; `CONFIG_INVALID` for an unknown key and a missing key; adopt accepting a valid edit and refusing an invalid one; `run start` refused while an edit is pending; `doctor` reporting an invalid config as a finding; the manifest fields. (gf-arch10) Also: a read refused with the scan warning kept; `ledger adopt strategy.md` refused while the config is invalid; a missing or unparseable config file (ADR-0026 table).
 
 ## Rollback
 

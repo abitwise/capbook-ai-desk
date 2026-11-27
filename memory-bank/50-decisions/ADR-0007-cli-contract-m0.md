@@ -24,6 +24,8 @@ The text below is not edited. Those ADRs win where they add to it.
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering the CAP-006 Tech Lead plan's open items (context `cap-006`, note 20261127T224415Z-tech-lead-decision-ab17d85e) and the CAP-033 code question. The decisions are in the section "CLI usage codes, flag misuse and the contract modules (gf-arch8)" below. ADR-0026 (gf-arch8) places the usage checks first in the refusal order.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch10), answering System Analyst SA-Q46 (context `gf-analysis5`): a missing required flag gets the new usage code `FLAG_MISSING`, added to the usage-code table below with the rule that splits it from the `*_REQUIRED` codes. CAP-006 seeds it. The edits are marked "(gf-arch10)".
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -67,9 +69,15 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering the CAP-006 T
   | `FLAG_VALUE_INVALID` | 2 | a flag with a missing or malformed value, or an empty `--book ""`; `field` names the flag |
   | `ARGUMENT_UNEXPECTED` | 2 | more positionals than the command takes |
   | `ARGUMENT_MISSING` | 2 | fewer positionals than the command needs |
+  | `FLAG_MISSING` (gf-arch10) | 2 | a flag the command requires is absent from argv; `field` names the flag without dashes; one error per missing flag |
   | `AS_OF_INVALID` | 2 | `--as-of` is not a real calendar date `YYYY-MM-DD`; `field: as-of` |
   | `PROFILE_INVALID` | 2 | `--profile` is not `interactive` or `readonly` (M0); `field: profile` |
   | `INTERNAL_ERROR` | 1 | an unexpected throw; the exit-1 class of this ADR |
+
+- **(gf-arch10) A missing required flag is `FLAG_MISSING`.** It is a usage check: it reads argv only, so it sits in step 1 of the refusal order (ADR-0026) and needs no book. Examples: `prices set` without `--date` or `--currency`; `positions import` without `--account`; `context` or `run start` without `--workflow`; `adapter generate` without `--harness`; `artifact submit` without `--kind` or `--role`, and without `--run` on the apply (the dry run accepts `--run` and does not require it, ADR-0021 decision 2). The boundaries:
+  - a flag that is present with no value or an empty value (`--date` at the end of argv, `--date ""`) stays `FLAG_VALUE_INVALID`;
+  - a flag whose requirement depends on book state or on the gate keeps its own `*_REQUIRED` code, checked later in the order: `RUN_FLAG_REQUIRED` (a gated write that may run outside a run, with a run open, ADR-0021), `DISPATCH_REQUIRED` (only when the config says `auto`, ADR-0020), `APPROVAL_REQUIRED` (no `--approval` or `--approval-file` on a gated write, ADR-0012). So `*_MISSING` codes are usage checks from argv, and `*_REQUIRED` codes depend on the book.
+  - A requirement that depends only on other flags (for example `--run` on the `artifact submit` apply but not on its dry run) is still `FLAG_MISSING`, and is checked from argv before the book is opened. The command ticket that owns the flag states the condition.
 
 - **`FLAG_NOT_APPLICABLE` is the one code for a known flag used where it does not apply** (ADR-0021 introduced it for `--instruments` without `--dry-run`). `field` names the flag without dashes. It covers:
   - `--as-of` on a command that does not take it, `field: as-of`;
@@ -90,6 +98,9 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering the CAP-006 T
 - JSON Lines output: no M0 command streams. Rejected.
 - (gf-arch8) A separate code per misapplied flag (`AS_OF_NOT_APPLICABLE`, `DRY_RUN_NOT_APPLICABLE`): more codes for one rule, with `field` already naming the flag. Rejected.
 - (gf-arch8) The contract modules under `src/core/model` or a new `src/core/contract/` folder: the first mixes contract with maths, the second adds a folder for two files. Rejected.
+- (gf-arch10) Extending `ARGUMENT_MISSING` to required flags: no new code, but every `ARGUMENT_*` code here means a positional, and `field` could not tell a positional named `file` from a flag `--file`. Rejected.
+- (gf-arch10) `FLAG_REQUIRED`: it fits the `*_REQUIRED` names, but `FLAG_REQUIRED` with `field: run` next to `RUN_FLAG_REQUIRED` would give two codes for "no `--run`" that differ only by when they fire. Rejected.
+- (gf-arch10) A code per command or per flag (for example `DATE_REQUIRED`): many codes for one rule, already rejected above for misapplied flags. Rejected.
 
 ## Consequences
 

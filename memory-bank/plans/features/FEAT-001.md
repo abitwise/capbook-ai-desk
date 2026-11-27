@@ -44,7 +44,7 @@ None.
 
 
 ## Behavior
-_Added 2026-11-27 by System Analyst (context `gf-analysis`). Refreshed 2026-11-27 (context `gf-analysis2`) against ADR-0004, ADR-0006, ADR-0007, ADR-0011, ADR-0012, ADR-0014, ADR-0016, ADR-0020, ADR-0021 and the owner decisions (context `owner-decisions`). The design wins on conflict. `SA-Qn` labels refer to the question notes in contexts `gf-analysis` and `gf-analysis2`. "BA/PM rule" means the gf-tickets decision note on the System Analyst questions. Lines updated 2026-11-27 (context `gf-analysis4`) against ADR-0024 (SA-Q33: `context --run` is a write, writes under a pending edit, `ledger adopt` during a run) and ADR-0026 (error codes), and the BA/PM export rule (SA-Q31, context `gf-plan3`)._
+_Added 2026-11-27 by System Analyst (context `gf-analysis`). Refreshed 2026-11-27 (context `gf-analysis2`) against ADR-0004, ADR-0006, ADR-0007, ADR-0011, ADR-0012, ADR-0014, ADR-0016, ADR-0020, ADR-0021 and the owner decisions (context `owner-decisions`). The design wins on conflict. `SA-Qn` labels refer to the question notes in contexts `gf-analysis` and `gf-analysis2`. "BA/PM rule" means the gf-tickets decision note on the System Analyst questions. Lines updated 2026-11-27 (context `gf-analysis4`) against ADR-0024 (SA-Q33: `context --run` is a write, writes under a pending edit, `ledger adopt` during a run) and ADR-0026 (error codes), and the BA/PM export rule (SA-Q31, context `gf-plan3`). Lines updated 2026-11-27 (context `gf-analysis5`): the full refusal order with the CLI usage checks and `NOT_A_BOOK` first (ADR-0026 and ADR-0024 rule 2 as amended in gf-arch8, ADR-0007; SA-Q40 resolved)._
 
 Actors: owner; core CLI (the only writer of the book); an out-of-band editor (the owner by hand, or an agent with file tools); git; the Desk Lead, which reacts to refusals and tells the owner what to do.
 
@@ -56,8 +56,12 @@ Write path, the same for every mutating command (guarded writer, ADR-0004 as ame
 4. Write all files, then append ONE ledger entry for the command listing every file. A gated command's entry also carries `approval {instruction, items[], mode}` (ADR-0012).
 5. Commit only the ledgered paths (auto-commit on by default), so a core commit never carries an out-of-band edit.
 Observable result: +1 ledger entry, +1 commit, `doctor` exits 0 when nothing else is pending.
-Refusal order: the steps run in this order, so a command reports the first step that refuses: `PROFILE_DENIED`, then `BOOK_LOCKED`, then `OUT_OF_BAND_PENDING`, then the step 3 codes. Example: with an edit pending and a run left open, `run start` reports `OUT_OF_BAND_PENDING`; only after the findings clear does it report `RUN_OPEN` (ADR-0024).
-Every command except `init`, `--version` and `--help`, read or write, also needs `--book` (default: the working directory) to be a book, meaning `.capdesk/ledger.jsonl` exists; otherwise exit `2` `NOT_A_BOOK`, naming the directory, with no upward search (ADR-0007, ADR-0026). The lock and the scan need a book, so it precedes them; whether it is checked before or after `PROFILE_DENIED` is not stated: `UNKNOWN - verify` (Architect, SA-Q40).
+Every command except `init`, `--version` and `--help`, read or write, also needs `--book` (default: the working directory) to be a book, meaning `.capdesk/ledger.jsonl` exists; otherwise exit `2` `NOT_A_BOOK`, naming the directory, with no upward search (ADR-0007, ADR-0026).
+Refusal order (ADR-0026 section "Where `NOT_A_BOOK` sits in the refusal order", ADR-0024 rule 2; SA-Q40 resolved). A command reports the first step that refuses:
+1. CLI usage checks in `src/cli`, from argv alone, no book needed: the ADR-0007 usage codes and `FLAG_NOT_APPLICABLE`.
+2. `NOT_A_BOOK` (it must precede the profile check, which reads the open run's pinned profile from the book).
+3. For a write, the guarded-writer steps above: `PROFILE_DENIED`, `BOOK_LOCKED`, `OUT_OF_BAND_PENDING`, then the step 3 codes. A read runs its own checks after step 2.
+Example: with an edit pending and a run left open, `run start` reports `OUT_OF_BAND_PENDING`; only after the findings clear does it report `RUN_OPEN` (ADR-0024). Where `CONFIG_INVALID` (ADR-0020: "every command that opens a book") sits in this order is not stated: SA-Q44 (Architect).
 
 Blocking and non-blocking findings (ADR-0011). `doctor` itself reports every finding and exits `2` on any of them; the split only decides whether writes proceed.
 
@@ -112,6 +116,9 @@ Crash recovery is revert and re-run, not adopt: every M0 command is safe to repe
 | `init` on an existing book (`.capdesk/` present) | exit `2` `BOOK_EXISTS`, naming the directory; checked before the emptiness check (BA/PM rule; ADR-0026) |
 | `init` on any other non-empty directory (anything but an empty directory or an empty git repository) | exit `2` `INIT_TARGET_NOT_EMPTY`, naming the directory and the entries found, sorted by code unit, `.git` excluded (BA/PM rule; ADR-0026) |
 | `--book` (default: working directory) is not a book, or does not exist | exit `2` `NOT_A_BOOK`, naming the directory; no upward search; applies to every command except `init`, `--version` and `--help` (BA/PM rule; ADR-0007, ADR-0026) |
+| `--profile readonly` with a mutating command on a directory that is not a book | exit `2` `NOT_A_BOOK`, not `PROFILE_DENIED` (ADR-0026; the CAP-007 test) |
+| a usage error (for example an unknown flag or `--as-of 2026-02-30`) on a directory that is not a book | the usage code (`FLAG_UNKNOWN`, `AS_OF_INVALID`, …), not `NOT_A_BOOK`; usage checks read argv only (ADR-0026, ADR-0007) |
+| `--profile` with a value other than `interactive` or `readonly` | exit `2` `PROFILE_INVALID`, a usage check, before `NOT_A_BOOK` and before any profile decision (ADR-0007, ADR-0026) |
 | `.capdesk/config.yaml` invalid (unknown key, missing key, bad value) | every command that opens the book exits `2` `CONFIG_INVALID` (or the field's own code) with `file` and `field`, nothing written; `doctor` reports it as a finding and still reports everything else (ADR-0020) |
 | `init --dispatch spawn` (or any value but `auto`/`role-load`) | exit `2` `DISPATCH_SETTING_INVALID`, nothing written (ADR-0020) |
 | two commands race for the book | the second gets exit `1` `BOOK_LOCKED`; nothing it would write is written |

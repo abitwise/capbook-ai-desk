@@ -19,6 +19,11 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch7). This answers the three 
 - `formatWeight` takes a fraction and does the ×100 scaling itself.
 - The gf-arch6 `**` bullet wrongly said that CAP-005 creates `decimal.ts`. That is corrected: CAP-020 creates it. CAP-005 code follows the `**` ban, and CAP-005 lands the lint rule without the exception.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch9). This records owner decision 1A of the third set (context `owner-decisions`, note 20261127T230124Z-orchestrator-decision-c9fc4373): a policy breach is judged on the fraction rounded to 4 dp, the figure the 2-dp percentage display shows. The edited text is marked "(gf-arch9)".
+- Rule 5 gains "Breach comparisons" and the helper `toBasisPoints`.
+- The gf-arch7 consequence that left this question open is resolved.
+- Unchanged: display precision, the `toFixed` rounding, the `num.ts` vector table, ADR-0018 decision 6 (half-to-even for average cost) and CAP-005's scope.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -118,6 +123,68 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
 
 A property test sits beside the table. For any finite double `x` with |x| < 1e21 (for `formatWeight`, |x × 100| < 1e21), each formatter's output passes `isDecimalString` and does not match `^-0(\.0+)?$`.
 
+(gf-arch9) **Breach comparisons use the displayed figure.** A policy breach is judged on the figure the owner sees: the fraction rounded to 4 dp, which is the 2-dp percentage that `formatWeight` prints (0.1234 is 12.34%). This replaces the gf-arch7 reading, under which breach tests compared unrounded fractions.
+- **Helper.** `toBasisPoints(x: number): number` in `src/core/model/num.ts`. It returns `Number(formatWeight(x).replace(".", ""))`, which is `formatWeight`'s output with the decimal point removed, read as an integer. So `"12.34"` gives 1234, `"-5.01"` gives −501 and `"0.00"` gives 0. One basis point (bp) is 0.0001 as a fraction, or 0.01%.
+  - **It matches the display by construction.** It calls `formatWeight`, so it inherits the ×100, the `toFixed(2)` rounding, the negative-zero rule and the `RangeError`. There is no second rounding routine that could drift from the display.
+  - **It stays within rule 2.** It uses `toFixed`, a string replace, `Number()` of a decimal-integer string and `Number.isSafeInteger`. It uses no `**` and no `Math` function.
+  - **Safe-integer check.** It throws a `RangeError` that names the value when the result is not a safe integer (|x| above about 9.007e11). No M0 share comes near that.
+  - **Owner.** CAP-022 adds the helper and its vector rows, because CAP-022 has the first breach test. CAP-023 uses it. CAP-005's scope is unchanged.
+- **What is rounded.** Both sides of every breach test. Each side goes through `toBasisPoints` once, from its unrounded binary64 value.
+
+| Test | Value side | Limit side | Breach when |
+|---|---|---|---|
+| absolute drift band (per sleeve) | `toBasisPoints(w − t)` | `toBasisPoints(drift_band.abs_pp / 100)` | `Math.abs(value) > limit` |
+| relative drift band (sleeve with target > 0) | `toBasisPoints((w − t) / t)` | `toBasisPoints(drift_band.rel_pct / 100)` | `Math.abs(value) > limit` |
+| position cap at market | `toBasisPoints(position weight)` | `toBasisPoints(limits.position_max_at_market)` | `value > limit` |
+| concentration: sector, country, non-base currency share | `toBasisPoints(share)` | `toBasisPoints` of `limits.sector_max`, `country_max` or `non_base_currency_max` | `value > limit` |
+
+  - `w` and `t` are the unrounded sleeve weight and target. The relative drift is divided first and rounded after, and it is never computed from rounded parts.
+  - A rounded value feeds only its comparison and never any further arithmetic. So "rounding happens once" still holds for each figure.
+  - Each value side is the same expression that `formatWeight` displays for that figure (the gf-arch7 list above). So the breach flag and the printed number cannot disagree.
+- **Policy limits are read at 4 dp too,** for the comparison only. The stored policy is unchanged, and `policy validate` gains no rule. For example, a limit of 0.123456 is judged as 1235 bp, the 12.35% the display shows for it. If only the value side were rounded, a value below its limit could breach: the value 0.12345 rounds to 0.1235, and 0.1235 is greater than a 0.123452 limit.
+- **Boundary: a value equal to its limit after rounding is not a breach.** A breach means strictly greater after rounding (strictly less for a floor). A sleeve 5.00 pp from its target, with a 5 pp band, is inside the band. A fund at 65.00% under a 65% cap is within the cap. This matches the plain-language wording "more than" in the ADR-0027 preset sentences, and ADR-0017's strictly-greater stale rule.
+- **Effect.** Binary64 `×` by a positive constant and `toFixed` are both monotone, and `toFixed` is symmetric in sign. So any breach after rounding is also a breach before rounding. The rule never adds a breach. It removes only the breaches whose value and limit print the same 2-dp figure.
+- **Not rounded.**
+  - **Coverage.** Valuation coverage (ADR-0017 decision 4) and exposure coverage (CAP-023) have no policy limit in M0. "Below 100%", the exclusion line and every gap listing are decided on the counts and the gap list, never on the rounded share. So 199999 valued of 200000 prints "100.00%" and still carries the exclusion line.
+  - **Tolerances.** Validation and test tolerances are unchanged: targets summing to 1 within 1e-9 (ADR-0006), and CAP-022's "weights sum to 1 within 1e-9".
+  - **Amounts and costs.** The unlabelled-excess breach applies in M0 only when `excess_must_be_labelled: true` is set explicitly. It is a test on an amount, not on a share, so it is unchanged, and the M1 cash-labels ADR owns it. ADR-0018 decision 6 is unchanged.
+  - **Cash floor.** In M0 the cash floor only sizes the permanent bucket, and no breach test uses it. A later floor breach would use this rule, with "breach when value < limit".
+  - **Ages.** Ages are whole days and are not rounded.
+- **Worked examples (normative).** CAP-022 and CAP-023 hold these rows as tests. The values were measured on Node v26.12.1 on Linux on 2026-11-27 (gf-arch9). The policy values come from the proposed ADR-0027 preset, except row 7.
+
+| # | Test | Value (binary64) | Displays | Value bp | Limit bp | Breach unrounded | Breach (this rule) |
+|---|---|---|---|---|---|---|---|
+| 1 | equity-global abs drift: w 0.65, t 0.60, band 5 pp | `0.050000000000000044` | 5.00 pp | 500 | 500 | yes | **no** |
+| 2 | cash relative drift: w 0.0375, t 0.05, band 25% | `-0.25000000000000006` | −25.00% | −2500 | 2500 | yes | **no** |
+| 3 | bonds abs drift: w 0.20, t 0.25, band 5 pp | `-0.04999999999999999` | −5.00 pp | −500 | 500 | no | no |
+| 4 | bonds abs drift: w 0.1999, t 0.25, band 5 pp | `-0.050100000000000006` | −5.01 pp | −501 | 500 | yes | yes |
+| 5 | position at market 0.650049, cap 0.65 | `0.650049` | 65.00% | 6500 | 6500 | yes | **no** |
+| 6 | sector share 0.300051, `sector_max` 0.30 | `0.300051` | 30.01% | 3001 | 3000 | yes | yes |
+| 7 | position 0.12352, cap 0.123456 (a limit with 6 dp) | `0.12352` | 12.35% | 1235 | 1235 | yes | **no** |
+| 8 | equity-em relative drift: w 0.12502, t 0.10, band 25% | `0.25019999999999987` | 25.02% | 2502 | 2500 | yes | yes |
+
+Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noise made an exact 5 pp drift breach when the sleeve was above its target, but not when it was below.
+
+- **`toBasisPoints` vectors (normative).** `test/core/model/num.test.ts` holds these rows, under the same rule as the `num.ts` table above. The third column shows where `Math.round(x * 10000)` would disagree with the display, which is why the helper does not use it.
+
+| Input | Output | `Math.round(x * 10000)` |
+|---|---|---|
+| `0.1234` | `1234` | |
+| `0.12345` | `1235` | |
+| `0.01005` | `100` | 101 |
+| `-0.12345` | `-1235` | −1234 |
+| `-0.00005` | `-1` | 0 |
+| `0.000049` | `0` | |
+| `-0.00001` | `0` (positive zero) | |
+| `0.3 - (0.1 + 0.2)` | `0` (positive zero) | |
+| `1` | `10000` | |
+| `2 / 3` | `6667` | |
+| `5 / 100` | `500` | |
+| `25 / 100` | `2500` | |
+| `199999 / 200000` | `10000` | |
+| `1e12` | throws `RangeError` (not a safe integer) | |
+| `1e19`, `NaN`, `Infinity` | throws `RangeError` (from `formatWeight`) | |
+
 **6. Tests that prove it.**
 - Golden files: `compute`, `render` and `context` on the example book compared byte for byte with committed outputs.
 - A determinism test runs the same commands in child processes with different `TZ` (UTC, Pacific/Kiritimati, America/St_Johns), `LANG`/`LC_ALL`, and faked system time two years apart, and asserts identical bytes.
@@ -139,6 +206,11 @@ A property test sits beside the table. For any finite double `x` with |x| < 1e21
 - (gf-arch7) Normalise by comparing the number before rounding (`x > -0.005`) instead of the string after. Rejected. The threshold differs per formatter and is itself a binary64 boundary. The string check is exact and one line.
 - (gf-arch7) `formatWeight` takes percentage points and the caller scales. Rejected. The ×100 would repeat in every caller (weights, drift, caps, concentration, coverage). A missed ×100 prints `"0.12"` for 12% with no type error, because both units are plain numbers. Scaling inside the single rounding point keeps rule 5's "rounding happens once, in one module".
 - (gf-arch7) Compute in percentage points throughout. Rejected. The policy stores fractions (ADR-0006), so every comparison would need a conversion instead of every display.
+- (gf-arch9) Keep comparing unrounded fractions. Rejected by the owner (decision 1A). The printed figure and the breach flag can disagree, and the result depends on the sign of the binary64 noise (worked rows 1 and 3).
+- (gf-arch9) Round the value side only. Rejected. A limit with more than 4 dp could then make a value below the limit breach.
+- (gf-arch9) Compare with an epsilon tolerance (for example `v > L + 1e-12`). Rejected. The display is not judged by any epsilon, so flag and figure could still disagree, and an epsilon is one more magic number.
+- (gf-arch9) Use `Math.round(x * 10000)`. Rejected. It disagrees with `formatWeight` on ties and on negative values (the `toBasisPoints` vectors).
+- (gf-arch9) Compare the `formatWeight` strings directly. Rejected. Comparing decimal strings numerically takes more code than reading them as integers.
 
 ## Consequences
 
@@ -153,12 +225,14 @@ A property test sits beside the table. For any finite double `x` with |x| < 1e21
   - the property test gains the no-negative-zero check;
   - the `**` lint rule and its fixture test land per rule 2 (gf-arch7).
   The model code at 88a5da1 already has no `**` operator: a grep of `src/core/model` finds `**` only in JSDoc comments. Read 2026-11-27, gf-arch7.
-- (gf-arch7) Scaling for comparisons (CAP-022, CAP-023). Compute converts the policy's `drift_band.abs_pp` and `drift_band.rel_pct` to fractions (÷ 100) once, where it reads the policy. Every breach test (drift bands, caps, cash floor) then compares binary64 fraction with fraction, unrounded. As a result, a drift that displays as `"5.00"` pp can still breach a 5 pp band (`0.65 − 0.60` is 0.050000000000000044). Whether a breach should instead be judged on the displayed, rounded figure is **open, not decided here** (`UNKNOWN - verify`). It goes to BA/PM with the CAP-022 Tech Lead plan, and is in scope of the M1 rounding ADR owed above.
+- (gf-arch7) Scaling for comparisons (CAP-022, CAP-023). Compute converts the policy's `drift_band.abs_pp` and `drift_band.rel_pct` to fractions (÷ 100) once, where it reads the policy. ~~Every breach test (drift bands, caps, cash floor) then compares binary64 fraction with fraction, unrounded. As a result, a drift that displays as `"5.00"` pp can still breach a 5 pp band (`0.65 − 0.60` is 0.050000000000000044). Whether a breach should instead be judged on the displayed, rounded figure is **open, not decided here** (`UNKNOWN - verify`). It goes to BA/PM with the CAP-022 Tech Lead plan, and is in scope of the M1 rounding ADR owed above.~~ (gf-arch9) The owner decided this question (decision 1A, third set). Rule 5 "Breach comparisons" now judges every breach on `toBasisPoints` of both sides. That drift is 500 bp against a 500 bp band, so it is not a breach. The ÷ 100 conversion of `abs_pp` and `rel_pct` at policy read still stands.
+- (gf-arch9) Golden files need a boundary case per breach type: a value equal to its limit after rounding is not a breach (rows 1, 2 and 5 of the worked examples), and 1 bp more is a breach.
 
 ## Rollback
 
 Lint rules can be relaxed by editing the ESLint config. Switching number representation means one migration of core-written data files (decimal strings stay valid input for any decimal library) and regenerating golden files. Supersede this ADR.
 
 (gf-arch7) To undo the `num.ts` contract (the negative-zero rule, or the `formatWeight` unit), amend the table here, change `num.ts` and its test together, and regenerate the golden files. Until CAP-022 and CAP-030 commit golden files, nothing else depends on it.
+- (gf-arch9) To go back to unrounded breach tests, replace `toBasisPoints` on both sides with the plain fractions in the CAP-022 and CAP-023 comparisons, and regenerate the golden files that hold boundary cases. No book record holds a breach flag, so no data migrates. Rendered blocks in stored artifacts do show breaches: a later `verify` of an older artifact then reports `BLOCK_STALE` as a warning (ADR-0003 step 4), as for the gf-arch7 rollback above.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.

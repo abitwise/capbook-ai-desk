@@ -6,6 +6,8 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch6). Amends ADR-0008 (pack
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch8). Rule 2's order gains two earlier steps: the CLI usage checks, then `NOT_A_BOOK`, both before `PROFILE_DENIED` (ADR-0026, gf-arch8, SA-Q40). Decision 4 (the `ledger adopt` exemption) is now also written into ADR-0021 rule 5 and ADR-0012, so the three ADRs agree.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch10). In rule 2's order the config check (`CONFIG_INVALID`, ADR-0020) is the first check of step 3, after the step 2a scan (ADR-0026, gf-arch10, SA-Q44). So with an invalid config edit pending and a run left open, `run start` reports `OUT_OF_BAND_PENDING` first, as rule 2 already says.
+
 ## Context
 
 ADR-0011 lists `context` among the read commands, which warn on a blocking out-of-band finding and still answer. ADR-0008 makes `context … --run <id>` write the pack to `runs/<id>/packs/<role>.md` and add it to the manifest. That is a ledgered change set through the guarded writer. ADR-0021 states that a dry run given `--run` is a write. `context --run` has no matching statement (SA-Q33).

@@ -6,6 +6,8 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch6). Amends ADR-0007 (code
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering System Analyst SA-Q40 and SA-Q41 (context `gf-analysis4`). Adds two sections below the table, "Where `NOT_A_BOOK` sits in the refusal order" and "Which M0 pack builders refuse on a missing head". Amends ADR-0024 rule 2 (the refusal order gains a first step) and ADR-0008 (builders). No new code.
 
+Amended 2026-11-27 (Architect/Design, subtask gf-arch10), answering System Analyst SA-Q44 (context `gf-analysis5`): the refusal order below gains the config check (`CONFIG_INVALID` and the config field codes, ADR-0020), placed after the step 2a scan, at the head of step 3 for a write, and after the scan for a read. Step 1 also gains `FLAG_MISSING` (ADR-0007, gf-arch10). The edits are marked "(gf-arch10)". No new code here.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -36,9 +38,35 @@ Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into 
 - Refusing `compute` with no policy head is an Architect default, because `compute`'s inputs include the policy head (FEAT-004 behaviour). The System Analyst left that behaviour to BA/PM. If BA/PM decides `compute` should answer without a policy, the code goes unused and nothing else moves.
 
 **Where `NOT_A_BOOK` sits in the refusal order (gf-arch8, SA-Q40).** The full order for any command is:
-1. CLI usage checks in `src/cli`, before any handler runs: the CAP-006 usage codes (`COMMAND_UNKNOWN`, `FLAG_UNKNOWN`, `FLAG_VALUE_INVALID`, `ARGUMENT_UNEXPECTED`, `ARGUMENT_MISSING`, `AS_OF_INVALID`, `PROFILE_INVALID`, `FLAG_NOT_APPLICABLE`, ADR-0007 gf-arch8). These read only argv, so they need no book.
+1. CLI usage checks in `src/cli`, before any handler runs: the CAP-006 usage codes (`COMMAND_UNKNOWN`, `FLAG_UNKNOWN`, `FLAG_VALUE_INVALID`, `ARGUMENT_UNEXPECTED`, `ARGUMENT_MISSING`, `FLAG_MISSING` (gf-arch10), `AS_OF_INVALID`, `PROFILE_INVALID`, `FLAG_NOT_APPLICABLE`, ADR-0007 gf-arch8). These read only argv, so they need no book.
 2. `NOT_A_BOOK`, for every command except `init`, `--version` and `--help`.
 3. Then the ADR-0024 rule 2 order for a write: `PROFILE_DENIED`, `BOOK_LOCKED`, `OUT_OF_BAND_PENDING`, then the ADR-0004 step 3 codes. A read runs its own checks after step 2.
+
+**(gf-arch10) Where the config check sits (SA-Q44).** Loading and validating `.capdesk/config.yaml` (ADR-0020 rule 1) is the **first check of step 3** for a write, and the **first refusal after the scan** for a read. It gives `CONFIG_INVALID`, or the field's own code (`DISPATCH_SETTING_INVALID`, `APPROVAL_MODE_UNSUPPORTED`), exit 2, `file: .capdesk/config.yaml`, nothing written. The full order is:
+- write: usage checks, `NOT_A_BOOK`, `PROFILE_DENIED`, `BOOK_LOCKED` (exit 1), `OUT_OF_BAND_PENDING`, **config**, then the other step 3 codes (`APPROVAL_REQUIRED`, `RUN_FLAG_REQUIRED`, `VERDICT_REQUIRED`, `DISPATCH_REQUIRED`, `RUN_OPEN`, schema codes and the rest). `ledger adopt` skips step 2a but keeps its `CHAIN_BROKEN` refusal (ADR-0011) at that place, before the config check. `adapter generate` skips step 2a and runs the config check at the same place.
+- read: usage checks, `NOT_A_BOOK`, the scan (blocking findings go to `warnings[]` as `OUT_OF_BAND_PENDING`, ADR-0011), **config**, then the read's own checks (`POSITIONS_HEAD_NONE`, `PACK_UNDEFINED`, …). A config refusal on a read keeps the scan warnings in `warnings[]`.
+- `doctor` never refuses on config: it reports the fault as a finding (ADR-0020 rule 1).
+- A config file that is missing or is not parseable YAML is `CONFIG_INVALID` with `file` and no `field`. (A deleted config is also the blocking finding `FILE_MISSING`, so a write stops at `OUT_OF_BAND_PENDING` first.)
+
+Reasons:
+- Nothing before step 3 reads the config. The profile check reads the open run's pinned profile, the lock is a file, and the scan reads the ledger. The first readers are step 3 (the approval check reads `approval_mode`; `run start` reads `dispatch`) and step 5 (`git.autocommit`). So the config check comes before every other step 3 code that needs it.
+- In M0 a config becomes invalid only through an unadopted hand edit (`init` writes a valid file, adopt validates, there is no `config set`) or through a file written by a newer capdesk. A hand edit is always a blocking finding, so writes report it at step 2a, with the remedy (revert or adopt), whether the edit is valid or not. This is ADR-0020 rule 3 as written; it keeps one rule for every hand edit, and CAP-042 criterion 2 stands.
+- Reads refuse, unlike pending findings, which they only warn about. A pending finding still leaves well-formed state the read can report, with a warning. An invalid config means the book's settings are unknown, and with a newer-version file even the meaning of the book may be unknown. ADR-0020 rule 1 already says every command that opens a book refuses; `doctor` is the tool that still answers.
+
+The SA-Q44 cases:
+
+| Case | Outcome | Exit |
+|---|---|---|
+| `run start` after a hand edit that makes the config invalid (for example `dispatch: always`) | `OUT_OF_BAND_PENDING`, `errors[]` holds `FILE_MODIFIED` with `file: .capdesk/config.yaml`; the config is not validated yet (ADR-0020 rule 3) | 2 |
+| `run start` with an invalid config and no pending finding (a file written by a newer capdesk) | `CONFIG_INVALID` (or the field code), at the head of step 3 | 2 |
+| `compute` (or any read) with the same invalid hand edit | refused: `CONFIG_INVALID` or the field code in `errors[]`, and `OUT_OF_BAND_PENDING` naming the config file in `warnings[]`. No figures are returned | 2 |
+| `--profile readonly` with a write that `readonly` denies, config invalid | `PROFILE_DENIED`; the profile check comes first | 2 |
+| `ledger adopt strategy.md` while the config is invalid | `CONFIG_INVALID` (or the field code); nothing is adopted, and the `strategy.md` edit stays pending | 2 |
+| `ledger adopt .capdesk/config.yaml` with an invalid edit | the field code (`DISPATCH_SETTING_INVALID`, `APPROVAL_MODE_UNSUPPORTED`) or `CONFIG_INVALID`, reported once (the config check and adopt's class check are the same validation); the edit stays pending (ADR-0020 rule 3) | 2 |
+| `ledger adopt strategy.md .capdesk/config.yaml` after the owner corrects the config edit to a valid value | accepted, all-or-nothing, one approval naming both paths | 0 |
+| `doctor` with an invalid config | a `CONFIG_INVALID` (or field-code) finding next to `FILE_MODIFIED` and every other finding | 2 |
+
+The way out of an invalid config is to make the file valid first: revert it with git, or correct the hand edit to a valid value. An invalid edit can never be adopted, so adopting the config is the way out only after it has been corrected. Once the file on disk is valid, no command reports `CONFIG_INVALID`. A corrected edit that differs from the ledgered file is still `FILE_MODIFIED`, adoptable alone or together with other pending paths. Kit rule (Desk Lead): on `OUT_OF_BAND_PENDING` naming `.capdesk/config.yaml`, run `capdesk doctor` before asking the owner to adopt, because `doctor` shows whether the edit is valid.
 
 `NOT_A_BOOK` comes before `PROFILE_DENIED` because the effective profile is the more restrictive of `--profile` and the open run's pinned profile (ADR-0007, design 10.4), and finding the pinned profile reads the book. A profile check before the book check would read a directory that may not be a book. The owner also gets the more useful message first: "this is not a book" says more than "denied" for a mistyped `--book`. `PROFILE_INVALID` (a bad flag value) is a usage check and stays in step 1.
 
@@ -64,6 +92,9 @@ A builder added later states its required sections in code (ADR-0008), and this 
 - (gf-arch8) **`PROFILE_DENIED` before `NOT_A_BOOK`.** Rejected: the profile check may need the book (the run's pinned profile).
 - (gf-arch8) **Refuse any builder that has any section needing a missing head.** Rejected: the Desk Lead and Compliance packs at setup could never be built, and setup could not run.
 - (gf-arch8) **Omit a section whose head is missing and list it under `## Omitted`.** Rejected: `## Omitted` means "over budget, fetch with `capdesk show`", and there would be nothing to fetch.
+- (gf-arch10) **Config check right after `NOT_A_BOOK`, before `PROFILE_DENIED`.** It would name the bad field at once at `run start`. Rejected: nothing before step 3 needs the config, it would split hand edits into two rules (valid edit `OUT_OF_BAND_PENDING`, invalid edit `CONFIG_INVALID`), and it reverses ADR-0020 rule 3 and CAP-042 criterion 2. `doctor`, and any read, already name the field.
+- (gf-arch10) **Reads answer with a config fault as a warning, like a pending finding.** Rejected: ADR-0020 rule 1 refuses every command but `doctor`, and a newer-version config may change what the book means.
+- (gf-arch10) **At step 2a, also validate a pending config edit and list its faults next to `OUT_OF_BAND_PENDING`.** Rejected: it mixes two steps in one refusal; `doctor` gives the same answer.
 
 ## Consequences
 
@@ -77,6 +108,7 @@ A builder added later states its required sections in code (ADR-0008), and this 
   - CAP-009 (`NOTHING_TO_ADOPT`);
   - CAP-026 (`PACK_UNDEFINED`).
 - (gf-arch8) CAP-007 tests `NOT_A_BOOK` before `PROFILE_DENIED` (for example `--profile readonly` on a non-book still gives `NOT_A_BOOK`). CAP-026 to CAP-029 test the builder table: the Portfolio Analyst refused on a fresh book, every other M0 builder answering there with the fixed lines.
+- (gf-arch10) The config cases in the table above are tests for CAP-007 (config load on every command; `CONFIG_INVALID` with no `field` for a missing or unparseable file; the read refusal with the scan warning), CAP-009 (adopt refused while the config is invalid; the corrected config adopted together with `strategy.md`), CAP-024 (`run start` gives `OUT_OF_BAND_PENDING` on an invalid hand edit) and CAP-008 (`doctor` finding). CAP-006 is not affected: it opens no book.
 - Tests: each code with the NFR-10 byte compare. For `ROW_DUPLICATE`, also two identifiers resolving to one instrument, and a file that has both duplicate and unmapped rows, where every failing row is listed.
 
 ## Rollback

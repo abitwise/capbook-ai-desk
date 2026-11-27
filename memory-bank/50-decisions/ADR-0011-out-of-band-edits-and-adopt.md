@@ -14,6 +14,10 @@ Amended 2026-11-27 (subtask gf-arch6).
 - ADR-0024: `ledger adopt` works with a run open. It takes no `--run`, is exempt from `RUN_FLAG_REQUIRED` and `VERDICT_REQUIRED`, and its ledger entry has `run: null`.
 - ADR-0026: a path with no pending finding is refused with `NOTHING_TO_ADOPT`.
 
+Amended 2026-11-27 (subtask gf-arch10).
+- ADR-0020 / ADR-0026: read commands warn on blocking findings but refuse on an invalid `.capdesk/config.yaml` (`CONFIG_INVALID` or the field code), keeping the findings in `warnings[]`. The config check runs after the scan.
+- `ledger adopt` of any path is refused while the config on disk is invalid; its `CHAIN_BROKEN` refusal comes first. The owner reverts or corrects the config edit first (ADR-0020 rule 3).
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
