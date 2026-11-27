@@ -18,6 +18,15 @@ describe("sha256", () => {
     expect(sha256("é")).not.toBe(sha256(Uint8Array.of(0xe9)));
   });
 
+  it("refuses a string with a lone surrogate instead of hashing U+FFFD", () => {
+    expect(() => sha256("\uD800")).toThrow(TypeError);
+    expect(() => sha256("\uDBFF")).toThrow("not well-formed");
+    expect(() => sha256("a\uDC00b")).toThrow(TypeError);
+    expect(sha256("\u{1F600}")).toBe(
+      sha256(Uint8Array.of(0xf0, 0x9f, 0x98, 0x80)),
+    );
+  });
+
   it("hashes the canonical JSON string", () => {
     expect(sha256Canonical({ b: 1, a: "x" })).toBe(sha256('{"a":"x","b":1}'));
   });
