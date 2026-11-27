@@ -95,6 +95,8 @@ limit (default from `factory.config.json#wip_limits`):
 WIP limits come from config (`wip_limits`); the numbers above are the lean defaults.
 
 ## Backlog (WIP unlimited)
+- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: BA/PM, since: 2026-11-27)
+- [CAP-053] Package file list for publishing  (owner: BA/PM, since: 2026-11-27)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
 
