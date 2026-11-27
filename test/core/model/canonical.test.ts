@@ -1,0 +1,144 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  CanonicalJsonError,
+  canonicalJson,
+} from "../../../src/core/model/canonical.js";
+import { sha256Canonical } from "../../../src/core/model/hash.js";
+import { byCodeUnit } from "../../../src/core/model/order.js";
+
+function errorOf(fn: () => unknown): CanonicalJsonError {
+  try {
+    fn();
+  } catch (error) {
+    if (error instanceof CanonicalJsonError) return error;
+    throw error;
+  }
+  throw new Error("expected a CanonicalJsonError");
+}
+
+describe("canonicalJson", () => {
+  it("sorts keys and drops whitespace (criterion 1)", () => {
+    expect(canonicalJson({ b: 1, a: "x" })).toBe('{"a":"x","b":1}');
+  });
+
+  it("throws naming the path of a non-integer number (criterion 2)", () => {
+    const top = errorOf(() => canonicalJson({ x: 0.1 }));
+    expect(top.message).toContain("$.x");
+    expect(top.path).toBe("$.x");
+
+    const nested = errorOf(() => canonicalJson({ a: [1, { b: 0.1 }] }));
+    expect(nested.message).toContain("$.a[1].b");
+    expect(nested.path).toBe("$.a[1].b");
+  });
+
+  it.each([
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["-Infinity", Number.NEGATIVE_INFINITY],
+    ["2**53", 2 ** 53],
+    ["1e21", 1e21],
+  ])("refuses %s at $.n", (_name, n) => {
+    const error = errorOf(() => canonicalJson({ n }));
+    expect(error.path).toBe("$.n");
+    expect(error.message).toContain("$.n");
+  });
+
+  it.each([
+    ["a Date", { d: new Date(0) }, "$.d"],
+    ["undefined", { u: undefined }, "$.u"],
+    ["a Map", { m: new Map() }, "$.m"],
+    ["a class instance", { c: new (class Thing {})() }, "$.c"],
+    ["a typed array", { t: new Uint8Array(1) }, "$.t"],
+    ["a bigint", { b: 1n }, "$.b"],
+    ["a function", { f: () => 1 }, "$.f"],
+    ["a symbol", { s: Symbol("s") }, "$.s"],
+    // eslint-disable-next-line no-sparse-arrays -- the hole is the case under test
+    ["an array hole", { h: [1, , 3] }, "$.h[1]"],
+    ["undefined in an array", { a: [undefined] }, "$.a[0]"],
+  ])("refuses %s, naming its path", (_name, value, path) => {
+    const error = errorOf(() => canonicalJson(value));
+    expect(error.path).toBe(path);
+    expect(error.message).toContain(path);
+  });
+
+  it("refuses an unsupported top-level value at $", () => {
+    expect(errorOf(() => canonicalJson(undefined)).path).toBe("$");
+  });
+
+  it("sorts keys by code unit at every depth", () => {
+    const value = { b: { b: 1, a: 2, B: 3 }, a: [{ b: 1, a: 2, B: 3 }], B: 0 };
+    expect(canonicalJson(value)).toBe(
+      '{"B":0,"a":[{"B":3,"a":2,"b":1}],"b":{"B":3,"a":2,"b":1}}',
+    );
+  });
+
+  it("accepts strings, booleans, null, safe integers, arrays and null-prototype objects", () => {
+    const bare = Object.create(null) as Record<string, unknown>;
+    bare.k = [true, false, null, -1, Number.MAX_SAFE_INTEGER, 'q"\n'];
+    expect(canonicalJson(bare)).toBe(
+      `{"k":[true,false,null,-1,${Number.MAX_SAFE_INTEGER},"q\\"\\n"]}`,
+    );
+  });
+
+  it("serialises -0 as 0 and keeps array order", () => {
+    expect(canonicalJson([3, -0, 1])).toBe("[3,0,1]");
+  });
+
+  it("has no trailing newline", () => {
+    expect(canonicalJson({})).toBe("{}");
+  });
+});
+
+// Records with unique ids; non-ASCII and astral characters come from the binary unit.
+const key = fc.string({ unit: "binary", maxLength: 6 });
+const record = fc
+  .tuple(
+    key,
+    fc.uniqueArray(
+      fc.tuple(
+        key.filter((k) => k !== "id"),
+        fc.oneof(fc.integer(), key, fc.boolean(), fc.constant(null)),
+      ),
+      { selector: ([k]) => k, maxLength: 5 },
+    ),
+  )
+  .map(([id, fields]) => ({ id, fields }));
+
+const build = (
+  r: { id: string; fields: [string, unknown][] },
+  reverse: boolean,
+) =>
+  Object.fromEntries(
+    reverse
+      ? [...r.fields].reverse().concat([["id", r.id]])
+      : [["id", r.id], ...r.fields],
+  ) as { id: string };
+
+const sortedHash = (records: { id: string }[]) =>
+  sha256Canonical([...records].sort((x, y) => byCodeUnit(x.id, y.id)));
+
+describe("canonical hash over shuffles (criterion 3)", () => {
+  it("is identical for 1000 generated shuffles", () => {
+    const input = fc
+      .uniqueArray(record, { selector: (r) => r.id, maxLength: 8 })
+      .chain((records) =>
+        fc.tuple(
+          fc.constant(records),
+          fc.shuffledSubarray(records, {
+            minLength: records.length,
+            maxLength: records.length,
+          }),
+        ),
+      );
+    fc.assert(
+      fc.property(input, ([original, shuffled]) => {
+        // Keys of the shuffled copy are inserted in the reverse order.
+        const a = sortedHash(original.map((r) => build(r, false)));
+        const b = sortedHash(shuffled.map((r) => build(r, true)));
+        expect(b).toBe(a);
+      }),
+      { numRuns: 1000 },
+    );
+  });
+});
