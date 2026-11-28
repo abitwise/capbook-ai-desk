@@ -3,7 +3,7 @@
   "mode": "lean",
   "cadence": "kanban",
   "bdd": "lean",
-  "id_prefix": "ABC",
+  "id_prefix": "CAP",
   "repo_strategy": "mono",
   "default_stack": {
     "language": "typescript",
@@ -40,9 +40,9 @@
     "gate_enforcement": "blocking"
   },
   "nfr": {
-    "a11y_target": "WCAG-2.2-AA",
-    "perf_p95_ms": 300,
-    "availability": "99.9%"
+    "a11y_target": "n/a",
+    "perf_p95_ms": "n/a",
+    "availability": "n/a"
   },
   "security": {
     "asvs_level": "L1",
@@ -66,7 +66,7 @@
     "stale_ttl_minutes": 30
   },
   "compliance_regime": [],
-  "environments": ["dev", "staging", "prod"],
+  "environments": ["dev", "prod"],
   "production_requires_human_confirmation": true,
   "blocked_escalation_days": 2
 }

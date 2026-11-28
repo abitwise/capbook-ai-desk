@@ -1,0 +1,240 @@
+# ADR-0007: CLI contract for M0 — commands, global flags, output, exit codes (O-1, part 2)
+
+## Status
+
+accepted (2026-11-27, Architect/Design, subtask gf-arch). Command names follow §10.1; exact per-command flags beyond those below are settled ticket by ticket and recorded in `docs/commands.md`.
+
+Amended by ADR-0009 (`instruments set`, `policy validate --instruments`), ADR-0010 (`render changes --since`), ADR-0011 (`OUT_OF_BAND_PENDING`, adopt classes), ADR-0012 (`--approval`/`--approval-file` on gated commands), ADR-0013 (`run abandon`, `RUN_OPEN`, `REVISION_LIMIT`), ADR-0014 (`positions import --source --map --expect-head`) and ADR-0015 (`prices set --correct --reason`).
+
+Amended 2026-11-27 (subtask gf-arch3) by owner decision 8 (context `owner-decisions`): the refused-import output contract below is added, and a refused import writes nothing. Amended by ADR-0016 (the CLI runs on Node >= 24.11.0) and ADR-0018 (`positions add <file>` with a trade batch, its flags and codes). The edited sentences are marked "(gf-arch3)".
+
+Amended 2026-11-27 (subtask gf-arch4) by three ADRs:
+- ADR-0020: `init --dispatch auto|role-load`; the `run start` dispatch resolution; `CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`, `DISPATCH_REQUIRED`, and the warning `DISPATCH_FORCED`.
+- ADR-0021: `policy set --dry-run [--instruments <draft>]`; `artifact submit --dry-run` for the gated kinds; `--run <id>` on a dry run records a proposal; `context compliance-checker --subject proposal:<id16>`; `VERDICT_REQUIRED`, `RUN_FLAG_REQUIRED`, `VERDICT_SUBJECT_INVALID`, `FLAG_NOT_APPLICABLE`.
+- ADR-0022: `verify` record-reference codes `REF_NOT_FOUND`, `REF_KIND_UNKNOWN`, `REF_MALFORMED`.
+
+The install order is `init`, then `adapter generate`, then setup (ADR-0005 rule 7). The edited sentence is marked "(gf-arch4)".
+
+Amended 2026-11-27 (subtask gf-arch6) by four ADRs:
+- ADR-0023: `ARTIFACT_DUPLICATE`, `SUPERSEDES_REQUIRED` (one artifact chain per run and kind).
+- ADR-0024: `context … --run` is a write (lock, step 2a scan, `readonly` denies it).
+- ADR-0025: the import dry run returns `data.mapping_additions[]`, `data.mapping` and `data.mapping_proposal`; `PROPOSAL_NOT_IN_RUN`.
+- ADR-0026: `ROW_DUPLICATE`, `ROW_ACCOUNT_MISMATCH`, `CURRENCY_MISMATCH` on import rows and `prices set`, `BOOK_EXISTS`, `INIT_TARGET_NOT_EMPTY`, `NOT_A_BOOK`, `POSITIONS_HEAD_NONE`, `POLICY_HEAD_NONE`, `NOTHING_TO_ADOPT`, `PACK_UNDEFINED`.
+The text below is not edited. Those ADRs win where they add to it.
+
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering the CAP-006 Tech Lead plan's open items (context `cap-006`, note 20261127T224415Z-tech-lead-decision-ab17d85e) and the CAP-033 code question. The decisions are in the section "CLI usage codes, flag misuse and the contract modules (gf-arch8)" below. ADR-0026 (gf-arch8) places the usage checks first in the refusal order.
+
+Amended 2026-11-27 (Architect/Design, subtask gf-arch10), answering System Analyst SA-Q46 (context `gf-analysis5`): a missing required flag gets the new usage code `FLAG_MISSING`, added to the usage-code table below with the rule that splits it from the `*_REQUIRED` codes. CAP-006 seeds it. The edits are marked "(gf-arch10)".
+
+Amended 2026-11-27 (Architect/Design, subtask gf-arch13) by ADR-0026 (gf-arch13); the text below is not edited.
+- The refused-import contract's "invalid values keep their own validation codes" now has names: the generic CSV reader codes (CAP-016).
+- A command stops at the first failing check of the refusal order, and that check lists every fault it finds. The import's row check lists every failing row in one result, as this ADR requires.
+- The "refused adapter target" in the exit 2 list is now narrower. `ADAPTER_TARGET_REFUSED` is only for a book inside a grugops-governed repository. A non-book target is `NOT_A_BOOK` (ADR-0005 rule 2, gf-arch13).
+
+Amended 2026-11-28 (Architect/Design, subtask gf-arch15). The edits are marked "(gf-arch15)". They answer the Security/NFR items left for an Architect ruling:
+- N1 and N2 for text mode (context `cap-006`, note 20261128T001206Z-security-nfr-observation-6fc7d2c5). The JSON half is in ADR-0002 rule 4 (gf-arch15).
+- L2, L3, L4 and AR3 from the CAP-016 review (context `cap-016`, notes 20261128T083802Z-security-nfr-decision-f8b15e75 and 20261128T083758Z-security-nfr-observation-5d9ff3fd).
+
+Three things are added to the Output section: text-mode escaping at two levels, untrusted text kept out of `message` and `hint`, and a length cap on input text echoed in `field`. The refused-import contract keeps "every failing row". The input file check (L1) is in ADR-0026 (gf-arch15).
+
+Amended 2026-11-28 (Architect/Design, subtask gf-arch17) by the owner's fifth decision set, item 4 (context `owner-decisions`, note 20261128T172823Z-orchestrator-decision-33ae85e0). The owner allows a cap on the refused-import error list, between 200 and 1000 errors, plus a total count. This changes owner decision 8 (context `owner-decisions`, note 20261127T215026Z-orchestrator-decision-66aefe35). The cap is **200**, with the count in `data.errors_total`. The Output section's gf-arch15 bullet "Every failing row stays listed" is replaced by "The error list is capped at 200". The refused-import contract points to it. The edits are marked "(gf-arch17)". Where ADR-0006 (Generic CSV) and ADR-0026 (the `ROW_*` rows, the import's row check) say "every failing row", read it as every failing row up to this cap. ADR-0006 is not edited. ADR-0026 gains one pointer line in its Status, and its text is not edited.
+
+Amended 2026-11-28 (Architect/Design, subtask gf-arch18). The edits are marked "(gf-arch18)". They answer the open items of BA/PM's gf-plan9 pass (context `gf-plan9`, note 20261128T174534Z-ba-pm-observation-ffd12b69, items C, D and E):
+- The 200 cap also applies to the policy check of `policy validate` and `policy set`, and to the validation of `instruments set`. Measured: a 1 MiB file can give tens of thousands of faults to each.
+- A generic JSON import (CAP-019) is `positions import`, so the cap applies to it as written. Its stage order is stated.
+- The exact commands get their POSIX shell quoting rule, which gf-arch15 left to CAP-017.
+- How the core escapes text in the YAML and markdown it writes is in ADR-0002 rule 4 (gf-arch18), not here.
+
+## Context
+
+§10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
+
+## Decision
+
+**M0 commands.** `init`, `doctor`, `ledger adopt <path>…`, `policy validate [<file>]`, `policy show`, `policy set <file>`, `positions add <file> [--dry-run] [--expect-head <id|none>]` (gf-arch3, trade batch, ADR-0018), `positions import <file> --account <id> [--dry-run]`, `positions diff [<a> <b>]`, `prices set <instrument|pair> <value> --date <d> --currency <c>`, `compute`, `context <role> --workflow <w> [--subject <id>] [--run <id>]`, `show <record>` (fetches a section a pack omitted, ADR-0008), `render <block>`, `artifact submit <file> --kind <k> --run <id> --role <r>`, `verify <artifact>`, `run start --workflow <w> [--profile <p>] [--dispatch spawn|role-load] [--harness <h>]`, `run finish <id>`, `run status [<id>]`, `adapter generate --harness <h>`, `--version`, `--help`. (gf-arch4) Also:
+- `init [--dispatch auto|role-load]` (ADR-0020).
+- `policy set <file> --dry-run [--instruments <draft>]` and `artifact submit … --dry-run` for `strategy`, `strategy-digest` and `profile` (ADR-0021).
+- Every gated command's `--dry-run` accepts `--run <id>`, which records the proposal under the run (ADR-0021).
+- `run start` resolves `--dispatch` against the config setting, and refuses an omitted `--dispatch` when the setting is `auto` (ADR-0020).
+
+**Global flags.** `--book <dir>` (default: the working directory; no upward search, so a command never acts on a book the user did not point at), `--json`, `--as-of <YYYY-MM-DD>` on time-dependent commands (default: today's local date, resolved in `src/cli` and echoed in every result), `--profile <interactive|readonly>` (M2 adds `monitor`; the effective profile is the most restrictive of this flag and the run's pinned profile, §10.4).
+
+**Output.**
+- Without `--json`: results on stdout as plain text or markdown; diagnostics on stderr. No colour when stdout is not a TTY or `NO_COLOR` is set.
+- With `--json`: exactly one JSON document on stdout, success or failure, nothing else on stdout:
+  `{"ok": true|false, "command": "...", "as_of": "...", "data": {...}, "errors": [...], "warnings": [...]}`.
+- An error or warning is `{"code": "UPPER_SNAKE", "message": "...", "file"?: "...", "line"?: n, "field"?: "sleeves[2].target", "hint"?: "..."}`. Codes are stable and documented; messages may improve.
+- (gf-arch15) **Escaping with `--json`.** Strings are escaped as ADR-0002 rule 4 says (gf-arch15). Every member of the output escape set is written as a `\u` escape. Parsed values are unchanged.
+- (gf-arch15) **Escaping without `--json`: two levels,** both from `src/core/model/escape.ts`, with the same set:
+  1. **The value escape.** It applies to every value interpolated into a line of text that the code did not write as a literal:
+     - an error's or warning's `message`, `hint`, `file` and `field`;
+     - any text a command's text renderer copies from argv, an input file, the book or a directory listing.
+
+     It escapes U+0000 to U+001F and U+007F to U+009F as `\xNN`, with two lowercase hex digits. That includes tab (`\x09`), LF (`\x0a`) and CR (`\x0d`). Every other member of the set is escaped as `\u{…}`, in lowercase hex with at least 4 digits (`\u{202e}`, `\u{e0041}`).
+  2. **The document pass.** It replaces CAP-006's `clean()` and applies to the whole stdout text and the whole stderr. It uses the same escapes, except that LF and tab are kept, because they are structural there. It is a backstop. A stack trace on stderr goes through this pass only.
+  - **Line structure.** A problem renders as exactly one `capdesk: <CODE>: …` line, plus at most one hint line. The renderer writes the line breaks; they are never taken from a value. So text in a cell, a header or a file name cannot start a forged `capdesk:` line (Security/NFR L4).
+  - **Not reversible.** A literal backslash is not escaped, so text output cannot be parsed back. That is accepted, because nothing parses it. The JSON value is the exact one.
+  - **Display only.** An exact command (`add_command`, `map_command`, `retry_command`) that holds a member of the set is shown escaped in text mode, so it is not a copy-paste-exact command there. The JSON value stays exact. POSIX shell quoting per argument is still CAP-017's (Security/NFR).
+  - (gf-arch18) **POSIX shell quoting of the exact commands** (Security/NFR L5, ASVS V1.2.5). CAP-017 builds it to this rule.
+    - Each exact command is a list of arguments joined by one space. The first argument is `capdesk`.
+    - An argument is written as it is when it is not empty and every character in it is one of `A`-`Z`, `a`-`z`, `0`-`9`, `_`, `.`, `/`, `:`, `@`, `%`, `+`, `,` and `-`. Any other argument is wrapped in single quotes, and each `'` inside it is written as `'\''`. An empty argument is written `''`.
+    - Inside single quotes a POSIX shell takes every character as itself, LF included. So the shell receives exactly the arguments the core meant. There is one form only, so the bytes are deterministic (NFR-01).
+    - `=` and `~` are not in the bare set, because some shells expand a word that starts with them. So `--map isin:IE00B4L5Y983=ETF-WORLD` is written `--map 'isin:IE00B4L5Y983=ETF-WORLD'`.
+    - The quoted string is the value: the library result and `--json` hold it. Text mode then applies the value escape for display, as the bullet above says.
+    - Vectors: `ETF-WORLD` gives `ETF-WORLD`; `A 1` gives `'A 1'`; `a'b` gives `'a'\''b'`; `$(id)` gives `'$(id)'`; `~x` gives `'~x'`; `é` gives `'é'`; the empty argument gives `''`.
+    - Measured 2026-11-28 (gf-arch18), in a scratch script outside the repository: 300 generated argument lists, drawn from shell metacharacters, quotes, backslash, LF, tab, `é`, U+202E, U+E0041 and an emoji, were quoted by this rule and run through `/bin/sh` (which is `dash` there), `dash` and `bash` on Linux. Each shell received exactly the original arguments: 900 runs, 0 failures. `zsh`, the macOS default shell, was not installed: `UNKNOWN - verify`, which the ADR-0016 macOS CI job can settle. Shells that are not POSIX are not covered.
+    - NUL never reaches an argument: the CSV reader refuses it (ADR-0026, gf-arch14). Which arguments each command holds, for example whether the file path is the one given or the absolute one, is not changed here.
+- (gf-arch15) **Untrusted text stays in data slots** (Security/NFR L3, made general).
+  - `message` and `hint` hold fixed text written in code. Only these are interpolated into them: numbers, codes, flag and column names from the code's own lists, and the caller's own `file` argument.
+  - Text from an input file, a book file, a directory listing or a submitted artifact goes in `field` or in `data`, never in `message` or `hint`.
+  - The CAP-006 usage messages already echo argv, the caller's own input. The value escape covers them.
+- (gf-arch15) **Echoed input text in `field` is capped** (Security/NFR L2 second option, and AR3).
+  - When a command copies text from an input file into an error's or warning's `field`, it keeps at most the first 64 code points and appends `...`. The message then says that the text was cut, as fixed text.
+  - A code point is never split. Decoded input holds no lone surrogate (ADR-0026, CAP-016).
+  - The cut happens when the command builds its result, in the library, not in the CLI. So `--json` and the library return the same value (library parity, below). Escaping changes bytes only; a cut changes the value, so it cannot sit in the output layer.
+  - The reader itself stays exact (CAP-016). In M0 the only such field is `COLUMN_UNKNOWN` (ADR-0026, gf-arch15).
+  - Not cut: the `data` values that feed an exact command, `data.unmapped[].identifiers` and the commands built from them. A cut identifier would give a wrong `map_command`. The 1 MiB input cap bounds them (ADR-0026, gf-arch15).
+  - Why 64: the longest ADR-0006 column name is 10 characters, so 64 is enough to recognise a mistyped name, and it bounds the output from one hostile header name.
+- ~~(gf-arch15) **Every failing row stays listed.** The refused-import contract below is unchanged, and `errors[]` has no count cap in M0. That follows owner decision 8.~~
+  - ~~Under the 1 MiB input cap, Security/NFR measured the worst hostile file (a wide header) at 1.05 million errors, 178 MB of error JSON and 833 MB peak RSS. It still serialises. The cap is 2 MiB at most for that reason.~~
+  - ~~This residual is accepted, owner architect-design. A cap on the count would change owner decision 8, so it goes to the owner as a question. It is not decided here.~~
+- (gf-arch17) **The error list is capped at 200** (owner fifth decision set, item 4).
+  - **Where it applies.** It applies to `positions import` and `positions add`, on the dry run and the apply alike, and only when one check fails:
+    - for `positions import`, the row check (ADR-0026 step 3 group 5, "The import's row check"), including the input file read that comes before its stages;
+    - for `positions add`, the batch check (ADR-0018 decision 4, "The batch check"), including the input file read that comes before its file stage.
+
+    Other refusals of these two commands (usage checks, `NOT_A_BOOK`, `HEAD_MOVED`, `APPROVAL_REQUIRED` and the rest) are not affected. Nor is any other command, except for the checks the gf-arch18 bullets below add. `warnings[]` is never capped.
+  - (gf-arch18) **A generic JSON import (CAP-019)** is `positions import` with a JSON file. So its row check is under the cap as written above, including the input file read before it. ADR-0026 already names the `<file>` of `positions import` for that read. In the order, its JSON stage takes the place of the CSV and header stages, and its rows stage runs in array order.
+  - (gf-arch18) **Also under the cap: the policy check and the instrument check.** The same rule applies, with the same constant and the same `data.errors_total`, to:
+    - `policy validate <file>` and `policy set <file>`, on the dry run and the apply: the check of the named policy file, which covers the ADR-0006 schema and rules and the ADR-0009 checks (`SLEEVE_IN_USE`, and the merged-master check of `--instruments`), including the input file reads before it;
+    - `instruments set <file>`, on the dry run and the apply: the validation of the merged master (ADR-0009), including the input file read before it.
+
+    Other refusals of these commands are not affected. `errors[]` keeps the first 200 errors in the order the check builds them. The ticket's Tech Lead plan names that order and a test asserts it; the same input and book give the same order (NFR-01). There is no `data.unmapped[]`. The text-mode line reads, for example, `200 of 1234 errors shown; fix these and run the command again to see the rest.`
+    - **Why.** Measured 2026-11-28 (gf-arch18) with yaml 2.9.1 and zod 4.6.7, the lockfile versions, on Node v26.12.1 on Linux, in a scratch script outside the repository. The schemas were stand-ins written from ADR-0006, not the CAP-010 or CAP-011 code, which does not exist yet:
+      - an instruments file of 1 MiB of `- 1` lines gave 262,144 faults, and one of `- {id: a}` lines gave 419,428, in under 1 s with up to 612 MB RSS;
+      - a policy whose `sleeves` filled 1 MiB with `- {id: a, target: 2}` gave 45,590 faults.
+
+      Each check lists every fault it finds (ADR-0026, gf-arch13), so without the cap both would far exceed 200. The rule is not one cap in `fail()` for every command, which gf-arch17 rejected: it names two more checks, each of which lists one fault per entry of a file the caller names. "Lists every fault" for these checks is an Architect rule (ADR-0026, gf-arch13), not an owner decision, so no owner decision changes.
+  - **What is kept.** `errors[]` holds the first 200 errors, in the order the check already builds them:
+    - for the import, the stage order of ADR-0026 (CSV stage, header stage, rows stage) and line order inside each stage, as CAP-017 criteria 7, 9 and 13 assert;
+    - for `positions add`, the order in ADR-0018 decision 4 item 3.
+
+    No new sort is added. The cut counts errors, not rows, so the faults of one row may fall on both sides of it.
+  - **`data.unmapped[]` follows `errors[]`.** It holds one entry for each `ROW_UNMAPPED` error that is kept, in the same order. Unmapped rows after the cut get no entry. `data.retry_command` is unchanged.
+  - **The total count: `data.errors_total`.** It is an integer: the number of errors the check found, which is the length `errors[]` would have without the cap.
+    - It sits in `data`, next to `data.unmapped[]` and `data.retry_command`. The envelope's top-level keys do not change.
+    - It is present on every result in which one of the checks above fails, even when nothing was cut (then it equals the length of `errors[]`; after an input file fault it is 1). It is absent on success and on every other refusal.
+  - **No separate truncation marker in JSON.** The list was cut exactly when `data.errors_total` is greater than the length of `errors[]`. A flag or a warning code would say the same thing twice.
+  - **In text mode,** when the list was cut, one line of fixed text with numbers only follows the last error, for example `200 of 1234 errors shown; fix these and run the dry run again to see the rest.` It is not a `capdesk: <CODE>:` problem line. When nothing was cut, there is no such line.
+  - **Where the cut happens.** The command builds its result in the library and makes the cut there, not in the CLI. So `--json` and the library return the same value (library parity, below), as for the 64-code-point cut. Whether the check keeps only the first 200 while it counts the rest is the Tech Lead's call. The result is the same either way.
+  - **Deterministic.** The same input and book give the same 200 errors in the same order, and the same `data.errors_total`, so the output bytes are equal (NFR-01, ADR-0002). The cap is one constant in `src/core`, shared by both commands. No flag or config setting changes it. Changing it needs an amendment here.
+  - **Why 200.** The JSON result is read by AI agents with a limited context window.
+    - Security/NFR's measurement works out to about 170 bytes per error (178 MB for 1.05 million errors). So 200 errors are about 34 KB, about the size of one context pack budget (ADR-0008: 24 to 32 KiB).
+    - 1000 errors would be about 170 KB, before the larger `data.unmapped[]` entries (draft and two commands each).
+    - The owner can still fix every row. A refused import writes nothing, so a re-run costs nothing. The order is fixed, so each re-run shows the next errors. `data.errors_total` tells the owner and the agent how much is left.
+    - A failure that hits every row usually has one cause, such as a wrong `--account` or a decimal comma. The first 200 errors show that cause.
+    - Whether an M0 portfolio ever has more than 200 failing rows is `UNKNOWN - verify`. The owner's last broker export was 90 KiB.
+  - Security/NFR's error-JSON residual (gf-arch15: 178 MB from a 1 MiB file) falls to about 34 KB. Memory for parsing the file stays as measured. The 1 MiB input cap stays (owner fifth decision set, item 5; ADR-0026).
+- `context` writes the pack to stdout (or to `runs/<id>/packs/<role>.md` with `--run`, ADR-0008); with `--json` the pack is returned in `data.pack` with `data.id`, `data.bytes`, `data.omitted`.
+
+**Exit codes.** Exactly the four of §10.5:
+- `0` ok (including `doctor` with nothing to report).
+- `1` unexpected failure: I/O, git, book locked, internal error.
+- `2` validation failure: bad flags or arguments, schema errors, refused import, `verify` failure, profile denial, refused adapter target, a required pack section over budget, `doctor` findings. The book is unchanged (NFR-10).
+- `10` reserved for `signals scan` (M2). No M0 command returns it.
+
+**Refused import (gf-arch3, owner decision 8).** `positions import` with any unmappable or invalid row exits 2 on both `--dry-run` and apply, and writes nothing (no version, no `imports/` file, no mapping, no `unknowns.yaml` entry; NFR-10 unchanged). The result lists **every** failing row, never only the first. (gf-arch17) It lists at most 200 errors, plus `data.errors_total` (Output, "The error list is capped at 200"):
+- `errors[]`: one error per failing row, with `line`, `field` where one applies, and a stable code. An unmapped row is `ROW_UNMAPPED`; invalid values keep their own validation codes.
+- `data.unmapped[]`: one entry per unmapped row, `{line, account, identifiers {instrument?, isin?, symbol?}, currency?, reason, instrument_draft, add_command, map_command}`. `reason` is `NOT_IN_MASTER`, `AMBIGUOUS_ISIN` or `AMBIGUOUS_SYMBOL`. `instrument_draft` is the YAML entry for an `instruments set` file with the row's identifiers and currency filled in and the fields only the owner can give (`id`, `name`, `type`, `sleeve`) left as `null`, never guessed. `add_command` is the exact command to add the instrument: `capdesk instruments set .capdesk/scratch/instruments-add.yaml --dry-run` (ADR-0009, then applied with the owner's approval). `map_command` is the exact import re-run binding the identifier to an instrument already in the master (`--map <isin|symbol>:<value>=<instrument-id>`, ADR-0014), for when the instrument exists under another identifier.
+- `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments.
+- The text output prints the same list and commands. The owner adds the instrument and re-runs; nothing is queued.
+
+**CLI usage codes, flag misuse and the contract modules (gf-arch8).**
+- **Usage codes, ratified as named in the CAP-006 plan.** All follow the existing `<NOUN>_<STATE>` pattern (`INSTRUMENT_UNKNOWN`, `CONFIG_INVALID`, `APPROVAL_REQUIRED`):
+
+  | Code | Exit | When |
+  |---|---|---|
+  | `COMMAND_UNKNOWN` | 2 | no registered command matches the positionals; the hint lists the commands |
+  | `FLAG_UNKNOWN` | 2 | a flag that neither the globals nor this command's own options define |
+  | `FLAG_VALUE_INVALID` | 2 | a flag with a missing or malformed value, or an empty `--book ""`; `field` names the flag |
+  | `ARGUMENT_UNEXPECTED` | 2 | more positionals than the command takes |
+  | `ARGUMENT_MISSING` | 2 | fewer positionals than the command needs |
+  | `FLAG_MISSING` (gf-arch10) | 2 | a flag the command requires is absent from argv; `field` names the flag without dashes; one error per missing flag |
+  | `AS_OF_INVALID` | 2 | `--as-of` is not a real calendar date `YYYY-MM-DD`; `field: as-of` |
+  | `PROFILE_INVALID` | 2 | `--profile` is not `interactive` or `readonly` (M0); `field: profile` |
+  | `INTERNAL_ERROR` | 1 | an unexpected throw; the exit-1 class of this ADR |
+
+- **(gf-arch10) A missing required flag is `FLAG_MISSING`.** It is a usage check: it reads argv only, so it sits in step 1 of the refusal order (ADR-0026) and needs no book. Examples: `prices set` without `--date` or `--currency`; `positions import` without `--account`; `context` or `run start` without `--workflow`; `adapter generate` without `--harness`; `artifact submit` without `--kind` or `--role`, and without `--run` on the apply (the dry run accepts `--run` and does not require it, ADR-0021 decision 2). The boundaries:
+  - a flag that is present with no value or an empty value (`--date` at the end of argv, `--date ""`) stays `FLAG_VALUE_INVALID`;
+  - a flag whose requirement depends on book state or on the gate keeps its own `*_REQUIRED` code, checked later in the order: `RUN_FLAG_REQUIRED` (a gated write that may run outside a run, with a run open, ADR-0021), `DISPATCH_REQUIRED` (only when the config says `auto`, ADR-0020), `APPROVAL_REQUIRED` (no `--approval` or `--approval-file` on a gated write, ADR-0012). So `*_MISSING` codes are usage checks from argv, and `*_REQUIRED` codes depend on the book.
+  - A requirement that depends only on other flags (for example `--run` on the `artifact submit` apply but not on its dry run) is still `FLAG_MISSING`, and is checked from argv before the book is opened. The command ticket that owns the flag states the condition.
+
+- **`FLAG_NOT_APPLICABLE` is the one code for a known flag used where it does not apply** (ADR-0021 introduced it for `--instruments` without `--dry-run`). `field` names the flag without dashes. It covers:
+  - `--as-of` on a command that does not take it, `field: as-of`;
+  - `artifact submit --dry-run` with an ungated kind (`status-pack`, `compliance-verdict`), `field: dry-run`, hint "this kind is not gated; submit it without `--dry-run`" (CAP-033). Only `strategy`, `strategy-digest` and `profile` take `--dry-run` (ADR-0021).
+  The split with `FLAG_UNKNOWN`: a flag this command's option set does not define at all is `FLAG_UNKNOWN`, from the strict parse (for example `ledger adopt --run R`, since adopt has no `--run`, ADR-0024). A flag the command defines, or a global flag, given in a combination or on a command where it has no meaning is `FLAG_NOT_APPLICABLE`. `APPROVAL_NOT_APPLICABLE` (ADR-0012) stays as it is: it predates this rule and its hint is specific.
+- **Contract modules.** `src/core/codes.ts` (the code registry) and `src/core/result.ts` (the result object, `Problem`, `succeed`, `fail`, `exitCodeFor`) sit at the root of `src/core`, as the CAP-006 plan proposes. They are the library's shared contract (library parity, below): every `src/core` module returns that result, and `src/cli` only prints it. Rules:
+  - they import nothing from `src/core` except each other (`result.ts` imports `codes.ts`), so no core module can create an import cycle through them;
+  - they are pure data and types, under the `src/core/**` lint tier (no clock, env, argv or cwd);
+  - when the library entry `src/index.ts` first exports a command function, it also exports the result types and `CODES`.
+  Not `src/core/model`: that folder is policy maths and compute (30-architecture), and the contract is not maths. Not `src/cli`: the library returns the result object without the CLI.
+
+**Library parity.** Every command is a function in the library taking explicit arguments (book root, as-of, profile, injected `now`) and returning the same result object the JSON output serialises. `src/cli` only parses, injects and prints (ADR-0002).
+
+## Alternatives
+
+- Extra exit codes (for example 3 for profile denial): more precise for scripts, but §10.5 is a design contract and the scheduler wrapper only branches on `10`. Rejected; the JSON `errors[].code` carries the detail.
+- Upward search for the book (like git): convenient, but a harness working in a subfolder could act on an unexpected book. Rejected.
+- JSON Lines output: no M0 command streams. Rejected.
+- (gf-arch8) A separate code per misapplied flag (`AS_OF_NOT_APPLICABLE`, `DRY_RUN_NOT_APPLICABLE`): more codes for one rule, with `field` already naming the flag. Rejected.
+- (gf-arch8) The contract modules under `src/core/model` or a new `src/core/contract/` folder: the first mixes contract with maths, the second adds a folder for two files. Rejected.
+- (gf-arch10) Extending `ARGUMENT_MISSING` to required flags: no new code, but every `ARGUMENT_*` code here means a positional, and `field` could not tell a positional named `file` from a flag `--file`. Rejected.
+- (gf-arch10) `FLAG_REQUIRED`: it fits the `*_REQUIRED` names, but `FLAG_REQUIRED` with `field: run` next to `RUN_FLAG_REQUIRED` would give two codes for "no `--run`" that differ only by when they fire. Rejected.
+- (gf-arch10) A code per command or per flag (for example `DATE_REQUIRED`): many codes for one rule, already rejected above for misapplied flags. Rejected.
+- (gf-arch15) Keep LF and tab in text mode and escape only the set. Rejected. A CSV header or cell holding an LF would start a forged `capdesk:` line on stderr (Security/NFR L4).
+- (gf-arch15) Cut echoed text in the CLI output layer, with the library exact (Security/NFR's wording of the L2 option). Rejected. `--json` would then carry a different value from the library result, which breaks library parity. The cut sits in the command's result instead.
+- (gf-arch15) Cut every echoed input string, `data.unmapped[]` identifiers included. Rejected. A cut identifier makes `map_command` wrong, and the input cap already bounds those values.
+- (gf-arch15) List the first N errors plus a total count. Not chosen here, because it changes owner decision 8. It is the owner's question (Status). (gf-arch17) The owner allowed it, and it is now chosen, with N = 200.
+- (gf-arch17) A cap of 1000, the top of the owner's range. Rejected. About 170 KB of errors is several context packs for an agent, and a portfolio rarely has that many distinct failing rows.
+- (gf-arch17) `errors_total` at the top level of the envelope. Rejected. It would add a key that only two commands use to every command's envelope. `data` is the per-command slot, and the refused-import fields already sit there.
+- (gf-arch17) A truncation flag (`data.errors_truncated`) or a warning code (`ERRORS_TRUNCATED`). Rejected. Comparing `data.errors_total` with the length of `errors[]` gives the same answer, and a warning would add a registry code.
+- (gf-arch17) Cap `errors[]` but keep every `data.unmapped[]` entry. Rejected. The unmapped entries are the largest part of the result, and an entry with no matching error would break the one-to-one link that CAP-017 criterion 7 asserts.
+- (gf-arch17) One cap in `fail()` for every command. Not chosen. Only these two checks list one fault per row or entry of a 1 MiB file, and the owner's answer covers the import list.
+- (gf-arch18) Leave the policy and instrument checks uncapped, as gf-arch17 left them. Rejected. Measured, each gives tens of thousands of faults from a 1 MiB file, which is the agent-context and output-size problem the cap exists for.
+- (gf-arch18) A separate, larger cap for the policy and instrument checks. Rejected. One constant is simpler, and an agent reads all four results the same way.
+- (gf-arch18) Quote every argument of an exact command. Rejected. `'capdesk' 'positions' 'import'` is harder to read, and the bare set is safe in every POSIX shell.
+- (gf-arch18) Backslash-escape each special character, or use `$'…'` quoting. Rejected. Backslash escaping cannot carry LF, and `$'…'` was not POSIX before 2024, so `dash` and older shells may not have it (`UNKNOWN - verify`).
+
+## Consequences
+
+- Agents parse `--json`; humans read text. Both come from one result object, so they cannot disagree.
+- Usage errors share exit code 2 with validation failures; scripts tell them apart by `errors[].code`.
+- (gf-arch15) Tickets:
+  - **The output escape set ticket** (new, ADR-0002 gf-arch15) lands both text-mode levels with the JSON half, and replaces `clean()`. Cases, both in text mode:
+    - Given an error whose `field` is `x\ncapdesk: ok`, then stderr holds exactly one `capdesk:` line for it, plus its hint line, and the field shows `x\x0acapdesk: ok`.
+    - Given `--as-of=<U+202E>1`, then stderr shows `\u{202e}1` and holds no raw U+202E.
+  - **CAP-017:**
+    - keeps CSV text out of `message` and `hint` (Security/NFR L3, with its case);
+    - cuts `COLUMN_UNKNOWN`'s `field` at 64 code points;
+    - tests the 1 MiB worst-case files (ADR-0026, gf-arch15).
+  - **CAP-007:** `INIT_TARGET_NOT_EMPTY` puts the entry names in `data.entries[]`, sorted by `byCodeUnit`, and not in `message`. The message gives the count. The text renderer prints one value-escaped name per line. This reads the scope's "names the directory and the entries found" under the data-slot rule above. BA/PM aligns criterion 2's wording when CAP-007 is next refined. File names are untrusted text: on Linux a name may hold any byte except `/` and NUL.
+  - **CAP-006:** no change to its confirmed plan. `clean()` ships as planned, and the escape ticket replaces it.
+- (gf-arch17) Tickets. BA/PM adds the criteria; this ADR edits no ticket.
+  - **CAP-017:** the 200 cap, `data.errors_total`, `data.unmapped[]` following the kept errors, and the text-mode line. The gf-arch15 1 MiB worst-case cases (ADR-0026) now also assert exactly 200 errors and `data.errors_total` equal to the full count.
+  - **CAP-020 (`positions add`):** the same rule for the batch check, with a case of more than 200 failing entries.
+- (gf-arch18) Tickets. BA/PM adds the criteria; this ADR edits no ticket.
+  - **CAP-010:** the cap on the policy check of `policy validate <file>` and `policy set <file>`, with a case of more than 200 faults.
+  - **CAP-011:** the cap on the `instruments set` validation, with a case of more than 200 faults, and on the `--instruments` merged-master check.
+  - **CAP-019:** the input file read and the cap, as for CSV, with the JSON stage in place of the CSV and header stages.
+  - **CAP-017:** the POSIX quoting of `add_command`, `map_command` and `retry_command`, with the vectors and a shell round trip.
+  - Not ruled here, for a later Architect pass: other checks that list one fault per item of a caller-named input. `verify` reports every failing record mention in file order (ADR-0022 rule 3), so a 1 MiB artifact could give thousands of `REF_*` errors (CAP-032, CAP-033). The same may hold for the block checks of CAP-031. Both are `UNKNOWN - verify`.
+
+## Rollback
+
+Commands and flags are additive until M7. Renaming one before M7 means updating the kit's workflow files and golden files in the same change. Supersede this ADR.
+
+(gf-arch15) The text-mode escapes and the 64-code-point cut roll back by changing `escape.ts`, or the one mapping in CAP-017, and regenerating golden files. No book data holds text-mode output or a cut field.
+
+(gf-arch17) The cap is one constant. Moving it within 200 to 1000 needs an amendment here and new golden files, and nothing in the book changes. Removing it returns to owner decision 8 as first written, and the 2 MiB bound on the input cap applies again (ADR-0026).
+
+(gf-arch18) The policy and instrument checks leave the cap by an amendment here and new golden files; nothing in the book changes. The quoting rule changes by an amendment here, one function in CAP-017 and new golden files. No book file holds an exact command.

@@ -1,5 +1,5 @@
 # NFR Catalog
-_Updated: <date>_
+_Updated: 2026-11-27 by architect-design (gf-arch8)_
 
 <!--
   FORMAT — read before you add an NFR. (clear voice; this is a technical file, not a role prompt.)
@@ -26,3 +26,18 @@ _Updated: <date>_
   attaches evidence. Tickets name the NFR IDs they touch, and Security/NFR fails a gate if a
   touched flow breaks a named target. Keep targets few and real.
 -->
+
+- [NFR-01](nfr/NFR-01.md) reliability: same book + policy version give byte-identical computed output and packs
+- [NFR-02](nfr/NFR-02.md) portability: conformance scenarios pass on every supported harness (M0: Claude Code, Antigravity)
+- [NFR-03](nfr/NFR-03.md) observability: every artifact cites its manifest and pack; every core write is ledgered
+- [NFR-04](nfr/NFR-04.md) security: monitor profile never modifies policy, positions, journal, lessons, profile; doctor reports edits
+- [NFR-05](nfr/NFR-05.md) reliability: unchanged portfolio gives no new notification on consecutive scans (M2)
+- [NFR-06](nfr/NFR-06.md) cost: daily scan uses no model tokens; unattended agent runs capped (M2)
+- [NFR-07](nfr/NFR-07.md) scalability: every context pack within its role budget after three simulated years
+- [NFR-08](nfr/NFR-08.md) privacy: no telemetry; network only to price provider and notifier; secrets from env only
+- [NFR-09](nfr/NFR-09.md) maintainability: runtime deps only yaml and zod; markdown kit; no service to run
+- [NFR-10](nfr/NFR-10.md) reliability: any validation failure leaves the book unchanged, exit 2, readable error
+- [NFR-11](nfr/NFR-11.md) usability: setup to first status pack in one session; normal month at most 3 hours
+- [NFR-12](nfr/NFR-12.md) compliance: every npm dependency has an allowlisted permissive licence, CI-checked
+- [NFR-13](nfr/NFR-13.md) portability: core passes on Node >=24.11 (24 LTS) and 26 LTS, Linux and macOS; Windows via WSL
+- [NFR-14](nfr/NFR-14.md) security: untrusted files only parsed against schemas; no write outside the book root

@@ -1,0 +1,340 @@
+# ADR-0026: Codes for the remaining M0 refusals
+
+## Status
+
+accepted (2026-11-27, Architect/Design, subtask gf-arch6). Amends ADR-0007 (code list), ADR-0008 (`context` for a pair with no builder), ADR-0011 (`ledger adopt` with no pending finding) and ADR-0014 (duplicate rows and row currency, which its Consequences left open). Names the codes the System Analyst listed as "resolved as behaviour, error code still unnamed (Architect)" (context `gf-analysis2` note 20261127T221916Z-system-analyst-observation-947f93be, carried in `gf-analysis3` note 20261127T222636Z-system-analyst-observation-c6ef7519).
+
+Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering System Analyst SA-Q40 and SA-Q41 (context `gf-analysis4`). Adds two sections below the table, "Where `NOT_A_BOOK` sits in the refusal order" and "Which M0 pack builders refuse on a missing head". Amends ADR-0024 rule 2 (the refusal order gains a first step) and ADR-0008 (builders). No new code.
+
+Amended 2026-11-27 (Architect/Design, subtask gf-arch10), answering System Analyst SA-Q44 (context `gf-analysis5`): the refusal order below gains the config check (`CONFIG_INVALID` and the config field codes, ADR-0020), placed after the step 2a scan, at the head of step 3 for a write, and after the scan for a read. Step 1 also gains `FLAG_MISSING` (ADR-0007, gf-arch10). The edits are marked "(gf-arch10)". No new code here.
+
+Amended 2026-11-27 (Architect/Design, subtask gf-arch12). This settles the case the gf-arch8 builder rule left open: a non-required section that needs **both** heads while both are missing. BA/PM marked it `UNKNOWN - verify` in CAP-026's test notes. Such a section renders both fixed lines, **policy line first**. The same order holds for the two codes when a required section refuses on both. This corrects the BA/PM reading "position line first". The edits are marked "(gf-arch12)". No new code.
+
+Amended 2026-11-27 (Architect/Design, subtask gf-arch13). The edits are marked "(gf-arch13)".
+- System Analyst SA-Q47 (context `gf-analysis6`): `adapter generate`'s target check (`ADAPTER_TARGET_REFUSED`, ADR-0005 rule 2 as amended) is placed in the order, as the first command check of step 3.
+- SA-Q48: a new section, "One failing check stops the command". It sets the order of the step 3 check groups.
+- The "What these do not change" text is corrected: BA/PM kept the `compute` refusal on `POLICY_HEAD_NONE` (context `gf-plan4`, decision 1).
+- A new section, "Codes of the generic CSV reader", ratifies the eight codes of the CAP-016 Tech Lead plan (context `cap-016`, note 20261127T233525Z-tech-lead-decision-5ec8b811), adds `CSV_ENCODING_UNSUPPORTED`, and sets the sign rule for imported figures.
+
+Amended 2026-11-28 (Architect/Design, subtask gf-arch14). The edits are marked "(gf-arch14)". No new code in this ADR; ADR-0018 adds `YAML_MALFORMED` (gf-arch14).
+- System Analyst SA-Q50 (context `gf-analysis7`): the checks inside `artifact submit`'s group 5, and which `REVISION_LIMIT` sits in group 6.
+- SA-Q49: the trade batch's own check is staged in ADR-0018 decision 4 (gf-arch14); group 5 below points to it.
+- The four Tech Lead defaults of the amended CAP-016 plan (context `cap-016`, note 20261128T000708Z-tech-lead-decision-bf4a435c) are ratified. A NUL byte is now an encoding fault, and an empty `type` cell is `VALUE_MISSING`.
+
+Amended 2026-11-28 (Architect/Design, subtask gf-arch15). The edits are marked "(gf-arch15)". The inputs are Security/NFR L1, L2 and AR3 from the CAP-016 review (context `cap-016`, notes 20261128T083802Z-security-nfr-decision-f8b15e75 and 20261128T083758Z-security-nfr-observation-5d9ff3fd).
+- A new section, "Reading an input file", adds three codes: `INPUT_FILE_UNREADABLE`, `INPUT_FILE_NOT_REGULAR` and `INPUT_FILE_TOO_LARGE`. It sets the 1 MiB cap, the bounded read and the refusal of non-regular files, and places the check first in the change-set check of every command that takes a `<file>` argument. This settles the case that the gf-arch14 ADR-0018 note left open (context `gf-arch14`, note 20261128T002146Z-architect-design-decision-0db00fef): a `<file>` path that does not exist or cannot be read.
+- The import's row check gains that file check before its CSV stage.
+- In the command result, `COLUMN_UNKNOWN`'s `field` is cut at 64 code points (ADR-0007, gf-arch15). The reader stays exact.
+
+Pointer (Architect/Design, subtask gf-arch17, 2026-11-28). `errors[]` from the import's row check and from the `positions add` batch check is now capped at 200, with the count in `data.errors_total` (ADR-0007, Output, "The error list is capped at 200", gf-arch17). Where this ADR says "every failing row is listed", or "no count cap on `errors[]`" (in "Why 1 MiB" and Rollback), read it under that cap. The 1 MiB input cap is unchanged (owner fifth decision set, item 5). The text below is not edited.
+
+## Context
+
+BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
+
+## Decision
+
+Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into the CAP-006 registry and `docs/commands.md`. "Reused" means the code already exists, and this ADR extends where it applies.
+
+| Refusal | Code | Commands | Detail |
+|---|---|---|---|
+| Two rows of one import resolve to the same holding: the same instrument (position rows) or the same currency (cash rows) in the scoped account | `ROW_DUPLICATE` | `positions import`, dry run and apply | One error per repeated row, with `line`, naming the line of the first row. Checked after identifier resolution, so two rows with different identifiers for one instrument are duplicates. Part of the ADR-0007 refused-import contract: every failing row is listed, and nothing is written. |
+| A row whose `account` differs from `--account` | `ROW_ACCOUNT_MISMATCH` | `positions import` | One error per such row, with `line` and `field: account`. Same contract. |
+| A row's currency differs from the instrument's master currency | `CURRENCY_MISMATCH` (reused, ADR-0018) | `positions import` | `line`, `field: currency`. Same contract. |
+| A price's `--currency` differs from the instrument's master currency | `CURRENCY_MISMATCH` (reused) | `prices set`, with or without `--correct` | `field: currency`. |
+| `init` in a directory that already holds `.capdesk/` | `BOOK_EXISTS` | `init` | Names the directory. Checked before `INIT_TARGET_NOT_EMPTY`, so an existing book gets the clearer message. |
+| `init` in a directory that is neither empty nor only an empty git repository (CAP-007) | `INIT_TARGET_NOT_EMPTY` | `init` | Names the directory and the entries found, sorted with `byCodeUnit` (ADR-0002), `.git` excluded. |
+| `--book`, or the working directory by default, is not a book | `NOT_A_BOOK` | every command except `init`, `--version` and `--help` | A directory is a book when `.capdesk/ledger.jsonl` exists. A missing directory is also `NOT_A_BOOK`. Names the directory. No upward search (ADR-0007). |
+| A command needs the position head and there is none | `POSITIONS_HEAD_NONE` | `compute`, `render` of a block whose inputs include `positions` (ADR-0010), a `context` builder whose required sections need computed state | Hint: load positions with `positions import`. |
+| A command needs the policy head and there is none | `POLICY_HEAD_NONE` | the same commands, for `policy` | Hint: `policy set`. When both heads are missing, both errors are listed. |
+| The same bytes submitted twice in one run and kind | `ARTIFACT_DUPLICATE` | `artifact submit` | ADR-0023. |
+| A second artifact of one kind in a run without `supersedes` | `SUPERSEDES_REQUIRED` | `artifact submit` | ADR-0023. |
+| `ledger adopt` of a path that has no pending finding | `NOTHING_TO_ADOPT` | `ledger adopt` | One error per such path, with `file`. Adopt stays all-or-nothing (ADR-0011), so nothing is adopted. |
+| `context` for a role and workflow pair that has no pack builder | `PACK_UNDEFINED` | `context` | Names the role and the workflow, and lists the workflows that role's builder serves (ADR-0008 builders are code). An unknown role is the same code with an empty list. This confirms the proposed exit 2. |
+| A `--subject proposal:<id16>` that is not a proposal of the run named by `--run` | `PROPOSAL_NOT_IN_RUN` | `context` | ADR-0025. |
+
+**What these do not change.**
+- `run start` with no heads, as at setup, is not refused. The manifest records `null` for the missing version ids (ADR-0013).
+- ~~Refusing `compute` with no policy head is an Architect default, because `compute`'s inputs include the policy head (FEAT-004 behaviour). The System Analyst left that behaviour to BA/PM. If BA/PM decides `compute` should answer without a policy, the code goes unused and nothing else moves.~~ (gf-arch13) `compute` with no policy head is refused with `POLICY_HEAD_NONE`. This was an Architect default, and BA/PM kept it (context `gf-plan4`, note 20261127T231311Z-ba-pm-decision-68e443b0, decision 1): drift, the cash buckets, the cap at market and the stale thresholds all read the policy. `render` of a block whose inputs include `policy` refuses the same way. Tickets: CAP-022 criterion 7, CAP-030 criterion 6, CAP-046 criterion 7.
+
+**Where `NOT_A_BOOK` sits in the refusal order (gf-arch8, SA-Q40).** The full order for any command is:
+1. CLI usage checks in `src/cli`, before any handler runs: the CAP-006 usage codes (`COMMAND_UNKNOWN`, `FLAG_UNKNOWN`, `FLAG_VALUE_INVALID`, `ARGUMENT_UNEXPECTED`, `ARGUMENT_MISSING`, `FLAG_MISSING` (gf-arch10), `AS_OF_INVALID`, `PROFILE_INVALID`, `FLAG_NOT_APPLICABLE`, ADR-0007 gf-arch8). These read only argv, so they need no book.
+2. `NOT_A_BOOK`, for every command except `init`, `--version` and `--help`.
+3. Then the ADR-0024 rule 2 order for a write: `PROFILE_DENIED`, `BOOK_LOCKED`, `OUT_OF_BAND_PENDING`, then the ADR-0004 step 3 codes. A read runs its own checks after step 2.
+
+**(gf-arch10) Where the config check sits (SA-Q44).** Loading and validating `.capdesk/config.yaml` (ADR-0020 rule 1) is the **first check of step 3** for a write, and the **first refusal after the scan** for a read. It gives `CONFIG_INVALID`, or the field's own code (`DISPATCH_SETTING_INVALID`, `APPROVAL_MODE_UNSUPPORTED`), exit 2, `file: .capdesk/config.yaml`, nothing written. The full order is:
+- write: usage checks, `NOT_A_BOOK`, `PROFILE_DENIED`, `BOOK_LOCKED` (exit 1), `OUT_OF_BAND_PENDING`, **config**, then the other step 3 codes (`APPROVAL_REQUIRED`, `RUN_FLAG_REQUIRED`, `VERDICT_REQUIRED`, `DISPATCH_REQUIRED`, `RUN_OPEN`, schema codes and the rest). (gf-arch13) That list is not an order. The order of the step 3 groups is in the section "One failing check stops the command". `ledger adopt` skips step 2a but keeps its `CHAIN_BROKEN` refusal (ADR-0011) at that place, before the config check. `adapter generate` skips step 2a and runs the config check at the same place. (gf-arch13) Its target check (`ADAPTER_TARGET_REFUSED`, ADR-0005 rule 2) comes right after the config check, as its first command check. A non-book target never reaches it (`NOT_A_BOOK`), and a book with a missing config stops at the config check (`CONFIG_INVALID`). ADR-0005's Consequences hold the outcome table.
+- read: usage checks, `NOT_A_BOOK`, the scan (blocking findings go to `warnings[]` as `OUT_OF_BAND_PENDING`, ADR-0011), **config**, then the read's own checks (`POSITIONS_HEAD_NONE`, `PACK_UNDEFINED`, …). A config refusal on a read keeps the scan warnings in `warnings[]`.
+- `doctor` never refuses on config: it reports the fault as a finding (ADR-0020 rule 1).
+- A config file that is missing or is not parseable YAML is `CONFIG_INVALID` with `file` and no `field`. (A deleted config is also the blocking finding `FILE_MISSING`, so a write stops at `OUT_OF_BAND_PENDING` first.)
+
+Reasons:
+- Nothing before step 3 reads the config. The profile check reads the open run's pinned profile, the lock is a file, and the scan reads the ledger. The first readers are step 3 (the approval check reads `approval_mode`; `run start` reads `dispatch`) and step 5 (`git.autocommit`). So the config check comes before every other step 3 code that needs it.
+- In M0 a config becomes invalid only through an unadopted hand edit (`init` writes a valid file, adopt validates, there is no `config set`) or through a file written by a newer capdesk. A hand edit is always a blocking finding, so writes report it at step 2a, with the remedy (revert or adopt), whether the edit is valid or not. This is ADR-0020 rule 3 as written; it keeps one rule for every hand edit, and CAP-042 criterion 2 stands.
+- Reads refuse, unlike pending findings, which they only warn about. A pending finding still leaves well-formed state the read can report, with a warning. An invalid config means the book's settings are unknown, and with a newer-version file even the meaning of the book may be unknown. ADR-0020 rule 1 already says every command that opens a book refuses; `doctor` is the tool that still answers.
+
+The SA-Q44 cases:
+
+| Case | Outcome | Exit |
+|---|---|---|
+| `run start` after a hand edit that makes the config invalid (for example `dispatch: always`) | `OUT_OF_BAND_PENDING`, `errors[]` holds `FILE_MODIFIED` with `file: .capdesk/config.yaml`; the config is not validated yet (ADR-0020 rule 3) | 2 |
+| `run start` with an invalid config and no pending finding (a file written by a newer capdesk) | `CONFIG_INVALID` (or the field code), at the head of step 3 | 2 |
+| `compute` (or any read) with the same invalid hand edit | refused: `CONFIG_INVALID` or the field code in `errors[]`, and `OUT_OF_BAND_PENDING` naming the config file in `warnings[]`. No figures are returned | 2 |
+| `--profile readonly` with a write that `readonly` denies, config invalid | `PROFILE_DENIED`; the profile check comes first | 2 |
+| `ledger adopt strategy.md` while the config is invalid | `CONFIG_INVALID` (or the field code); nothing is adopted, and the `strategy.md` edit stays pending | 2 |
+| `ledger adopt .capdesk/config.yaml` with an invalid edit | the field code (`DISPATCH_SETTING_INVALID`, `APPROVAL_MODE_UNSUPPORTED`) or `CONFIG_INVALID`, reported once (the config check and adopt's class check are the same validation); the edit stays pending (ADR-0020 rule 3) | 2 |
+| `ledger adopt strategy.md .capdesk/config.yaml` after the owner corrects the config edit to a valid value | accepted, all-or-nothing, one approval naming both paths | 0 |
+| `doctor` with an invalid config | a `CONFIG_INVALID` (or field-code) finding next to `FILE_MODIFIED` and every other finding | 2 |
+
+The way out of an invalid config is to make the file valid first: revert it with git, or correct the hand edit to a valid value. An invalid edit can never be adopted, so adopting the config is the way out only after it has been corrected. Once the file on disk is valid, no command reports `CONFIG_INVALID`. A corrected edit that differs from the ledgered file is still `FILE_MODIFIED`, adoptable alone or together with other pending paths. Kit rule (Desk Lead): on `OUT_OF_BAND_PENDING` naming `.capdesk/config.yaml`, run `capdesk doctor` before asking the owner to adopt, because `doctor` shows whether the edit is valid.
+
+`NOT_A_BOOK` comes before `PROFILE_DENIED` because the effective profile is the more restrictive of `--profile` and the open run's pinned profile (ADR-0007, design 10.4), and finding the pinned profile reads the book. A profile check before the book check would read a directory that may not be a book. The owner also gets the more useful message first: "this is not a book" says more than "denied" for a mistyped `--book`. `PROFILE_INVALID` (a bad flag value) is a usage check and stays in step 1.
+
+**(gf-arch13) One failing check stops the command (SA-Q48).**
+- **The rule.** Through the whole order, steps 1 to 3, writes and reads alike, a command stops at the **first check that fails**. That check reports **every fault it finds**. No later check runs to add its errors. A check is one entry in the order: a usage stage of step 1 (its stages are CAP-006's, ADR-0007), `NOT_A_BOOK`, the profile check, the lock, the scan, the config check, or one of the step 3 groups below.
+- **Faults of one check are listed together.** For example: every missing flag (`FLAG_MISSING`), both head codes (gf-arch12), `NOTHING_TO_ADOPT` for each path, every failing row of an import (below).
+- **Step 3 for a write runs in this order:**
+  1. the config check (gf-arch10);
+  2. **run state:** `RUN_OPEN` (`run start`), `RUN_NOT_OPEN` (ADR-0013), `RUN_FLAG_REQUIRED` (ADR-0021 rule 5);
+  3. **head:** `HEAD_MOVED` (`--expect-head`, ADR-0014);
+  4. **flags that the book or the config makes required:** `DISPATCH_REQUIRED` (ADR-0020), then `APPROVAL_REQUIRED` (ADR-0012);
+  5. **the change set:** building and validating what would be written. This covers the schema codes, the import's row check, the ADR-0018 batch codes, `ARTIFACT_DUPLICATE`, `SUPERSEDES_REQUIRED` and the rest;
+  6. **the gate:** `VERDICT_REQUIRED` (it matches the change set's items by content hash, after the approval check, as ADR-0021 rule 5 says), then `REVISION_LIMIT`. `REVISION_LIMIT` is checked once, when a dry run with `--run` is about to record its proposal, and for every scope of the change set at once (ADR-0021 rule 7). (gf-arch14) This is the ADR-0021 rule 7 **proposal** bound only. The ADR-0013 **chain** bound shares the code, but it is part of `verify` step 4 and so sits in group 5 of `artifact submit` (below).
+
+  Each code named in groups 2, 3, 4 and 6 is its own check, in the order written. Group 5 is the command's own validation, and its ticket and ADR name its checks. The import's row check below is one of them. (gf-arch14) `artifact submit`'s two checks are below, and `positions add`'s batch check is in ADR-0018 decision 4. `adapter generate`'s target check runs right after the config check, before group 2. A ticket that adds a step 3 check puts it in one of these groups and states where.
+- (gf-arch14) **`artifact submit`'s change set (group 5, SA-Q50).** Two checks, in this order:
+  1. **`ARTIFACT_DUPLICATE`** (ADR-0023), alone. Apply only: on a dry run, identical proposal bytes are the ADR-0021 no-op. It compares the file's bytes with the run's stored artifacts of the same kind, so it needs no parse and no render. When it fails, `verify` does not run. So a duplicate whose block has since gone `BLOCK_STALE` gives `ARTIFACT_DUPLICATE` only.
+  2. **`verify` at submit**, one check. Every reason from `verify` steps 1 to 5 is listed together, in step order. At submit, step 4 (the chain) holds `SUPERSEDES_REQUIRED` (ADR-0023, submit only), `SUPERSEDES_INVALID` and the ADR-0013 chain bound `REVISION_LIMIT`. A step that needs a front matter field that step 1 refused does not run (CAP-031 states which).
+
+  Then group 6: `VERDICT_REQUIRED` on a gated apply with `--run`, and the proposal `REVISION_LIMIT` on a dry run with `--run`.
+
+  | Case | Outcome | Exit |
+  |---|---|---|
+  | the same bytes as a stored status pack of this run, whose `prices=` ref has moved since it was stored | `ARTIFACT_DUPLICATE` only, naming the stored path | 2 |
+  | a second status pack with different bytes, no `supersedes`, head's latest verdict `FAIL`, and one block `BLOCK_STALE` | `BLOCK_STALE` and `SUPERSEDES_REQUIRED` together (step 2, then step 4) | 2 |
+  | a fourth gated submission in one chain (approval given, `--run`), whose bytes have no `PASS` | `REVISION_LIMIT` (the chain bound) only, not `VERDICT_REQUIRED` | 2 |
+  | the same fourth submission with no approval | `APPROVAL_REQUIRED` only (group 4) | 2 |
+
+  Reasons:
+  - A duplicate means the agent lost track of the run. The stored path tells it where it is. Fixing the duplicate's `verify` reasons would only lead to `SUPERSEDES_REQUIRED` on the next try, so those reasons are noise. ADR-0023 already runs the duplicate check first.
+  - `SUPERSEDES_REQUIRED` is listed with `verify`'s reasons, not before them. When the head has a `FAIL`, the agent adds `supersedes` and fixes the blocks in one round. When the head has a `PASS`, the hint (a new run) makes the block reasons moot, and seeing them costs nothing. `SUPERSEDES_INVALID` and the chain bound are already `verify` step 4, so the chain faults stay in one place.
+  - The chain bound comes before `VERDICT_REQUIRED` because a `PASS` cannot lift it. Reporting `VERDICT_REQUIRED` first would send the kit to a Compliance review that the bound then refuses. This is the same reason `RUN_OPEN` comes before `DISPATCH_REQUIRED`. The bound is the hand-back-to-the-owner signal (ADR-0013).
+  - Standalone `verify` reports the same step 4 faults, minus `SUPERSEDES_REQUIRED`, so moving the chain bound into group 6 would split `verify` in two.
+- **The import's row check (ADR-0007 refused-import contract).** It is one check in group 5, made of three stages. (gf-arch15) Before them, the input file check (section "Reading an input file") reads the file. A fault there is the only error, and no stage runs.
+  1. **The CSV stage** (CAP-016) stops at its first fault: `CSV_ENCODING_UNSUPPORTED`, then `CSV_SEPARATOR_UNSUPPORTED`, then RFC 4180 syntax (`CSV_MALFORMED`). The one exception is a record whose field count differs from the header. Those are listed together, one `CSV_MALFORMED` per record. (gf-arch14) When a syntax fault follows such records, the result lists the field-count records found before it, then the syntax fault, in line order, and stops. Records after the syntax fault are not read.
+  2. **The header stage** lists every `COLUMN_*` fault, then stops.
+  3. **The rows stage** carries each row until its first failing step and lists all of that step's faults for the row:
+     - cells (CAP-016): `VALUE_MISSING`, `VALUE_INVALID`, `DECIMAL_INVALID`, `ROW_ACCOUNT_MISMATCH`. (gf-arch14) A row whose `type` cell is empty or invalid gets only its `account`, `type` and `currency` checks, because which other cells it needs depends on the type. The header stage counts only rows with a valid `type` when it decides the type-dependent `COLUMN_MISSING` faults;
+     - then identifier resolution (CAP-017): `ROW_UNMAPPED`;
+     - then `CURRENCY_MISMATCH` and `ROW_DUPLICATE`, among the rows that resolved.
+
+     Every failing row of the file is listed at least once in that one result. So a bad quantity on line 2 and an unmapped row on line 5 give both errors together.
+- **Reads** follow the same rule: the config check, then the read's own checks, each reporting all of its own faults.
+
+The SA-Q48 cases, and one FEAT-005 row the rule settles:
+
+| Case | Outcome | Exit |
+|---|---|---|
+| `run start` with no `--dispatch` under `dispatch: auto` while a run is open (CAP-024) | `RUN_OPEN` only. After the run is finished or abandoned, the same command gives `DISPATCH_REQUIRED` | 2 |
+| an import dry run with `--run` whose (`positions`, account) scope is at the limit, and whose file has an unmapped row (CAP-048, CAP-017) | `ROW_UNMAPPED` for that row, every other failing row, and `data.unmapped[]`; no `REVISION_LIMIT`. Once the rows resolve, the same dry run gives `REVISION_LIMIT` for each full scope: (`positions`, account), and (`mapping`, source) too if that scope is also full | 2 |
+| a gated apply with `--run`, no approval, and no passing verdict | `APPROVAL_REQUIRED` only. With the approval added, `VERDICT_REQUIRED` | 2 |
+| a second account's dry run made before the first account's apply, then applied after it (FEAT-005) | `HEAD_MOVED` only, not also `VERDICT_REQUIRED`. The Bookkeeper re-runs the dry run, the same remedy as for either code | 2 |
+
+Reasons:
+- Later checks often need the result of an earlier one. `VERDICT_REQUIRED` reads the items the approval names. The `mapping` revision scope is known only after the rows resolve. A rule that listed every check would have to run checks on input an earlier check has already rejected.
+- Run state comes before flags because a flag cannot fix it. Reporting `DISPATCH_REQUIRED` while a run is open would cost the agent one retry that `RUN_OPEN` then refuses anyway. ADR-0024 rule 2 already names `RUN_OPEN` as the refusal that comes once the scan is clean.
+- `HEAD_MOVED` comes before the gate because a moved head means the confirmed diff is stale. That root cause is more useful than the verdict it invalidates.
+- In practice the kit hands back to the owner after the third `FAIL` (ADR-0021 rule 7). So a fourth recording with an unfixed file is a kit fault, and reporting its rows first costs the owner nothing.
+- Step 1 already works this way: one failing stage reports only its own errors (the CAP-006 plan).
+
+**Which M0 pack builders refuse on a missing head (gf-arch8, SA-Q41).** The rule: a builder is refused with `POSITIONS_HEAD_NONE` or `POLICY_HEAD_NONE` only when one of its **required** sections (ADR-0008 fill step 2) needs that head. A non-required section that needs a missing head is not refused and not omitted. It renders one fixed line, "Not available: no position version yet." or "Not available: no policy version yet.", so the pack stays byte-deterministic and says why the section is empty. In M0 that gives:
+
+| Role | Workflows | Refuses on a missing head? |
+|---|---|---|
+| `portfolio-analyst` | `status` | Yes. Its required section is the computed state, which needs both heads. Both codes are listed when both are missing. |
+| `strategist` | `setup` | No. Charter, preset, strategy text, policy and profile. At setup none of these is a head yet, and the builder shows what exists. This is what lets setup start on a fresh book. |
+| `compliance-checker` | `setup`, `update`, `status` | No. Its required sections are the subjects: proposal bytes with the diff against the head or "no head yet" (ADR-0021 rule 3), or a stored artifact with its verify result. A first `positions` proposal shows "no head yet". The policy-limits section (not required) comes from the policy head, else from a `policy` proposal among the subjects, else the fixed line. |
+| `bookkeeper` | `setup`, `update` | No. The dry-run result is required and needs no head. The head version section shows "no head yet" at setup. |
+| `desk-lead` | `setup`, `update`, `status` | No. The inbox section's unvalued-holdings count needs both heads. With either missing, that count renders the fixed line, and the open-unknowns count still renders. (gf-arch12) With both missing, it renders both lines, policy line first. |
+
+A builder added later states its required sections in code (ADR-0008), and this rule decides its head refusals with no new ADR.
+
+(gf-arch12) **Both heads missing.**
+- A non-required section that needs both heads renders both fixed lines, each on its own line, in this order:
+  1. "Not available: no policy version yet."
+  2. "Not available: no position version yet."
+
+  The two lines take the place of the part of the section that needs the heads, and nothing is rendered between them. The rest of the section still renders, for example the Desk Lead's open-unknowns count. When only one head is missing, only that head's line renders.
+- Whenever both codes are listed (`compute`, `render`, or a builder whose required section needs both heads), `errors[]` lists `POLICY_HEAD_NONE` before `POSITIONS_HEAD_NONE`. This ADR does not decide an order for `errors[]` in general. It fixes this pair only, so that the golden files are fixed.
+- Why policy first:
+  - Sorting the two lines, or the two codes, with ADR-0002 rule 3's single comparator `byCodeUnit` gives this order ("pol" < "pos"), so no order needs to be special-cased in code.
+  - The pack front matter already lists `policy` before `positions` (ADR-0008).
+  - Setup stores the policy at gate 1 and the positions at gate 2, so the owner reads the two remedies (`policy set`, then `positions import`) in the order they happen.
+- Rejected:
+  - Position line first (the BA/PM reading in CAP-026). No rule gives that order; it only follows the order in which the lines are mentioned above.
+  - One combined line, such as "no policy or position version yet". It adds a third fixed string, and an agent could no longer match one line per head.
+- In M0 this case occurs only in the Desk Lead's inbox on a book with neither head, such as a fresh book at the start of setup. After setup gate 1 stores the policy, only the position line renders.
+
+**(gf-arch13) Codes of the generic CSV reader (CAP-016).** The eight Tech Lead names are ratified as written. One code is added, `CSV_ENCODING_UNSUPPORTED`. Every code exits 2, and the import writes nothing (NFR-10, ADR-0007). Each error carries `line`, plus `file`, which CAP-017 sets to the import file argument when it maps the reader's problem to the result. CAP-017 registers the codes in `src/core/codes.ts` and `docs/commands.md`.
+
+| Code | `line` | `field` | When | Hint |
+|---|---|---|---|---|
+| `CSV_ENCODING_UNSUPPORTED` (new) | the first line holding a byte sequence that is not UTF-8 (gf-arch14) or a NUL byte (0x00) | none | the file is not UTF-8, for example Windows-1252 or UTF-16. It is checked over the whole file before tokenising. (gf-arch14) A NUL byte counts as an encoding fault, so a UTF-16 file without a BOM is caught here | export the file as UTF-8 |
+| `CSV_SEPARATOR_UNSUPPORTED` | 1 | none | the header record is one field and contains `;`. (gf-arch14) Also: the header record has a syntax fault, and the first physical line (after the BOM) contains `;` and no `,`, as in `"account";"type"` | export with `,` as separator and `.` as decimal point |
+| `CSV_MALFORMED` | the line where the record starts | none | RFC 4180 syntax: an unterminated quoted field, a `"` inside an unquoted field, text after a closing quote, a lone CR outside quotes, a blank line, or empty input with no header (line 1). Also a record whose field count differs from the header's; the message gives the expected and found counts | none fixed |
+| `COLUMN_MISSING` | 1 | the column name; `instrument` for the identifier group, with a message naming `instrument`, `isin` and `symbol` | always required: `account`, `type`, `currency`. Also `quantity`, `cost_basis` and an identifier when any row is a `position` row, and `amount` when any row is a `cash` row. Once per column | add the column |
+| `COLUMN_UNKNOWN` | 1 | the header name as written. (gf-arch15) In the command result (CAP-017), a name longer than 64 code points is cut to its first 64, followed by `...`, and the message says so. The reader's own problem keeps the name whole | not one of the nine ADR-0006 columns (case-sensitive, not trimmed) | the nine names |
+| `COLUMN_DUPLICATE` | 1 | the column name | a column named twice | none fixed |
+| `DECIMAL_INVALID` | the row's line | the column | a figure fails the ADR-0002 rule 5 pattern (`isDecimalString`). A decimal comma gets its own message | for a decimal comma: use `.` as the decimal point |
+| `VALUE_MISSING` | the row's line | the column; `instrument` when a position row has no identifier | a cell that the row's type requires is empty. (gf-arch14) `account`, `type` and `currency` are required on every row, so an empty `type` cell is `VALUE_MISSING`, not `VALUE_INVALID` | none fixed |
+| `VALUE_INVALID` | the row's line | the column | a cell outside its allowed set or range: `type` not `position` or `cash`; `currency` not `^[A-Z]{3}$`; a cell filled that the row's type does not use; a figure that breaks the sign rule below | none fixed |
+| `ROW_ACCOUNT_MISMATCH` (reused, above) | the row's line | `account` | as in the table above | |
+
+- **Generic names on purpose.** `DECIMAL_INVALID`, `VALUE_MISSING` and `VALUE_INVALID` are not CSV-only. Any later row or entry input reuses them with its own `line` or `field` path, such as a future generic JSON shape through the same mapper, or an ADR-0018 trade batch (see ADR-0018 decision 2, gf-arch13). The `CSV_*` and `COLUMN_*` codes belong to the CSV format.
+- **Why `CSV_ENCODING_UNSUPPORTED` is split from `CSV_MALFORMED`.** The owner fixes it with an export setting, as for the separator, and the hint is specific. A Windows-1252 or UTF-16 export is a likely broker default. This is this ADR's own rule against one generic code where the hint differs (Alternatives).
+- (gf-arch14) **The CAP-016 Tech Lead defaults, ratified** (plan note 20261128T000708Z-tech-lead-decision-bf4a435c):
+  1. **A semicolon export with quoted names** (`"account";"type";"currency"`) gets `CSV_SEPARATOR_UNSUPPORTED`, not `CSV_MALFORMED` (the table row above). Such a header is not one RFC 4180 field, but the owner's fix is still the export setting. The rule cannot misfire on a comma file: a header with no `,` names at most one column, and no valid import has one column.
+  2. **Field-count records before a syntax fault** are listed, then the fault, in line order (the CSV stage above). Those records were already found, and the syntax fault is where reading stops.
+  3. **A row with an invalid `type`** gets only its `account`, `type` and `currency` checks (the rows stage above). Checking its other cells would guess at its type. ADR-0018 decision 4 (gf-arch14) uses the same rule for a batch entry with an unknown `action`.
+  4. **`rows` on both result arms** of `validateRows` is the Tech Lead's call (the function shape). No objection.
+- (gf-arch14) **NUL is an encoding fault.** A UTF-16 file without a BOM is valid UTF-8 byte for byte, because every ASCII character becomes the character plus a NUL byte. Without this rule it fails later as `COLUMN_UNKNOWN`, with NUL characters in the header names, and the owner gets no hint about the export setting. No text CSV from a broker holds a NUL byte, and RFC 4180 text data excludes control characters. The check runs in the same pass as the UTF-8 check. `line` is the first physical line that holds either fault. Other control characters are not refused here: cells keep them as written (NFR-14), and escaping them is the output layer's job.
+- (gf-arch14) **An empty `type` cell is `VALUE_MISSING`** (the table row above). This matches empty `account` and `currency` cells, and a batch entry with no `action` (ADR-0018 decision 4, gf-arch14). The agent's remedy for `VALUE_MISSING` is "fill it in", and for `VALUE_INVALID` it is "correct it".
+
+**(gf-arch13) Sign of imported figures.** An import states a broker snapshot. Each figure is first checked against the pattern (`DECIMAL_INVALID`), and only a figure that passes is checked for sign.
+
+| Column | Rule | Refusal |
+|---|---|---|
+| `quantity` (position row) | greater than 0 | `VALUE_INVALID`, `field: quantity`, for `0`, `0.00`, `-0` or any negative value |
+| `cost_basis` (position row) | 0 or greater, written without a sign | `VALUE_INVALID`, `field: cost_basis`, for any value starting with `-` |
+| `amount` (cash row) | any sign | not refused. A negative amount gives the warning `CASH_NEGATIVE` (exit 0, reused from ADR-0018), naming the line, account and currency. A zero written `-0` is not negative |
+
+- **Decided on the string, never through a number.** A value is negative when it starts with `-` and is not a zero. It is zero when it matches `^-?0(\.0+)?$`.
+- **Who enforces it.** The reader's row validation (CAP-016) enforces the `quantity` and `cost_basis` rules, in the cells step of the rows stage. They need no book state, so the owner sees them in the same pass as `DECIMAL_INVALID`. CAP-017 adds the `CASH_NEGATIVE` warning to the dry run and the apply result, so the owner confirms it at the gate.
+- **Reasons.**
+  - M0 has no short positions. ADR-0018 never stores a quantity of 0 or less: trade quantities are greater than 0, and a position sold to zero is removed. An import that could store one would give position versions a second shape that compute does not handle.
+  - A zero holding is not a holding. The reader refuses it rather than silently dropping the row, because the reader never alters input.
+  - A zero cost basis is real, for example free shares or a transfer recorded at zero. A negative one has no M0 meaning.
+  - Negative cash is a real broker figure (overdraft, margin). ADR-0018 decision 4 already warns rather than refuses for the same reason.
+- These are Architect defaults. BA/PM may change the zero-quantity rule, for example to skip such rows with a warning, if a broker's export lists closed positions at 0. Whether the M0 brokers do that is `UNKNOWN - verify`.
+
+**(gf-arch15) Reading an input file (Security/NFR L1).** This covers every file the caller names for a command to read as input:
+- the `<file>` positionals of `positions import`, `positions add`, `policy validate`, `policy set`, `instruments set` and `artifact submit`;
+- the flag values that name a file to read, such as `--instruments <draft>` (ADR-0021) and `--approval-file` (ADR-0012).
+
+It does not cover a book file the core has already ledgered and reads itself. Those files are guarded by ADR-0004 and ADR-0011, and `ledger adopt <path>` names such files.
+
+| Code | When | Hint |
+|---|---|---|
+| `INPUT_FILE_UNREADABLE` | the path cannot be inspected, opened or read: it does not exist (`ENOENT`), a path part is not a folder (`ENOTDIR`), permission is denied (`EACCES`), there is a symlink loop (`ELOOP`), or a read fails. The message names the system error code, which is fixed ASCII from Node | check the path and its permissions |
+| `INPUT_FILE_NOT_REGULAR` | the path, after following symlinks, is not a regular file: a folder, a FIFO, a socket, or a character or block device | pass a regular file |
+| `INPUT_FILE_TOO_LARGE` | the file holds more than 1048576 bytes | the limit is 1048576 bytes (1 MiB); split the file, for example one import per account |
+
+- **Shared shape.** Each code exits 2, carries `file` (the argument as the caller gave it) and no `line` or `field`, and leaves the book unchanged (NFR-10). It is the only error of its check: no parse runs on that file. These codes go into the CAP-006 registry and `docs/commands.md` with the first ticket that uses them.
+- **How the file is read.** One function in `src/core/book`, the only tier that touches disk (ADR-0002 rule 2), does it for every command:
+  1. `stat` the path, following symlinks. An error gives `INPUT_FILE_UNREADABLE`. Anything but a regular file gives `INPUT_FILE_NOT_REGULAR`, and the file is not opened.
+  2. Open it with `O_RDONLY | O_NONBLOCK`, then `fstat` the descriptor. If it is not a regular file now (the path was swapped after step 1), the result is `INPUT_FILE_NOT_REGULAR`. `O_NONBLOCK` means that opening a FIFO swapped in never blocks; on a regular file the flag has no effect.
+  3. Read at most 1048577 bytes, looping until end of file or that count. More than 1048576 bytes gives `INPUT_FILE_TOO_LARGE`. The size that `stat` reports never decides acceptance on its own: a FIFO or a device reports 0, and Security/NFR measured `fs.readFileSync('/dev/zero')` still running at 17.5 GB RSS after 20 s. An `fstat` size above the cap may refuse early.
+  4. Close the descriptor whatever happens.
+  5. The bytes of this one read are the only ones the command uses: it parses them, hashes them and stores them (`imports/<id16>.<ext>`, ADR-0014). The file is never read a second time.
+- **Paths.** `src/cli` resolves a relative argument against the working directory (ADR-0002 rule 1) and passes an absolute path. `file` echoes the argument as given. A symlink to a regular file is accepted, because the input lies outside the book. NFR-14's symlink rule is about writes and book paths.
+- **Where it sits.** The check runs first in the check that first needs the file's content:
+  - for `positions import`, before the CSV stage of the row check (group 5, above);
+  - for `positions add`, before the file stage of ADR-0018 decision 4 (`YAML_MALFORMED`);
+  - for `--approval-file`, at the head of the approval check (group 4);
+  - for a read such as `policy validate <file>`, first among the read's own checks.
+
+  When one check needs two files (`policy set <file> --instruments <draft>`), both are read, and every fault is listed, the positional first. Usage checks still come first. A missing `--account` is `FLAG_MISSING` with no file opened (CAP-017 criteria 11 and 12).
+- **Exit 2 for all three.** The caller's argument is wrong, and the book is unchanged. Exit 1 stays for book I/O, git and internal faults (ADR-0007).
+- **Why 1 MiB.** Security/NFR measured the worst cases at 5946168: retained heap is 77 to 210 bytes per input byte. A wide header gave these results:
+  - 1 MiB: 212 MB heap, 833 MB peak RSS, 178 MB of error JSON;
+  - 2 MiB: 429 MB heap, 1.56 GB peak RSS, 356 MB of error JSON;
+  - 3 MiB: the error JSON exceeds V8's string limit.
+
+  With no count cap on `errors[]` (ADR-0007, gf-arch15), the cap must be 2 MiB at most. 1 MiB holds about 15,000 to 20,000 position rows, and an M0 portfolio has far fewer. Whether any M0 broker export exceeds 1 MiB is `UNKNOWN - verify` (BA/PM). Raising the cap above 2 MiB first needs a count cap on `errors[]`.
+- **One number, no flag.** The cap is a constant in code. Changing it needs an amendment here.
+- **Not decided:** reading input from stdin (`-`). No M0 command takes it.
+
+## Alternatives
+
+- **One generic `INPUT_INVALID` code for all of these.** Rejected. Agents branch on `errors[].code` (ADR-0007), and the hint differs per case.
+- **A new `PRICE_CURRENCY_MISMATCH` for `prices set`.** Rejected. It is the same rule as ADR-0018's (an amount in a currency other than the instrument's), and one code is easier to document.
+- **Merge rows that repeat a holding, by summing them.** Not chosen here. BA/PM decided to refuse them. Brokers that export one row per lot would need a merge, which a later source adapter can do before rows reach the mapper.
+- **`init` on an existing book as a no-op.** Rejected. BA/PM decided to refuse it. A silent success would hide a mistyped path.
+
+- (gf-arch8) **`PROFILE_DENIED` before `NOT_A_BOOK`.** Rejected: the profile check may need the book (the run's pinned profile).
+- (gf-arch8) **Refuse any builder that has any section needing a missing head.** Rejected: the Desk Lead and Compliance packs at setup could never be built, and setup could not run.
+- (gf-arch8) **Omit a section whose head is missing and list it under `## Omitted`.** Rejected: `## Omitted` means "over budget, fetch with `capdesk show`", and there would be nothing to fetch.
+- (gf-arch10) **Config check right after `NOT_A_BOOK`, before `PROFILE_DENIED`.** It would name the bad field at once at `run start`. Rejected: nothing before step 3 needs the config, it would split hand edits into two rules (valid edit `OUT_OF_BAND_PENDING`, invalid edit `CONFIG_INVALID`), and it reverses ADR-0020 rule 3 and CAP-042 criterion 2. `doctor`, and any read, already name the field.
+- (gf-arch10) **Reads answer with a config fault as a warning, like a pending finding.** Rejected: ADR-0020 rule 1 refuses every command but `doctor`, and a newer-version config may change what the book means.
+- (gf-arch10) **At step 2a, also validate a pending config edit and list its faults next to `OUT_OF_BAND_PENDING`.** Rejected: it mixes two steps in one refusal; `doctor` gives the same answer.
+- (gf-arch13) **List every failing step 3 check, not only the first.** It would save a round trip in a few cases. Rejected: several checks depend on an earlier one's result (the verdict on the approval's items, the `mapping` scope on resolved rows), so the list would hold guesses or partial checks. The order also keeps one rule from step 1 to step 3.
+- (gf-arch13) **`DISPATCH_REQUIRED` before `RUN_OPEN`, the order in which the gf-arch10 list mentions them.** Rejected: that list was not an order, and a flag cannot fix `RUN_OPEN` (reasons above).
+- (gf-arch13) **`REVISION_LIMIT` for the (`positions`, account) scope before the rows, because `--account` gives that scope from argv.** Rejected: it would check `REVISION_LIMIT` in two places, since the `mapping` scope is known only after resolution.
+- (gf-arch13) **`ROW_*` prefixes for the generic cell codes (`ROW_VALUE_INVALID` and others).** Rejected: the cell codes also fit a trade batch entry, which is not a row. The existing `ROW_*` codes name faults that involve the row as a whole.
+- (gf-arch13) **A separate code for out-of-range figures (`VALUE_OUT_OF_RANGE`).** Rejected: the remedy is the same as for any other invalid cell, which is to fix the value. The message states the range.
+- (gf-arch13) **Accept negative quantities as short positions.** Rejected for M0: no M0 path creates or computes them.
+- (gf-arch14) **The chain bound `REVISION_LIMIT` in group 6, after `VERDICT_REQUIRED`.** Rejected: a `PASS` cannot lift it, and it would split `verify` step 4 in two.
+- (gf-arch14) **`ARTIFACT_DUPLICATE`, `SUPERSEDES_REQUIRED` and `verify` as one check, all listed together.** Rejected: a duplicate's `verify` reasons send the agent to fix an artifact it has already stored.
+- (gf-arch14) **`SUPERSEDES_REQUIRED` as its own check before `verify`.** Rejected: when the head has a `FAIL`, it costs a round trip (add `supersedes`, resubmit, only then see `BLOCK_STALE`).
+- (gf-arch14) **A field-count fault before a syntax fault: report only the syntax fault.** Rejected: it drops faults already found, and the owner would meet them on the next try.
+- (gf-arch14) **Refuse every C0 control character as an encoding fault.** Rejected: only NUL marks a UTF-16 file. A stray control character in a cell is a cell value, kept as written (NFR-14).
+- (gf-arch15) **Check the size with `stat` only.** Rejected: a FIFO or a device reports size 0 and then reads without end (Security/NFR measured `/dev/zero`).
+- (gf-arch15) **One code for every input-file fault.** Rejected: the remedies differ (fix the path, pass a regular file, split the file), and this ADR splits a code where the hint differs.
+- (gf-arch15) **A code per system error (`INPUT_FILE_NOT_FOUND`, `INPUT_FILE_DENIED`, …).** Rejected: the remedy is the same, and the message already names the system error code.
+- (gf-arch15) **Exit 1 for an unreadable input file, as an I/O fault.** Rejected: the caller named the file. ADR-0007's exit 1 class is for faults in the book, git and the program.
+- (gf-arch15) **A `--max-bytes` flag, or a cap in the book config.** Rejected: the cap is a safety bound, not a preference, and a larger cap needs the error-count cap first.
+- (gf-arch15) **A cap per format.** Rejected for M0: every M0 input is small, and one number is easier to document and test.
+- (gf-arch15) **Read the file in `src/cli` and pass bytes to the library.** Rejected: the library entry would then lack the checks, which breaks library parity (ADR-0007). `src/core/book` is already the disk tier.
+
+## Consequences
+
+- FEAT-001, FEAT-003, FEAT-004, FEAT-005 and FEAT-006 can replace each `UNKNOWN - verify` code cell with these names. The FEAT behaviour tables are the System Analyst's.
+- Tickets:
+  - CAP-006 (registry and `docs/commands.md`);
+  - CAP-007 (`BOOK_EXISTS`, `INIT_TARGET_NOT_EMPTY`, `NOT_A_BOOK`);
+  - CAP-016 and CAP-017 (`ROW_DUPLICATE`, `ROW_ACCOUNT_MISMATCH`, `CURRENCY_MISMATCH` on rows);
+  - CAP-021 (`CURRENCY_MISMATCH` on `prices set`);
+  - CAP-022 and CAP-030 (`POSITIONS_HEAD_NONE`, `POLICY_HEAD_NONE`);
+  - CAP-009 (`NOTHING_TO_ADOPT`);
+  - CAP-026 (`PACK_UNDEFINED`).
+- (gf-arch8) CAP-007 tests `NOT_A_BOOK` before `PROFILE_DENIED` (for example `--profile readonly` on a non-book still gives `NOT_A_BOOK`). CAP-026 to CAP-029 test the builder table: the Portfolio Analyst refused on a fresh book, every other M0 builder answering there with the fixed lines.
+- (gf-arch12) Tests for the both-heads rule:
+  - CAP-026: a test builder whose non-required section needs both heads, on a book with neither head, renders exactly the two lines, policy line first.
+  - CAP-028: the Desk Lead's golden pack on a fresh book shows both lines in place of the unvalued count, plus the open-unknowns count.
+  - CAP-022, CAP-027 and CAP-030: when both codes are listed, `errors[]` holds `POLICY_HEAD_NONE` then `POSITIONS_HEAD_NONE`.
+- (gf-arch10) The config cases in the table above are tests for CAP-007 (config load on every command; `CONFIG_INVALID` with no `field` for a missing or unparseable file; the read refusal with the scan warning), CAP-009 (adopt refused while the config is invalid; the corrected config adopted together with `strategy.md`), CAP-024 (`run start` gives `OUT_OF_BAND_PENDING` on an invalid hand edit) and CAP-008 (`doctor` finding). CAP-006 is not affected: it opens no book.
+- (gf-arch13) Tickets and tests from this amendment:
+  - CAP-016: the code table above, `CSV_ENCODING_UNSUPPORTED` replacing `CSV_MALFORMED` for a non-UTF-8 byte, and the `quantity` and `cost_basis` sign rule. When row validation fails, it also returns the rows that passed the cells step, so that CAP-017 can resolve them in the same pass. The function shape is the Tech Lead's call.
+  - CAP-017: registers the nine new codes. It tests a file with a cell fault on one line and an unmapped row on another, where both are listed. It also tests the `CASH_NEGATIVE` warning on a negative cash `amount`.
+  - CAP-024: `RUN_OPEN` only, for `run start` with no `--dispatch` under `auto` while a run is open.
+  - CAP-048: an unmapped row at the limit gives the row errors, not `REVISION_LIMIT`.
+  - CAP-012 or the first gated command ticket: `APPROVAL_REQUIRED` only, when the approval and the verdict are both missing.
+  - CAP-041: the ADR-0005 rule 2 outcome table.
+- (gf-arch14) Tickets and tests from this amendment:
+  - CAP-016 (now in review): `CSV_ENCODING_UNSUPPORTED` for a NUL byte. Cases: UTF-16 LE without a BOM gives line 1; UTF-16 BE without a BOM gives line 1; a UTF-8 file with one NUL byte on line 3 gives line 3; a file with 0xFF on line 4 and NUL on line 2 gives line 2. An empty `type` cell gives `VALUE_MISSING`, `field: type`. The plan's "Dropped: treating U+0000 or a BOM-less UTF-16 file as an encoding fault" is reversed. The other three defaults stand as built.
+  - CAP-033: the duplicate-with-a-moved-ref case gives `ARTIFACT_DUPLICATE` only, and the `SUPERSEDES_REQUIRED` plus `BLOCK_STALE` case lists both.
+  - CAP-031 or CAP-048: the fourth gated submission in a chain with no `PASS` gives `REVISION_LIMIT` only.
+- (gf-arch15) Tickets and tests from this amendment:
+  - **CAP-017 (REQUIRED, the Security/NFR gate condition; ASVS V5.2.1, L1, default severity high):**
+    - creates the shared input-file reader;
+    - registers the three `INPUT_FILE_*` codes;
+    - places the check before the CSV stage;
+    - cuts `COLUMN_UNKNOWN`'s `field`.
+
+    Cases:
+    - Given a positions file of 1048577 bytes, when `positions import` runs (dry run or apply), then it exits 2 with exactly one `INPUT_FILE_TOO_LARGE` carrying `file`. There is no `CSV_*` error, the book's file hashes and ledger are unchanged, and the CSV reader is not called.
+    - Given a FIFO, and given `/dev/zero`, as the file argument, then the import exits 2 with `INPUT_FILE_NOT_REGULAR`, within the default test timeout, and RSS stays under 200 MB.
+    - Given a folder, then `INPUT_FILE_NOT_REGULAR`. Given a missing path, then `INPUT_FILE_UNREADABLE` with `ENOENT` in the message.
+    - Given a valid file of exactly 1048576 bytes, then it is processed normally.
+    - Given a symlink to a valid file, then it is processed normally.
+    - Given 1 MiB hostile files of the two measured shapes (a wide header, and count-mismatch records), when the import runs with `--json` and in text mode, then each exits 2 with the specific codes, not `INTERNAL_ERROR`, and the process does not crash. If text mode fails at that size, the cap is lowered before release. That needs an amendment here.
+    - Given a header name of 100 code points that is not a column, then `field` holds its first 64 code points followed by `...`, and the message says it was cut. Given a name of 64 code points or fewer, then `field` holds it whole.
+  - **CAP-010 (`policy validate`, `policy set`, `--instruments`), CAP-011 (`instruments set`), CAP-012 (`--approval-file`), CAP-020 (`positions add`) and CAP-033 (`artifact submit`):** each reads its `<file>` through the same reader, with no new code. BA/PM adds one criterion to each when it is next refined, for example: given a file of 1048577 bytes, the command exits 2 with `INPUT_FILE_TOO_LARGE`. Whichever of these lands before CAP-017 creates the reader instead, and CAP-017 reuses it. Security/NFR's gate condition binds only CAP-017.
+  - **CAP-016:** unchanged. The reader takes bytes and keeps `COLUMN_UNKNOWN`'s name whole.
+- Tests: each code with the NFR-10 byte compare. For `ROW_DUPLICATE`, also two identifiers resolving to one instrument, and a file that has both duplicate and unmapped rows, where every failing row is listed.
+
+## Rollback
+
+Codes are additive until M7. Renaming one before M7 means updating the registry, `docs/commands.md`, the kit files and the golden files in the same change. Supersede this ADR.
+
+(gf-arch15) The cap is one constant. Raising it to at most 2 MiB needs only an amendment here and new test sizes. Going above 2 MiB needs a count cap on `errors[]` first (ADR-0007, gf-arch15). Removing the non-regular-file refusal is not a rollback option, because it reopens the `/dev/zero` hang.

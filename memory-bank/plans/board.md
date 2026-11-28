@@ -1,5 +1,5 @@
 # Board
-_Updated: <ISO date> by <role>_
+_Updated: 2026-11-28 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -15,7 +15,7 @@ _Updated: <ISO date> by <role>_
 
   HEADINGS. A column heading is an H2 whose suffix is one of exactly THREE forms:
 
-    ## In Development (WIP 1/3)         limited   — live count left, config limit right
+    ## In Development (WIP 0/3)         limited   — live count left, config limit right
     ## Backlog (WIP unlimited)          unlimited
     ## Blocked (visible, time-tracked)  blocked   — this exact name, and no WIP limit
 
@@ -95,24 +95,91 @@ limit (default from `factory.config.json#wip_limits`):
 WIP limits come from config (`wip_limits`); the numbers above are the lean defaults.
 
 ## Backlog (WIP unlimited)
+- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: BA/PM, since: 2026-11-27)
+- [CAP-053] Package file list for publishing  (owner: BA/PM, since: 2026-11-27)
+- [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Orchestrator, since: 2026-11-27)
+- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
 
-## Ready (WIP 0/8)
+- [EPIC-001] M0 Walking skeleton  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-002] M1 Allocations, journal and dossiers  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-003] M2 Monitoring  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-004] M3 Research and valuation  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-005] M4 Exploration  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-006] M5 Learning loop  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-007] M6 Portability  (owner: BA/PM, since: 2026-11-27)
+- [EPIC-008] M7 Public release  (owner: BA/PM, since: 2026-11-27)
+- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-11-27)
+- [CAP-018] Import sources, saved mappings and the map flag  (owner: BA/PM, since: 2026-11-27)
+- [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
+- [CAP-020] positions add for a change described in conversation  (owner: BA/PM, since: 2026-11-27)
+- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: BA/PM, since: 2026-11-27)
+- [CAP-023] compute concentration and coverage gaps  (owner: BA/PM, since: 2026-11-27)
+- [CAP-024] Run manifests with run start, finish and status  (owner: BA/PM, since: 2026-11-27)
+- [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-11-27)
+- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: BA/PM, since: 2026-11-27)
+- [CAP-027] Pack builders for Portfolio Analyst and Compliance Checker  (owner: BA/PM, since: 2026-11-27)
+- [CAP-028] Pack builders for Desk Lead and Strategist  (owner: BA/PM, since: 2026-11-27)
+- [CAP-029] Pack builder for Bookkeeper  (owner: BA/PM, since: 2026-11-27)
+- [CAP-030] render computed blocks for the M0 kinds  (owner: BA/PM, since: 2026-11-27)
+- [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-11-27)
+- [CAP-032] verify referenced record ids  (owner: BA/PM, since: 2026-11-27)
+- [CAP-033] artifact submit stores verified artifacts and verdicts  (owner: BA/PM, since: 2026-11-27)
+- [CAP-034] Kit charter and five M0 role files  (owner: BA/PM, since: 2026-11-27)
+- [CAP-035] Desk Lead routing of plain-language requests  (owner: BA/PM, since: 2026-11-27)
+- [CAP-036] status workflow skill and status pack template  (owner: BA/PM, since: 2026-11-27)
+- [CAP-037] setup workflow skill with owner gates  (owner: BA/PM, since: 2026-11-27)
+- [CAP-038] update workflow skill with dry run and owner confirmation  (owner: BA/PM, since: 2026-11-27)
+- [CAP-039] Adapter generator core and Claude Code adapter  (owner: BA/PM, since: 2026-11-27)
+- [CAP-040] Antigravity CLI adapter  (owner: BA/PM, since: 2026-11-27)
+- [CAP-041] Adapter writer and adapter generate command  (owner: BA/PM, since: 2026-11-27)
+- [CAP-042] Capability statement, dispatch mode selection and forced role-load setting  (owner: BA/PM, since: 2026-11-27)
+- [CAP-043] M0 acceptance run on both harnesses and in forced role-load mode  (owner: BA/PM, since: 2026-11-27)
+- [CAP-044] Setup interview path  (owner: BA/PM, since: 2026-11-27)
+- [CAP-045] prices set --correct with a recorded reason  (owner: BA/PM, since: 2026-11-27)
+- [CAP-046] render the changes, stale and inbox blocks  (owner: BA/PM, since: 2026-11-27)
+- [CAP-047] verify required status-pack blocks and one as-of  (owner: BA/PM, since: 2026-11-27)
+- [CAP-048] Artifact revisions after a Compliance FAIL  (owner: BA/PM, since: 2026-11-27)
+- [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
+- [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
+- [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
+- [CAP-054] Interim private flag in package.json  (owner: BA/PM, since: 2026-11-28)
+- [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: BA/PM, since: 2026-11-28)
+- [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: BA/PM, since: 2026-11-28)
+
+## Ready (WIP 8/8)
+- [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-27)
+- [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-27)
+
+- [CAP-008] doctor reports changes made around the core  (owner: BA/PM, since: 2026-11-27)
+- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: BA/PM, since: 2026-11-27)
+- [CAP-015] Position versions, heads and positions diff  (owner: BA/PM, since: 2026-11-27)
+- [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-27)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
+- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 0/6)
+## Ready for Dev (WIP 2/6)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
+- [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 
 ## In Development (WIP 0/3)
 
 ## In Review (WIP 0/3)
 
+
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Human owner, since: 2026-11-28)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 4/4)
+- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Human owner, since: 2026-11-28)
+- [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Human owner, since: 2026-11-28)
+- [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Human owner, since: 2026-11-28)
+- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Human owner, since: 2026-11-28)
 
 ## Ready to Release (WIP 0/4)
 

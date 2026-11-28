@@ -1,0 +1,1 @@
+{"id":"20261127T231535Z-architect-design-decision-70701ec2","kind":"decision","by":"architect-design","at":"2026-11-27T23:15:35.698Z","verified_by":"","confidence":"high","refs":["ADR-0002","ADR-0001","CAP-001","CAP-005","NFR-08","eslint.config.js","tsconfig.json","memory-bank/50-decisions/ADR-0002-determinism-enforcement.md"],"supersedes":null}
