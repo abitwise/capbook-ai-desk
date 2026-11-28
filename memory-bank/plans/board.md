@@ -166,8 +166,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 0/3)
 
 
-## In Review (WIP 1/3)
-- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: QE/E2E, since: 2026-11-28)
+## In Review (WIP 0/3)
 
 
 ## In Security/NFR (WIP 0/2)
@@ -185,6 +184,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Done (WIP unlimited)
 
 ## Blocked (visible, time-tracked)
+- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Tech Lead, since: 2026-11-28)
 
 ## Conventions
 
