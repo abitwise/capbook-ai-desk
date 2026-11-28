@@ -10,3 +10,4 @@
 {"id":"20261128T211824Z-orchestrator-decision-510127a9","kind":"decision","by":"orchestrator","at":"2026-11-28T21:18:24.297Z","verified_by":"","confidence":"high","refs":["CAP-001","CAP-004","CAP-005","CAP-016","CAP-006","EPIC-001"],"supersedes":null}
 {"id":"20261128T212754Z-orchestrator-decision-a02fae81","kind":"decision","by":"orchestrator","at":"2026-11-28T21:27:54.478Z","verified_by":"","confidence":"high","refs":["AGENTS.md",".grugops/factory.config.json"],"supersedes":null}
 {"id":"20261128T223048Z-orchestrator-decision-1d64e6db","kind":"decision","by":"orchestrator","at":"2026-11-28T22:30:48.342Z","verified_by":"","confidence":"high","refs":["CAP-007","CAP-055","CAP-056","CAP-054"],"supersedes":null}
+{"id":"20261128T224032Z-orchestrator-decision-f7cb9da2","kind":"decision","by":"orchestrator","at":"2026-11-28T22:40:32.414Z","verified_by":"","confidence":"high","refs":["CAP-016","CAP-056","CAP-052"],"supersedes":null}

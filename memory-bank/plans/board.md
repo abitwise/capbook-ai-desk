@@ -143,17 +143,17 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
-## Ready (WIP 8/8)
-- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: BA/PM, since: 2026-11-27)
+## Ready (WIP 6/8)
 - [CAP-008] doctor reports changes made around the core  (owner: BA/PM, since: 2026-11-27)
-- [CAP-015] Position versions, heads and positions diff  (owner: BA/PM, since: 2026-11-27)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 
-## In Analysis (WIP 0/2)
+## In Analysis (WIP 2/2)
+- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: System Analyst, since: 2026-11-28)
+- [CAP-015] Position versions, heads and positions diff  (owner: System Analyst, since: 2026-11-28)
 
 ## In Design (WIP 0/2)
 
@@ -166,11 +166,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 1/2)
-- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Security/NFR, since: 2026-11-28)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 2/4)
 - [CAP-054] Interim private flag in package.json  (owner: Human owner, since: 2026-11-28)
+- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Human owner, since: 2026-11-28)
 
 ## In UAT (WIP 2/4)
 - [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Human owner, since: 2026-11-28)

@@ -16,6 +16,7 @@
 | 2026-11-28T21:18:24.297Z | decision | orchestrator | high |  | Owner decisions (seventh set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "option two, merge locally and we will update main by pushing directly, this increases development speed. Later when all epics are done and we will start new features we cn switch over to more established PR-based development." |
 | 2026-11-28T21:27:54.478Z | decision | orchestrator | high |  | Owner decisions (eighth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "change current rules so you can merge directly to main in local". Earlier in the same exchange he asked "how can i allow you to merge to main?", then merged and pushed integration batch 1 himself (origin/main 7b2a5d2). |
 | 2026-11-28T22:30:48.342Z | decision | orchestrator | high |  | Owner decisions (ninth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "CAP-007 yes, fix ; CAP-056 and CAP-055: accept both" |
+| 2026-11-28T22:40:32.414Z | decision | orchestrator | high |  | Owner decisions (tenth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim (a /loop instruction): "Continue work, for questions with medium or low impact select your recommended option. For high and critical questions, let them remain. If you can't continue work then stop." |
 
 ## Superseded (history)
 
