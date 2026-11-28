@@ -38,11 +38,18 @@ function checkSrc(
     if (!file.startsWith("src/core/")) continue;
     for (const { fileName } of ts.preProcessFile(read(file), true, true)
       .importedFiles) {
-      const ok = fileName.startsWith(".")
-        ? /^src\/core(?:\/|$)/.test(
-            path.normalize(path.join(path.dirname(file), fileName)),
-          )
-        : /^(?:node:.+|(?:yaml|zod)(?:\/.*)?)$/.test(fileName);
+      // CAP-052 B1: a backslash fails wherever it would resolve (tsc reads it as a
+      // separator). B2: each yaml/zod subpath segment is non-empty, not . or ..
+      // (ADR-0002 rule 2, gf-arch23).
+      const ok = fileName.includes("\\")
+        ? false
+        : fileName.startsWith(".")
+          ? /^src\/core(?:\/|$)/.test(
+              path.normalize(path.join(path.dirname(file), fileName)),
+            )
+          : /^(?:node:.+|(?:yaml|zod)(?:\/(?!\.\.?(?:\/|$))[^/]+)*)$/.test(
+              fileName,
+            );
       if (!ok) failures.push(`${file}: import-boundary rule: ${fileName}`);
     }
   }
@@ -222,5 +229,56 @@ describe("src layout checker edge cases (QE)", () => {
       rmSync(dir, { recursive: true, force: true });
       rmSync(victim, { recursive: true, force: true });
     }
+  });
+});
+
+// CAP-052 B1 and B2 (CAP-056 QE gaps 1 and 2; ADR-0002 rule 2, gf-arch15 and gf-arch23).
+// ts.preProcessFile unescapes the string literal of the virtual source, so a run-time
+// backslash in a specifier is written with two backslashes in the source text (String.raw).
+describe("import boundary: backslashes and yaml/zod subpaths (CAP-052 B1, B2)", () => {
+  it.each([
+    [
+      String.raw`import type { Profile } from "..\\..\\cli\\commands.js";`,
+      String.raw`..\..\cli\commands.js`,
+    ],
+    [String.raw`import { a } from ".\\y.js";`, String.raw`.\y.js`],
+    [String.raw`export * from "..\\..\\index.js";`, String.raw`..\..\index.js`],
+    [String.raw`import { z } from "zod\\v4";`, String.raw`zod\v4`],
+  ])("rejects a backslash specifier in %s", (text, specifier) => {
+    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([
+      `src/core/model/x.ts: import-boundary rule: ${specifier}`,
+    ]);
+  });
+
+  it.each([
+    "yaml/../x",
+    "yaml/../../src/cli/main.js",
+    "zod/../../src/cli/main.js",
+    "zod/./v4",
+    "zod/",
+    "yaml/",
+    "zod//v4",
+  ])("rejects the bare specifier %s in src/core", (specifier) => {
+    const found = checkSrc(
+      ["src/core/book/x.ts"],
+      reading(`import a from "${specifier}";`),
+    );
+    expect(found).toEqual([
+      `src/core/book/x.ts: import-boundary rule: ${specifier}`,
+    ]);
+  });
+
+  it("accepts the named subpaths, bare and relative specifiers", () => {
+    const text = [
+      'import a from "zod/v4";',
+      'import b from "zod/v4/core";',
+      'import c from "yaml";',
+      'import d from "zod";',
+      'import e from "node:fs/promises";',
+      'import f from "../../core/model/y.js";',
+      'import g from "../../cli/../core/y.js";',
+      'import h from "../../../src/core/y.js";',
+    ].join("\n");
+    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([]);
   });
 });
