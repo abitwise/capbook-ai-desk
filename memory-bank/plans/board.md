@@ -142,30 +142,30 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
-- [CAP-054] Interim private flag in package.json  (owner: BA/PM, since: 2026-11-28)
-- [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: BA/PM, since: 2026-11-28)
-- [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: BA/PM, since: 2026-11-28)
 
 ## Ready (WIP 8/8)
-- [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-27)
-- [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-27)
-
-- [CAP-008] doctor reports changes made around the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: BA/PM, since: 2026-11-27)
+- [CAP-008] doctor reports changes made around the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-015] Position versions, heads and positions diff  (owner: BA/PM, since: 2026-11-27)
-- [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-27)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
+- [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
+- [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
+- [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 2/6)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
+## Ready for Dev (WIP 4/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
+- [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Tech Lead, since: 2026-11-28)
+- [CAP-054] Interim private flag in package.json  (owner: Tech Lead, since: 2026-11-28)
+- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 0/3)
+## In Development (WIP 2/3)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Software Engineer, since: 2026-11-28)
+- [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: Software Engineer, since: 2026-11-28)
 
 ## In Review (WIP 0/3)
 
