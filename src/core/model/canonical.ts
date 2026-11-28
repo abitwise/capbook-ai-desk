@@ -1,3 +1,4 @@
+import { replaceEscapeSet } from "./escape.js";
 import { byCodeUnit } from "./order.js";
 
 /** Thrown when a value has no canonical JSON form. `path` names it, e.g. `$.a[1].b`. */
@@ -65,14 +66,25 @@ function checkOwnKeys(value: object, path: string): void {
   }
 }
 
+/**
+ * A JSON string as JSON.stringify writes it, then each member of the output
+ * escape set as a lowercase \u escape per UTF-16 code unit, so two above U+FFFF
+ * (ADR-0002 rule 4). No member is JSON syntax, so the one pass is exact.
+ */
+function quote(s: string): string {
+  const unit = (n: number) => `\\u${n.toString(16).padStart(4, "0")}`;
+  return replaceEscapeSet(JSON.stringify(s), (c) =>
+    c.length === 1
+      ? unit(c.charCodeAt(0))
+      : unit(c.charCodeAt(0)) + unit(c.charCodeAt(1)),
+  );
+}
+
 function encode(value: unknown, path: string): string {
-  if (
-    value === null ||
-    typeof value === "boolean" ||
-    typeof value === "string"
-  ) {
+  if (value === null || typeof value === "boolean") {
     return JSON.stringify(value);
   }
+  if (typeof value === "string") return quote(value);
   if (typeof value === "number") {
     if (!Number.isSafeInteger(value)) {
       throw new CanonicalJsonError(
@@ -100,10 +112,7 @@ function encode(value: unknown, path: string): string {
     checkOwnKeys(value, path);
     const members = Object.keys(value)
       .sort(byCodeUnit)
-      .map(
-        (key) =>
-          `${JSON.stringify(key)}:${encode(value[key], keyPath(path, key))}`,
-      );
+      .map((key) => `${quote(key)}:${encode(value[key], keyPath(path, key))}`);
     return `{${members.join(",")}}`;
   }
   throw new CanonicalJsonError(path, `unsupported type ${typeof value}`);
