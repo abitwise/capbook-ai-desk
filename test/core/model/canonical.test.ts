@@ -124,6 +124,55 @@ describe("canonicalJson", () => {
       expect(canonicalJson(bare)).toBe('{"a":2,"b":1}');
     });
 
+    // Keys from 2^32-1 up look like indices but are not: length ignores them.
+    const withKey = (array: unknown[], key: string, value: unknown) =>
+      Object.assign(array, { [key]: value });
+
+    it.each([
+      ["4294967295", "secret"],
+      ["10000000000", 2],
+    ])("refuses the integer-like non-index array key %s (QE repro)", (k, v) => {
+      const a = withKey([1], k, v);
+      const error = errorOf(() => canonicalJson(a));
+      expect(error.path).toBe(`$[${JSON.stringify(k)}]`);
+      expect(error.message).toContain("non-index");
+      expect(() => sha256Canonical(a)).toThrow(CanonicalJsonError);
+    });
+
+    it("names a nested integer-like non-index array key by its path", () => {
+      const value = { x: withKey([1], "4294967296", 1) };
+      expect(errorOf(() => canonicalJson(value)).path).toBe(
+        '$.x["4294967296"]',
+      );
+    });
+
+    it("accepts the largest real index and reports the hole without walking the length", () => {
+      const a: unknown[] = [];
+      a[4294967294] = 1;
+      expect(a.length).toBe(4294967295);
+      const started = performance.now();
+      expect(errorOf(() => canonicalJson(a)).path).toBe("$[0]");
+      expect(performance.now() - started).toBeLessThan(1000);
+    });
+
+    it("refuses any extra key from 2^32-1 up to MAX_SAFE_INTEGER at its own path", () => {
+      fc.assert(
+        fc.property(
+          fc.array(fc.integer()),
+          fc.integer({ min: 4294967295, max: Number.MAX_SAFE_INTEGER }),
+          (items, k) => {
+            const a = withKey([...items], String(k), 0);
+            expect(a.length).toBe(items.length);
+            expect(errorOf(() => canonicalJson(a)).path).toBe(`$["${k}"]`);
+          },
+        ),
+      );
+    });
+
+    it("still serialises a non-enumerable real index", () => {
+      expect(canonicalJson(hidden([1, 2], "1", 3))).toBe("[1,3]");
+    });
+
     it("never drops: parse(canonicalJson(v)) equals v and re-encoding is stable", () => {
       const integersOnly = (v: unknown): unknown =>
         JSON.parse(

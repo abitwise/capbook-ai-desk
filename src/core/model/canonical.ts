@@ -28,10 +28,14 @@ function keyPath(path: string, key: string): string {
 
 /**
  * Refuses an own property that JSON output would drop silently: a symbol key,
- * a non-enumerable property, or (for an array) a key other than an index or
- * `length`. `length` is an own non-enumerable property of every array.
+ * a non-enumerable property, or (for an array) a key other than an index
+ * below `length` or `length` itself. `length` is an own non-enumerable
+ * property of every array. A key like "4294967295" matches the index pattern
+ * but is not an index (it is >= 2^32-1, so `length` ignores it); the bound
+ * check refuses it.
  */
-function checkOwnKeys(value: object, path: string, isArray: boolean): void {
+function checkOwnKeys(value: object, path: string): void {
+  const isArray = Array.isArray(value);
   for (const key of Reflect.ownKeys(value)) {
     if (typeof key === "symbol") {
       throw new CanonicalJsonError(
@@ -39,7 +43,13 @@ function checkOwnKeys(value: object, path: string, isArray: boolean): void {
         `symbol key ${key.toString()} has no JSON form`,
       );
     }
-    if (isArray && (key === "length" || ARRAY_INDEX.test(key))) continue;
+    if (
+      isArray &&
+      (key === "length" ||
+        (ARRAY_INDEX.test(key) && Number(key) < value.length))
+    ) {
+      continue;
+    }
     if (isArray) {
       throw new CanonicalJsonError(
         keyPath(path, key),
@@ -74,7 +84,7 @@ function encode(value: unknown, path: string): string {
     return String(value);
   }
   if (Array.isArray(value)) {
-    checkOwnKeys(value, path, true);
+    checkOwnKeys(value, path);
     const items: string[] = [];
     for (let i = 0; i < value.length; i++) {
       const itemPath = `${path}[${i}]`;
@@ -87,7 +97,7 @@ function encode(value: unknown, path: string): string {
     if (!isPlainObject(value)) {
       throw new CanonicalJsonError(path, "not a plain object");
     }
-    checkOwnKeys(value, path, false);
+    checkOwnKeys(value, path);
     const members = Object.keys(value)
       .sort(byCodeUnit)
       .map(
