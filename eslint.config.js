@@ -145,6 +145,20 @@ export default defineConfig(
       globals: { process: "readonly", console: "readonly", URL: "readonly" },
     },
   },
+  // src/core is TypeScript only (ADR-0001 language, ADR-0002 rule 2): the tier
+  // blocks below match TS extensions, so any JS file in src/core is an error here.
+  {
+    files: ["src/core/**/*.{js,mjs,cjs}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Program",
+          message: "src/core is TypeScript only (ADR-0001, ADR-0002 rule 2).",
+        },
+      ],
+    },
+  },
   tier({
     files: ["src/core/**/*.{ts,mts,cts}"],
     imports: [...coreImportsBase, ...processNamedImports],
