@@ -9,3 +9,4 @@
 {"id":"20261128T221603Z-orchestrator-decision-1df94803","kind":"decision","by":"orchestrator","at":"2026-11-28T22:16:03.536Z","verified_by":"","confidence":"high","refs":["CAP-055","CAP-012","CAP-006","CAP-056"],"supersedes":null}
 {"id":"20261128T223048Z-orchestrator-decision-95221b48","kind":"decision","by":"orchestrator","at":"2026-11-28T22:30:48.438Z","verified_by":"","confidence":"high","refs":["CAP-055","EPIC-001"],"supersedes":null}
 {"id":"20261128T223145Z-orchestrator-observation-426034cd","kind":"observation","by":"orchestrator","at":"2026-11-28T22:31:45.475Z","verified_by":"","confidence":"high","refs":["CAP-055"],"supersedes":null}
+{"id":"20261128T224656Z-orchestrator-observation-2d0468b9","kind":"observation","by":"orchestrator","at":"2026-11-28T22:46:56.653Z","verified_by":"","confidence":"high","refs":["CAP-055"],"supersedes":null}
