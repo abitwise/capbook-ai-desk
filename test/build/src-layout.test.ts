@@ -2,13 +2,20 @@
 // extension, so the tracked files under src/ must keep that layout, use a TypeScript
 // extension, and src/core must import only src/core, node:*, yaml and zod.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  mkdirSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import path from "node:path/posix";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -145,6 +152,75 @@ describe("src layout, file types and src/core import boundary", () => {
       expect(trackedSrc(dir)).toEqual(["src/core/a.ts"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// QE (CAP-056, cap-056-qe): edge cases the Tech Lead plan names but the cases above
+// do not pin. Each one fails against a checker mutant that the cases above let pass.
+describe("src layout checker edge cases (QE)", () => {
+  it.each([
+    ["src/core/model/x.TS", "file-type"],
+    ["src/core/model/x.Ts", "file-type"],
+    ["src/core/model/x.tsx", "file-type"],
+    ["src/core/model/x.ts.js", "file-type"],
+    ["src/index.mts", "layout"],
+    ["src/index.ts.ts", "layout"],
+  ])("rejects %s by the %s rule", (file, rule) => {
+    const found = checkSrc([file], none);
+    expect(found).toEqual([`${file}: ${rule} rule`]);
+  });
+
+  it.each([
+    'import a from "../../core-evil/y.js";',
+    'import a from "../../coreX/y.js";',
+    'import a from "../../../../src/core/y.js";',
+    'import a from "zodx";',
+    'import a from "yamlx";',
+    'import a from "node:";',
+    'const m = await import("../../cli/x.js");',
+    'const m = await import("fs");',
+    'const m = require("fs");',
+    'import m = require("fs");',
+    'export { a } from "../../cli/x.js";',
+    'export type { A } from "../../cli/x.js";',
+    'type T = typeof import("../../cli/x.js");',
+  ])("rejects %s in src/core", (text) => {
+    const found = checkSrc(["src/core/model/x.ts"], reading(text));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(
+      /^src\/core\/model\/x\.ts: import-boundary rule: /,
+    );
+  });
+
+  it("accepts relative paths that leave src/core and come back", () => {
+    const text = [
+      'import a from "../../core/model/y.js";',
+      'import b from "../../cli/../core/y.js";',
+      'import c from "..";',
+    ].join("\n");
+    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([]);
+  });
+
+  it("strips GIT_* so a hook-set GIT_DIR and GIT_INDEX_FILE cannot reach another index", () => {
+    const victim = mkdtempSync(join(tmpdir(), "src-layout-victim-"));
+    const dir = mkdtempSync(join(tmpdir(), "src-layout-"));
+    try {
+      execFileSync("git", ["init", "-q"], { cwd: victim, env: gitEnv() });
+      const victimIndex = join(victim, ".git", "index");
+      vi.stubEnv("GIT_DIR", join(victim, ".git"));
+      vi.stubEnv("GIT_INDEX_FILE", victimIndex);
+      const env = gitEnv();
+      execFileSync("git", ["init", "-q"], { cwd: dir, env });
+      mkdirSync(join(dir, "src/core"), { recursive: true });
+      writeFileSync(join(dir, "src/core/a.ts"), "export {};");
+      execFileSync("git", ["add", "src/core/a.ts"], { cwd: dir, env });
+      expect(trackedSrc(dir)).toEqual(["src/core/a.ts"]);
+      expect(existsSync(victimIndex)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(victim, { recursive: true, force: true });
     }
   });
 });
