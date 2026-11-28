@@ -121,7 +121,7 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 <!-- claim: C-28-018 -->
 - Do not read or expose secrets.
 - Do not run destructive commands.
-- Never merge a protected branch. Never deploy prod without human confirmation.
+- Never merge a protected branch, with one owner-approved exception: while `checkpoints.protected_branch_merge` is `notify` (owner decision 2026-11-28, context `owner-decisions`), the Orchestrator may merge a branch into the LOCAL `main` when the ticket passed its gates and the owner accepted it, and it records each merge in a note. Agents never push, never force-push and never rewrite `main` history; the owner pushes. Never deploy prod without human confirmation.
 - Do not change dependencies without reason. No unrelated refactors. No fake results.
 - Enforcement: the git host (branch protection, deployment environments when every production deploy runs as a job that references them and the deploy credentials live solely in them: a stored deploy secret lives only in their secrets and an OIDC trust policy accepts only tokens whose subject names this repository and the environment) is the hard floor; the installer's Claude Code ask rules are a speed bump; see `install/README.md` §5.
 

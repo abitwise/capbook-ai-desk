@@ -49,7 +49,7 @@
     "block_on": "high"
   },
   "checkpoints": {
-    "protected_branch_merge": "block",
+    "protected_branch_merge": "notify",
     "production_requires_human_confirmation": "block",
     "test_integrity": "block",
     "open_pr": "block",

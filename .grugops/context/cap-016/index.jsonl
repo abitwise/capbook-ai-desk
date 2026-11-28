@@ -23,3 +23,4 @@
 {"id":"20261128T083851Z-orchestrator-decision-fdae6759","kind":"decision","by":"orchestrator","at":"2026-11-28T08:38:51.285Z","verified_by":"","confidence":"medium","refs":["CAP-016","CAP-017"],"supersedes":null}
 {"id":"20261128T085922Z-software-engineer-observation-74da0e51","kind":"observation","by":"software-engineer","at":"2026-11-28T08:59:22.322Z","verified_by":"","confidence":"high","refs":["CAP-016"],"supersedes":null}
 {"id":"20261128T173023Z-uat-planner-decision-e8340c23","kind":"decision","by":"uat-planner","at":"2026-11-28T17:30:23.485Z","verified_by":"","confidence":"high","refs":["CAP-016","EPIC-001"],"supersedes":null}
+{"id":"20261128T212810Z-orchestrator-decision-31364eac","kind":"decision","by":"orchestrator","at":"2026-11-28T21:28:10.088Z","verified_by":"","confidence":"high","refs":["CAP-016"],"supersedes":null}
