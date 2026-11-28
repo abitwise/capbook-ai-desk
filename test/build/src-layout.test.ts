@@ -1,0 +1,226 @@
+// ADR-0002 rule 2 (gf-arch15, CAP-056): the lint tiers are drawn by folder and file
+// extension, so the tracked files under src/ must keep that layout, use a TypeScript
+// extension, and src/core must import only src/core, node:*, yaml and zod.
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  mkdirSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import path from "node:path/posix";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import { describe, expect, it, vi } from "vitest";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+
+function checkSrc(
+  files: readonly string[],
+  read: (file: string) => string,
+): string[] {
+  const failures: string[] = [];
+  for (const file of files) {
+    if (
+      file !== "src/index.ts" &&
+      !file.startsWith("src/cli/") &&
+      !file.startsWith("src/core/")
+    ) {
+      failures.push(`${file}: layout rule`);
+    }
+    if (!/\.(?:ts|mts|cts)$/.test(file)) {
+      failures.push(`${file}: file-type rule`);
+    }
+    if (!file.startsWith("src/core/")) continue;
+    for (const { fileName } of ts.preProcessFile(read(file), true, true)
+      .importedFiles) {
+      const ok = fileName.startsWith(".")
+        ? /^src\/core(?:\/|$)/.test(
+            path.normalize(path.join(path.dirname(file), fileName)),
+          )
+        : /^(?:node:.+|(?:yaml|zod)(?:\/.*)?)$/.test(fileName);
+      if (!ok) failures.push(`${file}: import-boundary rule: ${fileName}`);
+    }
+  }
+  return failures;
+}
+
+// GIT_* is stripped so a hook-set GIT_DIR or GIT_INDEX_FILE can neither redirect the
+// read nor let the temp-repo case touch the real repository's index.
+function gitEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+  );
+}
+
+function trackedSrc(cwd: string): string[] {
+  const out = execFileSync("git", ["ls-files", "-z", "--", "src"], {
+    cwd,
+    env: gitEnv(),
+    encoding: "utf8",
+  });
+  return out.split("\0").filter((name) => name !== "");
+}
+
+const none = () => "";
+const reading = (text: string) => () => text;
+
+describe("src layout, file types and src/core import boundary", () => {
+  it.each([
+    "src/core/model/x",
+    "src/core/model/x.JS",
+    "src/core/model/x.jsx",
+    "src/core/model/x.es6",
+    "src/cli/x.js",
+  ])("rejects %s by file type", (file) => {
+    const found = checkSrc([file], none);
+    expect(found.some((m) => m.includes(file) && m.includes("file-type"))).toBe(
+      true,
+    );
+    expect(found.filter((m) => m.includes("layout"))).toEqual([]);
+  });
+
+  it.each(["src/Core/x.ts", "src/util/x.ts", "src/x.ts"])(
+    "rejects %s by layout",
+    (file) => {
+      const found = checkSrc([file], none);
+      expect(found).toHaveLength(1);
+      expect(found[0]).toContain(file);
+      expect(found[0]).toContain("layout");
+    },
+  );
+
+  it.each([
+    'import a from "../../cli/main.js";',
+    'import "../../index.js";',
+    'import { readFile } from "fs";',
+    'import t from "util/types";',
+    'export * from "../../cli/x.js";',
+    'import type { Profile } from "../../cli/commands.js";',
+  ])("rejects %s in src/core", (text) => {
+    const found = checkSrc(["src/core/model/x.ts"], reading(text));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("src/core/model/x.ts");
+    expect(found[0]).toContain("import-boundary");
+  });
+
+  it("accepts the allowed imports and TypeScript file types", () => {
+    const text = [
+      'import { readFile } from "node:fs/promises";',
+      'import { parse } from "yaml";',
+      'import { z } from "zod";',
+      'import { z as v4 } from "zod/v4";',
+      'import { order } from "../model/order.js";',
+    ].join("\n");
+    const files = [
+      "src/core/book/x.ts",
+      "src/core/model/x.d.ts",
+      "src/core/model/x.mts",
+      "src/core/model/x.cts",
+    ];
+    const read = (file: string) =>
+      file === "src/core/book/x.ts" ? text : "export {};";
+    expect(checkSrc(files, read)).toEqual([]);
+  });
+
+  it("does not apply the import boundary outside src/core", () => {
+    const text = 'import { r } from "../core/result.js";\nimport fs from "fs";';
+    expect(checkSrc(["src/cli/x.ts"], reading(text))).toEqual([]);
+  });
+
+  it("passes on the tracked files of this repository", () => {
+    const files = trackedSrc(root);
+    expect(files).toContain("src/index.ts");
+    expect(checkSrc(files, (f) => readFileSync(join(root, f), "utf8"))).toEqual(
+      [],
+    );
+  });
+
+  it("ignores untracked files such as .DS_Store", () => {
+    const dir = mkdtempSync(join(tmpdir(), "src-layout-"));
+    try {
+      const env = gitEnv();
+      execFileSync("git", ["init", "-q"], { cwd: dir, env });
+      mkdirSync(join(dir, "src/core"), { recursive: true });
+      writeFileSync(join(dir, "src/core/a.ts"), "export {};");
+      writeFileSync(join(dir, "src/core/.DS_Store"), "");
+      execFileSync("git", ["add", "src/core/a.ts"], { cwd: dir, env });
+      expect(trackedSrc(dir)).toEqual(["src/core/a.ts"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// QE (CAP-056, cap-056-qe): edge cases the Tech Lead plan names but the cases above
+// do not pin. Each one fails against a checker mutant that the cases above let pass.
+describe("src layout checker edge cases (QE)", () => {
+  it.each([
+    ["src/core/model/x.TS", "file-type"],
+    ["src/core/model/x.Ts", "file-type"],
+    ["src/core/model/x.tsx", "file-type"],
+    ["src/core/model/x.ts.js", "file-type"],
+    ["src/index.mts", "layout"],
+    ["src/index.ts.ts", "layout"],
+  ])("rejects %s by the %s rule", (file, rule) => {
+    const found = checkSrc([file], none);
+    expect(found).toEqual([`${file}: ${rule} rule`]);
+  });
+
+  it.each([
+    'import a from "../../core-evil/y.js";',
+    'import a from "../../coreX/y.js";',
+    'import a from "../../../../src/core/y.js";',
+    'import a from "zodx";',
+    'import a from "yamlx";',
+    'import a from "node:";',
+    'const m = await import("../../cli/x.js");',
+    'const m = await import("fs");',
+    'const m = require("fs");',
+    'import m = require("fs");',
+    'export { a } from "../../cli/x.js";',
+    'export type { A } from "../../cli/x.js";',
+    'type T = typeof import("../../cli/x.js");',
+  ])("rejects %s in src/core", (text) => {
+    const found = checkSrc(["src/core/model/x.ts"], reading(text));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(
+      /^src\/core\/model\/x\.ts: import-boundary rule: /,
+    );
+  });
+
+  it("accepts relative paths that leave src/core and come back", () => {
+    const text = [
+      'import a from "../../core/model/y.js";',
+      'import b from "../../cli/../core/y.js";',
+      'import c from "..";',
+    ].join("\n");
+    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([]);
+  });
+
+  it("strips GIT_* so a hook-set GIT_DIR and GIT_INDEX_FILE cannot reach another index", () => {
+    const victim = mkdtempSync(join(tmpdir(), "src-layout-victim-"));
+    const dir = mkdtempSync(join(tmpdir(), "src-layout-"));
+    try {
+      execFileSync("git", ["init", "-q"], { cwd: victim, env: gitEnv() });
+      const victimIndex = join(victim, ".git", "index");
+      vi.stubEnv("GIT_DIR", join(victim, ".git"));
+      vi.stubEnv("GIT_INDEX_FILE", victimIndex);
+      const env = gitEnv();
+      execFileSync("git", ["init", "-q"], { cwd: dir, env });
+      mkdirSync(join(dir, "src/core"), { recursive: true });
+      writeFileSync(join(dir, "src/core/a.ts"), "export {};");
+      execFileSync("git", ["add", "src/core/a.ts"], { cwd: dir, env });
+      expect(trackedSrc(dir)).toEqual(["src/core/a.ts"]);
+      expect(existsSync(victimIndex)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(victim, { recursive: true, force: true });
+    }
+  });
+});

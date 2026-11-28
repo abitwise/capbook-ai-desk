@@ -179,6 +179,10 @@ export default defineConfig(
       ],
     },
   },
+  // No inline lint config in src/core (ADR-0002 rule 2, gf-arch15): a directive
+  // there has no effect. Rule 2 exceptions live in this file (for example the
+  // CAP-020 decimal.ts exception). src/cli keeps inline config.
+  { files: ["src/core/**"], linterOptions: { noInlineConfig: true } },
   tier({
     files: ["src/core/**/*.{ts,mts,cts}"],
     imports: [...coreImportsBase, ...processNamedImports],
