@@ -19,6 +19,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch12). Rule 7 now counts `FAI
 - One correction to the gf-arch8 recommendation: a `mapping` proposal's bytes do not name its source (ADR-0014: the file is `{schema, entries}`). So the scope cannot come from the bytes alone for that one kind. The manifest's `proposals[]` entry for a `mapping` proposal gains `source` (ADR-0025 and ADR-0006, gf-arch12). Every other scope still comes from the proposal bytes.
 - The sequence comment and the test list are updated to match.
 
+Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). A dry run that ends in `NO_CHANGE` records no proposal, even with `--run`. Rule 2 gains one bullet, marked "(gf-arch22)". The full rule is in ADR-0026 (gf-arch22), item 4.
+
 ## Context
 
 Design 6.3: the Compliance Checker runs before any artifact reaches the owner in an interactive workflow. Its pack holds only the artifact under review, the `check` and `verify` results, the policy limits and the workflow's evidence checklist. Its `PASS` or `FAIL` verdict is recorded in the run manifest. Owner decision 10 puts it before every owner gate.
@@ -46,6 +48,7 @@ ADR-0006 gives a `compliance-verdict` a `subject` that is a stored artifact path
 - The result returns `data.proposal {kind, id, path}` next to the dry run's usual data (`data.head` for positions, ADR-0014).
 - A dry run without `--run` writes nothing, unchanged. A refused dry run writes nothing even with `--run` (NFR-10).
 - Recording a byte-identical proposal again is a no-op: exit 0, the same `data.proposal`, no ledger entry.
+- (gf-arch22) A dry run whose apply would end in `NO_CHANGE` records no proposal, even with `--run`. Nothing is written, and `data.proposal` is `null` (ADR-0026, gf-arch22). The apply would store nothing, so there are no bytes to propose.
 - A dry run with `--run` is a write. It takes the lock and runs the ADR-0011 step 2a scan. `readonly` denies it (`PROFILE_DENIED`).
 
 Proposals are run records, like packs (ADR-0008):

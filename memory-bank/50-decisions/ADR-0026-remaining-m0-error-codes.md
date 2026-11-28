@@ -36,6 +36,12 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Answers three CAP-007 
 
 A new section, "(gf-arch21) `init`'s refusal order and target check", holds the rules. The `INIT_TARGET_NOT_EMPTY` row of the table is read under it. The edits are marked "(gf-arch21)". No new code. BA/PM confirms separately that the ticket scope reads "refuse a repository with history". If it does not, the history bullet goes and nothing else moves.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers two System Analyst passes:
+- CAP-010: SA-C10-1, SA-C10-2 and SA-C10-4 (context `cap-010`, note 20261128T224848Z-system-analyst-observation-2557a825);
+- CAP-015: SA-Q61, SA-Q62, SA-Q64 and SA-Q67 (context `cap-015`, note 20261128T225127Z-system-analyst-observation-214a4f59).
+
+The head rows of the table gain commands. Five rows are added. A new section, "(gf-arch22) Heads, stored versions, references and `NO_CHANGE`", holds the rules. The edits are marked "(gf-arch22)". One new code, `REF_AMBIGUOUS`. SA-C10-3 and SA-Q63 are in ADR-0006 (gf-arch22). SA-Q66 and SA-Q68 are in ADR-0007 (gf-arch22).
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -53,13 +59,18 @@ Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into 
 | `init` in a directory that already holds `.capdesk/` | `BOOK_EXISTS` | `init` | Names the directory. Checked before `INIT_TARGET_NOT_EMPTY`, so an existing book gets the clearer message. |
 | `init` in a directory that is neither empty nor only an empty git repository (CAP-007) | `INIT_TARGET_NOT_EMPTY` | `init` | Names the directory and the entries found, sorted with `byCodeUnit` (ADR-0002), `.git` excluded. |
 | `--book`, or the working directory by default, is not a book | `NOT_A_BOOK` | every command except `init`, `--version` and `--help` | A directory is a book when `.capdesk/ledger.jsonl` exists. A missing directory is also `NOT_A_BOOK`. Names the directory. No upward search (ADR-0007). |
-| A command needs the position head and there is none | `POSITIONS_HEAD_NONE` | `compute`, `render` of a block whose inputs include `positions` (ADR-0010), a `context` builder whose required sections need computed state | Hint: load positions with `positions import`. |
-| A command needs the policy head and there is none | `POLICY_HEAD_NONE` | the same commands, for `policy` | Hint: `policy set`. When both heads are missing, both errors are listed. |
+| A command needs the position head and there is none | `POSITIONS_HEAD_NONE` | `compute`, `render` of a block whose inputs include `positions` (ADR-0010), a `context` builder whose required sections need computed state. (gf-arch22) Also `positions diff` in its no-argument form | Hint: load positions with `positions import`. (gf-arch22) "None" means `.capdesk/state.yaml` `positions: null`. The two-argument form of `positions diff` never gives it. |
+| A command needs the policy head and there is none | `POLICY_HEAD_NONE` | the same commands, for `policy`. (gf-arch22) Also `policy show`, and `policy validate` with no `<file>` (with or without `--instruments`) | Hint: `policy set`. When both heads are missing, both errors are listed. (gf-arch22) "None" means `.capdesk/state.yaml` `policy: null`, whether or not a `policy.yaml` exists. No `file`, `line` or `field`. |
 | The same bytes submitted twice in one run and kind | `ARTIFACT_DUPLICATE` | `artifact submit` | ADR-0023. |
 | A second artifact of one kind in a run without `supersedes` | `SUPERSEDES_REQUIRED` | `artifact submit` | ADR-0023. |
 | `ledger adopt` of a path that has no pending finding | `NOTHING_TO_ADOPT` | `ledger adopt` | One error per such path, with `file`. Adopt stays all-or-nothing (ADR-0011), so nothing is adopted. |
 | `context` for a role and workflow pair that has no pack builder | `PACK_UNDEFINED` | `context` | Names the role and the workflow, and lists the workflows that role's builder serves (ADR-0008 builders are code). An unknown role is the same code with an empty list. This confirms the proposed exit 2. |
 | A `--subject proposal:<id16>` that is not a proposal of the run named by `--run` | `PROPOSAL_NOT_IN_RUN` | `context` | ADR-0025. |
+| (gf-arch22) A caller's version reference in no accepted form (ADR-0006, gf-arch22, item 3) | `REF_MALFORMED` (reused, ADR-0022) | `positions diff` (two-argument form); `render changes --since` (CAP-046) | `field` names the argument (`a`, `b` or `since`). Hint: pass `sha256:<64 hex>` or its first 16 hex, in lower case. Shape in the gf-arch22 section. |
+| (gf-arch22) A caller's version reference in an accepted form that names no stored version of the kind | `REF_NOT_FOUND` (reused, ADR-0022) | the same | `field` as above. Hint: pass a version id the book printed. Only the kind's own directory is searched, so a policy id passed to `positions diff` is not found. |
+| (gf-arch22) A caller's `<id16>` that matches intact stored files holding two or more different full ids | `REF_AMBIGUOUS` (new) | the same | `field` as above. The candidates' full ids go in `data`, sorted with `byCodeUnit`. Hint: give the full id. |
+| (gf-arch22) A file the core reads holds what the core did not write there: a stored version whose bytes do not hash to its name's id16, or a `.capdesk/state.yaml` that is not a map of exactly `policy` and `positions`, each `null` or a full id | `FILE_MODIFIED` (reused, ADR-0004) | every command that reads a head or a stored version (ADR-0006, gf-arch22, item 4) | `file` names the path. For `state.yaml`, `field` names the key when one key's value is the fault. Hint: restore the file from git; `positions/*`, `policy/*` and `state.yaml` cannot be adopted (ADR-0011). |
+| (gf-arch22) A file the core needs is absent: `.capdesk/state.yaml`, or the stored version that a head or a version's `parent` names | `FILE_MISSING` (reused, ADR-0004) | the same | For `state.yaml`, `file` names it. For a version, no `file`, because the `<NNNN>` of a missing file is unknown. `field` names the key that holds the id (`policy`, `positions` or `parent`), and the id goes in `data`. Hint: restore it from git; `capdesk doctor` names the path. |
 
 **What these do not change.**
 - `run start` with no heads, as at setup, is not refused. The manifest records `null` for the missing version ids (ADR-0013).
@@ -323,6 +334,86 @@ It does not cover a book file the core has already ledgered and reads itself. Th
   - The remedy is the same as for a directory that is not empty: choose another directory. So the existing code serves.
   - A book whose genesis entry is not its first commit would mix the owner's earlier history into the book's.
 
+**(gf-arch22) Heads, stored versions, references and `NO_CHANGE`.**
+
+1. **Reading the heads (SA-C10-1, SA-Q64).** A command that needs a head runs these as its first own checks, after the scan and the config check (gf-arch10). Each is one check under gf-arch13, so it lists all its faults and stops the command when it fails.
+   1. **The head check.** It reads `.capdesk/state.yaml`. A missing file is `FILE_MISSING`, and an invalid one is `FILE_MODIFIED` (table above). Otherwise, each head the command needs that is `null` gives its `*_HEAD_NONE`, `POLICY_HEAD_NONE` first (gf-arch12).
+   2. **The version read.** It reads each needed head's stored version, policy first, through the ADR-0006 (gf-arch22) read function. It gives `FILE_MODIFIED` for each candidate that is not intact, and `FILE_MISSING` when no intact candidate matches the head id.
+
+   - **Who runs them:** `compute`, `render`, `context` (when a section needs a head), `policy show`, `policy validate` with no `<file>`, and `positions diff` in its no-argument form. `policy validate <file>` reads no head.
+   - **A broken head refuses the command, even when only a non-required pack section needs it.** The gf-arch8 fixed line ("Not available: no … version yet.") means that there is no head. It never means that the head cannot be read.
+   - **Writes rarely get here.** Every version file and `state.yaml` is ledgered, so the step 2a scan refuses a write first with `OUT_OF_BAND_PENDING`. That includes `policy set`'s comparison with the head and the parent read of an import or batch.
+   - **Why exit 2 and not 0 for `policy show` and `policy validate` with no head.** Setup's end state uses "`policy validate` exits 0" as evidence that a valid policy is stored, so a pass on an empty book would prove nothing. This ADR's own rule is "a command needs the policy head and there is none". The gf-arch8 fixed line is for one non-required section of a pack. Here the policy is the whole output.
+
+2. **`positions diff`'s own checks (SA-Q61, SA-Q62, SA-Q64, SA-Q67).** They come after the scan and the config check, in this order.
+   - **No-argument form:**
+     1. the head check (`POSITIONS_HEAD_NONE`, or the `state.yaml` codes);
+     2. the version read of the head;
+     3. the version read of the head's `parent`, when it is not `null`. A missing parent is `FILE_MISSING` with `field: parent`.
+
+     A `parent: null` head is BA/PM's call (SA-Q65). ADR-0007 (gf-arch22) gives the shape constraint.
+   - **Two-argument form:**
+     1. **The reference check**, for `<a>` then `<b>`:
+        - `REF_MALFORMED` for a form ADR-0006 (gf-arch22, item 3) does not accept;
+        - `REF_NOT_FOUND` when no candidate file holds the reference's id16.
+     2. **The read check**, for `<a>` then `<b>`:
+        - `FILE_MODIFIED` for each candidate that is not intact. A file is reported once, at its first reference;
+        - then, for that reference, `REF_NOT_FOUND` when a full id matches no intact candidate (only a 64-bit prefix collision gets here);
+        - or `REF_AMBIGUOUS` when an id16 matches two or more distinct full ids.
+
+     References that resolve to one full id give an empty diff and exit 0.
+   - **Shape of the `REF_*` errors here.**
+     - `field` is `a` or `b`. There is no `file` and no `line`.
+     - The message and the hint are fixed text. The argument as given goes in `data`, never in `message` (ADR-0007, gf-arch15).
+     - The Tech Lead plan names the `data` keys.
+     - ADR-0022's `line` and its message naming the id belong to `verify`'s artifact tokens. They do not apply to a reference given in argv.
+   - **`render changes --since <id>` (CAP-046)** resolves its reference with the same function and gives the same codes, with `field: since`. Its `none` is unchanged (ADR-0010).
+   - **Why malformed and absent are split.** Both codes exist. The fixes differ: correct the form, or check which version was meant. `REF_MALFORMED` was defined narrowly for an empty token id (ADR-0022), and "not a reference at all" is the same fault.
+   - **Why the book's own references give `FILE_*` and not `REF_*`.** A dangling head or parent is a book integrity fault. Its fix is to restore files, as the scan's own finding says. A `REF_*` code tells the caller to fix the argument. With no argument given, that advice is wrong.
+
+3. **One code for a stored version that does not match its id, for every version kind (SA-C10-4 = SA-Q67): `FILE_MODIFIED`.**
+   - Every version file is ledgered, and its ledger hash is its id. So the scan already reports the same path as `FILE_MODIFIED` (in `warnings[]` as `OUT_OF_BAND_PENDING` on a read, ADR-0011).
+   - The fix is the same: restore from git, since `NOT_ADOPTABLE` holds for both (ADR-0011).
+   - Exit 2, not 1. It is a fault the owner fixes, like a `doctor` finding. Exit 1 is for I/O, git and internal faults (ADR-0007).
+   - **Registry.** `FILE_MODIFIED` and `FILE_MISSING` are `error` codes, exit 2, as `doctor` and step 2a already use them in `errors[]` (ADR-0004, ADR-0011). CAP-008 registers them. If CAP-010 or CAP-015 lands first, it registers them instead, and CAP-008 reuses the entries. `REF_MALFORMED` and `REF_NOT_FOUND` are already in `src/core/codes.ts`. `REF_AMBIGUOUS` is new. CAP-015 adds it to the CAP-006 registry and `docs/commands.md`, unless CAP-046 lands first. The `docs/commands.md` command column of `POLICY_HEAD_NONE`, `POSITIONS_HEAD_NONE`, `REF_MALFORMED` and `REF_NOT_FOUND` widens with each ticket that uses them.
+
+4. **`NO_CHANGE` in the order (SA-C10-2). One rule for `policy set`, `instruments set` and `positions import`.**
+   - **When.** It is decided last in group 5 (gf-arch13), after the change set is built and every group 5 check has passed. Groups 1 to 4 come first, so `RUN_FLAG_REQUIRED`, `HEAD_MOVED` and `APPROVAL_REQUIRED` still win.
+   - **What is compared.**
+     - `policy set`: the built version id with the policy head id. The built version has every default materialised (ADR-0017) and is written through `stringifyBook`, so input bytes that differ can build the head.
+     - `instruments set`: the bytes of the merged master as it would be written, with the current `instruments.yaml` (ADR-0009).
+     - `positions import`: the scoped account's rows and `as_of` with the head's (ADR-0014). Rows are compared field by field as stored strings (ADR-0007, gf-arch22).
+     - A policy equal to a stored version that is not the head is not `NO_CHANGE`. It is a head move (ADR-0006, gf-arch22).
+   - **The apply.**
+     - It gives the warning `NO_CHANGE`, exit 0.
+     - Nothing is written: no file, no ledger entry, no git call. The approval text is recorded nowhere.
+     - The command ends there. Group 6 does not run, so a `NO_CHANGE` inside a run gives no `VERDICT_REQUIRED`: there is no item to gate.
+   - **The dry run.**
+     - It returns its usual data (the bytes and id, or the diff and `data.head`) plus the `NO_CHANGE` warning, exit 0.
+     - With `--run`, it is still a write in the order: it takes the lock, runs the scan, and `readonly` denies it. It records no proposal: no file under `runs/`, no manifest change, no ledger entry.
+     - `data.proposal` is `null`, and so is `data.mapping_proposal` for an import (the ADR-0025 precedent for "nothing would be added").
+     - The rule 7 `REVISION_LIMIT` check is not reached, because no new proposal would be written (ADR-0021 rule 7, "Re-record").
+   - **Why.** A proposal is the bytes the apply would store (ADR-0021 rule 1), and this apply stores nothing. A recorded no-op would claim a change that did not happen (ADR-0004, gf-arch21 item 3). The gate exists to check what enters the book, and nothing does.
+   - **Not covered.**
+     - `prices set --correct` keeps ADR-0015 as written: it is ungated and has no dry run.
+     - Whether a `positions add` batch can build a version equal to the head is CAP-020's to state (`UNKNOWN - verify`). If it can, this rule applies to it unchanged.
+   - **`NO_CHANGE` is a warning** (exit `null` in the registry). The first ticket that emits it registers it: CAP-010, CAP-011 or CAP-017.
+
+| Case | Outcome | Exit |
+|---|---|---|
+| `policy show` right after `init` | `POLICY_HEAD_NONE` only | 2 |
+| `policy show` with a hand-copied `policy.yaml` and `state.yaml` `policy: null` | `POLICY_HEAD_NONE`; the scan's `FILE_UNTRACKED` in `warnings[]` as `OUT_OF_BAND_PENDING` | 2 |
+| `policy show` after a hand edit to `policy.yaml` only | answers from the head version file; the scan's `FILE_MODIFIED` on `policy.yaml` in `warnings[]` as `OUT_OF_BAND_PENDING` | 0 |
+| `policy show` after one byte of the head's `policy/` file is changed | `FILE_MODIFIED` with `file` naming that path, nothing shown; the scan's finding for the same path in `warnings[]` as `OUT_OF_BAND_PENDING` | 2 |
+| `compute` with `state.yaml` `positions: "abc"` | `FILE_MODIFIED`, `file: .capdesk/state.yaml`, `field: positions` | 2 |
+| `positions diff` with no argument, no head | `POSITIONS_HEAD_NONE` only | 2 |
+| `positions diff HEAD sha256:<valid head id>` | `REF_MALFORMED`, `field: a` | 2 |
+| `positions diff <policy id16> <head id16>` | `REF_NOT_FOUND`, `field: a` | 2 |
+| `policy set` with an approval, built id equal to the head, inside run R with no verdict | `NO_CHANGE` warning, nothing written, no `VERDICT_REQUIRED` | 0 |
+| `policy set --dry-run --run R`, built id equal to the head | `NO_CHANGE` warning, `data.proposal: null`, no ledger entry | 0 |
+| `instruments set --dry-run --run R`, merged master identical | the same | 0 |
+| `positions import --dry-run --run R`, rows and `as_of` unchanged, with mapping additions | the same, and `data.mapping_proposal: null` | 0 |
+
 ## Alternatives
 
 - **One generic `INPUT_INVALID` code for all of these.** Rejected. Agents branch on `errors[].code` (ADR-0007), and the hint differs per case.
@@ -360,6 +451,13 @@ It does not cover a book file the core has already ledgered and reads itself. Th
 - (gf-arch21) **`BOOK_EXISTS` for a repository with history.** Rejected. There is no book there.
 - (gf-arch21) **`NOT_A_BOOK` for a target that is not a directory.** Rejected. `init` is exempt from `NOT_A_BOOK`, and the remedy differs.
 - (gf-arch21) **Refuse a missing target.** Rejected. `git init <dir>` creates the path, and the owner named it.
+- (gf-arch22) **`policy show` with no head exits 0 with `data.policy: null` and a fixed line.** Rejected. The reasons are in the gf-arch22 section, item 1.
+- (gf-arch22) **A new code for a version whose bytes do not match its id (`VERSION_HASH_MISMATCH`).** Rejected. The scan already names the same path `FILE_MODIFIED`, and the fix is the same. An existing code is preferred.
+- (gf-arch22) **`REF_NOT_FOUND` for a dangling head or parent.** Rejected. It tells the caller to fix an argument the caller did not give.
+- (gf-arch22) **`REF_NOT_FOUND` for a malformed reference too.** Rejected. `REF_MALFORMED` exists and its fix differs.
+- (gf-arch22) **Resolve an ambiguous id16 to the lowest `<NNNN>`.** Rejected. The read would silently pick one of two versions, which breaks the rule that the core never guesses.
+- (gf-arch22) **`NO_CHANGE` after the gate (group 6), so a run still needs a `PASS`.** Rejected. The gate checks what enters the book, and nothing does. It would cost a Compliance review of a no-op.
+- (gf-arch22) **Record a `NO_CHANGE` dry run's proposal under `--run`.** Rejected. That proposal is not what the apply would store, and the gate would review a no-op.
 
 ## Consequences
 
@@ -409,6 +507,14 @@ It does not cover a book file the core has already ledgered and reads itself. Th
 - Tests: each code with the NFR-10 byte compare. For `ROW_DUPLICATE`, also two identifiers resolving to one instrument, and a file that has both duplicate and unmapped rows, where every failing row is listed.
 - (gf-arch20) CAP-012: the cases of "Where `APPROVAL_NOT_APPLICABLE` sits", on its test commands. BA/PM adds the criteria; this ADR edits no ticket. `docs/commands.md` "Usage checks" item 3 gains the approval check when CAP-012 lands.
 - (gf-arch21) CAP-007: the cases of "`init`'s refusal order and target check": a repository with one commit, an orphan branch, a missing target, a target that is a file, and the order. BA/PM adds the criteria; this ADR edits no ticket.
+- (gf-arch22) Tickets. BA/PM adds the criteria; this ADR edits no ticket. The FEAT-002 rows marked "pending SA-C10-1/2/4" and the FEAT-003 rows marked "not ruled" or "code not named" (except SA-Q65) can take these names. Those tables belong to the System Analyst.
+  - **CAP-010:** the policy rows of the gf-arch22 case table, and the `NO_CHANGE` apply and dry run with and without `--run`. It registers `NO_CHANGE` if it is first.
+  - **CAP-011:** the `instruments set` `NO_CHANGE` dry run with `--run`.
+  - **CAP-017:** the import `NO_CHANGE` dry run with `--run`, with `data.proposal` and `data.mapping_proposal` both `null`.
+  - **CAP-015:** the `positions diff` rows of the case table. Also: an id16 shared by two crafted files with different bytes gives `REF_AMBIGUOUS` with both full ids. The same bytes under two names resolve. A changed byte in the parent gives `FILE_MODIFIED`.
+  - **CAP-022, CAP-026 to CAP-030:** a broken head refuses with `FILE_MODIFIED` or `FILE_MISSING`. That includes a Desk Lead pack, whose head section is not required.
+  - **CAP-046:** the `--since` reference codes, with `field: since`.
+  - **CAP-008:** `FILE_MODIFIED` and `FILE_MISSING` are `error` codes, exit 2.
 
 ## Rollback
 
@@ -419,3 +525,5 @@ Codes are additive until M7. Renaming one before M7 means updating the registry,
 (gf-arch20) Moving `APPROVAL_NOT_APPLICABLE` to step 3 needs an amendment here, new CAP-012 criteria and new golden files. No book data changes, because the refusal writes nothing.
 
 (gf-arch21) Accepting a repository with history later needs an amendment here and new CAP-007 criteria. No book data changes, because the refusal writes nothing.
+
+(gf-arch22) Each code choice changes by an amendment here, plus the registry, `docs/commands.md` and golden files. A refusal writes nothing. Moving `NO_CHANGE` after the gate, or recording its proposal, changes only what a run records in the future. Proposals and ledger entries already written stay valid.

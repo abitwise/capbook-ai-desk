@@ -49,6 +49,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch20). Answers open point 3 o
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q6 of the CAP-007 Tech Lead plan (context `cap-007`, note 20261128T213939Z-tech-lead-decision-0ac65d46): a command may give an optional text renderer for its refusal data. The Output section gains one bullet, marked "(gf-arch21)". No new code. The other CAP-007 points are ruled in ADR-0004, ADR-0006, ADR-0020 and ADR-0026 (all gf-arch21).
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers System Analyst SA-Q66 and SA-Q68, and gives the shape constraint for SA-Q65 (context `cap-015`, note 20261128T225127Z-system-analyst-observation-214a4f59). A new section, "(gf-arch22) Positional count sets and the `positions diff` result", holds the rules. No new code. The Output escaping rules (gf-arch15, gf-arch18) are unchanged and apply to the diff as written. The other gf-arch22 rulings are in ADR-0006, ADR-0012 and ADR-0026.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -195,6 +197,48 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q6 of the CAP
   - when the library entry `src/index.ts` first exports a command function, it also exports the result types and `CODES`.
   Not `src/core/model`: that folder is policy maths and compute (30-architecture), and the contract is not maths. Not `src/cli`: the library returns the result object without the CLI.
 
+**(gf-arch22) Positional count sets and the `positions diff` result.**
+- **One argument to `positions diff` is `ARGUMENT_MISSING` (SA-Q66).**
+  - `positions diff [<a> <b>]` takes both references or neither.
+  - A command spec may declare its allowed positional counts as a set, next to `{min, max}`. `positions diff` declares {0, 2}. The Tech Lead plan names the spec field. Commands that declare no set keep `{min, max}` unchanged.
+  - The check is part of usage stage 2, with the existing count check (`docs/commands.md`, "Usage checks", item 2). It reads argv only, so it comes before `NOT_A_BOOK` (ADR-0026, gf-arch8).
+    - A count above the largest allowed count stays `ARGUMENT_UNEXPECTED`.
+    - Any other count outside the set is `ARGUMENT_MISSING`.
+    - So `positions diff x` gives `ARGUMENT_MISSING`, and `positions diff x y z` gives `ARGUMENT_UNEXPECTED`.
+  - The message is fixed text with numbers only, for example `positions diff takes 0 or 2 arguments, got 1`.
+  - CAP-015 builds the field in `src/cli` and widens `docs/commands.md` item 2.
+- **The `data` of a successful `positions diff` (SA-Q68).**
+  - `from`: `{id, parent, as_of}` of the base version, or `null` when there is no base. `to`: `{id, parent, as_of}` of the other version.
+  - `positions`, `cash` and `accounts`: each `{added[], removed[], changed[]}`.
+    - The keys are (account, instrument) for positions, (account, currency) for cash, and account for `accounts[]` (ADR-0014).
+    - An `added` or `removed` entry is the stored row as it is.
+    - A `changed` entry is `{<key fields>, from: <row>, to: <row>}`.
+    - Every list is sorted by its key fields in order, with `byCodeUnit` (ADR-0002 rule 3).
+  - **No computed deltas.** Figures stay the stored decimal strings. M0 does no arithmetic on them here. A delta column added later goes through `num.ts` (ADR-0002 rule 5).
+  - **`accounts[].as_of` changes are included.** Otherwise a "same rows, later as-of" version (ADR-0014) would diff as empty against its parent, although its id differs.
+  - **Equality.** Rows are compared field by field as stored strings. `"12.5"` and `"12.50"` are a change. The import's `NO_CHANGE` uses the same equality (ADR-0026, gf-arch22).
+    - The stored strings are what the input gave. ADR-0002 rule 5 fixes only their pattern.
+    - Comparing values would mean parsing to binary64, which treats strings that differ past 17 significant digits as equal.
+    - A diff that reports nothing between two different ids would contradict the ids.
+    - If broker exports turn out to flip decimal formats, the fix is to write canonical decimal strings when storing. That is a format change for BA/PM to raise before M7 (ADR-0006 Consequences). A looser diff is not the fix.
+- **Text form.**
+  - One line per change, in `data` order: positions, then cash, then accounts.
+  - Each line starts with fixed literal text written in code, so no book value starts a line.
+  - Every book value goes through the value escape. The renderer writes the line breaks. The document pass still runs (gf-arch15).
+  - An empty diff is one fixed line.
+  - With `--json`, ADR-0002 rule 4 applies.
+  - Book text (account ids, instrument ids, currencies) goes only in `data` and in these renderer lines, never in `message` or `hint`.
+- **One diff function.**
+  - A pure function in `src/core/positions` takes two snapshots, the base possibly empty, and returns this data with this equality.
+  - It serves `positions diff`, CAP-017's dry-run diff against the head, the ADR-0021 rule 3 Compliance diff and CAP-046's `changes` block.
+  - Each caller renders its own text or markdown. The data and the equality are shared, so the owner sees one diff everywhere.
+- **SA-Q65 shape constraint (BA/PM decides the behaviour).** The no-argument form on a head with `parent: null` keeps this shape whatever BA/PM chooses:
+  - `from` is `null` exactly when there is no base;
+  - `to` is always present;
+  - the success key set is the same as in every other success.
+
+  Option (a) is the shared function with an empty base: every head row and account in `added[]`. Option (b) is empty lists plus one fixed text line. Neither needs a new code. Option (c), a refusal, needs a code, which the Architect names first. No existing code fits: `POSITIONS_HEAD_NONE` would be false, because there is a head.
+
 **Library parity.** Every command is a function in the library taking explicit arguments (book root, as-of, profile, injected `now`) and returning the same result object the JSON output serialises. `src/cli` only parses, injects and prints (ADR-0002).
 
 ## Alternatives
@@ -225,6 +269,10 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q6 of the CAP
 - (gf-arch20) Two approvals: join them, or keep the last or the file. Rejected. The core would record text the owner did not give as one instruction, or drop text silently.
 - (gf-arch21) Refusal data on stdout. Rejected. This ADR puts diagnostics on stderr. A script that reads stdout from a failed command would get partial result text.
 - (gf-arch21) Entry names inside the problem line. Rejected. gf-arch15 keeps untrusted text out of `message`.
+- (gf-arch22) Check the count of 1 in the `positions diff` handler. Rejected. It would come after `NOT_A_BOOK`, so a book fault would hide an argv fault. gf-arch20 put argv-decided checks first for that reason.
+- (gf-arch22) One argument means `<a>` against the head. Not chosen. It is in neither the design nor this ADR. The count set is the seam if BA/PM wants it later: the set becomes {0, 1, 2}.
+- (gf-arch22) Compare diff figures as numbers. Rejected (Equality, above).
+- (gf-arch22) Leave `accounts[].as_of` out of the diff. Rejected. Two different versions would diff as empty.
 
 ## Consequences
 
@@ -249,6 +297,7 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q6 of the CAP
   - **CAP-019:** the input file read and the cap, as for CSV, with the JSON stage in place of the CSV and header stages.
   - **CAP-017:** the POSIX quoting of `add_command`, `map_command` and `retry_command`, with the vectors and a shell round trip.
   - (gf-arch20) **CAP-012:** two approvals give `FLAG_NOT_APPLICABLE` as the bullet under `FLAG_NOT_APPLICABLE` says, with a case for both flags, one for a repeated flag, and one on an ungated command. BA/PM adds the criteria; this ADR edits no ticket.
+  - (gf-arch22) **CAP-015:** `ARGUMENT_MISSING` for one argument, decided before `NOT_A_BOOK` and on a directory that is not a book. `ARGUMENT_UNEXPECTED` for three. The `data` shape, string equality (`"12.5"` against `"12.50"` is a change), an `as_of`-only change, the fixed line for an empty diff, and a value-escape case for an account id that holds U+202E. CAP-017 and CAP-046 call the same diff function. BA/PM adds the criteria; this ADR edits no ticket.
   - Not ruled here, for a later Architect pass: other checks that list one fault per item of a caller-named input. `verify` reports every failing record mention in file order (ADR-0022 rule 3), so a 1 MiB artifact could give thousands of `REF_*` errors (CAP-032, CAP-033). The same may hold for the block checks of CAP-031. Both are `UNKNOWN - verify`.
 
 ## Rollback
@@ -264,3 +313,5 @@ Commands and flags are additive until M7. Renaming one before M7 means updating 
 (gf-arch20) Allowing two approvals later needs an amendment here, with a rule for which text is recorded, and new CAP-012 criteria. No book data changes, because the refusal writes nothing.
 
 (gf-arch21) `refusalText` is optional. Removing it drops only the text-mode lines. The JSON result does not change, and no book data holds text output.
+
+(gf-arch22) The count set is optional on a spec. Dropping it from `positions diff` makes one argument reach the handler. The diff shape and equality change by an amendment here and new golden files. No book file holds diff output.

@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch2). Amends ADR-0006 (instruments.yaml, setup order) and ADR-0007 (command list). Answers System Analyst question SA-Q27 (context `gf-analysis`).
 
+Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). ADR-0026 (gf-arch22), item 4, places `NO_CHANGE` last in group 5. Inside a run, a `NO_CHANGE` apply gives no `VERDICT_REQUIRED`. A `NO_CHANGE` dry run with `--run` records no proposal, and `data.proposal` is `null`. The text below is not edited.
+
 ## Context
 
 ADR-0007 lists no command that writes `instruments.yaml`, but M0 needs one in two places. In setup, the instrument entries drafted with the policy must reach the book. In update, an import refused for an unknown symbol (ADR-0006) can only proceed once the owner adds the instrument. The core is the only writer of the book (§9). Under `monitor`, instruments may not change (§10.4, NFR-04). An instrument with no sleeve is an unknown, not an error (§9.1, ADR-0006).

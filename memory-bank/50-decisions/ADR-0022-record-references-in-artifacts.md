@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch4). Amends ADR-0003 (one more `verify` check, outside computed blocks; it sits beside the ADR-0010 artifact-level checks). Answers the FEAT-006 behaviour row "mentions a decision id that does not exist — detection rule for mentions: `UNKNOWN - verify` (Architect)" and the CAP-032 Architect gap (context `gf-tickets`, note 20261127T220455Z-ba-pm-observation-80ec42f7).
 
+Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). ADR-0026 (gf-arch22) reuses `REF_MALFORMED` and `REF_NOT_FOUND` for a version reference given in argv (`positions diff`, `render changes --since`). There they carry `field` and no `line`, and the argument goes in `data`, not in the message. It also adds `REF_AMBIGUOUS`. This ADR's token rules are unchanged.
+
 ## Context
 
 Design 10.3: `verify` checks that "every signal, decision and dossier the artifact mentions exists". An artifact that cites a record that does not exist misleads the owner. The records arrive later: the decision journal in M1, dossiers with EPIC-002, signals in M2. No id format exists for any of them yet. M0 has none of these records, so in M0 any reference must fail.

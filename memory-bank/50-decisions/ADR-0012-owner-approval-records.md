@@ -19,6 +19,8 @@ Amended 2026-11-27 (subtask gf-arch6) by ADR-0025.
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch20). Answers open point 2 of the CAP-012 Tech Lead plan (context `cap-012`, note 20261128T213416Z-tech-lead-decision-159ffbaa). "The instruction must be non-empty UTF-8" gets a code and a test. An approval that is empty, holds only whitespace, or comes from an `--approval-file` that is not valid UTF-8 is no approval, so it is refused with `APPROVAL_REQUIRED`. A new section, "What counts as an instruction", holds the rule. The edits are marked "(gf-arch20)". No new code. The same pass places `APPROVAL_NOT_APPLICABLE` in step 1 of the refusal order (ADR-0026, gf-arch20) and refuses two approvals on one command with `FLAG_NOT_APPLICABLE` (ADR-0007, gf-arch20).
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers the ADR-0012 half of System Analyst SA-C10-3 (context `cap-010`, note 20261128T224848Z-system-analyst-observation-2557a825). A `policy set` that moves the head back to a stored version writes no file under `policy/` (ADR-0006, gf-arch22). "Checking it" now keys on `policy.yaml` too, so that entry cannot escape the replay check. The edit is marked "(gf-arch22)". No new code.
+
 ## Context
 
 The System Analyst set the behaviour rules for M0 approvals.
@@ -81,7 +83,7 @@ A gated command without an approval is refused with exit 2 `APPROVAL_REQUIRED`. 
 - **Why blank is unusable.** The record holds the owner's message verbatim. A blank one records no words. Its likely cause is a kit fault, such as an approval file created before the message was written into it.
 - **Why a fixed set of blank code points.** `String.prototype.trim` and `\s` follow the Unicode version of the running Node. A fixed set gives the same answer on every supported Node (ADR-0002, NFR-01). U+FEFF is in the set because an editor may write a BOM into an otherwise empty file. No other Unicode space is in it, for example U+00A0 or U+3000, so an instruction made only of those is accepted.
 
-**Checking it.** "Every confirmed item has exactly one record" can be checked mechanically. Replay the ledger. Every entry that writes a file under `policy/` or `positions/`, writes `instruments.yaml`, or stores a `strategy`, `strategy-digest` or `profile` artifact carries an `approval` whose `items` name that file. The exception is `init`'s layout entry, which holds no owner content. `doctor` does not enforce this in M0. It is a test assertion and a Compliance input.
+**Checking it.** "Every confirmed item has exactly one record" can be checked mechanically. Replay the ledger. Every entry that writes a file under `policy/` or `positions/`, writes `instruments.yaml`, or stores a `strategy`, `strategy-digest` or `profile` artifact carries an `approval` whose `items` name that file. The exception is `init`'s layout entry, which holds no owner content. (gf-arch22) Every entry that writes `policy.yaml` also carries an approval with a `policy` item whose id is the SHA-256 of the new `policy.yaml`, even when it writes no file under `policy/`. That covers the head move back to a stored version (ADR-0006, gf-arch22). `policy.yaml` is written exactly when the policy head moves, so this rule catches every policy head move. Position heads move only with a new file under `positions/` (ADR-0006, gf-arch22), so the existing rule covers them. `doctor` does not enforce this in M0. It is a test assertion and a Compliance input.
 
 **Pointers, not copies.** Run manifests do not duplicate approvals. A manifest's run id finds them in the ledger. When the M1 decision journal arrives, a `POLICY_CHANGE` record cites the ledger `seq` of its `policy set`. Whether the first policy at setup is a creation rather than a `POLICY_CHANGE` is a BA/PM reading (System Analyst point 6), and this ADR works under either answer.
 
@@ -105,6 +107,7 @@ A gated command without an approval is refused with exit 2 `APPROVAL_REQUIRED`. 
 - Kit impact: every gated step in `setup` and `update` passes the owner's message with `--approval-file`. Adapters set ask-rules on gated commands where the harness supports them (design 11, tier 2).
 - Tests needed: `APPROVAL_REQUIRED` and `APPROVAL_NOT_APPLICABLE` for each gated and ungated command, record content and `items` ids, the ledger-replay assertion after a scripted setup, and the non-`chat` config refusal.
 - (gf-arch20) Tests for CAP-012: an `--approval-file` that is 0 bytes, blank, BOM-only, or not UTF-8 gives `APPROVAL_REQUIRED` with `file`. A blank `--approval` gives `APPROVAL_REQUIRED` with `field: approval`. An accepted instruction with leading spaces and CR LF is stored unchanged. BA/PM adds the criteria; this ADR edits no ticket.
+- (gf-arch22) The ledger-replay assertion gains a head-move case: after policy A, then B, then A, every entry that writes `policy.yaml` names that file's hash in a `policy` item. CAP-010 owns it.
 
 ## Rollback
 

@@ -12,6 +12,8 @@ Amended 2026-11-27 (subtask gf-arch4). ADR-0020 defines `.capdesk/config.yaml` s
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q1 and Q2 of the CAP-007 Tech Lead plan (context `cap-007`, note 20261128T213939Z-tech-lead-decision-0ac65d46), as the engineer built them (note 20261128T215952Z-software-engineer-observation-cf09e24a). The tree below is the M0 layout of a book. It is not the list of files `init` creates. A new paragraph, "(gf-arch21) What `init` writes", gives that list and the shape of `.capdesk/state.yaml`. No file format changes.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers System Analyst SA-C10-3 and SA-C10-4 (context `cap-010`, note 20261128T224848Z-system-analyst-observation-2557a825) and SA-Q63 and SA-Q67 (context `cap-015`, note 20261128T225127Z-system-analyst-observation-214a4f59). A new paragraph, "(gf-arch22) Heads, references and reading a stored version", follows "Identity". It covers one file per id, the policy head move, the reference forms, and one read rule for every version kind. The codes are in ADR-0026 (gf-arch22). No file format changes.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.
@@ -70,6 +72,36 @@ Directories for later milestones (`dossiers/`, `journal/`, `signals/`, `pipeline
 
 **Identity.** A version id is `sha256:<64hex>` of the file bytes as the core wrote them. `<id16>` in a filename is its first 16 hex characters; `<NNNN>` is a zero-padded sequence giving the order (it widens past 9999). Readers resolve a full id by prefix and then check the full hash. Rewriting an existing content-addressed file with different bytes is refused (ADR-0004 step 3).
 
+**(gf-arch22) Heads, references and reading a stored version.** These rules hold for every version kind: `policy/` and `positions/` in M0, and any later directory of `<NNNN>-<id16>.yaml` versions.
+1. **One file per id (SA-C10-3).**
+   - A version directory holds at most one file for each version id.
+   - `<NNNN>` is the order of first storage. A new id takes the next number after the highest stored one.
+   - The head is read only from `.capdesk/state.yaml`. It is never inferred from the highest `<NNNN>`, so the head need not be the newest file.
+2. **The policy head can move back (SA-C10-3).**
+   - `policy set` whose built version id is already stored under `policy/`, and is not the head, writes no file under `policy/`. The existing file is not rewritten.
+   - The change set is `policy.yaml` (the stored bytes) and `.capdesk/state.yaml` (the head). That is one ledger entry, carrying an approval with the item `{kind: policy, id}` (ADR-0012), and one commit.
+   - Design 9.1 makes a policy change a decision that needs approval. Going back to an earlier policy is such a change, so it is allowed and gated like any other.
+   - Its dry run returns that stored version's bytes and id with no warning. With `--run` it records a proposal as usual (ADR-0021 rule 2), because the apply changes the head.
+   - A built id equal to the head is `NO_CHANGE` (ADR-0026, gf-arch22).
+   - Position versions never repeat. Each version names the head it was built on as `parent`, and the positions head only moves forward to a new version. So a repeat would need a cycle of hashes. This case is policy-only in M0.
+3. **Reference forms (SA-Q63).** A caller names a stored version in one of two forms, both in lower case:
+   - `sha256:<64 hex>`, the full id, as `data.head` and every other result prints it;
+   - `<16 hex>`, the id16, as in filenames, `proposal:<id16>` (ADR-0025) and "No change since <id16>" (ADR-0010).
+
+   Nothing else is a reference. That includes `<NNNN>`, which is an order and not an identity, a bare 64-hex string, upper-case hex, `HEAD`, the empty string and `none`. `render changes --since` keeps its own `none` (ADR-0010). Whether a command takes references at all is the command's own rule.
+4. **Reading a stored version: one function for every reader and every kind (SA-C10-4, SA-Q67).** `compute`, `render`, `context`, `policy show`, `policy validate` with no `<file>`, `positions diff`, `verify` (stored refs) and the parent read of an import or batch all read through it. It lives in `src/core/book`, the disk tier (ADR-0002 rule 2).
+   - **Readers take the head from `.capdesk/state.yaml` and read the version file.** They never read `policy.yaml` as a policy version. `policy.yaml` is the owner's copy of the head's bytes. The scan checks it against the ledger (ADR-0011), so an edit to it is reported there and nowhere else. So the CAP-010 phrase "reads the book's own ledgered `policy.yaml`" means the head version file. While the two files are equal, the result is the same.
+   - **A candidate** is a file in the kind's directory whose name is `<NNNN>-<id16>.yaml` (four or more digits) with the reference's id16. Other names are not versions. The scan reports them as `FILE_UNTRACKED` (ADR-0011).
+   - **Intact.** The reader hashes every candidate it reads. A candidate whose SHA-256 does not start with the id16 in its own name is not intact. No figure from it is used.
+   - **Identity.** A full id resolves to the intact candidate whose hash equals it. An id16 resolves when the intact candidates hold exactly one distinct full id. Two files with the same bytes are one version.
+   - **The codes** are in ADR-0026 (gf-arch22). In short:
+     - a caller's reference gives `REF_MALFORMED`, `REF_NOT_FOUND` or `REF_AMBIGUOUS`;
+     - a reference the book holds (a head in `state.yaml`, a version's `parent`) gives `FILE_MISSING` when no intact candidate matches;
+     - a candidate that is not intact gives `FILE_MODIFIED`, naming its path.
+
+     `verify` keeps its own code for a computed block's stored ref: a ref that does not resolve to an intact version is `BLOCK_INPUT_MISSING` (ADR-0010).
+   - **`.capdesk/state.yaml`.** It must be a YAML map of exactly `policy` and `positions`, each `null` or a full id (gf-arch21). Anything else is `FILE_MODIFIED` on that file, and a missing file is `FILE_MISSING`. In M0 only an unadopted hand edit gives either, because `init` writes a valid file and only `policy set` and the position writers change it.
+
 **policy.yaml (M0 schema 1).** Fields: `schema: 1`, `base_currency` (ISO 4217), `sleeves[] {id, target, vehicles?[] {instrument, weight}}`, `drift_band {abs_pp, rel_pct}`, `cash {floor, excess_must_be_labelled}`, `limits {position_max_at_cost, position_max_at_market, sector_max, country_max, non_base_currency_max}`. Rules: sleeve ids unique; targets in [0, 1] summing to 1 within 1e-9; vehicle weights summing to 1 within a sleeve; every vehicle instrument exists in `instruments.yaml`. Unknown keys are refused (catches typos, NFR-10). Later fields from §9.1 (contributions, rebalancing, valuation, challenger, sourcing, cadences, and the rest of monitoring) are added to schema 1 additively by their milestones; `schema` increments only on an incompatible change. (gf-arch3, ADR-0017) M0 additions: `cash.excess_must_be_labelled` is optional, default `false` (labels arrive in M1); an optional `monitoring {stale_price_days, stale_positions_days}` block, integers >= 0, defaults 7 and 45, the design §9.1 monitoring block cut to its two M0 fields. `policy set` stores every defaulted field explicitly, so a stored version never relies on a default. Writes go through `policy set <file>` (validate, store version, update `policy.yaml` and heads); the approval flow for policy changes is the decision journal (M1).
 
 **instruments.yaml.** A list of `{id, name, type, currency, sleeve, isin?, symbol?, exchange?, exposures?}`. `type`: `etf | fund | stock | bond | cash`. `id` matches `[A-Z0-9][A-Z0-9._-]*`. `sleeve` must name a policy sleeve; a missing sleeve is an unknown, not an error. `exposures` (owner-confirmed, §18 look-through default): `{sector?, country?, currency?}`, each a map of name → share summing to 1; missing maps are coverage gaps in `compute`.
@@ -105,6 +137,12 @@ A full snapshot. An import is scoped to one account: it replaces that account's 
 - A database file (SQLite): against §9 (plain files in git) and not diffable.
 - Policy history only in git: verify must be able to recompute old blocks without reading git objects.
 - Floats in data files: YAML float parsing and printing would make the stored value differ from the input text.
+- (gf-arch22) **Store a second `<NNNN>` file when an earlier policy comes back.** Rejected. It duplicates an immutable input, and two files would hold one id16, so prefix resolution would have two candidates for one version.
+- (gf-arch22) **Refuse to set an earlier policy again.** Rejected. Going back to an earlier policy is a real owner decision, and it carries its own approval.
+- (gf-arch22) **Infer the head from the highest `<NNNN>`.** Rejected. A head move makes it wrong, and `state.yaml` is the one place a head lives.
+- (gf-arch22) **Readers read `policy.yaml`.** Rejected. It would give policy a read path that no other version kind has. Under an edit, the reader would also answer from bytes the scan has just flagged.
+- (gf-arch22) **Accept `<NNNN>` as a reference.** Rejected. It is an order, not an identity, and it widens past 9999. No other command takes it.
+- (gf-arch22) **Accept only full ids.** Rejected. Filenames, proposal subjects and the `changes` fixed line show the id16, and an owner at a terminal copies what is shown. The cost is one code for a collision (`REF_AMBIGUOUS`, ADR-0026).
 
 ## Consequences
 
@@ -112,9 +150,15 @@ A full snapshot. An import is scoped to one account: it replaces that account's 
 - How the owner's confirmation of the first policy and profile is recorded in M0, before the decision journal exists in M1, is a behaviour question for the System Analyst (`UNKNOWN - verify`).
 - The book format becomes costly to change after the first public release (M7). Until then it may change freely; afterwards each change needs a versioned migration (its command is decided then) and a new ADR.
 - (gf-arch21) CAP-007 criterion 1's "every ADR-0006 M0 path" means the gf-arch21 list of what `init` writes. BA/PM names the paths in the criterion; this ADR edits no ticket.
+- (gf-arch22) Tickets. BA/PM adds the criteria; this ADR edits no ticket.
+  - CAP-010: policy A, then B, then A gives one ledger entry writing `policy.yaml` and `state.yaml`, no new `policy/` file, and the approval item. A later new policy takes the next `<NNNN>`. `policy show` answers from the head version file when only `policy.yaml` was hand-edited, with the scan warning.
+  - CAP-015: the two reference forms, and the refusal of every other form. A version file with one changed byte gives `FILE_MODIFIED`. A head whose file is missing gives `FILE_MISSING`.
+  - The read function is shared, so CAP-022 (`compute`), the `render` and `context` tickets, and CAP-031 (`verify`) use it with no rule of their own.
 
 ## Rollback
 
 Before M7: change the format, regenerate the example book and golden files, supersede this ADR. After M7: a versioned migration that writes new files and ledgers the change, never rewriting immutable inputs in place.
 
 (gf-arch21) Before M7, adding a file to `init`'s genesis list means editing one list and regenerating the golden files. Books made earlier lack the file, so the command that owns it must create it when it is missing. That already holds for every file `init` does not write.
+
+(gf-arch22) The head-move rule and the reference forms are code in `src/core/book` and the policy writer. Allowing a second file per id later needs an amendment here and a rule for which candidate a prefix picks. Narrowing the forms to full ids drops `REF_AMBIGUOUS`. A refusal writes nothing, and a head move writes only `policy.yaml` and `state.yaml`, so no stored version changes in either direction.

@@ -9,6 +9,8 @@ Amended 2026-11-27 (subtask gf-arch6).
 - ADR-0026 names the codes for the two calls this ADR's Consequences left open. Both are refused: `ROW_DUPLICATE`, and `CURRENCY_MISMATCH` for a row currency that differs from the master.
 - ADR-0018 (gf-arch6): a trade batch's `AS_OF_BEFORE_HEAD` compares with each touched account's `accounts[].as_of`.
 
+Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). ADR-0026 (gf-arch22), item 4, places `NO_CHANGE` last in group 5. Inside a run, a `NO_CHANGE` apply gives no `VERDICT_REQUIRED`. A `NO_CHANGE` dry run with `--run` records no proposal, and `data.proposal` and `data.mapping_proposal` are `null`. "Rows equal" means field by field as stored strings (ADR-0007, gf-arch22). The text below is not edited.
+
 ## Context
 
 ADR-0006 saves mappings in `imports/mappings/<source>.yaml`, but nothing says how `<source>` is chosen per import. A position version has one `as_of`, but nothing says whether it is the export date or the import date. The generic CSV has no date column.
