@@ -157,24 +157,23 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 4/6)
+## Ready for Dev (WIP 1/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
-- [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Tech Lead, since: 2026-11-28)
-- [CAP-054] Interim private flag in package.json  (owner: Tech Lead, since: 2026-11-28)
-- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 2/3)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Software Engineer, since: 2026-11-28)
-- [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: Software Engineer, since: 2026-11-28)
+## In Development (WIP 0/3)
 
 ## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Security/NFR, since: 2026-11-28)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-054] Interim private flag in package.json  (owner: Human owner, since: 2026-11-28)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 2/4)
+- [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Human owner, since: 2026-11-28)
+- [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: Human owner, since: 2026-11-28)
 
 ## Ready to Release (WIP 0/4)
 
@@ -186,6 +185,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Orchestrator, since: 2026-11-28)
 
 ## Blocked (visible, time-tracked)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Tech Lead, since: 2026-11-28)
 
 ## Conventions
 

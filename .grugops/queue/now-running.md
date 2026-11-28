@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-007-dev | grugops-software-engineer-senior | grugops-software-engineer-senior |  | 2026-11-28T21:40:34.322Z |
-| cap-055-dev | grugops-software-engineer-senior | grugops-software-engineer-senior |  | 2026-11-28T21:42:47.656Z |
+| cap-057-f1 | grugops-software-engineer-mid | grugops-software-engineer-mid |  | 2026-11-28T22:29:56.660Z |
+| cap-007-tl3 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-28T22:30:48.559Z |
