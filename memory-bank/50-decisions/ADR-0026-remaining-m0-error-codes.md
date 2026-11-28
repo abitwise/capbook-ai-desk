@@ -42,6 +42,13 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers two System Ana
 
 The head rows of the table gain commands. Five rows are added. A new section, "(gf-arch22) Heads, stored versions, references and `NO_CHANGE`", holds the rules. The edits are marked "(gf-arch22)". One new code, `REF_AMBIGUOUS`. SA-C10-3 and SA-Q63 are in ADR-0006 (gf-arch22). SA-Q66 and SA-Q68 are in ADR-0007 (gf-arch22).
 
+Pointer (Architect/Design, subtask gf-arch24, 2026-11-28). The CAP-008 doctor rulings are in ADR-0004 (gf-arch24). No new code, and the table is unchanged.
+- **Registry.** CAP-008 registers `CHAIN_BROKEN`, `FILE_UNTRACKED`, `OWNER_EDIT`, `UNCOMMITTED` and `INSTALL_DRIFT` as `error`, exit 2. It registers `FILE_MODIFIED` and `FILE_MISSING` as gf-arch22 item 3 says. doctor's `GIT_FAILED` keeps exit 1 (CAP-007) and carries its own fixed message.
+- **Reading.** "Reading an input file" (gf-arch15) still covers only files the caller names. Book files the core reads itself use the book read of ADR-0004 (gf-arch24, item 2), which adds `O_NOFOLLOW` and never follows a link.
+- **Versions.** A version candidate or `.capdesk/state.yaml` that is not a regular file is not intact, so it gives `FILE_MODIFIED` naming its path under gf-arch22. A version directory that is a symlink holds no candidates, so a head is `FILE_MISSING` (ADR-0006, gf-arch24 bullet).
+
+The text below is not edited.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.

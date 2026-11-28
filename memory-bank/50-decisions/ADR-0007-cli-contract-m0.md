@@ -51,6 +51,13 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q6 of the CAP
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers System Analyst SA-Q66 and SA-Q68, and gives the shape constraint for SA-Q65 (context `cap-015`, note 20261128T225127Z-system-analyst-observation-214a4f59). A new section, "(gf-arch22) Positional count sets and the `positions diff` result", holds the rules. No new code. The Output escaping rules (gf-arch15, gf-arch18) are unchanged and apply to the diff as written. The other gf-arch22 rulings are in ADR-0006, ADR-0012 and ADR-0026.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Answers System Analyst SA-C08-9 and BA/PM gap f for CAP-008 (context `cap-008`, note 20261128T225619Z-system-analyst-observation-6d029a38). The edits are marked "(gf-arch24)". No new code.
+- The gf-arch15 data-slot rule names `file`.
+- doctor exits 1 when git cannot read the book's repository.
+- doctor's list and step 2a's list are not under the 200 cap.
+
+The doctor rules themselves are in ADR-0004 (gf-arch24).
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -94,6 +101,10 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers System Analyst
   - `message` and `hint` hold fixed text written in code. Only these are interpolated into them: numbers, codes, flag and column names from the code's own lists, and the caller's own `file` argument.
   - Text from an input file, a book file, a directory listing or a submitted artifact goes in `field` or in `data`, never in `message` or `hint`.
   - The CAP-006 usage messages already echo argv, the caller's own input. The value escape covers them.
+  - (gf-arch24) **`file` is a data slot too.** Besides the caller's own file argument, `file` may hold a book-relative path taken from a directory listing, the ledger or `.capdesk/install.json`. That is book text, so it is never interpolated into `message` or `hint`.
+    - doctor and step 2a use it for every finding (ADR-0004, gf-arch24 item 6).
+    - The value escape above already lists `file` for text mode. With `--json`, ADR-0002 rule 4 applies.
+    - A name that is not valid UTF-8 is decoded with U+FFFD for each invalid sequence, and the message says so as fixed text (ADR-0004, gf-arch24).
 - (gf-arch21) **Refusal data in text mode** (CAP-007 plan Q6).
   - A command may give a text renderer for its refusal: the optional `CommandSpec.refusalText`.
   - Without `--json`, when `ok` is false, its lines go to stderr after the problem lines. With `--json` it is not called, and `data` carries the same values.
@@ -118,6 +129,7 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers System Analyst
     - for `positions add`, the batch check (ADR-0018 decision 4, "The batch check"), including the input file read that comes before its file stage.
 
     Other refusals of these two commands (usage checks, `NOT_A_BOOK`, `HEAD_MOVED`, `APPROVAL_REQUIRED` and the rest) are not affected. Nor is any other command, except for the checks the gf-arch18 bullets below add. `warnings[]` is never capped.
+  - (gf-arch24) **Not under the cap: doctor's findings, and the findings list of step 2a.** NFR-04 says that every out-of-band change is reported by `doctor` with its code. A cap would change that wording, so a cap there is the owner's question, if a measured book ever needs one (ADR-0004, gf-arch24 item 6).
   - (gf-arch18) **A generic JSON import (CAP-019)** is `positions import` with a JSON file. So its row check is under the cap as written above, including the input file read before it. ADR-0026 already names the `<file>` of `positions import` for that read. In the order, its JSON stage takes the place of the CSV and header stages, and its rows stage runs in array order.
   - (gf-arch18) **Also under the cap: the policy check and the instrument check.** The same rule applies, with the same constant and the same `data.errors_total`, to:
     - `policy validate <file>` and `policy set <file>`, on the dry run and the apply: the check of the named policy file, which covers the ADR-0006 schema and rules and the ADR-0009 checks (`SLEEVE_IN_USE`, and the merged-master check of `--instruments`), including the input file reads before it;
@@ -153,7 +165,7 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers System Analyst
 
 **Exit codes.** Exactly the four of §10.5:
 - `0` ok (including `doctor` with nothing to report).
-- `1` unexpected failure: I/O, git, book locked, internal error.
+- `1` unexpected failure: I/O, git, book locked, internal error. (gf-arch24) That includes `doctor` when git cannot read the book's repository (`GIT_FAILED`). Its findings are still listed (ADR-0004, gf-arch24 item 5).
 - `2` validation failure: bad flags or arguments, schema errors, refused import, `verify` failure, profile denial, refused adapter target, a required pack section over budget, `doctor` findings. The book is unchanged (NFR-10).
 - `10` reserved for `signals scan` (M2). No M0 command returns it.
 

@@ -14,6 +14,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q1 and Q2 of 
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers System Analyst SA-C10-3 and SA-C10-4 (context `cap-010`, note 20261128T224848Z-system-analyst-observation-2557a825) and SA-Q63 and SA-Q67 (context `cap-015`, note 20261128T225127Z-system-analyst-observation-214a4f59). A new paragraph, "(gf-arch22) Heads, references and reading a stored version", follows "Identity". It covers one file per id, the policy head move, the reference forms, and one read rule for every version kind. The codes are in ADR-0026 (gf-arch22). No file format changes.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Item 4 of the gf-arch22 paragraph gains one bullet, marked "(gf-arch24)". The version read uses the book read of ADR-0004 (gf-arch24), so a non-regular candidate is not intact. No new code, and no file format changes.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.
@@ -101,6 +103,10 @@ Directories for later milestones (`dossiers/`, `journal/`, `signals/`, `pipeline
 
      `verify` keeps its own code for a computed block's stored ref: a ref that does not resolve to an intact version is `BLOCK_INPUT_MISSING` (ADR-0010).
    - **`.capdesk/state.yaml`.** It must be a YAML map of exactly `policy` and `positions`, each `null` or a full id (gf-arch21). Anything else is `FILE_MODIFIED` on that file, and a missing file is `FILE_MISSING`. In M0 only an unadopted hand edit gives either, because `init` writes a valid file and only `policy set` and the position writers change it.
+   - (gf-arch24) **How the function reads.** It lists the kind's directory and reads `state.yaml` and each candidate through the book read of ADR-0004 (gf-arch24, item 2). It never follows a link, and it opens with `O_NONBLOCK | O_NOFOLLOW`.
+     - A candidate or `state.yaml` that is not a regular file (a symlink, a FIFO, a device or a directory) is not intact. It gives `FILE_MODIFIED` naming its path, and it is never opened.
+     - A kind directory that is a symlink is not descended into, so it holds no candidates, and a head or parent there is `FILE_MISSING`.
+     - doctor reports the same paths, so the two never disagree.
 
 **policy.yaml (M0 schema 1).** Fields: `schema: 1`, `base_currency` (ISO 4217), `sleeves[] {id, target, vehicles?[] {instrument, weight}}`, `drift_band {abs_pp, rel_pct}`, `cash {floor, excess_must_be_labelled}`, `limits {position_max_at_cost, position_max_at_market, sector_max, country_max, non_base_currency_max}`. Rules: sleeve ids unique; targets in [0, 1] summing to 1 within 1e-9; vehicle weights summing to 1 within a sleeve; every vehicle instrument exists in `instruments.yaml`. Unknown keys are refused (catches typos, NFR-10). Later fields from §9.1 (contributions, rebalancing, valuation, challenger, sourcing, cadences, and the rest of monitoring) are added to schema 1 additively by their milestones; `schema` increments only on an incompatible change. (gf-arch3, ADR-0017) M0 additions: `cash.excess_must_be_labelled` is optional, default `false` (labels arrive in M1); an optional `monitoring {stale_price_days, stale_positions_days}` block, integers >= 0, defaults 7 and 45, the design §9.1 monitoring block cut to its two M0 fields. `policy set` stores every defaulted field explicitly, so a stored version never relies on a default. Writes go through `policy set <file>` (validate, store version, update `policy.yaml` and heads); the approval flow for policy changes is the decision journal (M1).
 

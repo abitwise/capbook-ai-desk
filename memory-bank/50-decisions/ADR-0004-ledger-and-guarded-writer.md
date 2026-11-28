@@ -14,6 +14,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch21). This answers the CAP-0
 
 The QE verdict is note 20261128T221424Z-qe-e2e-observation-1490b1b5. A new section, "(gf-arch21) Writer codes, recordable paths, deletes and the lock break", holds the rules. Steps 2 and 5 each gain one sentence. The edits are marked "(gf-arch21)". The four codes the Tech Lead proposed are ratified, and no other code is added.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Answers System Analyst SA-C08-1 to SA-C08-10 for CAP-008 (context `cap-008`, note 20261128T225619Z-system-analyst-observation-6d029a38), with the BA/PM gaps d to f (context `gf-plan14`, note 20261128T224318Z-ba-pm-decision-61307837), CAP-007 QE gap 9 (note 20261128T221424Z-qe-e2e-observation-1490b1b5) and QE re-review new gap 4 (note 20261128T230230Z-qe-e2e-observation-a7e0fb15). A new section, "(gf-arch24) doctor: how it reads, what the chain covers, git and the result", holds the rules. Step 5 gains one sentence, and the doctor paragraph gains a pointer. The edits are marked "(gf-arch24)". No new code. The CAP-007 rules are not changed. The guard's place in the blocking set is in ADR-0011 (gf-arch24), and the `file` data slot in ADR-0007 (gf-arch24).
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -37,12 +39,12 @@ The QE verdict is note 20261128T221424Z-qe-e2e-observation-1490b1b5. A new secti
 2. Take the book lock: create `.capdesk/lock` with `O_EXCL` holding pid and host; a lock whose pid is not alive on the same host is broken with a warning. Held → exit 1, `BOOK_LOCKED`. (gf-arch21) A stale lock is broken only while the breaker holds the break guard `.capdesk/lock.break` (section below).
 3. Validate the whole change set before writing anything (schemas, immutability: refuse to rewrite an existing content-addressed file with different bytes).
 4. Write each file to a temp file in the same directory, fsync, rename. Then append the ledger entry and fsync.
-5. If `git.autocommit` is on (default): `git add` and `git commit` limited to the ledger file and the paths of every ledger entry not yet committed, with message `capdesk: <command>` and trailer `Capdesk-Ledger-Seq: <seq>`. The user's git identity is used; with none configured, the commit passes `-c user.name=capdesk -c user.email=capdesk@localhost.invalid`. (gf-arch21) `git add` passes `-f`, so an ignore rule never keeps a ledgered path out of the commit.
+5. If `git.autocommit` is on (default): `git add` and `git commit` limited to the ledger file and the paths of every ledger entry not yet committed, with message `capdesk: <command>` and trailer `Capdesk-Ledger-Seq: <seq>`. The user's git identity is used; with none configured, the commit passes `-c user.name=capdesk -c user.email=capdesk@localhost.invalid`. (gf-arch21) `git add` passes `-f`, so an ignore rule never keeps a ledgered path out of the commit. (gf-arch24) Step 5 reads `git.autocommit` from the config loaded at the head of step 3 for the same write, before its change set is applied, as CAP-007 builds it. So an adopt that sets it to `false` is itself committed, and one that sets it to `true` is not; the next write commits it.
 6. Release the lock.
 
 A crash between step 4's renames and the ledger append leaves files the ledger does not know; `doctor` reports them as out-of-band and the owner reverts with git or adopts. A failed commit (step 5) leaves files and ledger consistent and is retried by the next successful commit, because commit scope is "every ledger entry not yet committed".
 
-**doctor.** Replays the ledger, checks the chain (`prev`/`hash`/`seq`), derives the expected hash of every ledgered path, and compares it with the disk. Reports, each with a stable code: `CHAIN_BROKEN`, `FILE_MODIFIED`, `FILE_MISSING`, `FILE_UNTRACKED` (present, not in the ledger, not ignored), `OWNER_EDIT` (`strategy.md` changed: expected, adopt to record it), `UNCOMMITTED` (ledgered but not in git HEAD), `INSTALL_DRIFT` (adapter or kit file differs from `.capdesk/install.json`, ADR-0005). Ignored paths: `.git/`, `.capdesk/lock`, `.capdesk/scratch/`, and the paths listed in `.capdesk/install.json`. Exit 0 when clean, 2 when anything is reported.
+**doctor.** Replays the ledger, checks the chain (`prev`/`hash`/`seq`), derives the expected hash of every ledgered path, and compares it with the disk. Reports, each with a stable code: `CHAIN_BROKEN`, `FILE_MODIFIED`, `FILE_MISSING`, `FILE_UNTRACKED` (present, not in the ledger, not ignored), `OWNER_EDIT` (`strategy.md` changed: expected, adopt to record it), `UNCOMMITTED` (ledgered but not in git HEAD), `INSTALL_DRIFT` (adapter or kit file differs from `.capdesk/install.json`, ADR-0005). Ignored paths: `.git/`, `.capdesk/lock`, `.capdesk/scratch/`, and the paths listed in `.capdesk/install.json`. Exit 0 when clean, 2 when anything is reported. (gf-arch24) Read this paragraph under the gf-arch24 section below: how doctor reads, the full chain rules, git, exit 1 on `GIT_FAILED`, and the result.
 
 **(gf-arch21) Writer codes, recordable paths, deletes and the lock break (CAP-007).**
 
@@ -101,6 +103,142 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
    - The guard is never broken automatically, so a leftover guard fails safe.
    - The rest of F3 stands as the Tech Lead wrote it: the invariant and the suggested mechanism.
 
+**(gf-arch24) doctor: how it reads, what the chain covers, git and the result (CAP-008).**
+
+1. **No lock, no write (SA-C08-7).**
+   - doctor takes no lock. It never creates, reads as data or removes `.capdesk/lock` or `.capdesk/lock.break`.
+   - It writes nothing: no file, directory, ledger entry, commit, git index or ref. Its git calls only read (item 5).
+   - So it answers while a stale lock or a leftover guard exists, which is when the owner needs it.
+   - During a concurrent write it may show transient findings: a temp file, a file renamed before the append, or possibly a part-written last line (`CHAIN_BROKEN`). The user docs and the Desk Lead kit say: before acting on a finding, run doctor again when no capdesk command is running. Whether a reader can see a part-written append on the supported platforms is `UNKNOWN - verify`.
+   - Step 2a runs the same scan under the writer's own lock (ADR-0011).
+
+2. **How doctor reads the book (SA-C08-1, BA/PM gap d).** One function in `src/core/book`, here called the book read, does it. doctor, step 2a (ADR-0011) and the readers of ADR-0006 (gf-arch22, item 4) all use it.
+   - **The walk.**
+     - It starts at the book root. The root's own path may hold symlinks (gf-arch21, item 2b).
+     - It lists each directory and inspects each entry with `lstat`, never `stat`.
+     - It never follows a symbolic link, and never descends through one. It descends only into real directories.
+     - Not walked, compared by exact name: the root's `.git`; `.capdesk/scratch` whatever its type; `.capdesk/lock` whatever its type.
+     - An entry named `.git` in any letter case below the root is one `FILE_UNTRACKED` at its own path, whatever its type. It is not descended into, so a nested repository's internals are never listed.
+   - **Exact names.** A ledgered path is present only when each of its components appears, byte for byte, in its parent's listing, and every parent on the way is a real directory. So a ledgered path below a symlink, below a file or below a directory that cannot be listed is `FILE_MISSING`. The entry in the way is reported at its own path: `FILE_UNTRACKED` when it is not ledgered, or by the table below when it is. A file renamed only in letter case on a case-insensitive file system is therefore `FILE_MISSING` plus `FILE_UNTRACKED`. Unicode normalisation by macOS file systems against this match is `UNKNOWN - verify`. M0 core paths are believed to be ASCII, which is not verified.
+   - **Opening a file.**
+     - A file is opened only when the listing shows a regular file at a ledgered path, at a path listed in `.capdesk/install.json`, or at a core file the reader needs (the ledger, the config, `state.yaml`, a version candidate).
+     - It is opened with `O_RDONLY | O_NONBLOCK | O_NOFOLLOW`, then `fstat` is called on the descriptor. If it is not a regular file now (the entry was swapped after the listing), it is treated as not regular. This is the ADR-0026 (gf-arch15) input read with `O_NOFOLLOW` added, because a book entry is never followed.
+     - The hash is computed by streaming, so memory stays bounded. There is no size cap, so the time grows with the file (the ADR-0011 cost note).
+     - The descriptor is always closed.
+     - Untracked entries are listed and never opened.
+   - **At a ledgered path whose replayed state is a write,** by what `lstat` shows:
+
+     | Entry | Finding |
+     |---|---|
+     | regular file, same SHA-256 | none |
+     | regular file, other bytes | `FILE_MODIFIED`; `OWNER_EDIT` for `strategy.md` |
+     | symbolic link, FIFO, socket, or character or block device | `FILE_MODIFIED`, `strategy.md` included. `OWNER_EDIT` is only for a regular file, because adopt reads it as UTF-8 text. The entry is never opened or followed |
+     | directory | `FILE_MODIFIED`, and the walk descends: each entry inside is untracked |
+     | nothing | `FILE_MISSING` |
+     | regular, but the open or read fails (`EACCES`, `EIO`, a swap) | `FILE_MODIFIED`. The message names the system error code, which is fixed ASCII from Node, as for `INPUT_FILE_UNREADABLE` |
+
+     A path whose replayed state is a delete is not in the state. Anything present there is untracked. M0 has no delete (gf-arch21, item 3).
+   - **Everywhere else,** every entry that is not a directory and not ignored, and is not in the ledger state, is `FILE_UNTRACKED`, blocking or not by location (ADR-0011). That covers a regular file, a symbolic link, a FIFO, a socket and a device.
+   - **A directory is never a finding in itself,** empty or not, present or absent. This confirms CAP-008 criterion 1 and the clone that lacks the empty init directories (ADR-0006, gf-arch21). There are two exceptions:
+     - a directory at a ledgered path (table above);
+     - a directory the walk cannot list (`EACCES`). It is `FILE_UNTRACKED` at its own path, with the system error code in the message, because what it holds is unknown.
+   - **Core files.**
+     - `.capdesk/ledger.jsonl` must be a regular file reached through a real `.capdesk/` directory. Otherwise it is `CHAIN_BROKEN` with `file` and no `line` (item 3). This covers QE re-review gap 4 (the ledger or `.capdesk` as a symlink) for doctor.
+     - `.capdesk/config.yaml`, when it is not a regular file reached that way, is `CONFIG_INVALID` with `file` and no `field`, as for a missing file (ADR-0026, gf-arch10).
+     - `.capdesk/install.json`: when it is absent, no adapter was generated and there is no install check. When it is not a regular file, or is not readable, it is `INSTALL_DRIFT` naming it.
+   - **Paths listed in `.capdesk/install.json`** (ADR-0005).
+     - A listed path must pass the spelling rules of item 3e. A path that fails them is never read, and gives `INSTALL_DRIFT` naming `.capdesk/install.json`.
+     - A listed path is read by the rules above. Not regular, or other bytes, gives `INSTALL_DRIFT` naming the path. An unchanged path is ignored.
+   - **Residual: an ancestor swap.** `O_NOFOLLOW` guards only the last component, and Node has no `openat`. A directory swapped for a symlink between the listing and the open can make doctor hash one regular file outside the book. None of its bytes are output. A FIFO or a device there fails the `fstat` check and is never read. Accepted, owner architect-design. Security/NFR may revisit it.
+   - **Why.** A FIFO at a ledgered path would hang doctor and every write's step 2a scan. Following a link would let a book entry make the core read outside the book, and a cloned book can carry links, because git stores them. The writer refuses every symlink (gf-arch21, item 2b), so the core never puts one there.
+
+3. **What the chain covers (SA-C08-3, SA-C08-4, SA-C08-5, SA-C08-6, BA/PM gap e).** The ledger is read as bytes and split at LF. Every rule below is a chain rule. The first line that fails any of them is the one `CHAIN_BROKEN`.
+   - **a. Genesis.** Line 1 holds `seq` 1 with `prev` = 64 zeros. A ledger of 0 bytes is `CHAIN_BROKEN` at line 1. The book check (ADR-0026: the file exists) does not change, so such a directory is still a book, and `init` there gives `BOOK_EXISTS`. doctor does not tell an emptied ledger from one that never had an entry.
+   - **b. Each line is an entry.**
+     - It is valid UTF-8 and ends with LF.
+     - It parses as JSON with exactly this decision's keys: `at`, `command`, `files`, `hash`, `prev`, `profile`, `run` and `seq`, plus `approval` where ADR-0012 allows it, in ADR-0012's shape.
+     - `seq` is a safe integer, `hash` and `prev` are 64 lowercase hex, and `run` is a string or `null`.
+     - `files` is not empty, is sorted by `path` with `byCodeUnit`, and holds no path twice. Each item is exactly `{op, path, sha256}`: `op: "write"` with a 64-hex `sha256`, or `op: "delete"` with `null`.
+
+     A torn, unterminated, blank, non-JSON or misshapen line is `CHAIN_BROKEN` at that line, never `INTERNAL_ERROR`. doctor is the diagnosis tool. CAP-007's `parseLedger` may keep throwing for the writer: once CAP-009 lands, step 2a refuses first.
+   - **c. Canonical bytes.** The line equals the canonical JSON (ADR-0002 rule 4) of its parsed entry, plus LF, byte for byte. So an added key, reordered keys, extra whitespace or another escape fails, even with a recomputed `hash`.
+   - **d. Links,** as this decision already says: `seq` equals the line number, `prev` equals the previous line's `hash`, and `hash` is the SHA-256 of the canonical JSON of the entry without `hash`.
+   - **e. Paths (SA-C08-6).**
+     - Every `files[].path` passes the writer's spelling rules, through the same function the writer uses. In CAP-007 those are: not empty, not absolute, no backslash or NUL, no empty, `.` or `..` segment, no `.git` segment in any letter case, and not a reserved path.
+     - It is also well-formed Unicode (no lone surrogate).
+     - A path that fails makes its line `CHAIN_BROKEN`, and doctor never reads it. A forged entry with a recomputed hash therefore cannot point doctor's hash read outside the book.
+     - The disk half of the writer's rule (a symlink on the path) is disk state, not chain: item 2 gives `FILE_MISSING` or `FILE_MODIFIED`.
+     - When the writer's spelling rules change, this check follows. That is the QE re-review gap 1 fix and Security/NFR's rule e.
+   - **f. The HEAD prefix.**
+     - When git HEAD holds `.capdesk/ledger.jsonl`, each of its lines must be on disk at the same line number, byte for byte, LF included. The first HEAD line that the disk lacks or holds differently is the bad line.
+     - This catches a tail cut from committed entries (QE gap 9). It also catches a committed entry that was rewritten, even when every later hash was recomputed.
+     - It holds whatever `git.autocommit` says, and it does not need the commit to be a capdesk commit.
+     - With no HEAD commit, or no ledger in HEAD, this rule passes. Item 5 says how HEAD is read.
+   - **One finding (SA-C08-4).**
+     - The finding is `CHAIN_BROKEN`, with `file: .capdesk/ledger.jsonl` and `line` = the smallest line number that fails any of rules a to f.
+     - Up to the bad line the ledger is good, so line `k` holds `seq` `k`. So `line` is the first bad `seq` that CAP-008 criterion 3 names.
+     - A tail cut gives `line` = the number of lines on disk plus 1. A ledger that is not a regular file gives no `line`.
+     - No second `CHAIN_BROKEN` is listed, because nothing after the first bad line can be trusted.
+   - **What is still reported beside it (SA-C08-5).**
+     - With a broken chain the expected state is unknown. So no ledger-derived finding is reported: no `FILE_MODIFIED`, `FILE_MISSING`, `FILE_UNTRACKED`, `OWNER_EDIT` or `UNCOMMITTED`.
+     - Still reported: the config finding (ADR-0020 rule 1), `INSTALL_DRIFT`, and `GIT_FAILED` (item 5).
+     - The remedy stays ADR-0011's: restore the ledger from git and run doctor again. A replay up to the last good line would list every file of the later entries, and for an emptied ledger every book file, with "delete it" as the remedy.
+   - **The honest limit stays.** Entries cut before any commit leave no copy. Their loss shows only as `FILE_MODIFIED` or `FILE_UNTRACKED` (Alternatives).
+
+4. **`git.autocommit` (SA-C08-2, BA/PM gap b).**
+   - The `UNCOMMITTED` check runs only when `git.autocommit` is `true`.
+   - Under `false` it does not run. Every other check is unchanged, the HEAD prefix rule included. So doctor exits 0 after writes in that mode when nothing else is found.
+   - The value used: the parsed `git.autocommit` when the file parses and the value is a boolean. Otherwise `true`, the value `init` writes, so an unreadable value errs toward reporting. The config finding is reported beside it as usual.
+   - Which config step 5 reads is in step 5 (gf-arch24).
+
+5. **git (SA-C08-8, SA-C08-10).**
+   - **Read only.**
+     - Calls go through the CAP-007 helper, with an explicit `--git-dir` and `--work-tree` and `--literal-pathspecs`.
+     - Allowed: `rev-parse` to find HEAD, `cat-file` for the blob at `HEAD:<path>` (no `--textconv` or `--filters`), and `ls-tree`.
+     - Not allowed: any command that writes `.git` or refreshes the index, such as `status`, `add`, `update-index` or a diff against the work tree.
+     - Whether any allowed command reads `core.fsmonitor` is `UNKNOWN - verify` (Security/NFR).
+   - **Three states.**
+     - A repository with a HEAD commit: both git checks run.
+     - A repository with no HEAD commit, for example after `init`'s genesis commit failed: the HEAD prefix rule passes. With `git.autocommit: true`, every ledgered path is `UNCOMMITTED`.
+     - git cannot read the repository: git is not installed, `.git` is missing or is not a repository, HEAD does not parse, or another git failure occurs. Then there is one `GIT_FAILED` error, with a fixed message ("git could not read the book's repository") and a fixed hint. Git output is not echoed (gf-arch21, item 1). Both git checks are skipped, and every other finding is still reported. This holds in both `git.autocommit` modes, because the HEAD prefix rule belongs to the chain check in both, and `init` always makes the book a repository. Reporting every ledgered path `UNCOMMITTED` instead would hide the cause.
+   - **`UNCOMMITTED`: one finding per path (SA-C08-10).**
+     - A ledgered path is `UNCOMMITTED` when its replayed state is not what HEAD holds. For a write state, that means the path is absent from HEAD, or the SHA-256 of the HEAD blob differs from the ledger's `sha256`. For a delete state, it means HEAD still holds the path.
+     - `file` names the path.
+     - The ledger file is not listed, because it is in no entry's `files[]`.
+     - A path can be both `FILE_MODIFIED` and `UNCOMMITTED`.
+     - So a fixture whose failed-commit write touched one path gives exactly one finding (CAP-008 criterion 4).
+     - The HEAD blob content decides, not the count of HEAD's ledger lines that step 5 uses for its commit scope, because a hand commit can carry other bytes.
+   - **Exit.** 1 when `GIT_FAILED` is present (ADR-0007: 1 is a git failure, and the check is incomplete). Otherwise 2 on any finding, and 0 on none.
+
+6. **The result (SA-C08-9, BA/PM gap f).**
+   - **Shape.**
+     - `ok` is `false` on any finding or on `GIT_FAILED`.
+     - Each one goes in `errors[]` as `{code, message, file, line?, field?, hint}`, as step 2a lists them (ADR-0011).
+     - `message` and `hint` are fixed text for each code and class. `FILE_UNTRACKED` has three hints: one for a core-managed path, the BOOK_LOCKED guard hint for `.capdesk/lock.break`, and one for any other path.
+     - `warnings[]` is empty. The Tech Lead plan names `data`, and it holds no book text.
+   - **`file` is a data slot.** It holds a book-relative path taken from a directory listing, the ledger or `.capdesk/install.json`, which is book text. ADR-0007 (gf-arch24) widens the gf-arch15 rule to name it.
+   - **Order (NFR-01).**
+     1. `GIT_FAILED`.
+     2. `CHAIN_BROKEN`.
+     3. The config findings, in the config check's own order.
+     4. Every other finding, by `file` with `byCodeUnit`, then by `code` with `byCodeUnit`.
+
+     Ties (two names that decode to the same text, below) are broken by the raw name bytes.
+   - **No cap.**
+     - This decision, ADR-0011 and NFR-04 say that every out-of-band change is reported with its code. The ADR-0007 cap of 200 names only the import, policy and instrument checks.
+     - A cap would change NFR-04's wording, so if a measured book needs one, it goes to the owner.
+     - Whether any M0 book reaches hundreds of findings is `UNKNOWN - verify`.
+   - **Names that are not UTF-8.**
+     - The walk lists raw bytes. Such a name can never be ledgered, because the ledger is UTF-8 and rule 3e needs well-formed text. So it is always `FILE_UNTRACKED`, blocking or not by location.
+     - Its `file` is the path decoded with each invalid sequence replaced by U+FFFD (the WHATWG UTF-8 decode). The message says, as fixed text, that the name is not valid UTF-8.
+     - Two such names can show the same `file`. Both are listed, so the count is exact.
+     - Entries below a directory whose name is not UTF-8 are decoded the same way.
+
+7. **Codes.** No new code.
+   - CAP-008 registers `CHAIN_BROKEN`, `FILE_UNTRACKED`, `OWNER_EDIT`, `UNCOMMITTED` and `INSTALL_DRIFT` as `error`, exit 2. It registers `FILE_MODIFIED` and `FILE_MISSING` as ADR-0026 (gf-arch22, item 3) says.
+   - `CONFIG_INVALID` and `GIT_FAILED` (exit 1) are already registered (CAP-007). doctor's `GIT_FAILED` carries its own fixed message and hint.
+   - `FILE_MODIFIED` and `FILE_MISSING` agree with the gf-arch22 version-read rule. A version file that is not a regular file is not intact (ADR-0006, gf-arch24 bullet).
+
 ## Alternatives
 
 - One ledger entry per file: more lines, and loses the grouping of one command's writes, which is what git commits and `doctor` reports need.
@@ -114,6 +252,20 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch21) **Allow in-book symlinks and commit the resolved path.** Rejected. The ledger path and the git path would differ, and doctor compares ledger paths.
 - (gf-arch21) **Record, or silently drop, a delete of a missing path.** Rejected; see item 3 of the gf-arch21 section.
 - (gf-arch21) **The break guard under `.capdesk/scratch/`** (the Tech Lead's default). Rejected; see item 4 of the gf-arch21 section.
+- (gf-arch24) **Compare the disk's last `seq` with HEAD's `Capdesk-Ledger-Seq` trailer** (BA/PM gap e). Rejected:
+  - a hand commit (`git.autocommit: false`) carries no trailer;
+  - a rewrite of the same length is missed;
+  - doctor would have to parse commit messages, which are text anyone can write.
+
+  The HEAD prefix rule (item 3f) needs only the ledger blob.
+- (gf-arch24) **Replay up to the last good entry and report beside `CHAIN_BROKEN`.** Rejected; see item 3.
+- (gf-arch24) **doctor takes the lock.** Rejected. It would not answer when a stale lock or a leftover guard exists, and it writes nothing that a lock would protect.
+- (gf-arch24) **A symlink at a ledgered path as `FILE_MISSING` plus `FILE_UNTRACKED`.** Rejected. `FILE_MODIFIED` is one finding at the path that `git checkout` restores, and the remedy is the same.
+- (gf-arch24) **`INTERNAL_ERROR` for a torn ledger in doctor**, as CAP-007's `parseLedger` throws. Rejected. doctor is the diagnosis tool, and a crash during the append can tear the last line.
+- (gf-arch24) **New codes** (a truncated ledger, a non-regular entry, an unreadable file). Rejected. Each has the same remedy as an existing code.
+- (gf-arch24) **`UNCOMMITTED` per entry.** Rejected. CAP-008 criterion 4 names a path, and the remedy acts on paths.
+- (gf-arch24) **Non-UTF-8 names shown with `\xNN` text.** Rejected. A book name may hold a real backslash, so the text would be ambiguous, and a JSON string cannot carry raw bytes.
+- (gf-arch24) **A cap on doctor's list.** Not chosen; see item 6.
 
 ## Consequences
 
@@ -125,9 +277,38 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - The engineer's case in `test/core/book/paths.test.ts`, "allows a path through a symlink to a dir inside the book", flips to `PATH_REFUSED`. This is a planned contract change, and the PR names it. It is not a weakened test.
   - The QE tests in `test/core/book/writer-qe.test.ts` and `writer-qe-gaps.test.ts` stay unchanged and still pass under these rules.
   - Security/NFR re-checks items 2 and 4 at its CAP-007 review.
+- (gf-arch24) CAP-008. BA/PM adds the criteria; this ADR edits no ticket or feature file.
+  - Criterion 3: exactly 1 finding, `CHAIN_BROKEN` with `line` = the first bad `seq`.
+  - New cases, one each:
+    - a changed last `hash`;
+    - a tail cut from committed entries;
+    - an emptied ledger, and a 0-byte ledger with no history;
+    - a torn last line;
+    - a non-canonical line with a recomputed `hash`;
+    - an entry path with `..` and a valid `hash`;
+    - the ledger and `.capdesk` each as a symlink;
+    - a symlink, a FIFO and a directory at a ledgered path, where the FIFO case must finish and not hang;
+    - a symlinked parent directory;
+    - an untracked FIFO;
+    - `git.autocommit: false` after a write;
+    - `.git` removed (`GIT_FAILED`, exit 1);
+    - a non-UTF-8 name;
+    - the `errors[]` order.
+  - The FEAT-001 rows marked "pending SA-C08-n" can take these rulings. The rows with a leftover `.capdesk/lock.break` change on the write side (ADR-0011, gf-arch24).
+  - The Tech Lead re-sizes. The System Analyst estimated that M may become L.
+- (gf-arch24) CAP-009 inherits items 2, 3 and 5 through step 2a (ADR-0011, gf-arch24).
+- (gf-arch24) Follow-ups for the CAP-007 review. Security/NFR decides; this ADR changes no CAP-007 rule.
+  - `notABook` uses `stat`, so a symlinked ledger passes the book check. The writer appends and locks through a symlinked `.capdesk` or ledger (QE re-review gap 4).
+    - doctor reports both as `CHAIN_BROKEN` (item 2). Once CAP-009 lands, step 2a refuses every write on them.
+    - Until then, CAP-007 writes through the link. Recommended: the writer checks its fixed paths with `lstat` (`.capdesk` a real directory, the ledger a regular file) and opens the ledger with `O_NOFOLLOW`.
+  - `config.ts` and `ledger.ts` read with `readFileSync`, which follows links and blocks on a FIFO. Recommended: they move to the book read when CAP-008 lands it. The Tech Lead may place the move in CAP-008 or CAP-009, unless Security/NFR asks for it in CAP-007.
+  - Item 3e follows whatever Security/NFR rules on the reserved-path holes (QE re-review gap 1) and on rule e. If the rule is narrowed, an existing ledger that holds such a path becomes `CHAIN_BROKEN`. Before M7 only test books can hold one.
+  - The step 5 sentence (gf-arch24) ratifies CAP-007 as built.
 
 ## Rollback
 
 The ledger is append-only JSONL with a format carried by its fields; a new format starts with an entry `{"command":"ledger migrate", …}` whose `prev` is the old chain's last hash, so history stays verifiable. Supersede this ADR.
 
 (gf-arch21) The path rules and `-f` are code in `src/core/book`. Loosening any of them needs an amendment here and new CAP-007 tests. No ledger entry changes, because a refusal writes nothing. Moving the break guard means changing one constant. A guard left at the old path is then removed by hand once.
+
+(gf-arch24) The doctor rules are code in `src/core/book`, with no stored format. Dropping the HEAD prefix rule, or loosening the line rules, needs an amendment here and new CAP-008 and CAP-009 tests. The canonical-bytes rule (item 3c) ties every stored line to ADR-0002's canonical form. A change to that form after the first real book is a migration with a `ledger migrate` entry, as ADR-0002 already says.
