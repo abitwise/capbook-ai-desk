@@ -1,0 +1,121 @@
+import { byCodeUnit } from "./order.js";
+
+/** Thrown when a value has no canonical JSON form. `path` names it, e.g. `$.a[1].b`. */
+export class CanonicalJsonError extends Error {
+  readonly path: string;
+
+  constructor(path: string, reason: string) {
+    super(`canonical JSON: ${reason} at ${path}`);
+    this.name = "CanonicalJsonError";
+    this.path = path;
+  }
+}
+
+function isPlainObject(value: object): value is Record<string, unknown> {
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
+
+/** Error path for an object key: `.key` for an identifier, else `["key"]`, so a "." or "[" in a key stays unambiguous. */
+function keyPath(path: string, key: string): string {
+  return IDENTIFIER.test(key)
+    ? `${path}.${key}`
+    : `${path}[${JSON.stringify(key)}]`;
+}
+
+/**
+ * Refuses an own property that JSON output would drop silently: a symbol key,
+ * a non-enumerable property, or (for an array) a key other than an index
+ * below `length` or `length` itself. `length` is an own non-enumerable
+ * property of every array. A key like "4294967295" matches the index pattern
+ * but is not an index (it is >= 2^32-1, so `length` ignores it); the bound
+ * check refuses it.
+ */
+function checkOwnKeys(value: object, path: string): void {
+  const isArray = Array.isArray(value);
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key === "symbol") {
+      throw new CanonicalJsonError(
+        path,
+        `symbol key ${key.toString()} has no JSON form`,
+      );
+    }
+    if (
+      isArray &&
+      (key === "length" ||
+        (ARRAY_INDEX.test(key) && Number(key) < value.length))
+    ) {
+      continue;
+    }
+    if (isArray) {
+      throw new CanonicalJsonError(
+        keyPath(path, key),
+        "array has a non-index property",
+      );
+    }
+    if (!Object.prototype.propertyIsEnumerable.call(value, key)) {
+      throw new CanonicalJsonError(
+        keyPath(path, key),
+        "non-enumerable property",
+      );
+    }
+  }
+}
+
+function encode(value: unknown, path: string): string {
+  if (
+    value === null ||
+    typeof value === "boolean" ||
+    typeof value === "string"
+  ) {
+    return JSON.stringify(value);
+  }
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value)) {
+      throw new CanonicalJsonError(
+        path,
+        `number ${String(value)} is not a safe integer (use a decimal string)`,
+      );
+    }
+    // String(-0) is "0", so -0 serialises as 0.
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    checkOwnKeys(value, path);
+    const items: string[] = [];
+    for (let i = 0; i < value.length; i++) {
+      const itemPath = `${path}[${i}]`;
+      if (!(i in value)) throw new CanonicalJsonError(itemPath, "array hole");
+      items.push(encode(value[i], itemPath));
+    }
+    return `[${items.join(",")}]`;
+  }
+  if (typeof value === "object") {
+    if (!isPlainObject(value)) {
+      throw new CanonicalJsonError(path, "not a plain object");
+    }
+    checkOwnKeys(value, path);
+    const members = Object.keys(value)
+      .sort(byCodeUnit)
+      .map(
+        (key) =>
+          `${JSON.stringify(key)}:${encode(value[key], keyPath(path, key))}`,
+      );
+    return `{${members.join(",")}}`;
+  }
+  throw new CanonicalJsonError(path, `unsupported type ${typeof value}`);
+}
+
+/**
+ * Serialises a value as canonical JSON (ADR-0002): object keys sorted by
+ * code unit, arrays in caller order, no whitespace, no trailing newline.
+ * Accepts strings, booleans, null, safe integers, arrays and plain objects;
+ * anything else, and any property it would drop, throws a CanonicalJsonError
+ * naming its path.
+ */
+export function canonicalJson(value: unknown): string {
+  return encode(value, "$");
+}

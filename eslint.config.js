@@ -118,12 +118,32 @@ const modelProperties = [
     })),
 ];
 
-const tier = ({ files, imports, properties = coreProperties }) => ({
+// Tier (c) also bans `**` and `**=`: on numbers it is Number::exponentiate, which the
+// spec calls implementation-approximated, like Math.pow (ADR-0002 rule 2, gf-arch6/7).
+// No file exception yet: CAP-020 adds one for src/core/model/decimal.ts with that file.
+const modelSyntax = [
+  ...coreSyntax,
+  ...[
+    "BinaryExpression[operator='**']",
+    "AssignmentExpression[operator='**=']",
+  ].map((selector) => ({
+    selector,
+    message:
+      "** on numbers is not fixed by the spec; use * or a lookup (ADR-0002).",
+  })),
+];
+
+const tier = ({
+  files,
+  imports,
+  properties = coreProperties,
+  syntax = coreSyntax,
+}) => ({
   files,
   rules: {
     "no-restricted-globals": ["error", ...coreGlobals],
     "no-restricted-properties": ["error", ...properties],
-    "no-restricted-syntax": ["error", ...coreSyntax],
+    "no-restricted-syntax": ["error", ...syntax],
     "no-restricted-imports": ["error", { paths: imports }],
   },
 });
@@ -171,5 +191,6 @@ export default defineConfig(
     files: ["src/core/model/**/*.{ts,mts,cts}"],
     imports: dataOnlyImports,
     properties: modelProperties,
+    syntax: modelSyntax,
   }),
 );
