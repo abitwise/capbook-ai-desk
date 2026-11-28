@@ -168,3 +168,43 @@ describe("readInputFile", () => {
     });
   });
 });
+
+// CAP-057 security finding F1: the returned bytes must not share a backing store
+// with the 1 MiB + 1 scratch buffer, or `.buffer` exposes an earlier file's bytes.
+describe("readInputFile backing store (F1)", () => {
+  function expectExactBacking(bytes: Buffer, size: number) {
+    expect(bytes.length).toBe(size);
+    expect(bytes.byteOffset).toBe(0);
+    expect(bytes.buffer.byteLength).toBe(bytes.length);
+  }
+
+  it("returns a small file in an exact-size backing store", () => {
+    const { abs, given } = target("f1-small.bin");
+    writeFileSync(abs, Buffer.from("abc"));
+    const result = readInputFile(abs, given);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expectExactBacking(result.bytes, 3);
+    expect(result.bytes.toString()).toBe("abc");
+  });
+
+  it("returns an empty file in an exact-size backing store", () => {
+    const { abs, given } = target("f1-empty.bin");
+    writeFileSync(abs, "");
+    const result = readInputFile(abs, given);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expectExactBacking(result.bytes, 0);
+  });
+
+  it("returns a file of exactly the cap in an exact-size backing store", () => {
+    const { abs, given } = target("f1-cap.bin");
+    const want = pattern(MAX);
+    writeFileSync(abs, want);
+    const result = readInputFile(abs, given);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expectExactBacking(result.bytes, MAX);
+    expect(result.bytes.equals(want)).toBe(true);
+  });
+});
