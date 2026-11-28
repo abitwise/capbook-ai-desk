@@ -1,3 +1,4 @@
+import * as types from "node:util/types";
 import { replaceEscapeSet } from "./escape.js";
 import { byCodeUnit } from "./order.js";
 
@@ -15,6 +16,50 @@ export class CanonicalJsonError extends Error {
 function isPlainObject(value: object): value is Record<string, unknown> {
   const proto: unknown = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
+}
+
+// ADR-0002 rule 4 (gf-arch16): built-ins that keep their data in internal slots
+// are refused whatever their prototype, so a swapped one never writes as "{}".
+const BRANDS: readonly (readonly [string, (value: object) => boolean])[] = [
+  ["Map", types.isMap],
+  ["Set", types.isSet],
+  ["WeakMap", types.isWeakMap],
+  ["WeakSet", types.isWeakSet],
+  ["Date", types.isDate],
+  ["boxed primitive", types.isBoxedPrimitive],
+  ["Promise", types.isPromise],
+  ["ArrayBuffer", types.isArrayBuffer],
+  ["SharedArrayBuffer", types.isSharedArrayBuffer],
+  ["ArrayBuffer view", types.isArrayBufferView],
+  ["generator object", types.isGeneratorObject],
+  ["Map iterator", types.isMapIterator],
+  ["Set iterator", types.isSetIterator],
+];
+
+// node:util/types has no WeakRef or FinalizationRegistry check. Each method
+// starts with RequireInternalSlot, so it throws exactly when the brand is
+// missing, and changes no state. Read once, at module load, with Reflect.get,
+// and always called with an explicit receiver through Reflect.apply.
+type Probe = (this: object, ...args: object[]) => unknown;
+const PROBES: readonly (readonly [string, Probe, () => object[]])[] = [
+  ["WeakRef", Reflect.get(WeakRef.prototype, "deref"), () => []],
+  [
+    "FinalizationRegistry",
+    Reflect.get(FinalizationRegistry.prototype, "unregister"),
+    () => [{}], // a fresh token each call
+  ],
+];
+
+function probeBrand(value: object): string | undefined {
+  for (const [brand, method, args] of PROBES) {
+    try {
+      Reflect.apply(method, value, args());
+      return brand;
+    } catch {
+      // not this brand
+    }
+  }
+  return undefined;
 }
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -100,7 +145,8 @@ function encode(value: unknown, path: string): string {
     const items: string[] = [];
     for (let i = 0; i < value.length; i++) {
       const itemPath = `${path}[${i}]`;
-      if (!(i in value)) throw new CanonicalJsonError(itemPath, "array hole");
+      if (!Object.hasOwn(value, i))
+        throw new CanonicalJsonError(itemPath, "array hole");
       items.push(encode(value[i], itemPath));
     }
     return `[${items.join(",")}]`;
@@ -109,7 +155,23 @@ function encode(value: unknown, path: string): string {
     if (!isPlainObject(value)) {
       throw new CanonicalJsonError(path, "not a plain object");
     }
+    const brand = BRANDS.find(([, is]) => is(value))?.[0];
+    if (brand !== undefined) {
+      throw new CanonicalJsonError(
+        path,
+        `built-in ${brand} is not a plain object`,
+      );
+    }
     checkOwnKeys(value, path);
+    // A probe throws on every other object (slow), so it runs only with no own keys.
+    const probed =
+      Reflect.ownKeys(value).length === 0 ? probeBrand(value) : undefined;
+    if (probed !== undefined) {
+      throw new CanonicalJsonError(
+        path,
+        `built-in ${probed} is not a plain object`,
+      );
+    }
     const members = Object.keys(value)
       .sort(byCodeUnit)
       .map((key) => `${quote(key)}:${encode(value[key], keyPath(path, key))}`);
