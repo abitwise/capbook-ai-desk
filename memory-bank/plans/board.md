@@ -154,21 +154,20 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-008] doctor reports changes made around the core  (owner: Architect, since: 2026-11-28)
 
-## Ready for Dev (WIP 6/6)
+## Ready for Dev (WIP 5/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Tech Lead, since: 2026-11-28)
-- [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-015] Position versions, heads and positions diff  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Software Engineer, since: 2026-11-28)
 
 ## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 1/2)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Security/NFR, since: 2026-11-28)
+## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 0/4)
 
@@ -188,6 +187,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Orchestrator, since: 2026-11-28)
 
 ## Blocked (visible, time-tracked)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Tech Lead, since: 2026-11-28)
 
 ## Conventions
 
