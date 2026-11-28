@@ -13,6 +13,7 @@
 | 2026-11-28T17:28:23.348Z | decision | orchestrator | high |  | Owner decisions (fifth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "1. yes; 2. let's do epic-based UATs, accept ; 3. refused import list can list first 1000, but we can reduce it to 200 as well, broker exports are probably less than 1 MiB, last was 90 KiB, if i don't put branch protection on are there more risks? But at the same time are we faster?" |
 | 2026-11-28T17:30:44.178Z | observation | uat-planner | high |  | UAT Planner, subtask uat-e001-1, 2026-11-28: owner decision 20261128T172823Z-orchestrator-decision-33ae85e0, item 2, carried out. |
 | 2026-11-28T19:56:28.580Z | decision | orchestrator | high |  | Owner decisions (sixth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "accept CAP-006; UAT option A; rebase CAP-004" |
+| 2026-11-28T21:18:24.297Z | decision | orchestrator | high |  | Owner decisions (seventh set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "option two, merge locally and we will update main by pushing directly, this increases development speed. Later when all epics are done and we will start new features we cn switch over to more established PR-based development." |
 
 ## Superseded (history)
 
