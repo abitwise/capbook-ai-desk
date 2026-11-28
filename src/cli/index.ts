@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 import { run } from "./main.js";
 
-const result = run(process.argv.slice(2));
+// The one place the process state is read (ADR-0002 rule 1).
+const result = await run(process.argv.slice(2), {
+  now: new Date(),
+  env: process.env,
+  cwd: process.cwd(),
+});
 process.stdout.write(result.stdout);
 process.stderr.write(result.stderr);
 process.exitCode = result.code;

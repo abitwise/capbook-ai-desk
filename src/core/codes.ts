@@ -1,0 +1,54 @@
+// The error and warning code registry (ADR-0007). Every code a command emits is
+// listed here and in docs/commands.md; test/core/codes.test.ts keeps the two equal.
+// Leaf module: imports nothing from src/core (ADR-0007 gf-arch8).
+
+type Entry = { kind: "error"; exit: 1 | 2 } | { kind: "warning"; exit: null };
+
+const usage = { kind: "error", exit: 2 } as const;
+
+export const CODES = {
+  // CLI usage and internal codes, ADR-0007 (gf-arch8, FLAG_MISSING gf-arch10).
+  COMMAND_UNKNOWN: usage,
+  FLAG_UNKNOWN: usage,
+  FLAG_VALUE_INVALID: usage,
+  FLAG_MISSING: usage,
+  ARGUMENT_UNEXPECTED: usage,
+  ARGUMENT_MISSING: usage,
+  AS_OF_INVALID: usage,
+  PROFILE_INVALID: usage,
+  INTERNAL_ERROR: { kind: "error", exit: 1 },
+  // ADR-0020.
+  CONFIG_INVALID: usage,
+  DISPATCH_SETTING_INVALID: usage,
+  DISPATCH_REQUIRED: usage,
+  DISPATCH_FORCED: { kind: "warning", exit: null },
+  // ADR-0021.
+  VERDICT_REQUIRED: usage,
+  RUN_FLAG_REQUIRED: usage,
+  VERDICT_SUBJECT_INVALID: usage,
+  FLAG_NOT_APPLICABLE: usage,
+  // ADR-0022.
+  REF_NOT_FOUND: usage,
+  REF_KIND_UNKNOWN: usage,
+  REF_MALFORMED: usage,
+  // ADR-0026 table.
+  ROW_DUPLICATE: usage,
+  ROW_ACCOUNT_MISMATCH: usage,
+  CURRENCY_MISMATCH: usage,
+  BOOK_EXISTS: usage,
+  INIT_TARGET_NOT_EMPTY: usage,
+  NOT_A_BOOK: usage,
+  POSITIONS_HEAD_NONE: usage,
+  POLICY_HEAD_NONE: usage,
+  ARTIFACT_DUPLICATE: usage,
+  SUPERSEDES_REQUIRED: usage,
+  NOTHING_TO_ADOPT: usage,
+  PACK_UNDEFINED: usage,
+  PROPOSAL_NOT_IN_RUN: usage,
+} as const satisfies Record<string, Entry>;
+
+export type Code = keyof typeof CODES;
+export type ErrorCode = {
+  [K in Code]: (typeof CODES)[K]["kind"] extends "error" ? K : never;
+}[Code];
+export type WarningCode = Exclude<Code, ErrorCode>;

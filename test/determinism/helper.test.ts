@@ -147,6 +147,49 @@ describe("determinism helper (criterion 5)", { timeout: 60_000 }, () => {
   });
 });
 
+// CAP-005 QE gap 3: the routes beyond Date.now and new Date() follow the fake too.
+describe("fake clock routes (CAP-006 T8)", { timeout: 60_000 }, () => {
+  const expected = (year: string) => {
+    const yy = year.slice(2);
+    const temporal = "Temporal" in globalThis;
+    return [
+      `${year}-01-15T12:00:00.000Z`,
+      `1/15/${yy}`,
+      year,
+      ...(temporal
+        ? [`${year}-01-15T12:00:00Z`, `${year}-01-15`]
+        : ["no-temporal"]),
+    ].join("\n");
+  };
+
+  it("fakes the constructor, Intl no-argument and Temporal.Now routes", () => {
+    const runs = runAcrossEnvs(node, [fixture("clock-routes")]);
+    expect(runs[0]?.stdout.toString()).toBe(`${expected("2026")}\n`);
+  });
+
+  it("each of the 12 runs prints the values of its own fake clock", () => {
+    const runs = runAcrossEnvs(node, [fixture("clock-routes")]);
+    expect(runs).toHaveLength(12);
+    for (const run of runs) {
+      const year = run.label.includes("now=2028") ? "2028" : "2026";
+      expect({ label: run.label, out: run.stdout.toString() }).toEqual({
+        label: run.label,
+        out: `${expected(year)}\n`,
+      });
+    }
+  });
+
+  it("leaves an explicit Intl argument untouched", () => {
+    const runs = runAcrossEnvs(node, [
+      "-e",
+      'process.stdout.write(new Intl.DateTimeFormat("en-US", {timeZone: "UTC"}).format(new Date(Date.UTC(2020, 0, 2))))',
+    ]);
+    expect(runs.map((run) => run.stdout.toString())).toEqual(
+      Array.from({ length: 12 }, () => "1/2/2020"),
+    );
+  });
+});
+
 describe("compareRuns", () => {
   const run = (label: string, stdout: string, stderr = "", status = 0) =>
     ({

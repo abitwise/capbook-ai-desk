@@ -1,0 +1,109 @@
+# capdesk commands
+
+The record of capdesk's commands, flags, output, exit codes and error codes (ADR-0007). Each command ticket adds its command section, its flags and its codes here. `test/core/codes.test.ts` fails when the `## Codes` table and the code registry `src/core/codes.ts` differ.
+
+## Global flags
+
+| Flag                                | Default               | Meaning                                                                                                                                                                                                                                                     |
+| ----------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--book <dir>`                      | the working directory | The book to act on. Resolved against the working directory; no upward search, and no existence check in the CLI itself (a command that needs a book refuses with `NOT_A_BOOK`).                                                                             |
+| `--json`                            | off                   | Print exactly one JSON document on stdout, success or failure. On when the exact token `--json` appears before any `--`.                                                                                                                                    |
+| `--as-of <YYYY-MM-DD>`              | today's local date    | The as-of date, on commands that take it. Must be a real calendar date. Echoed as `as_of` in every result. On a command that does not take it: `FLAG_NOT_APPLICABLE`, `field: as-of`.                                                                       |
+| `--profile <interactive\|readonly>` | `interactive`         | The profile. `monitor` is refused in M0 (`PROFILE_INVALID`). Given more than once, every value must be valid and the most restrictive applies (`readonly` over `interactive`), the same rule ADR-0007 applies between this flag and a run's pinned profile. |
+
+## Output
+
+With `--json`, stdout holds exactly one JSON document and a newline, in canonical form (keys sorted, no whitespace; ADR-0002 rule 4):
+
+```json
+{
+  "as_of": "2026-11-27",
+  "command": "...",
+  "data": {},
+  "errors": [],
+  "ok": true,
+  "warnings": []
+}
+```
+
+- `ok`: `false` exactly when `errors` is non-empty.
+- `command`: the command's name (`version`, `help`, `run start`, ...). For an unknown command, its first word.
+- `as_of`: the as-of date used, or the default when the command takes none. When `--as-of` is given, it is echoed as given, also when it is refused (`AS_OF_INVALID`, `FLAG_NOT_APPLICABLE`), so a refusal depends on argv alone (NFR-01). A value counts as given always in the `--as-of=<v>` form, and in the `--as-of <v>` form unless `v` starts with `-` and is longer than one character; given more than once, the last one counts. `--as-of` with no value is `FLAG_VALUE_INVALID` with the default `as_of`.
+- `errors[]` and `warnings[]`: `{"code": "UPPER_SNAKE", "message": "...", "file"?: "...", "line"?: n, "field"?: "...", "hint"?: "..."}`. `field` names a flag without dashes. Codes are stable; messages may improve.
+- A handler throw or data with no canonical JSON form (a non-integer number, for example) gives `INTERNAL_ERROR` with `data: {}`; never half a document. The stack goes to stderr.
+- A handler result that breaks this shape (an unregistered code or one of the wrong kind, an extra key, `data` that is not a plain object, another `command` or `as_of`, `ok` that does not match `errors`, a text renderer that returns no string) gives `INTERNAL_ERROR` with `data: {}`; the message names the broken rule and path, never the value.
+
+Without `--json`, the result is plain text on stdout and every error and warning goes to stderr as `capdesk: <CODE>: <message> (file: ..., line: ..., field: ...)`, with the hint on its own line. No colour, and no control byte other than tab and newline, is ever written; others are printed as `\xNN`.
+
+## Usage checks
+
+Usage checks read argv only. They run in `src/cli`, in this order, before any handler and so before any book check (ADR-0026 refusal order, step 1). Each stage runs only when the one before passed, and a failing stage reports only its own errors.
+
+1. Command: the longest registered name matching the leading positionals, word for word. None: `COMMAND_UNKNOWN`. No positionals: `--help` (or `--version`).
+2. Strict parse of the global and the command's flags: `FLAG_UNKNOWN` (a flag neither defines) or `FLAG_VALUE_INVALID` (a missing value, a value on a boolean flag). Then, together: an empty value for any string flag (`FLAG_VALUE_INVALID`), the positional count (`ARGUMENT_MISSING`, `ARGUMENT_UNEXPECTED`) and each absent required flag, in the declared order (`FLAG_MISSING`).
+3. Globals, together: `--as-of` (`FLAG_NOT_APPLICABLE` or `AS_OF_INVALID`) and `--profile` (`PROFILE_INVALID`).
+
+Missing flags, three codes (ADR-0007 gf-arch10):
+
+- `FLAG_MISSING`: a flag the command requires is absent from argv; decided from argv alone.
+- `FLAG_VALUE_INVALID`: the flag is present with no value or an empty value (`--date` at the end, `--date ""`, `--date=`).
+- `*_REQUIRED` (`RUN_FLAG_REQUIRED`, `DISPATCH_REQUIRED`, `APPROVAL_REQUIRED`): the requirement depends on book state or the gate, so it is checked later, after the book is opened.
+
+## Exit codes
+
+| Exit | Meaning                                                                                             |
+| ---- | --------------------------------------------------------------------------------------------------- |
+| `0`  | ok                                                                                                  |
+| `1`  | unexpected failure: I/O, git, book locked, internal error                                           |
+| `2`  | validation failure: bad flags or arguments, schema errors, refusals; the book is unchanged (NFR-10) |
+| `10` | reserved for `signals scan` (M2); no M0 command returns it                                          |
+
+## Commands
+
+### `--version`
+
+Prints the capdesk version. `data: {"version": "..."}`. Takes no `--as-of`. Required flags: none.
+
+### `--help`
+
+Prints usage, the global flags and the commands; also printed with no arguments. `data: {"commands": [{"name", "summary"}]}`, sorted by name. Takes no `--as-of`. Required flags: none.
+
+## Codes
+
+One row per registered code, in code-unit order. Exit `none` is a warning.
+
+| Code                       | Kind    | Exit | Commands                                                                   | Source                         |
+| -------------------------- | ------- | ---- | -------------------------------------------------------------------------- | ------------------------------ |
+| `ARGUMENT_MISSING`         | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
+| `ARGUMENT_UNEXPECTED`      | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
+| `ARTIFACT_DUPLICATE`       | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023             |
+| `AS_OF_INVALID`            | error   | 2    | commands that take `--as-of`                                               | ADR-0007 (gf-arch8)            |
+| `BOOK_EXISTS`              | error   | 2    | `init`                                                                     | ADR-0026                       |
+| `COMMAND_UNKNOWN`          | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
+| `CONFIG_INVALID`           | error   | 2    | commands that read `.capdesk/config.yaml`                                  | ADR-0020                       |
+| `CURRENCY_MISMATCH`        | error   | 2    | `positions import`, `prices set`                                           | ADR-0026, ADR-0018             |
+| `DISPATCH_FORCED`          | warning | none | `run start`                                                                | ADR-0020                       |
+| `DISPATCH_REQUIRED`        | error   | 2    | `run start`                                                                | ADR-0020                       |
+| `DISPATCH_SETTING_INVALID` | error   | 2    | `init`, `ledger adopt`, commands that read the config                      | ADR-0020                       |
+| `FLAG_MISSING`             | error   | 2    | every command that declares required flags                                 | ADR-0007 (gf-arch10)           |
+| `FLAG_NOT_APPLICABLE`      | error   | 2    | every command (`--as-of` where not taken); `policy set`, `artifact submit` | ADR-0021, ADR-0007 (gf-arch8)  |
+| `FLAG_UNKNOWN`             | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
+| `FLAG_VALUE_INVALID`       | error   | 2    | every command                                                              | ADR-0007 (gf-arch8, gf-arch10) |
+| `INIT_TARGET_NOT_EMPTY`    | error   | 2    | `init`                                                                     | ADR-0026                       |
+| `INTERNAL_ERROR`           | error   | 1    | every command                                                              | ADR-0007 (gf-arch8)            |
+| `NOTHING_TO_ADOPT`         | error   | 2    | `ledger adopt`                                                             | ADR-0026                       |
+| `NOT_A_BOOK`               | error   | 2    | every command except `init`, `--version`, `--help`                         | ADR-0026                       |
+| `PACK_UNDEFINED`           | error   | 2    | `context`                                                                  | ADR-0026                       |
+| `POLICY_HEAD_NONE`         | error   | 2    | `compute`, `render`, `context`                                             | ADR-0026                       |
+| `POSITIONS_HEAD_NONE`      | error   | 2    | `compute`, `render`, `context`                                             | ADR-0026                       |
+| `PROFILE_INVALID`          | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
+| `PROPOSAL_NOT_IN_RUN`      | error   | 2    | `context`                                                                  | ADR-0026, ADR-0025             |
+| `REF_KIND_UNKNOWN`         | error   | 2    | `verify`                                                                   | ADR-0022                       |
+| `REF_MALFORMED`            | error   | 2    | `verify`                                                                   | ADR-0022                       |
+| `REF_NOT_FOUND`            | error   | 2    | `verify`                                                                   | ADR-0022                       |
+| `ROW_ACCOUNT_MISMATCH`     | error   | 2    | `positions import`                                                         | ADR-0026                       |
+| `ROW_DUPLICATE`            | error   | 2    | `positions import`                                                         | ADR-0026                       |
+| `RUN_FLAG_REQUIRED`        | error   | 2    | gated writes without `--run` while a run is open                           | ADR-0021                       |
+| `SUPERSEDES_REQUIRED`      | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023             |
+| `VERDICT_REQUIRED`         | error   | 2    | gated writes with `--run`                                                  | ADR-0021                       |
+| `VERDICT_SUBJECT_INVALID`  | error   | 2    | `artifact submit` (compliance verdict)                                     | ADR-0021                       |
