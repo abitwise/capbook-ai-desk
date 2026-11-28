@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-006-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-27T23:52:20.065Z |
-| cap-004-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-27T23:52:20.106Z |
+| cap-004-sec | grugops-security-nfr | grugops-security-nfr |  | 2026-11-27T23:59:51.568Z |
+| cap-006-tl3 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-28T00:01:36.853Z |
