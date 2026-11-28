@@ -1,6 +1,7 @@
 {
   "name": "capdesk",
   "version": "0.0.0",
+  "private": true,
   "description": "Local-first portfolio book and AI desk CLI.",
   "type": "module",
   "license": "FSL-1.1-MIT",
