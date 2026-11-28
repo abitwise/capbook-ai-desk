@@ -3,6 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-059-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-28T23:25:06.364Z |
-| cap-058-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-28T23:26:14.028Z |
-| cap-052-dev | grugops-software-engineer-mid | grugops-software-engineer-mid |  | 2026-11-28T23:27:49.016Z |
+| cap-052-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-28T23:32:45.151Z |
+| gf-plan19 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-28T23:32:45.181Z |
+| gf-tl5 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-28T23:32:45.219Z |

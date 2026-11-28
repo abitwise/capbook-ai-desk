@@ -161,17 +161,17 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-015] Position versions, heads and positions diff  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 1/3)
-- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Software Engineer, since: 2026-11-28)
+## In Development (WIP 0/3)
 
-## In Review (WIP 2/3)
-- [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: QE, since: 2026-11-28)
-- [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: QE, since: 2026-11-28)
+## In Review (WIP 1/3)
+- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: QE, since: 2026-11-28)
 
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 2/4)
+- [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Human owner, since: 2026-11-28)
+- [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Human owner, since: 2026-11-28)
 
 ## In UAT (WIP 2/4)
 - [CAP-054] Interim private flag in package.json  (owner: Human owner, since: 2026-11-28)
