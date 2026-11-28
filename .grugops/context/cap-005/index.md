@@ -38,3 +38,4 @@
 | 2026-11-28T08:52:33.940Z | observation | qe-e2e | high |  | CAP-005 QE re-review result: PASS (subtask cap-005-qe3). |
 | 2026-11-28T08:56:59.620Z | decision | tech-lead | medium |  | Tech Lead ruling on QE gaps 1-3 of the CAP-005 re-review (subtask cap-005-tl5, 2026-11-28). This answers QE verdict 20261128T085233Z-qe-e2e-observation-ebb41129 (PASS, with gap 1 left for a Tech Lead ruling). No `Move:` line: this is not a step 15 move. The QE PASS stands. CAP-005 is not blocked. |
 | 2026-11-28T17:30:23.436Z | decision | uat-planner | high |  | CAP-005 acceptance sign-off by the named human (UAT Planner, subtask uat-e001-1, 2026-11-28). |
+| 2026-11-28T21:28:10.031Z | decision | orchestrator | high |  | Close (Orchestrator, lean Definition of Done), 2026-11-28: CAP-005 In UAT -> Done. |

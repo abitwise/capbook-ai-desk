@@ -35,3 +35,4 @@
 {"id":"20261128T175814Z-security-nfr-decision-beeb88c4","kind":"decision","by":"security-nfr","at":"2026-11-28T17:58:14.073Z","verified_by":"","confidence":"high","refs":["CAP-006","CAP-055","CAP-004","CAP-017","ADR-0002","ADR-0007","NFR-01","NFR-04","src/cli/main.ts","docs/commands.md"],"supersedes":null}
 {"id":"20261128T175846Z-orchestrator-decision-124c12bf","kind":"decision","by":"orchestrator","at":"2026-11-28T17:58:46.634Z","verified_by":"","confidence":"high","refs":["CAP-006","CAP-055"],"supersedes":null}
 {"id":"20261128T195628Z-orchestrator-decision-da43fc03","kind":"decision","by":"orchestrator","at":"2026-11-28T19:56:28.634Z","verified_by":"","confidence":"high","refs":["CAP-006","EPIC-001"],"supersedes":null}
+{"id":"20261128T212810Z-orchestrator-decision-4189ae71","kind":"decision","by":"orchestrator","at":"2026-11-28T21:28:10.145Z","verified_by":"","confidence":"high","refs":["CAP-006"],"supersedes":null}

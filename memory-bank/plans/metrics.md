@@ -1,5 +1,5 @@
 # Metrics
-_Updated: <date>_
+_Updated: 2026-11-28 by Orchestrator_
 
 <!--
   FORMAT — read before you fill values. (clear voice; this is a technical file, not a role prompt.)
@@ -14,12 +14,12 @@ _Updated: <date>_
 
 | Metric | Meaning | Value | Period |
 |--------|---------|-------|--------|
-| Throughput | tickets reaching Done per period | | |
+| Throughput | tickets reaching Done per period | 5 (CAP-001, 004, 005, 006, 016) | 2026-11-27 to 2026-11-28 |
 | Cycle time | Ready for Dev -> Done, median | | |
-| Lead time | Backlog -> Done, median | | |
+| Lead time | Backlog -> Done, median | 1 day (created 2026-11-27, Done 2026-11-28) | 2026-11-27 to 2026-11-28 |
 | WIP | average tickets in flight | | |
 | Blocked time | total/median time in Blocked | | |
-| Rework rate | tickets bounced back a column (e.g. Review -> Development) | | |
-| Gate pass rate | first-pass PASS at quality + security gates | | |
+| Rework rate | tickets bounced back a column (e.g. Review -> Development) | 4 of 5 (CAP-001, 005, 006, 016 went to Blocked at least once) | 2026-11-27 to 2026-11-28 |
+| Gate pass rate | first-pass PASS at quality + security gates | 1 of 5 (CAP-004) | 2026-11-27 to 2026-11-28 |
 | Escaped defects | bugs found in UAT or prod that tests missed | | |
 | Velocity | (scrum) size points per sprint | | |

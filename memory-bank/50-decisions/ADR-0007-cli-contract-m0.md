@@ -45,6 +45,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch18). The edits are marked "
 - The exact commands get their POSIX shell quoting rule, which gf-arch15 left to CAP-017.
 - How the core escapes text in the YAML and markdown it writes is in ADR-0002 rule 4 (gf-arch18), not here.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch20). Answers open point 3 of the CAP-012 Tech Lead plan (context `cap-012`, note 20261128T213416Z-tech-lead-decision-159ffbaa). More than one approval on one command is `FLAG_NOT_APPLICABLE`: `--approval` together with `--approval-file`, or either flag given twice. The edit is one bullet under `FLAG_NOT_APPLICABLE`, marked "(gf-arch20)". No new code. Points 1 and 2 of the same plan are ruled in ADR-0026 (gf-arch20) and ADR-0012 (gf-arch20).
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -172,6 +174,10 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch18). The edits are marked "
 - **`FLAG_NOT_APPLICABLE` is the one code for a known flag used where it does not apply** (ADR-0021 introduced it for `--instruments` without `--dry-run`). `field` names the flag without dashes. It covers:
   - `--as-of` on a command that does not take it, `field: as-of`;
   - `artifact submit --dry-run` with an ungated kind (`status-pack`, `compliance-verdict`), `field: dry-run`, hint "this kind is not gated; submit it without `--dry-run`" (CAP-033). Only `strategy`, `strategy-digest` and `profile` take `--dry-run` (ADR-0021).
+  - (gf-arch20) more than one approval on a command that takes one: `--approval` and `--approval-file` together, or either one given twice. `field` names the flag of the second approval token in argv, without dashes. The hint is fixed text: pass the approval once, as `--approval <text>` or `--approval-file <path>`. There is exactly one error, however many approval tokens argv holds.
+    - It is decided from argv, in the globals stage of step 1 (ADR-0026, gf-arch20). So no approval file is opened, and no `INPUT_FILE_*` or `APPROVAL_REQUIRED` error is added.
+    - On a command that takes no approval, or on a `--dry-run`, the one error is `APPROVAL_NOT_APPLICABLE` instead (ADR-0026, gf-arch20). Dropping every approval fixes that case, so telling the agent to keep one would be wrong.
+    - Why it is refused rather than resolved. Measured 2026-11-28 (gf-arch20) on Node v26.12.1: `parseArgs` with a string option keeps only the last value, so `--approval a --approval b` parses as `b`. The ledger would then record an instruction other than the one given, and the first would be dropped silently, against ADR-0012 ("never silently dropped") and NFR-10. `--as-of` keeps the last value and `--profile` keeps the most restrictive one. Neither value is stored as the owner's words.
   The split with `FLAG_UNKNOWN`: a flag this command's option set does not define at all is `FLAG_UNKNOWN`, from the strict parse (for example `ledger adopt --run R`, since adopt has no `--run`, ADR-0024). A flag the command defines, or a global flag, given in a combination or on a command where it has no meaning is `FLAG_NOT_APPLICABLE`. `APPROVAL_NOT_APPLICABLE` (ADR-0012) stays as it is: it predates this rule and its hint is specific.
 - **Contract modules.** `src/core/codes.ts` (the code registry) and `src/core/result.ts` (the result object, `Problem`, `succeed`, `fail`, `exitCodeFor`) sit at the root of `src/core`, as the CAP-006 plan proposes. They are the library's shared contract (library parity, below): every `src/core` module returns that result, and `src/cli` only prints it. Rules:
   - they import nothing from `src/core` except each other (`result.ts` imports `codes.ts`), so no core module can create an import cycle through them;
@@ -204,6 +210,9 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch18). The edits are marked "
 - (gf-arch18) A separate, larger cap for the policy and instrument checks. Rejected. One constant is simpler, and an agent reads all four results the same way.
 - (gf-arch18) Quote every argument of an exact command. Rejected. `'capdesk' 'positions' 'import'` is harder to read, and the bare set is safe in every POSIX shell.
 - (gf-arch18) Backslash-escape each special character, or use `$'…'` quoting. Rejected. Backslash escaping cannot carry LF, and `$'…'` was not POSIX before 2024, so `dash` and older shells may not have it (`UNKNOWN - verify`).
+- (gf-arch20) Two approvals: `APPROVAL_NOT_APPLICABLE`. Rejected. Its remedy is to remove the approval, and here the remedy is to keep one. This ADR and ADR-0026 split a code where the remedy differs, and gf-arch8 kept `APPROVAL_NOT_APPLICABLE` for ungated commands and dry runs.
+- (gf-arch20) Two approvals: `FLAG_VALUE_INVALID`. Rejected. Each value is well-formed. The fault is the combination.
+- (gf-arch20) Two approvals: join them, or keep the last or the file. Rejected. The core would record text the owner did not give as one instruction, or drop text silently.
 
 ## Consequences
 
@@ -227,6 +236,7 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch18). The edits are marked "
   - **CAP-011:** the cap on the `instruments set` validation, with a case of more than 200 faults, and on the `--instruments` merged-master check.
   - **CAP-019:** the input file read and the cap, as for CSV, with the JSON stage in place of the CSV and header stages.
   - **CAP-017:** the POSIX quoting of `add_command`, `map_command` and `retry_command`, with the vectors and a shell round trip.
+  - (gf-arch20) **CAP-012:** two approvals give `FLAG_NOT_APPLICABLE` as the bullet under `FLAG_NOT_APPLICABLE` says, with a case for both flags, one for a repeated flag, and one on an ungated command. BA/PM adds the criteria; this ADR edits no ticket.
   - Not ruled here, for a later Architect pass: other checks that list one fault per item of a caller-named input. `verify` reports every failing record mention in file order (ADR-0022 rule 3), so a 1 MiB artifact could give thousands of `REF_*` errors (CAP-032, CAP-033). The same may hold for the block checks of CAP-031. Both are `UNKNOWN - verify`.
 
 ## Rollback
@@ -238,3 +248,5 @@ Commands and flags are additive until M7. Renaming one before M7 means updating 
 (gf-arch17) The cap is one constant. Moving it within 200 to 1000 needs an amendment here and new golden files, and nothing in the book changes. Removing it returns to owner decision 8 as first written, and the 2 MiB bound on the input cap applies again (ADR-0026).
 
 (gf-arch18) The policy and instrument checks leave the cap by an amendment here and new golden files; nothing in the book changes. The quoting rule changes by an amendment here, one function in CAP-017 and new golden files. No book file holds an exact command.
+
+(gf-arch20) Allowing two approvals later needs an amendment here, with a rule for which text is recorded, and new CAP-012 criteria. No book data changes, because the refusal writes nothing.
