@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-052-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-28T23:32:45.151Z |
-| gf-tl5 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-28T23:32:45.219Z |
+| gf-analysis8 | grugops-system-analyst | grugops-system-analyst |  | 2026-11-28T23:43:54.589Z |
+| gf-plan20 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-28T23:49:17.621Z |

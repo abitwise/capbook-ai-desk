@@ -95,6 +95,7 @@ limit (default from `factory.config.json#wip_limits`):
 WIP limits come from config (`wip_limits`); the numbers above are the lean defaults.
 
 ## Backlog (WIP unlimited)
+- [CAP-015] Position versions, heads and positions diff  (owner: BA/PM, since: 2026-11-28)
 - [CAP-053] Package file list for publishing  (owner: BA/PM, since: 2026-11-27)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
@@ -155,16 +156,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 4/6)
+## Ready for Dev (WIP 3/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
-- [CAP-015] Position versions, heads and positions diff  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: QE, since: 2026-11-28)
+## In Review (WIP 0/3)
 
 
 ## In Security/NFR (WIP 0/2)
@@ -190,6 +189,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Blocked (visible, time-tracked)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Tech Lead, since: 2026-11-28)
+- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Tech Lead, since: 2026-11-28)
 
 ## Conventions
 
