@@ -34,6 +34,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch13). This answers the `Temp
 - Rule 2: the `Temporal` global joins the `src/core` banned globals, landed by CAP-052.
 - The CAP-052 items L1 to L4 are not ratified here; that is a separate amendment.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch14). Rule 2 gains the CAP-052 bans: Security/NFR items L1 to L4 from the CAP-001 review (context `cap-001`, notes 20261127T232715Z-security-nfr-observation-96aaf0e7 and 20261127T232719Z-security-nfr-decision-3a508e9c), ratified with a few Architect additions in the same classes. It also states how the M2 provider exception interacts with them. The `UNKNOWN - verify` on whether an undeclared `Temporal` is flagged is now measured. The edited text is marked "(gf-arch14)". Not decided here: the CAP-001 R1 hand-off (`src/core` TypeScript only), which waits on the owner.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -80,8 +82,43 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
   - its zoned and calendar parts read the time-zone and calendar data of the Node build, which can differ between Node versions;
   - a name ban on the global also catches an alias such as `const N = Temporal.Now`.
 
-  This adds a ban and relaxes nothing. It lands with **CAP-052**, next to its L3 clock reads. It does not land in CAP-006 or in the CAP-001 re-fix. CAP-052 adds lint cases: `Temporal.Now.instant()` and `Temporal.PlainDate.from("2026-01-01")` linted as `src/core/book/x.ts` and as `src/core/model/x.ts` each give a `no-restricted-globals` error, and the same text as `src/cli/x.ts` gives none from this ban. Whether `no-restricted-globals` flags `Temporal` when the lint config does not declare it as a known global is `UNKNOWN - verify`, and those cases prove it.
+  This adds a ban and relaxes nothing. It lands with **CAP-052**, next to its L3 clock reads. It does not land in CAP-006 or in the CAP-001 re-fix. CAP-052 adds lint cases: `Temporal.Now.instant()` and `Temporal.PlainDate.from("2026-01-01")` linted as `src/core/book/x.ts` and as `src/core/model/x.ts` each give a `no-restricted-globals` error, and the same text as `src/cli/x.ts` gives none from this ban. ~~Whether `no-restricted-globals` flags `Temporal` when the lint config does not declare it as a known global is `UNKNOWN - verify`, and those cases prove it.~~ (gf-arch14) Measured: `no-restricted-globals` does flag an undeclared `Temporal` (the probe in the next bullet). The CAP-052 cases stay as the regression proof.
+- (gf-arch14) **Routes to a module, the `process` global, more clock reads, and code built at run time (CAP-052).** These rulings cover Security/NFR items L1 to L4. Each adds a ban and relaxes nothing. Tiers are as in `eslint.config.js`: (a) all of `src/core`, (b) `src/core/{model,context,artifacts}`, (c) `src/core/model`. "Architect addition" marks a ban that Security/NFR did not list but that is in the same class. Security/NFR confirms those in the CAP-052 review.
+  - **L1, routes to a module, tier (a), inherited by every tier:**
+    - `no-restricted-imports`: `node:module`. Architect addition: `node:http2` and `node:inspector` (both reach the network), and `node:vm` and `node:worker_threads` (both run code built at run time, like `eval`). Each comes with its bare twin. The tier (b) and (c) import lists are built from the shared base list, so they inherit these.
+    - `no-restricted-syntax`: an `ImportExpression` selector in `coreSyntax`, so `modelSyntax` inherits it.
+    - `no-restricted-globals`: `require` in `coreGlobals`. Architect addition: `module`, which reaches `module.require` in a `.cts` file.
+    - `no-restricted-properties`: `process.getBuiltinModule` in `coreProperties`. Architect addition: `process.binding` and `process.dlopen` (raw bindings and native add-ons).
+  - **L2:** `no-restricted-globals` also lists `process` in tiers (b) and (c), matching their `node:process` import ban. Tier (a) keeps the `process` global for `src/core/book`, with its named property bans.
+    - Mechanism: `tier()` gains a globals parameter that defaults to `coreGlobals`. Tiers (b) and (c) pass `[...coreGlobals, process]`. Flat config replaces a rule's options, so that list must hold all of `coreGlobals`, as `modelSyntax` does for the syntax selectors.
+  - **L3, clock and randomness reads under rule 1:**
+    - `performance` in `coreGlobals`. This covers `performance.now()` and `performance.timeOrigin`. The existing `performance.now` property ban stays.
+    - `process.hrtime` and `process.uptime` in `coreProperties`. The `process.hrtime` entry also catches `process.hrtime.bigint()` (measured below).
+    - Architect addition: `crypto.getRandomValues` in `coreProperties`, the Web Crypto twin of the banned `crypto.randomBytes`.
+    - `Temporal` stays as ruled above (gf-arch13).
+  - **L4:** the core ESLint rules `no-eval` and `no-new-func` at `error` for `src/**`, `src/cli` included (ASVS V1.3.2). `@typescript-eslint/no-implied-eval` stays as it is in the type-aware run.
+  - **Measured on 2026-11-28 (gf-arch14).** The probe used ESLint 10.16.0 and typescript-eslint 8.74.0. It loaded the CAP-005 `eslint.config.js` at 0224a22 plus one probe block, with `disableTypeChecked` as the lint tests run, linted text as `src/core/book/x.ts`, and wrote nothing:
+    - `no-restricted-globals` flags `Temporal.Now.instant()`, `const r = require`, `module.require(…)`, `performance.timeOrigin`, `process.exitCode = 1` and `fetch(…)`. None of these names is declared as a global for `.ts` files in that config.
+    - `no-restricted-properties` flags `process.getBuiltinModule(…)`, `process.hrtime.bigint()`, `process.uptime()` and `process.binding(…)`.
+    - `no-restricted-syntax` flags `await import("node:net")`.
+    - `no-restricted-imports` flags a static import from `node:module` or `node:http2`.
+    - `no-eval` flags `eval("1")`, and `no-new-func` flags `new Function("return 1")`.
+    - On Node v26.12.1, `process.getBuiltinModule`, `process.binding` and `process.dlopen` are functions. Whether the Node 24.11.0 floor has each one is `UNKNOWN - verify`. A ban on a property the floor lacks costs nothing.
+    - A grep of `src/core` at 0224a22 (CAP-005), 0d5541a (CAP-016) and a412cf8 (CAP-006) finds none of the banned names, so the clean tree stays green.
+  - **Not closed by lint, and left to review and the rule 6 test:**
+    - accepted risk A1 (aliases, `Reflect`, the constructor cast);
+    - `node:child_process` in tier (a), because `src/core/book` runs git, and a child process can reach the network;
+    - other `process` reads in tier (a), such as `process.pid` or `process.cpuUsage()`.
 - The price provider (M2) will live in `src/core/prices/providers/` with its own lint exception for network imports, recorded in that milestone's ADR.
+  - (gf-arch14) **How it interacts with the CAP-052 bans.**
+    - The exception covers that directory only, with the `{ts,mts,cts}` set (gf-arch11). It lifts only the network bans the provider needs: named network modules and/or `fetch`.
+    - It never lifts:
+      - the L1 module routes: `node:module`, `require`, `module`, `process.getBuiltinModule`, `process.binding`, `process.dlopen`, `node:vm`, `node:worker_threads`;
+      - the L3 clock reads;
+      - L4.
+    - If the provider needs a dynamic `import()`, the M2 ADR states why and lifts the `ImportExpression` selector for that directory only.
+    - Flat config replaces a rule's options. So the exception block re-lists every other entry of each rule it touches: all of `coreGlobals` except `fetch`, and every other banned module. This is the same pattern as the CAP-020 `decimal.ts` exception. A lint test proves that the other entries still fire in that directory.
+    - CAP-052 lands before the M2 exception (Security/NFR), so the exception is drawn against the full list.
 
 **3. Ordering.** Every list that reaches output is sorted by a key with one comparator, `byCodeUnit(a, b)` (`a < b ? -1 : a > b ? 1 : 0`). Directory listings are always sorted before use. Objects built from data (exposure maps, per-currency totals) are emitted with keys sorted by `byCodeUnit`. Objects with a schema (policy, position version, manifest) are emitted in schema field order, fixed in code.
 
@@ -274,6 +311,7 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
     - No M0 core code loads modules dynamically. A grep of `src/` on the CAP-001 and CAP-005 branches finds no `import(`, `require(` or `createRequire`.
     - Adding these needs an amendment to this rule (one line each), cut as a ticket by BA/PM or carried by CAP-006 under that amendment. The M2 provider exception (above) would then also have to lift the `ImportExpression` selector, if the provider needs it.
     - No ADR-0001 change is needed.
+    - (gf-arch14) Ruled. Security/NFR asked for more than this recommendation (L1 to L4). Rule 2 now holds those bans, landed by CAP-052.
   - **The esbuild install script.** esbuild 0.28.2 is a dev-only package (`"dev": true` in the lockfile; vite pulls it in). Its `hasInstallScript` is not approved by npm, so `npm ci` warns, and lint, typecheck, tests and build all pass without it. This is a toolchain supply-chain question, so it belongs to ADR-0001, not to this ADR.
     - Recommendation: keep it unapproved, and make that an explicit ADR-0001 rule instead of a standing warning. No dependency install script runs; approving one needs an ADR-0001 amendment that names the package and the version. CI keeps the same posture through CAP-004.
     - That is a short ADR-0001 amendment, written after Security/NFR rates it. It is not made here.
@@ -287,6 +325,7 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
   - `test/lint/determinism.test.ts` conflicts, because both branches add `it` cases at the same place. Keep both sets: CAP-001's `globalThis`, `global`, `.mts` and `.cts` cases, and CAP-005's `**`/`**=` and bare-`Date()` cases. Neither side's case is edited or dropped.
   - CAP-005's check that `pow-operator.ts` gives no findings under `src/core/book` holds only while that fixture does not use the global object.
 
+- (gf-arch14) CAP-052 carries every rule 2 ban added by gf-arch14, with one lint case per ban, each asserting the rule id. The Architect additions are `node:http2`, `node:inspector`, `node:vm`, `node:worker_threads`, `module`, `process.binding`, `process.dlopen` and `crypto.getRandomValues`. Each gets a case in a `src/core` tier, plus one case showing it does not fire in `src/cli`. L4 is the exception, because it covers `src/**`. A `process` case in a tier (b) or (c) file and in a `src/core/book` file shows the L2 split. CAP-052's `UNKNOWN - verify` test note about `Temporal` can go, because the probe settled it. Until CAP-052 lands, these routes fail no lint rule, and review catches them.
 - (gf-arch13) Until CAP-052 lands, `Temporal` in `src/core` fails no lint rule. Measured in the CAP-006 plan: `coreGlobals` in `eslint.config.js` at 685848f lists `Intl`, `fetch`, `globalThis` and `global`. Review catches it meanwhile. No `src` code uses `Temporal`: on 2026-11-27 a `git grep` of `src` at 685848f and on the CAP-006 branch at a3308a4 found only a comment in `src/cli/main.ts` saying it is not used.
 
 ## Rollback
@@ -295,6 +334,7 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 
 (gf-arch7) To undo the `num.ts` contract (the negative-zero rule, or the `formatWeight` unit), amend the table here, change `num.ts` and its test together, and regenerate the golden files. Until CAP-022 and CAP-030 commit golden files, nothing else depends on it.
 - (gf-arch9) To go back to unrounded breach tests, replace `toBasisPoints` on both sides with the plain fractions in the CAP-022 and CAP-023 comparisons, and regenerate the golden files that hold boundary cases. No book record holds a breach flag, so no data migrates. Rendered blocks in stored artifacts do show breaches: a later `verify` of an older artifact then reports `BLOCK_STALE` as a warning (ADR-0003 step 4), as for the gf-arch7 rollback above.
+- (gf-arch14) To undo a CAP-052 ban, remove its entry from the shared array in `eslint.config.js` (or the `no-eval` / `no-new-func` line), together with its lint case, and amend rule 2. No code or data depends on the bans.
 - (gf-arch11) To undo the global-object ban or the wider globs, edit `coreGlobals` or the four `files` values in `eslint.config.js`, and the `tsconfig.json` include, then amend rule 2. No code or data depends on them.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.

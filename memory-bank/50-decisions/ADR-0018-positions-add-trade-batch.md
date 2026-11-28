@@ -10,6 +10,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch6), answering System Analys
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch13). Decision 2 names the codes for a figure that fails the pattern or its range, which this ADR left unnamed. They are the generic cell codes ratified in ADR-0026 (gf-arch13). The edited text is marked "(gf-arch13)". No new code.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch14), answering System Analyst SA-Q49 (context `gf-analysis7`). Decision 4 gains "The batch check": its stages inside ADR-0026 step 3 group 5, how a failed entry affects later sells, the codes for a malformed entry, and one new code, `YAML_MALFORMED`, for a batch file that does not parse. Decision 2 states what "ISO 4217" checks. The edited text is marked "(gf-arch14)".
+
 ## Context
 
 FR-03: a position change described in conversation becomes a new position version. Invariant 7: agents do no arithmetic. ADR-0014 already binds the dry run to the apply with `--expect-head`, and ADR-0012 gates the apply behind an owner approval.
@@ -44,9 +46,10 @@ entries:                      # applied in this order
   - { action: withdrawal, account: ACC-2, amount: "200.00",  currency: USD }
 ```
 
-- `action` is `buy`, `sell`, `deposit` or `withdrawal`. Unknown keys are refused.
+- `action` is `buy`, `sell`, `deposit` or `withdrawal`. Unknown keys are refused. (gf-arch14) The codes for these faults are in decision 4, "The batch check".
 - Every figure is a **quoted decimal string** matching the ADR-0002 pattern. A YAML number is refused with `DECIMAL_STRING_REQUIRED`, so YAML float parsing can never change a figure the owner stated.
-- Ranges: `quantity` > 0, `price` > 0, `fees` ≥ 0, `amount` > 0. `currency` is ISO 4217.
+- Ranges: `quantity` > 0, `price` > 0, `fees` ≥ 0, `amount` > 0. `currency` is ISO 4217. (gf-arch14) "ISO 4217" is checked as the code's shape, `^[A-Z]{3}$`, the same check as for the import (ADR-0026). No currency table is kept.
+- (gf-arch14) Every key shown above for an action is required for that action. A trade with no fees states `fees: "0"`.
 - (gf-arch13) A quoted figure that fails the ADR-0002 rule 5 pattern (for example `"1,5"`) is refused with `DECIMAL_INVALID`. A figure outside its range is refused with `VALUE_INVALID` and a message stating the range. Each error has `field: entries[i].<field>`. A figure is checked for range only after it passes the pattern, and the range is decided on the string, never through a number (ADR-0026, "Sign of imported figures").
 - `deposit` and `withdrawal` move cash with no computation. They are in schema 1 so that a buy funded by new money can be recorded without negative cash. BA/PM may schedule them in a later ticket without changing the schema.
 
@@ -74,6 +77,55 @@ entries:                      # applied in this order
   - The head's top-level `as_of` can be another account's later import date (ADR-0014). Comparing with it would refuse a late-recorded trade in an untouched-since account that is perfectly valid.
   - Allowing the same date is an Architect default: the owner states whether the trade is in that day's snapshot. BA/PM may make it a refusal.
 - `CASH_NEGATIVE` is a **warning** (exit 0), shown in the dry run for the owner to confirm. It is not a refusal, because brokers allow overdrafts and margin, and the core does not second-guess the owner's statement. This is an Architect default, and BA/PM may make it a refusal.
+
+(gf-arch14) **The batch check (SA-Q49).** All of decision 4 is one check in ADR-0026 step 3 group 5: after `HEAD_MOVED` and `APPROVAL_REQUIRED`, before `VERDICT_REQUIRED`. It is staged like the import's row check (ADR-0026):
+
+1. **The file stage.** Any fault here stops the check, and no entry is checked.
+   - The file is not one well-formed YAML 1.2 document under the ADR-0001 parse options (for example invalid UTF-8, a syntax error, a duplicate key, a custom tag, a merge key, or more than one document): `YAML_MALFORMED` (new), alone. It carries `file` (the batch file argument), `line` when the parser reports one, and no `field`.
+   - Otherwise every top-level fault is listed together:
+     - the document is not a mapping: `VALUE_INVALID` with no `field`;
+     - `schema` missing: `VALUE_MISSING`, `field: schema`; not the integer 1: `VALUE_INVALID`, `field: schema`;
+     - `entries` missing or null: `VALUE_MISSING`, `field: entries`; not a list: `VALUE_INVALID`, `field: entries`; an empty list: `TRADES_EMPTY`, `field: entries`;
+     - any other top-level key: `VALUE_INVALID`, with the key as `field`.
+2. **The entry stage.** Each entry is carried until its first failing step. All of that step's faults are listed for the entry. Steps:
+   1. **Fields** (reads no book state). Each key gets at most one error.
+      - An entry that is not a mapping: `VALUE_INVALID`, `field: entries[i]`, and nothing else for it.
+      - `action` missing, null or empty: `VALUE_MISSING`. Not one of `buy`, `sell`, `deposit`, `withdrawal`: `VALUE_INVALID`, with a message that lists the four. With no valid `action`, the entry gets only its `account` and `currency` checks, because which keys it needs depends on the action. ADR-0026 (gf-arch14) uses the same rule for an import row with an invalid `type`.
+      - A required key (decision 2) that is missing, null or an empty string: `VALUE_MISSING`.
+      - A key that the action does not allow: `VALUE_INVALID`, with `field: entries[i].<key>` and a message that lists the allowed keys. This covers unknown keys, and keys of the other action family, such as `amount` on a `buy`. It is the same code as a CSV cell that the row type does not use (ADR-0026).
+      - A figure (`quantity`, `price`, `fees`, `amount`) that is not a YAML string: `DECIMAL_STRING_REQUIRED`. A string that fails the pattern: `DECIMAL_INVALID`. A figure outside its range: `VALUE_INVALID` (gf-arch13).
+      - `account` or `instrument` that is not a string: `VALUE_INVALID`.
+      - `currency` that is not a string matching `^[A-Z]{3}$`: `VALUE_INVALID`.
+   2. **Head**, only for entries that passed the fields step. The codes are `ACCOUNT_UNKNOWN` (`.account`) and `INSTRUMENT_UNKNOWN` (`.instrument`, trades). `CURRENCY_MISMATCH` (`.currency`, trades) is checked only when the instrument is known. `AS_OF_BEFORE_HEAD` (gf-arch6) counts the entries that reach this step and name a known account.
+   3. **Holdings**, the file-order simulation (decision 3), checked for sells only. The codes are `POSITION_NOT_HELD` (`.instrument`) and `QUANTITY_EXCEEDS_HELD` (`.quantity`).
+      - The simulation applies only the entries that passed every step, in file order. A failed entry is not applied.
+      - A sell is checked only when every earlier entry that names the same account and instrument passed. Otherwise it gets no holdings error, because the quantity held at that point is unknown.
+      - Entries on other holdings are still checked.
+3. **Order of `errors[]`.**
+   - File-stage errors come first, in the order: the document, `schema`, `entries`, then other top-level keys sorted with `byCodeUnit`. Then entries by index.
+   - Within an entry, errors follow the key order `action`, `account`, `instrument`, `quantity`, `price`, `fees`, `amount`, `currency`, then the keys the action does not allow, sorted with `byCodeUnit` (ADR-0002).
+   - An `AS_OF_BEFORE_HEAD` error sits at the entry its `field` names, as an `account` error.
+4. **`CASH_NEGATIVE`** reads the whole simulation, so it is reported only for a batch that passes. A refused batch carries no `CASH_NEGATIVE` warning.
+
+The SA-Q49 cases:
+
+| Batch | `errors[]` | Exit |
+|---|---|---|
+| entry 0 `quantity: "1,5"`; entry 1 names an unknown instrument | `DECIMAL_INVALID` `entries[0].quantity`, then `INSTRUMENT_UNKNOWN` `entries[1].instrument` | 2 |
+| entry 0 has `price: "0"` and an unknown account | `VALUE_INVALID` `entries[0].price` only. The account is checked once the price is fixed | 2 |
+| entry 0 is a buy of X with `price: "0"`; entry 1 is a sell of X, which is not held before the batch | `VALUE_INVALID` `entries[0].price` only. Entry 1 gets no `POSITION_NOT_HELD`. The same holds when X is held before the batch | 2 |
+| entry 0 is a valid buy of X; entry 1 is a sell of Y, which is not held; entry 2 has `action: transfer` and `fee: "1"` | `POSITION_NOT_HELD` `entries[1].instrument`, then `VALUE_INVALID` `entries[2].action`. The key `fee` is not checked, because the action is unknown | 2 |
+| a buy with `amount: "5"` added, and a deposit with no `currency` | `VALUE_INVALID` `entries[0].amount`; `VALUE_MISSING` `entries[1].currency` | 2 |
+| `currency: eur` on a deposit | `VALUE_INVALID` `entries[0].currency` | 2 |
+| a file with an unclosed quote, or a key given twice | `YAML_MALFORMED` only, with `file` | 2 |
+| `schema: 2` and `entries: []` | `VALUE_INVALID` `schema`, then `TRADES_EMPTY` `entries` | 2 |
+
+Reasons:
+- It is the same rule as the import. A head check needs the entry's own fields (the instrument id, the currency), so running it on an entry that failed its fields step would be a guess.
+- A rule that stopped after the fields of the whole batch would cost the owner a round trip. It would also break CAP-020 criterion 5, which lists a figure fault and head faults in one result.
+- A failed entry's effect on later sells is unknown. Skipping it in the simulation would report a false `POSITION_NOT_HELD`. Applying it anyway would apply a figure already refused.
+- A `currency` shape check catches typing errors. For a trade, `CURRENCY_MISMATCH` against the master then catches a well-formed wrong code. A deposit or withdrawal in a well-formed but unused code would create that cash row. The dry run shows the row (decision 8) before the owner confirms, as for an import.
+- `YAML_MALFORMED` is new because no existing code fits. `CSV_MALFORMED` belongs to the CSV format, and `CONFIG_INVALID` to `.capdesk/config.yaml` (ADR-0026). Like `DECIMAL_INVALID`, it is named generically. A later YAML input (`policy set`, `instruments set`) may adopt it through its own ticket. This ADR does not decide those inputs.
 
 **5. Exact arithmetic for stored values (amends ADR-0002 rule 5).** A value the core writes into a book record is computed exactly on decimal strings by `src/core/model/decimal.ts`. It uses the built-in `BigInt` as scaled integers and adds no dependency. The operations are add, subtract, multiply and compare. A result keeps its natural scale: the larger scale for add and subtract, the sum of scales for multiply. So `5 × 101.23 + 1.00` is `"507.15"` (binary64 gives `507.15000000000003`), and `12.5 × 101.23` is `"1265.375"`. Nothing is rounded, because rounding a stored amount would guess at the broker's own rounding. The next import replaces the account's cash with the broker's figure. Reported figures (weights, drift and the rest) stay binary64 and are rounded once at output (ADR-0002). The module is also a candidate base for the M1 solver rounding ADR. That ADR is still owed.
 
@@ -120,12 +172,19 @@ The agent shows these figures to the owner by quoting the JSON, never by computi
 - **Round stored amounts to currency minor units.** Rejected. It needs a per-currency exponent table and guesses the broker's rounding. Display rounding already happens at output.
 - **Refuse negative cash.** Kept only as BA/PM's option (Decision 4).
 - **Advance `accounts[].as_of` on every trade.** Rejected. An account would look freshly confirmed after one trade.
+- (gf-arch14) **Two stages for the batch: schema and figures over every entry, then stop; head checks only for a clean batch.** Rejected: it costs a round trip, and it breaks CAP-020 criterion 5.
+- (gf-arch14) **Run the head checks on an entry that has a figure fault.** Rejected: the import does not (ADR-0026), and one rule for both inputs is simpler for the agent.
+- (gf-arch14) **Skip a failed entry in the simulation and check every later sell anyway.** Rejected: it reports a false `POSITION_NOT_HELD` or `QUANTITY_EXCEEDS_HELD` when the failed entry was a buy of the same holding.
+- (gf-arch14) **A full ISO 4217 table.** Rejected for M0: it is data that changes, and the import uses the shape check.
+- (gf-arch14) **A new `KEY_UNKNOWN` code.** Rejected: the remedy is the same as for any other invalid value (remove or correct it), and the message names the allowed keys.
 
 ## Consequences
 
 - CAP-020 can name its flags, schema and codes from this ADR. ~~It stays blocked only on Decision 6.~~ (gf-arch8) Decision 6 is decided (average cost), so CAP-020 has no ADR blocker.
 - (gf-arch8) Tests for Decision 6: the four worked examples byte for byte; two partial sells of one position in one batch; a property test that `B_rest + (B_prev − B_rest) = B_prev` exactly and that `B_rest` lies between 0 and `B_prev`; and the half-to-even tie.
-- New codes, all exit 2 with the book unchanged: `DECIMAL_STRING_REQUIRED`, `ACCOUNT_UNKNOWN`, `CURRENCY_MISMATCH`, `POSITION_NOT_HELD`, `QUANTITY_EXCEEDS_HELD`, `TRADES_EMPTY`. New warning: `CASH_NEGATIVE`. Reused: `INSTRUMENT_UNKNOWN`, `HEAD_MOVED`, `AS_OF_BEFORE_HEAD`, `APPROVAL_REQUIRED`, `PROFILE_DENIED`.
+- New codes, all exit 2 with the book unchanged: `DECIMAL_STRING_REQUIRED`, `ACCOUNT_UNKNOWN`, `CURRENCY_MISMATCH`, `POSITION_NOT_HELD`, `QUANTITY_EXCEEDS_HELD`, `TRADES_EMPTY`. New warning: `CASH_NEGATIVE`. Reused: `INSTRUMENT_UNKNOWN`, `HEAD_MOVED`, `AS_OF_BEFORE_HEAD`, `APPROVAL_REQUIRED`, `PROFILE_DENIED`. (gf-arch14) New: `YAML_MALFORMED`. Reused for the batch: `VALUE_MISSING`, `VALUE_INVALID` and `DECIMAL_INVALID` (ADR-0026). CAP-020 registers `YAML_MALFORMED` in `src/core/codes.ts` and `docs/commands.md`.
+- (gf-arch14) Tests for the batch check: every row of the SA-Q49 table; a sell whose earlier same-holding buy failed gets no holdings error, while a sell on another holding in the same batch does; a refused batch carries no `CASH_NEGATIVE`; the `errors[]` order. The NFR-10 byte compare on each.
+- (gf-arch14) CAP-020 criterion 5 holds under the batch check only when each of its four faults is on its own entry, and no failed entry names the account and instrument of the sell that exceeds the quantity held. Otherwise that sell is not checked. BA/PM states this in the criterion.
 - Tests needed:
   - the worked examples above, byte for byte;
   - a buy creating a position;

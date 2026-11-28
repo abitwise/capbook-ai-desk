@@ -11,6 +11,8 @@ Amended 2026-11-27 (subtask gf-arch4) by ADR-0021, for owner decision 10, which 
 
 The sentence below leaving Compliance timing to BA/PM is answered by that decision.
 
+Amended 2026-11-28 (subtask gf-arch14), answering System Analyst SA-Q50 (context `gf-analysis7`). The chain bound's place in the refusal order (ADR-0026, "`artifact submit`'s change set") is noted at the bound, marked "(gf-arch14)".
+
 Amended 2026-11-27 (subtask gf-arch6) by ADR-0023.
 - A run holds at most one chain per artifact kind, `compliance-verdict` excepted.
 - A second artifact of a kind without `supersedes` is refused with `SUPERSEDES_REQUIRED`. Identical bytes are refused with `ARTIFACT_DUPLICATE`.
@@ -35,7 +37,7 @@ The Compliance Checker can return `FAIL` for a status pack that `artifact submit
 **Revisions are new submissions.** Artifacts are never rewritten or deleted.
 - A revised artifact is submitted as a new file. Its front matter adds `supersedes: <path>`.
 - Verify accepts `supersedes` only when all of these hold: the superseded artifact is in the same run and has the same kind; its latest verdict is `FAIL`; and nothing else already supersedes it. Otherwise `SUPERSEDES_INVALID`, exit 2. Chains are linear, and only a Compliance `FAIL` opens a revision.
-- **Bound:** a chain holds at most three submissions per run, the original and two revisions. A fourth is refused with exit 2 `REVISION_LIMIT`. The Desk Lead then stops and hands back to the owner (kit rule).
+- **Bound:** a chain holds at most three submissions per run, the original and two revisions. A fourth is refused with exit 2 `REVISION_LIMIT`. The Desk Lead then stops and hands back to the owner (kit rule). (gf-arch14) The bound is part of `verify` step 4. At submit it is in ADR-0026 step 3 group 5, so it comes before `VERDICT_REQUIRED`. The proposal bound of ADR-0021 rule 7 is the one in group 6.
 
   The number 3 is this ADR's default. It mirrors the factory's "two rounds then human". No design value exists.
 

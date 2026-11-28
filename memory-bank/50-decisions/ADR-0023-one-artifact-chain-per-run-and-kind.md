@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch6). Amends ADR-0013 (chains and `run finish`) and ADR-0007 (new codes). Answers System Analyst SA-Q32 (context `gf-analysis2`, carried in `gf-analysis3` note 20261127T222636Z-system-analyst-observation-c6ef7519). Names the code for the BA/PM rule "the same bytes submitted twice in one run and kind are refused" (context `gf-tickets`; CAP-033).
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch14), answering System Analyst SA-Q50 (context `gf-analysis7`). Rule 2 gains where its two checks sit in the refusal order, marked "(gf-arch14)".
+
 ## Context
 
 ADR-0013 makes a revision a new submission whose front matter carries `supersedes`. It bounds a chain at three submissions per run, and `run finish` needs a `PASS` on every chain head. It does not say what happens when a second artifact of the same kind arrives in the same run with different bytes and no `supersedes`, for example a fresh status pack instead of a revision (SA-Q32). Two readings exist:
@@ -27,6 +29,8 @@ The bound exists so a weaker model in role-load mode cannot loop (ADR-0013). If 
   - `PASS`, or none yet: "this run already has a `<kind>`. A revision needs a `FAIL` verdict first (ADR-0013). For a new artifact, finish this run and start a new one."
 
 A `supersedes` that names anything other than the head is already `SUPERSEDES_INVALID` under ADR-0013's rule "nothing else already supersedes it".
+
+(gf-arch14) **Where the two checks sit** (ADR-0026, "`artifact submit`'s change set"). `ARTIFACT_DUPLICATE` is its own check, the first of group 5. When it fails, nothing else in group 5 runs. `SUPERSEDES_REQUIRED` is reported as part of `verify` step 4 at submit, so it is listed together with every other `verify` reason, `SUPERSEDES_INVALID` and the chain bound `REVISION_LIMIT` included.
 
 **3. `run finish`.** Because of rule 1, "every chain head" in ADR-0013 means at most one head per kind, verdicts excepted. Nothing else in ADR-0013 changes.
 

@@ -16,6 +16,11 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch13). The edits are marked "
 - The "What these do not change" text is corrected: BA/PM kept the `compute` refusal on `POLICY_HEAD_NONE` (context `gf-plan4`, decision 1).
 - A new section, "Codes of the generic CSV reader", ratifies the eight codes of the CAP-016 Tech Lead plan (context `cap-016`, note 20261127T233525Z-tech-lead-decision-5ec8b811), adds `CSV_ENCODING_UNSUPPORTED`, and sets the sign rule for imported figures.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch14). The edits are marked "(gf-arch14)". No new code in this ADR; ADR-0018 adds `YAML_MALFORMED` (gf-arch14).
+- System Analyst SA-Q50 (context `gf-analysis7`): the checks inside `artifact submit`'s group 5, and which `REVISION_LIMIT` sits in group 6.
+- SA-Q49: the trade batch's own check is staged in ADR-0018 decision 4 (gf-arch14); group 5 below points to it.
+- The four Tech Lead defaults of the amended CAP-016 plan (context `cap-016`, note 20261128T000708Z-tech-lead-decision-bf4a435c) are ratified. A NUL byte is now an encoding fault, and an empty `type` cell is `VALUE_MISSING`.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -87,14 +92,32 @@ The way out of an invalid config is to make the file valid first: revert it with
   3. **head:** `HEAD_MOVED` (`--expect-head`, ADR-0014);
   4. **flags that the book or the config makes required:** `DISPATCH_REQUIRED` (ADR-0020), then `APPROVAL_REQUIRED` (ADR-0012);
   5. **the change set:** building and validating what would be written. This covers the schema codes, the import's row check, the ADR-0018 batch codes, `ARTIFACT_DUPLICATE`, `SUPERSEDES_REQUIRED` and the rest;
-  6. **the gate:** `VERDICT_REQUIRED` (it matches the change set's items by content hash, after the approval check, as ADR-0021 rule 5 says), then `REVISION_LIMIT`. `REVISION_LIMIT` is checked once, when a dry run with `--run` is about to record its proposal, and for every scope of the change set at once (ADR-0021 rule 7).
+  6. **the gate:** `VERDICT_REQUIRED` (it matches the change set's items by content hash, after the approval check, as ADR-0021 rule 5 says), then `REVISION_LIMIT`. `REVISION_LIMIT` is checked once, when a dry run with `--run` is about to record its proposal, and for every scope of the change set at once (ADR-0021 rule 7). (gf-arch14) This is the ADR-0021 rule 7 **proposal** bound only. The ADR-0013 **chain** bound shares the code, but it is part of `verify` step 4 and so sits in group 5 of `artifact submit` (below).
 
-  Each code named in groups 2, 3, 4 and 6 is its own check, in the order written. Group 5 is the command's own validation, and its ticket and ADR name its checks. The import's row check below is one of them. `adapter generate`'s target check runs right after the config check, before group 2. A ticket that adds a step 3 check puts it in one of these groups and states where.
+  Each code named in groups 2, 3, 4 and 6 is its own check, in the order written. Group 5 is the command's own validation, and its ticket and ADR name its checks. The import's row check below is one of them. (gf-arch14) `artifact submit`'s two checks are below, and `positions add`'s batch check is in ADR-0018 decision 4. `adapter generate`'s target check runs right after the config check, before group 2. A ticket that adds a step 3 check puts it in one of these groups and states where.
+- (gf-arch14) **`artifact submit`'s change set (group 5, SA-Q50).** Two checks, in this order:
+  1. **`ARTIFACT_DUPLICATE`** (ADR-0023), alone. Apply only: on a dry run, identical proposal bytes are the ADR-0021 no-op. It compares the file's bytes with the run's stored artifacts of the same kind, so it needs no parse and no render. When it fails, `verify` does not run. So a duplicate whose block has since gone `BLOCK_STALE` gives `ARTIFACT_DUPLICATE` only.
+  2. **`verify` at submit**, one check. Every reason from `verify` steps 1 to 5 is listed together, in step order. At submit, step 4 (the chain) holds `SUPERSEDES_REQUIRED` (ADR-0023, submit only), `SUPERSEDES_INVALID` and the ADR-0013 chain bound `REVISION_LIMIT`. A step that needs a front matter field that step 1 refused does not run (CAP-031 states which).
+
+  Then group 6: `VERDICT_REQUIRED` on a gated apply with `--run`, and the proposal `REVISION_LIMIT` on a dry run with `--run`.
+
+  | Case | Outcome | Exit |
+  |---|---|---|
+  | the same bytes as a stored status pack of this run, whose `prices=` ref has moved since it was stored | `ARTIFACT_DUPLICATE` only, naming the stored path | 2 |
+  | a second status pack with different bytes, no `supersedes`, head's latest verdict `FAIL`, and one block `BLOCK_STALE` | `BLOCK_STALE` and `SUPERSEDES_REQUIRED` together (step 2, then step 4) | 2 |
+  | a fourth gated submission in one chain (approval given, `--run`), whose bytes have no `PASS` | `REVISION_LIMIT` (the chain bound) only, not `VERDICT_REQUIRED` | 2 |
+  | the same fourth submission with no approval | `APPROVAL_REQUIRED` only (group 4) | 2 |
+
+  Reasons:
+  - A duplicate means the agent lost track of the run. The stored path tells it where it is. Fixing the duplicate's `verify` reasons would only lead to `SUPERSEDES_REQUIRED` on the next try, so those reasons are noise. ADR-0023 already runs the duplicate check first.
+  - `SUPERSEDES_REQUIRED` is listed with `verify`'s reasons, not before them. When the head has a `FAIL`, the agent adds `supersedes` and fixes the blocks in one round. When the head has a `PASS`, the hint (a new run) makes the block reasons moot, and seeing them costs nothing. `SUPERSEDES_INVALID` and the chain bound are already `verify` step 4, so the chain faults stay in one place.
+  - The chain bound comes before `VERDICT_REQUIRED` because a `PASS` cannot lift it. Reporting `VERDICT_REQUIRED` first would send the kit to a Compliance review that the bound then refuses. This is the same reason `RUN_OPEN` comes before `DISPATCH_REQUIRED`. The bound is the hand-back-to-the-owner signal (ADR-0013).
+  - Standalone `verify` reports the same step 4 faults, minus `SUPERSEDES_REQUIRED`, so moving the chain bound into group 6 would split `verify` in two.
 - **The import's row check (ADR-0007 refused-import contract).** It is one check in group 5, made of three stages:
-  1. **The CSV stage** (CAP-016) stops at its first fault: `CSV_ENCODING_UNSUPPORTED`, then `CSV_SEPARATOR_UNSUPPORTED`, then RFC 4180 syntax (`CSV_MALFORMED`). The one exception is a record whose field count differs from the header. Those are listed together, one `CSV_MALFORMED` per record.
+  1. **The CSV stage** (CAP-016) stops at its first fault: `CSV_ENCODING_UNSUPPORTED`, then `CSV_SEPARATOR_UNSUPPORTED`, then RFC 4180 syntax (`CSV_MALFORMED`). The one exception is a record whose field count differs from the header. Those are listed together, one `CSV_MALFORMED` per record. (gf-arch14) When a syntax fault follows such records, the result lists the field-count records found before it, then the syntax fault, in line order, and stops. Records after the syntax fault are not read.
   2. **The header stage** lists every `COLUMN_*` fault, then stops.
   3. **The rows stage** carries each row until its first failing step and lists all of that step's faults for the row:
-     - cells (CAP-016): `VALUE_MISSING`, `VALUE_INVALID`, `DECIMAL_INVALID`, `ROW_ACCOUNT_MISMATCH`;
+     - cells (CAP-016): `VALUE_MISSING`, `VALUE_INVALID`, `DECIMAL_INVALID`, `ROW_ACCOUNT_MISMATCH`. (gf-arch14) A row whose `type` cell is empty or invalid gets only its `account`, `type` and `currency` checks, because which other cells it needs depends on the type. The header stage counts only rows with a valid `type` when it decides the type-dependent `COLUMN_MISSING` faults;
      - then identifier resolution (CAP-017): `ROW_UNMAPPED`;
      - then `CURRENCY_MISMATCH` and `ROW_DUPLICATE`, among the rows that resolved.
 
@@ -149,19 +172,26 @@ A builder added later states its required sections in code (ADR-0008), and this 
 
 | Code | `line` | `field` | When | Hint |
 |---|---|---|---|---|
-| `CSV_ENCODING_UNSUPPORTED` (new) | the first line holding a byte sequence that is not UTF-8 | none | the file is not UTF-8, for example Windows-1252 or UTF-16. It is checked over the whole file before tokenising | export the file as UTF-8 |
-| `CSV_SEPARATOR_UNSUPPORTED` | 1 | none | the header record is one field and contains `;` | export with `,` as separator and `.` as decimal point |
+| `CSV_ENCODING_UNSUPPORTED` (new) | the first line holding a byte sequence that is not UTF-8 (gf-arch14) or a NUL byte (0x00) | none | the file is not UTF-8, for example Windows-1252 or UTF-16. It is checked over the whole file before tokenising. (gf-arch14) A NUL byte counts as an encoding fault, so a UTF-16 file without a BOM is caught here | export the file as UTF-8 |
+| `CSV_SEPARATOR_UNSUPPORTED` | 1 | none | the header record is one field and contains `;`. (gf-arch14) Also: the header record has a syntax fault, and the first physical line (after the BOM) contains `;` and no `,`, as in `"account";"type"` | export with `,` as separator and `.` as decimal point |
 | `CSV_MALFORMED` | the line where the record starts | none | RFC 4180 syntax: an unterminated quoted field, a `"` inside an unquoted field, text after a closing quote, a lone CR outside quotes, a blank line, or empty input with no header (line 1). Also a record whose field count differs from the header's; the message gives the expected and found counts | none fixed |
 | `COLUMN_MISSING` | 1 | the column name; `instrument` for the identifier group, with a message naming `instrument`, `isin` and `symbol` | always required: `account`, `type`, `currency`. Also `quantity`, `cost_basis` and an identifier when any row is a `position` row, and `amount` when any row is a `cash` row. Once per column | add the column |
 | `COLUMN_UNKNOWN` | 1 | the header name as written | not one of the nine ADR-0006 columns (case-sensitive, not trimmed) | the nine names |
 | `COLUMN_DUPLICATE` | 1 | the column name | a column named twice | none fixed |
 | `DECIMAL_INVALID` | the row's line | the column | a figure fails the ADR-0002 rule 5 pattern (`isDecimalString`). A decimal comma gets its own message | for a decimal comma: use `.` as the decimal point |
-| `VALUE_MISSING` | the row's line | the column; `instrument` when a position row has no identifier | a cell that the row's type requires is empty | none fixed |
+| `VALUE_MISSING` | the row's line | the column; `instrument` when a position row has no identifier | a cell that the row's type requires is empty. (gf-arch14) `account`, `type` and `currency` are required on every row, so an empty `type` cell is `VALUE_MISSING`, not `VALUE_INVALID` | none fixed |
 | `VALUE_INVALID` | the row's line | the column | a cell outside its allowed set or range: `type` not `position` or `cash`; `currency` not `^[A-Z]{3}$`; a cell filled that the row's type does not use; a figure that breaks the sign rule below | none fixed |
 | `ROW_ACCOUNT_MISMATCH` (reused, above) | the row's line | `account` | as in the table above | |
 
 - **Generic names on purpose.** `DECIMAL_INVALID`, `VALUE_MISSING` and `VALUE_INVALID` are not CSV-only. Any later row or entry input reuses them with its own `line` or `field` path, such as a future generic JSON shape through the same mapper, or an ADR-0018 trade batch (see ADR-0018 decision 2, gf-arch13). The `CSV_*` and `COLUMN_*` codes belong to the CSV format.
 - **Why `CSV_ENCODING_UNSUPPORTED` is split from `CSV_MALFORMED`.** The owner fixes it with an export setting, as for the separator, and the hint is specific. A Windows-1252 or UTF-16 export is a likely broker default. This is this ADR's own rule against one generic code where the hint differs (Alternatives).
+- (gf-arch14) **The CAP-016 Tech Lead defaults, ratified** (plan note 20261128T000708Z-tech-lead-decision-bf4a435c):
+  1. **A semicolon export with quoted names** (`"account";"type";"currency"`) gets `CSV_SEPARATOR_UNSUPPORTED`, not `CSV_MALFORMED` (the table row above). Such a header is not one RFC 4180 field, but the owner's fix is still the export setting. The rule cannot misfire on a comma file: a header with no `,` names at most one column, and no valid import has one column.
+  2. **Field-count records before a syntax fault** are listed, then the fault, in line order (the CSV stage above). Those records were already found, and the syntax fault is where reading stops.
+  3. **A row with an invalid `type`** gets only its `account`, `type` and `currency` checks (the rows stage above). Checking its other cells would guess at its type. ADR-0018 decision 4 (gf-arch14) uses the same rule for a batch entry with an unknown `action`.
+  4. **`rows` on both result arms** of `validateRows` is the Tech Lead's call (the function shape). No objection.
+- (gf-arch14) **NUL is an encoding fault.** A UTF-16 file without a BOM is valid UTF-8 byte for byte, because every ASCII character becomes the character plus a NUL byte. Without this rule it fails later as `COLUMN_UNKNOWN`, with NUL characters in the header names, and the owner gets no hint about the export setting. No text CSV from a broker holds a NUL byte, and RFC 4180 text data excludes control characters. The check runs in the same pass as the UTF-8 check. `line` is the first physical line that holds either fault. Other control characters are not refused here: cells keep them as written (NFR-14), and escaping them is the output layer's job.
+- (gf-arch14) **An empty `type` cell is `VALUE_MISSING`** (the table row above). This matches empty `account` and `currency` cells, and a batch entry with no `action` (ADR-0018 decision 4, gf-arch14). The agent's remedy for `VALUE_MISSING` is "fill it in", and for `VALUE_INVALID` it is "correct it".
 
 **(gf-arch13) Sign of imported figures.** An import states a broker snapshot. Each figure is first checked against the pattern (`DECIMAL_INVALID`), and only a figure that passes is checked for sign.
 
@@ -199,6 +229,11 @@ A builder added later states its required sections in code (ADR-0008), and this 
 - (gf-arch13) **`ROW_*` prefixes for the generic cell codes (`ROW_VALUE_INVALID` and others).** Rejected: the cell codes also fit a trade batch entry, which is not a row. The existing `ROW_*` codes name faults that involve the row as a whole.
 - (gf-arch13) **A separate code for out-of-range figures (`VALUE_OUT_OF_RANGE`).** Rejected: the remedy is the same as for any other invalid cell, which is to fix the value. The message states the range.
 - (gf-arch13) **Accept negative quantities as short positions.** Rejected for M0: no M0 path creates or computes them.
+- (gf-arch14) **The chain bound `REVISION_LIMIT` in group 6, after `VERDICT_REQUIRED`.** Rejected: a `PASS` cannot lift it, and it would split `verify` step 4 in two.
+- (gf-arch14) **`ARTIFACT_DUPLICATE`, `SUPERSEDES_REQUIRED` and `verify` as one check, all listed together.** Rejected: a duplicate's `verify` reasons send the agent to fix an artifact it has already stored.
+- (gf-arch14) **`SUPERSEDES_REQUIRED` as its own check before `verify`.** Rejected: when the head has a `FAIL`, it costs a round trip (add `supersedes`, resubmit, only then see `BLOCK_STALE`).
+- (gf-arch14) **A field-count fault before a syntax fault: report only the syntax fault.** Rejected: it drops faults already found, and the owner would meet them on the next try.
+- (gf-arch14) **Refuse every C0 control character as an encoding fault.** Rejected: only NUL marks a UTF-16 file. A stray control character in a cell is a cell value, kept as written (NFR-14).
 
 ## Consequences
 
@@ -224,6 +259,10 @@ A builder added later states its required sections in code (ADR-0008), and this 
   - CAP-048: an unmapped row at the limit gives the row errors, not `REVISION_LIMIT`.
   - CAP-012 or the first gated command ticket: `APPROVAL_REQUIRED` only, when the approval and the verdict are both missing.
   - CAP-041: the ADR-0005 rule 2 outcome table.
+- (gf-arch14) Tickets and tests from this amendment:
+  - CAP-016 (now in review): `CSV_ENCODING_UNSUPPORTED` for a NUL byte. Cases: UTF-16 LE without a BOM gives line 1; UTF-16 BE without a BOM gives line 1; a UTF-8 file with one NUL byte on line 3 gives line 3; a file with 0xFF on line 4 and NUL on line 2 gives line 2. An empty `type` cell gives `VALUE_MISSING`, `field: type`. The plan's "Dropped: treating U+0000 or a BOM-less UTF-16 file as an encoding fault" is reversed. The other three defaults stand as built.
+  - CAP-033: the duplicate-with-a-moved-ref case gives `ARTIFACT_DUPLICATE` only, and the `SUPERSEDES_REQUIRED` plus `BLOCK_STALE` case lists both.
+  - CAP-031 or CAP-048: the fourth gated submission in a chain with no `PASS` gives `REVISION_LIMIT` only.
 - Tests: each code with the NFR-10 byte compare. For `ROW_DUPLICATE`, also two identifiers resolving to one instrument, and a file that has both duplicate and unmapped rows, where every failing row is listed.
 
 ## Rollback
