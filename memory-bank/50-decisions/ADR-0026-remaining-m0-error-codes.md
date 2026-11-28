@@ -26,6 +26,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch15). The edits are marked "
 - The import's row check gains that file check before its CSV stage.
 - In the command result, `COLUMN_UNKNOWN`'s `field` is cut at 64 code points (ADR-0007, gf-arch15). The reader stays exact.
 
+Pointer (Architect/Design, subtask gf-arch17, 2026-11-28). `errors[]` from the import's row check and from the `positions add` batch check is now capped at 200, with the count in `data.errors_total` (ADR-0007, Output, "The error list is capped at 200", gf-arch17). Where this ADR says "every failing row is listed", or "no count cap on `errors[]`" (in "Why 1 MiB" and Rollback), read it under that cap. The 1 MiB input cap is unchanged (owner fifth decision set, item 5). The text below is not edited.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.

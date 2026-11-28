@@ -37,6 +37,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch15). The edits are marked "
 
 Three things are added to the Output section: text-mode escaping at two levels, untrusted text kept out of `message` and `hint`, and a length cap on input text echoed in `field`. The refused-import contract keeps "every failing row". The input file check (L1) is in ADR-0026 (gf-arch15).
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch17) by the owner's fifth decision set, item 4 (context `owner-decisions`, note 20261128T172823Z-orchestrator-decision-33ae85e0). The owner allows a cap on the refused-import error list, between 200 and 1000 errors, plus a total count. This changes owner decision 8 (context `owner-decisions`, note 20261127T215026Z-orchestrator-decision-66aefe35). The cap is **200**, with the count in `data.errors_total`. The Output section's gf-arch15 bullet "Every failing row stays listed" is replaced by "The error list is capped at 200". The refused-import contract points to it. The edits are marked "(gf-arch17)". Where ADR-0006 (Generic CSV) and ADR-0026 (the `ROW_*` rows, the import's row check) say "every failing row", read it as every failing row up to this cap. ADR-0006 is not edited. ADR-0026 gains one pointer line in its Status, and its text is not edited.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -78,9 +80,35 @@ Three things are added to the Output section: text-mode escaping at two levels, 
   - The reader itself stays exact (CAP-016). In M0 the only such field is `COLUMN_UNKNOWN` (ADR-0026, gf-arch15).
   - Not cut: the `data` values that feed an exact command, `data.unmapped[].identifiers` and the commands built from them. A cut identifier would give a wrong `map_command`. The 1 MiB input cap bounds them (ADR-0026, gf-arch15).
   - Why 64: the longest ADR-0006 column name is 10 characters, so 64 is enough to recognise a mistyped name, and it bounds the output from one hostile header name.
-- (gf-arch15) **Every failing row stays listed.** The refused-import contract below is unchanged, and `errors[]` has no count cap in M0. That follows owner decision 8.
-  - Under the 1 MiB input cap, Security/NFR measured the worst hostile file (a wide header) at 1.05 million errors, 178 MB of error JSON and 833 MB peak RSS. It still serialises. The cap is 2 MiB at most for that reason.
-  - This residual is accepted, owner architect-design. A cap on the count would change owner decision 8, so it goes to the owner as a question. It is not decided here.
+- ~~(gf-arch15) **Every failing row stays listed.** The refused-import contract below is unchanged, and `errors[]` has no count cap in M0. That follows owner decision 8.~~
+  - ~~Under the 1 MiB input cap, Security/NFR measured the worst hostile file (a wide header) at 1.05 million errors, 178 MB of error JSON and 833 MB peak RSS. It still serialises. The cap is 2 MiB at most for that reason.~~
+  - ~~This residual is accepted, owner architect-design. A cap on the count would change owner decision 8, so it goes to the owner as a question. It is not decided here.~~
+- (gf-arch17) **The error list is capped at 200** (owner fifth decision set, item 4).
+  - **Where it applies.** It applies to `positions import` and `positions add`, on the dry run and the apply alike, and only when one check fails:
+    - for `positions import`, the row check (ADR-0026 step 3 group 5, "The import's row check"), including the input file read that comes before its stages;
+    - for `positions add`, the batch check (ADR-0018 decision 4, "The batch check"), including the input file read that comes before its file stage.
+
+    Other refusals of these two commands (usage checks, `NOT_A_BOOK`, `HEAD_MOVED`, `APPROVAL_REQUIRED` and the rest) are not affected. Nor is any other command. `warnings[]` is never capped.
+  - **What is kept.** `errors[]` holds the first 200 errors, in the order the check already builds them:
+    - for the import, the stage order of ADR-0026 (CSV stage, header stage, rows stage) and line order inside each stage, as CAP-017 criteria 7, 9 and 13 assert;
+    - for `positions add`, the order in ADR-0018 decision 4 item 3.
+
+    No new sort is added. The cut counts errors, not rows, so the faults of one row may fall on both sides of it.
+  - **`data.unmapped[]` follows `errors[]`.** It holds one entry for each `ROW_UNMAPPED` error that is kept, in the same order. Unmapped rows after the cut get no entry. `data.retry_command` is unchanged.
+  - **The total count: `data.errors_total`.** It is an integer: the number of errors the check found, which is the length `errors[]` would have without the cap.
+    - It sits in `data`, next to `data.unmapped[]` and `data.retry_command`. The envelope's top-level keys do not change.
+    - It is present on every result in which one of the checks above fails, even when nothing was cut (then it equals the length of `errors[]`; after an input file fault it is 1). It is absent on success and on every other refusal.
+  - **No separate truncation marker in JSON.** The list was cut exactly when `data.errors_total` is greater than the length of `errors[]`. A flag or a warning code would say the same thing twice.
+  - **In text mode,** when the list was cut, one line of fixed text with numbers only follows the last error, for example `200 of 1234 errors shown; fix these and run the dry run again to see the rest.` It is not a `capdesk: <CODE>:` problem line. When nothing was cut, there is no such line.
+  - **Where the cut happens.** The command builds its result in the library and makes the cut there, not in the CLI. So `--json` and the library return the same value (library parity, below), as for the 64-code-point cut. Whether the check keeps only the first 200 while it counts the rest is the Tech Lead's call. The result is the same either way.
+  - **Deterministic.** The same input and book give the same 200 errors in the same order, and the same `data.errors_total`, so the output bytes are equal (NFR-01, ADR-0002). The cap is one constant in `src/core`, shared by both commands. No flag or config setting changes it. Changing it needs an amendment here.
+  - **Why 200.** The JSON result is read by AI agents with a limited context window.
+    - Security/NFR's measurement works out to about 170 bytes per error (178 MB for 1.05 million errors). So 200 errors are about 34 KB, about the size of one context pack budget (ADR-0008: 24 to 32 KiB).
+    - 1000 errors would be about 170 KB, before the larger `data.unmapped[]` entries (draft and two commands each).
+    - The owner can still fix every row. A refused import writes nothing, so a re-run costs nothing. The order is fixed, so each re-run shows the next errors. `data.errors_total` tells the owner and the agent how much is left.
+    - A failure that hits every row usually has one cause, such as a wrong `--account` or a decimal comma. The first 200 errors show that cause.
+    - Whether an M0 portfolio ever has more than 200 failing rows is `UNKNOWN - verify`. The owner's last broker export was 90 KiB.
+  - Security/NFR's error-JSON residual (gf-arch15: 178 MB from a 1 MiB file) falls to about 34 KB. Memory for parsing the file stays as measured. The 1 MiB input cap stays (owner fifth decision set, item 5; ADR-0026).
 - `context` writes the pack to stdout (or to `runs/<id>/packs/<role>.md` with `--run`, ADR-0008); with `--json` the pack is returned in `data.pack` with `data.id`, `data.bytes`, `data.omitted`.
 
 **Exit codes.** Exactly the four of §10.5:
@@ -89,7 +117,7 @@ Three things are added to the Output section: text-mode escaping at two levels, 
 - `2` validation failure: bad flags or arguments, schema errors, refused import, `verify` failure, profile denial, refused adapter target, a required pack section over budget, `doctor` findings. The book is unchanged (NFR-10).
 - `10` reserved for `signals scan` (M2). No M0 command returns it.
 
-**Refused import (gf-arch3, owner decision 8).** `positions import` with any unmappable or invalid row exits 2 on both `--dry-run` and apply, and writes nothing (no version, no `imports/` file, no mapping, no `unknowns.yaml` entry; NFR-10 unchanged). The result lists **every** failing row, never only the first:
+**Refused import (gf-arch3, owner decision 8).** `positions import` with any unmappable or invalid row exits 2 on both `--dry-run` and apply, and writes nothing (no version, no `imports/` file, no mapping, no `unknowns.yaml` entry; NFR-10 unchanged). The result lists **every** failing row, never only the first. (gf-arch17) It lists at most 200 errors, plus `data.errors_total` (Output, "The error list is capped at 200"):
 - `errors[]`: one error per failing row, with `line`, `field` where one applies, and a stable code. An unmapped row is `ROW_UNMAPPED`; invalid values keep their own validation codes.
 - `data.unmapped[]`: one entry per unmapped row, `{line, account, identifiers {instrument?, isin?, symbol?}, currency?, reason, instrument_draft, add_command, map_command}`. `reason` is `NOT_IN_MASTER`, `AMBIGUOUS_ISIN` or `AMBIGUOUS_SYMBOL`. `instrument_draft` is the YAML entry for an `instruments set` file with the row's identifiers and currency filled in and the fields only the owner can give (`id`, `name`, `type`, `sleeve`) left as `null`, never guessed. `add_command` is the exact command to add the instrument: `capdesk instruments set .capdesk/scratch/instruments-add.yaml --dry-run` (ADR-0009, then applied with the owner's approval). `map_command` is the exact import re-run binding the identifier to an instrument already in the master (`--map <isin|symbol>:<value>=<instrument-id>`, ADR-0014), for when the instrument exists under another identifier.
 - `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments.
@@ -140,7 +168,12 @@ Three things are added to the Output section: text-mode escaping at two levels, 
 - (gf-arch15) Keep LF and tab in text mode and escape only the set. Rejected. A CSV header or cell holding an LF would start a forged `capdesk:` line on stderr (Security/NFR L4).
 - (gf-arch15) Cut echoed text in the CLI output layer, with the library exact (Security/NFR's wording of the L2 option). Rejected. `--json` would then carry a different value from the library result, which breaks library parity. The cut sits in the command's result instead.
 - (gf-arch15) Cut every echoed input string, `data.unmapped[]` identifiers included. Rejected. A cut identifier makes `map_command` wrong, and the input cap already bounds those values.
-- (gf-arch15) List the first N errors plus a total count. Not chosen here, because it changes owner decision 8. It is the owner's question (Status).
+- (gf-arch15) List the first N errors plus a total count. Not chosen here, because it changes owner decision 8. It is the owner's question (Status). (gf-arch17) The owner allowed it, and it is now chosen, with N = 200.
+- (gf-arch17) A cap of 1000, the top of the owner's range. Rejected. About 170 KB of errors is several context packs for an agent, and a portfolio rarely has that many distinct failing rows.
+- (gf-arch17) `errors_total` at the top level of the envelope. Rejected. It would add a key that only two commands use to every command's envelope. `data` is the per-command slot, and the refused-import fields already sit there.
+- (gf-arch17) A truncation flag (`data.errors_truncated`) or a warning code (`ERRORS_TRUNCATED`). Rejected. Comparing `data.errors_total` with the length of `errors[]` gives the same answer, and a warning would add a registry code.
+- (gf-arch17) Cap `errors[]` but keep every `data.unmapped[]` entry. Rejected. The unmapped entries are the largest part of the result, and an entry with no matching error would break the one-to-one link that CAP-017 criterion 7 asserts.
+- (gf-arch17) One cap in `fail()` for every command. Not chosen. Only these two checks list one fault per row or entry of a 1 MiB file, and the owner's answer covers the import list.
 
 ## Consequences
 
@@ -156,9 +189,14 @@ Three things are added to the Output section: text-mode escaping at two levels, 
     - tests the 1 MiB worst-case files (ADR-0026, gf-arch15).
   - **CAP-007:** `INIT_TARGET_NOT_EMPTY` puts the entry names in `data.entries[]`, sorted by `byCodeUnit`, and not in `message`. The message gives the count. The text renderer prints one value-escaped name per line. This reads the scope's "names the directory and the entries found" under the data-slot rule above. BA/PM aligns criterion 2's wording when CAP-007 is next refined. File names are untrusted text: on Linux a name may hold any byte except `/` and NUL.
   - **CAP-006:** no change to its confirmed plan. `clean()` ships as planned, and the escape ticket replaces it.
+- (gf-arch17) Tickets. BA/PM adds the criteria; this ADR edits no ticket.
+  - **CAP-017:** the 200 cap, `data.errors_total`, `data.unmapped[]` following the kept errors, and the text-mode line. The gf-arch15 1 MiB worst-case cases (ADR-0026) now also assert exactly 200 errors and `data.errors_total` equal to the full count.
+  - **CAP-020 (`positions add`):** the same rule for the batch check, with a case of more than 200 failing entries.
 
 ## Rollback
 
 Commands and flags are additive until M7. Renaming one before M7 means updating the kit's workflow files and golden files in the same change. Supersede this ADR.
 
 (gf-arch15) The text-mode escapes and the 64-code-point cut roll back by changing `escape.ts`, or the one mapping in CAP-017, and regenerating golden files. No book data holds text-mode output or a cut field.
+
+(gf-arch17) The cap is one constant. Moving it within 200 to 1000 needs an amendment here and new golden files, and nothing in the book changes. Removing it returns to owner decision 8 as first written, and the 2 MiB bound on the input cap applies again (ADR-0026).
