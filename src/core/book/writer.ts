@@ -4,6 +4,7 @@
 import {
   closeSync,
   fsyncSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
@@ -86,10 +87,54 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return Buffer.compare(a, b) === 0;
 }
 
-/** Step 3: paths, then immutability; every fault together, sorted by file. */
+/** Is a directory, a file, or nothing at `file` (lstat; paths.ts refused symlinks). */
+function kindAt(file: string): "dir" | "file" | undefined {
+  try {
+    return lstatSync(file).isDirectory() ? "dir" : "file";
+  } catch (err) {
+    if ((err as { code?: unknown }).code === "ENOENT") return undefined;
+    throw err;
+  }
+}
+
+/**
+ * Step 3 conflicts that step 4 would otherwise hit part-way (re-plan F4,
+ * ADR-0004 gf-arch21 item 3): a directory as target, a delete of nothing, and a
+ * path whose parent is in the same change set.
+ */
+function conflict(
+  root: string,
+  changes: ChangeSet,
+  p: string,
+): string | undefined {
+  const segments = p.split("/");
+  for (let i = 1; i < segments.length; i++) {
+    if (changes.has(segments.slice(0, i).join("/")))
+      return "a parent path is in the same change set";
+  }
+  const kind = kindAt(path.join(root, p));
+  if (kind === "dir") return "the target is a directory";
+  if (kind === undefined && changes.get(p) === null)
+    return "delete of a path that does not exist";
+  return undefined;
+}
+
+/** Step 3: paths, conflicts, then immutability; every fault together, sorted by file. */
 function checkChanges(root: string, changes: ChangeSet): Problem<ErrorCode>[] {
   const problems = pathProblems(root, changes.keys());
   const refused = new Set(problems.map((p) => p.file));
+  for (const p of changes.keys()) {
+    if (refused.has(p)) continue;
+    const fault = conflict(root, changes, p);
+    if (fault === undefined) continue;
+    refused.add(p);
+    problems.push({
+      code: "PATH_REFUSED",
+      message: `path refused: ${fault}`,
+      file: p,
+      hint: "pass each path once, as a file, and delete only a file that exists",
+    });
+  }
   for (const [p, bytes] of changes) {
     if (refused.has(p) || !IMMUTABLE.some((re) => re.test(p))) continue;
     const old = readIfExists(path.join(root, p));
@@ -108,6 +153,9 @@ function checkChanges(root: string, changes: ChangeSet): Problem<ErrorCode>[] {
 /** Step 4: temp file in the same dir, fsync, rename. */
 function writeFile(file: string, temp: string, bytes: Uint8Array): void {
   mkdirSync(path.dirname(file), { recursive: true });
+  // A leftover temp file with our name: we hold the lock, so no live writer
+  // owns it. `wx` still refuses to follow a symlink planted after this.
+  rmSync(temp, { force: true });
   const fd = openSync(temp, "wx");
   try {
     writeSync(fd, bytes);

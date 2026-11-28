@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -322,15 +323,122 @@ describe("guarded writer (ADR-0004 steps 1-6)", () => {
     expect(snapshot(root)).toEqual(before);
   });
 
-  it("removes its temp file when a write fails", () => {
+  // Planned contract change (re-plan F4): this test made step 4 fail with a
+  // directory as target, which step 3 now refuses; a read-only directory
+  // makes step 4 fail instead.
+  it("throws when a step 4 write fails, leaving no temp file and releasing the lock", () => {
     const root = makeBook();
-    // A directory where the file should go makes the rename fail.
-    applyChanges(root, ctx, changes({ "d/inner": "1" }));
-    expect(() => applyChanges(root, ctx, changes({ d: "2" }))).toThrow();
+    applyChanges(root, ctx, changes({ "ro/a": "1" }));
+    chmodSync(path.join(root, "ro"), 0o555);
+    try {
+      expect(() => applyChanges(root, ctx, changes({ "ro/b": "2" }))).toThrow();
+    } finally {
+      chmodSync(path.join(root, "ro"), 0o755);
+    }
     expect(
-      existsSync(path.join(root, `.d.${String(process.pid)}.capdesk-tmp`)),
+      existsSync(path.join(root, `ro/.b.${String(process.pid)}.capdesk-tmp`)),
     ).toBe(false);
     expect(existsSync(lockFile(root))).toBe(false);
+  });
+
+  it("refuses a path under an existing file before writing anything (re-plan F4)", () => {
+    const root = makeBook();
+    applyChanges(root, ctx, changes({ f: "1" }));
+    const before = snapshot(root);
+    expect(applyChanges(root, ctx, changes({ a: "1", "f/x": "2" }))).toEqual({
+      ok: false,
+      errors: [expect.objectContaining({ code: "PATH_REFUSED", file: "f/x" })],
+      warnings: [],
+    });
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it.each([
+    ["a delete", null],
+    ["a write", "x"],
+  ])("refuses %s whose target is a directory (re-plan F4)", (_, text) => {
+    const root = makeBook();
+    applyChanges(root, ctx, changes({ "d/inner": "1" }));
+    const before = snapshot(root);
+    expect(applyChanges(root, ctx, changes({ d: text }))).toMatchObject({
+      ok: false,
+      errors: [{ code: "PATH_REFUSED", file: "d" }],
+    });
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("refuses a parent and its child in one change set, nothing written (re-plan F4)", () => {
+    const root = makeBook();
+    const before = snapshot(root);
+    expect(
+      applyChanges(root, ctx, changes({ a: "1", "a/b": "2" })),
+    ).toMatchObject({
+      ok: false,
+      errors: [{ code: "PATH_REFUSED", file: "a/b" }],
+    });
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("criterion 19: refuses a delete of a path that does not exist, book unchanged", () => {
+    const root = makeBook();
+    const before = snapshot(root);
+    expect(applyChanges(root, ctx, changes({ never: null }))).toMatchObject({
+      ok: false,
+      errors: [{ code: "PATH_REFUSED", file: "never" }],
+    });
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("removes a leftover temp file with its own name and writes (re-plan F4)", () => {
+    const root = makeBook();
+    const temp = path.join(root, `.t.${String(process.pid)}.capdesk-tmp`);
+    writeFileSync(temp, "left over");
+    expect(applyChanges(root, ctx, changes({ t: "1" })).ok).toBe(true);
+    expect(ledger(root)).toHaveLength(2);
+    expect(existsSync(temp)).toBe(false);
+    expect(readFileSync(path.join(root, "t"), "utf8")).toBe("1");
+  });
+
+  it.each(["in/x", ".capdesk/scratch/x", "sub/.git/config"])(
+    "criterion 18: refuses %j, book unchanged",
+    (p) => {
+      const root = makeBook();
+      mkdirSync(path.join(root, "data"));
+      symlinkSync(path.join(root, "data"), path.join(root, "in"));
+      const before = snapshot(root);
+      expect(applyChanges(root, ctx, changes({ [p]: "x" }))).toMatchObject({
+        ok: false,
+        errors: [{ code: "PATH_REFUSED", file: p }],
+      });
+      expect(snapshot(root)).toEqual(before);
+    },
+  );
+
+  it("criterion 18: commits a path that .git/info/exclude ignores, status clean", () => {
+    const root = makeBook();
+    writeFileSync(path.join(root, ".git/info/exclude"), "prices/\n");
+    expect(
+      applyChanges(root, ctx, changes({ "prices/2026-01-02.yaml": "1" })).ok,
+    ).toBe(true);
+    expect(
+      git(root, "show", "--name-only", "--format=", "HEAD")
+        .split("\n")
+        .filter(Boolean),
+    ).toContain("prices/2026-01-02.yaml");
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("criterion 20: a leftover lock.break with a stale lock gives exit-1 BOOK_LOCKED, book unchanged", () => {
+    const root = makeBook();
+    const dead = spawnSync(process.execPath, ["-e", ""]).pid;
+    writeFileSync(lockFile(root), `{"host":"${HOST}","pid":${String(dead)}}\n`);
+    writeFileSync(path.join(root, ".capdesk/lock.break"), "x\n");
+    const before = snapshot(root);
+    expect(applyChanges(root, ctx, changes({ a: "1" }))).toMatchObject({
+      ok: false,
+      errors: [{ code: "BOOK_LOCKED", file: ".capdesk/lock.break" }],
+    });
+    expect(snapshot(root)).toEqual(before);
   });
 
   it("writes the config file init wrote unchanged when rewritten with the same dispatch", () => {
