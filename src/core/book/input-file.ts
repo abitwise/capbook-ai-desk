@@ -106,8 +106,11 @@ export function readInputFile(
         given,
       );
     }
-    // Step 5: the bytes of that one read; there is no second read.
-    return { ok: true, bytes: buf.subarray(0, total) };
+    // Step 5: the bytes of that one read; there is no second read. An exact-size copy:
+    // a subarray (or a pooled Buffer.from) would expose the scratch buffer through .buffer.
+    const bytes = Buffer.alloc(total);
+    buf.copy(bytes, 0, 0, total);
+    return { ok: true, bytes };
   } catch (err) {
     return unreadable(err, given);
   } finally {
