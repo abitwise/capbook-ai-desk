@@ -83,9 +83,9 @@ describe("CAP-016 QE: sign rule decided on the string (criteria 7, 8, 10)", () =
 });
 
 describe("CAP-016 QE: cells, header and echo edges", () => {
-  it("gives an empty type cell VALUE_INVALID (engineer choice)", () => {
+  it("gives an empty type cell VALUE_MISSING (ADR-0026)", () => {
     expect(brief(run(`${CASH}A,,EUR,1\n`))).toEqual([
-      ["VALUE_INVALID", 2, "type"],
+      ["VALUE_MISSING", 2, "type"],
     ]);
   });
 

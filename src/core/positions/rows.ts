@@ -170,7 +170,8 @@ export function validateRows(
       );
     }
     if (type === undefined) {
-      add("type", "VALUE_INVALID", "type must be position or cash");
+      if (cellOf(fields, "type") === undefined) missing("type");
+      else add("type", "VALUE_INVALID", "type must be position or cash");
     }
     const currency = cellOf(fields, "currency");
     if (currency === undefined) missing("currency");

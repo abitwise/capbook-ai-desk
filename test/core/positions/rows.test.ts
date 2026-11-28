@@ -298,6 +298,29 @@ describe("validateRows header", () => {
     ]);
   });
 
+  it("gives an empty type cell VALUE_MISSING and a wrong type VALUE_INVALID", () => {
+    const head = "account,type,currency,amount\n";
+    expect(brief(errorsOf(`${head}A,,EUR,1\n`))).toEqual([
+      ["VALUE_MISSING", 2, "type"],
+    ]);
+    expect(brief(errorsOf(`${head}A,Position,EUR,1\n`))).toEqual([
+      ["VALUE_INVALID", 2, "type"],
+    ]);
+  });
+
+  it("lists an empty type and an empty currency in column order", () => {
+    expect(brief(errorsOf("account,type,currency,amount\nA,,,1\n"))).toEqual([
+      ["VALUE_MISSING", 2, "type"],
+      ["VALUE_MISSING", 2, "currency"],
+    ]);
+  });
+
+  it("counts no type for an empty type cell: no COLUMN_MISSING quantity", () => {
+    expect(brief(errorsOf("account,type,currency\nA,,EUR\n"))).toEqual([
+      ["VALUE_MISSING", 2, "type"],
+    ]);
+  });
+
   it("accepts a header with no rows", () => {
     expect(run("account,type,currency\n")).toEqual({ ok: true, rows: [] });
   });
