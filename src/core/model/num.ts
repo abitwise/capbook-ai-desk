@@ -11,11 +11,18 @@ function checkFormattable(x: number, what = String(x)): void {
   }
 }
 
+/** Names a refused value without calling String() on a non-number. */
+function nameOf(x: unknown): string {
+  if (typeof x === "number") return String(x);
+  if (x === null || x === undefined) return String(x);
+  if (Array.isArray(x)) return "an array";
+  return typeof x === "object" ? "an object" : `a ${typeof x}`;
+}
+
 /** Refuses a non-number before any scaling; names it by typeof (String() can throw). */
 function checkNumber(x: unknown): asserts x is number {
   if (typeof x !== "number" || !Number.isFinite(x)) {
-    const what = typeof x === "number" ? String(x) : `a ${typeof x}`;
-    throw new RangeError(`cannot format ${what}: not a finite number`);
+    throw new RangeError(`cannot format ${nameOf(x)}: not a finite number`);
   }
 }
 

@@ -96,8 +96,26 @@ describe("formatters refuse values with no decimal form", () => {
         expect(() => format(x as number)).toThrow(RangeError);
       }
     }
-    expect(() => formatWeight(null as unknown as number)).toThrow("a object");
+    expect(() => formatWeight(null as unknown as number)).toThrow(
+      "cannot format null",
+    );
     expect(() => formatWeight("0.5" as unknown as number)).toThrow("a string");
+  });
+
+  it.each([
+    [undefined, "cannot format undefined"],
+    [{}, "cannot format an object"],
+    [[], "cannot format an array"],
+    ["0.5", "cannot format a string"],
+    [true, "cannot format a boolean"],
+    [1n, "cannot format a bigint"],
+    [Symbol("s"), "cannot format a symbol"],
+    [() => 0, "cannot format a function"],
+  ])("names the refused non-number %s with the right article", (x, text) => {
+    for (const format of all) {
+      expect(() => format(x as number)).toThrow(RangeError);
+      expect(() => format(x as number)).toThrow(text);
+    }
   });
 
   it("formatWeight range-checks the scaled value", () => {
