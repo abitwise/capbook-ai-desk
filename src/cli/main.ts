@@ -477,11 +477,34 @@ function checkResult(raw: unknown, command: string, asOf: string): CliResult {
   };
 }
 
+const UNREADABLE = "a thrown value could not be read";
+
+/**
+ * A thrown value's message and stack. Every read is guarded: a getter or toString
+ * that throws gives a fixed message that echoes nothing, and a stack that cannot
+ * be read gives the message, so a pathological throw never escapes run().
+ */
+function readThrown(err: unknown): { message: string; stack: string } {
+  let message = UNREADABLE;
+  try {
+    message = err instanceof Error ? String(err.message) : String(err);
+  } catch {
+    // keep the fixed message
+  }
+  let stack = message;
+  try {
+    if (err instanceof Error && err.stack) stack = String(err.stack);
+  } catch {
+    // keep the message
+  }
+  return { message, stack };
+}
+
 function internal(command: string, asOf: string, err: unknown): Outcome {
-  const message = err instanceof Error ? err.message : String(err);
+  const { message, stack } = readThrown(err);
   return {
     result: fail(command, asOf, [{ code: "INTERNAL_ERROR", message }]),
-    stack: err instanceof Error && err.stack ? err.stack : message,
+    stack,
   };
 }
 
@@ -542,7 +565,7 @@ export async function run(
       stdout = `${canonicalJson(result)}\n`;
     } catch (err) {
       // Never half a document: a fixed envelope with empty data.
-      const message = `result could not be serialised: ${err instanceof Error ? err.message : String(err)}`;
+      const message = `result could not be serialised: ${readThrown(err).message}`;
       result = fail(result.command, result.as_of, [
         { code: "INTERNAL_ERROR", message },
       ]);

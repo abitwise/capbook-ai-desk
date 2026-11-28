@@ -354,6 +354,105 @@ describe("handler failures (ADR-0007 exit 1)", () => {
   });
 });
 
+describe("a thrown value that cannot be read (QE N6)", () => {
+  const UNREADABLE = "a thrown value could not be read";
+
+  /** An Error whose `key` getter throws the error itself. */
+  function hostileError(key: "message" | "stack"): Error {
+    const err = new Error("readable message");
+    Object.defineProperty(err, key, {
+      get(): never {
+        throw err;
+      },
+    });
+    return err;
+  }
+
+  /** A non-Error whose toString throws the value itself. */
+  function hostileValue(): unknown {
+    const value: unknown = {
+      toString(): string {
+        throw value;
+      },
+    };
+    return value;
+  }
+
+  it("a throwing message getter: one INTERNAL_ERROR document with the fixed message", async () => {
+    const p = probe("p", {
+      run: () => {
+        throw hostileError("message");
+      },
+    });
+    const { code, body } = await runJson(["p"], [p]);
+    expect(code).toBe(1);
+    expect(body.ok).toBe(false);
+    expect(body.data).toEqual({});
+    expect(body.errors).toEqual([
+      { code: "INTERNAL_ERROR", message: UNREADABLE },
+    ]);
+  });
+
+  it("a throwing stack getter: INTERNAL_ERROR with the message, the message on stderr", async () => {
+    const p = probe("p", {
+      run: () => {
+        throw hostileError("stack");
+      },
+    });
+    const { code, body, stderr } = await runJson(["p"], [p]);
+    expect(code).toBe(1);
+    expect(body.errors).toEqual([
+      { code: "INTERNAL_ERROR", message: "readable message" },
+    ]);
+    expect(stderr).toContain("readable message");
+  });
+
+  it("a thrown value whose toString throws: one INTERNAL_ERROR document with the fixed message", async () => {
+    const p = probe("p", {
+      run: () => {
+        throw hostileValue();
+      },
+    });
+    const { code, body } = await runJson(["p"], [p]);
+    expect(code).toBe(1);
+    expect(body.errors).toEqual([
+      { code: "INTERNAL_ERROR", message: UNREADABLE },
+    ]);
+  });
+
+  it("text mode, a throwing message getter: empty stdout, INTERNAL_ERROR on stderr", async () => {
+    const p = probe("p", {
+      run: () => {
+        throw hostileError("message");
+      },
+    });
+    const result = await run(["p"], io, [p]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("capdesk: INTERNAL_ERROR:");
+  });
+
+  it("a data getter that throws such a value: the serialisation fallback gives one document, data {}", async () => {
+    const thrown = hostileValue();
+    const p = probe("p", {
+      run: (args) =>
+        succeed("p", args.asOf, {
+          get x(): unknown {
+            throw thrown;
+          },
+        }),
+    });
+    const { code, body } = await runJson(["p"], [p]);
+    expect(code).toBe(1);
+    expect(body.ok).toBe(false);
+    expect(body.data).toEqual({});
+    expect(body.errors).toEqual([
+      expect.objectContaining({ code: "INTERNAL_ERROR" }),
+    ]);
+    expect(body.errors[0]?.message).toContain(UNREADABLE);
+  });
+});
+
 describe("required flags (criterion 6, ADR-0007 gf-arch10)", () => {
   const probeDate = () =>
     probe("probe-date", {
