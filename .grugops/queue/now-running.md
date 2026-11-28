@@ -3,5 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-057-f1 | grugops-software-engineer-mid | grugops-software-engineer-mid |  | 2026-11-28T22:29:56.660Z |
-| cap-007-tl3 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-28T22:30:48.559Z |
+| cap-010-sa | grugops-system-analyst | grugops-system-analyst |  | 2026-11-28T22:44:13.407Z |
+| cap-015-sa | grugops-system-analyst | grugops-system-analyst |  | 2026-11-28T22:44:13.463Z |
+| cap-007-qe2 | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-28T22:47:08.647Z |
