@@ -49,6 +49,16 @@ Missing flags, three codes (ADR-0007 gf-arch10):
 - `FLAG_VALUE_INVALID`: the flag is present with no value or an empty value (`--date` at the end, `--date ""`, `--date=`).
 - `*_REQUIRED` (`RUN_FLAG_REQUIRED`, `DISPATCH_REQUIRED`, `APPROVAL_REQUIRED`): the requirement depends on book state or the gate, so it is checked later, after the book is opened.
 
+## Book checks
+
+After the usage checks and before any handler, the CLI runs the book checks each command's spec asks for, in this order (ADR-0026, ADR-0020 rule 1). A failing check stops the command and reports every fault it found.
+
+1. `NOT_A_BOOK`, for every command that opens a book (every command except `init`, `--version` and `--help`). A directory is a book when `.capdesk/ledger.jsonl` is a regular file; a missing directory is also not a book. No upward search.
+2. `PROFILE_DENIED`, for every command that writes the book, under `--profile readonly`.
+3. For a read: the config check on `.capdesk/config.yaml` (`CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`), with no `data`.
+
+A write then goes through the guarded writer (ADR-0004): the lock (`BOOK_LOCKED`, exit 1; a lock left by a process that no longer runs on this host is removed with `LOCK_BROKEN`), the config check, the command's own checks, then the whole change set (`PATH_REFUSED`, `FILE_IMMUTABLE`). Nothing is written before every check passes. A successful write adds exactly one ledger entry and, with `git.autocommit: true`, one commit `capdesk: <command>` with trailer `Capdesk-Ledger-Seq: <seq>`. A failed commit is `GIT_FAILED` (exit 1): files and ledger stay consistent and the next successful commit includes them.
+
 ## Exit codes
 
 | Exit | Meaning                                                                                             |
@@ -67,6 +77,12 @@ Prints the capdesk version. `data: {"version": "..."}`. Takes no `--as-of`. Requ
 ### `--help`
 
 Prints usage, the global flags and the commands; also printed with no arguments. `data: {"commands": [{"name", "summary"}]}`, sorted by name. Takes no `--as-of`. Required flags: none.
+
+### `init [--dispatch auto|role-load]`
+
+Creates a book in `--book` (default: the working directory): an empty directory, one holding only an empty git repository, or a path that does not exist yet (it is created). Writes `.capdesk/config.yaml` (schema 1, every key explicit, `dispatch` from the flag, default `auto`), `.capdesk/state.yaml` (`policy: null`, `positions: null`), `.gitignore` (`.capdesk/scratch/`, `.capdesk/lock`), `.gitattributes` (`* -text`), `instruments.yaml` and `unknowns.yaml` (both `[]`), the genesis ledger entry (`seq` 1, `prev` 64 zeros) and one git commit; it creates the empty directories `policy/`, `positions/`, `imports/mappings/`, `prices/`, `reports/`, `runs/` and `.capdesk/scratch/`. `data: {"book": "<abs dir>", "dispatch": "auto|role-load"}`. Takes no `--as-of`. Required flags: none.
+
+Refusals, in this order, each exit 2 with nothing written: `PROFILE_DENIED` (`--profile readonly`), `DISPATCH_SETTING_INVALID` (`field: dispatch`; `spawn` included), `BOOK_EXISTS` (the directory holds `.capdesk/`), `INIT_TARGET_NOT_EMPTY` (any entry other than `.git`; the message names the directory and gives the count, `data.entries[]` holds the names sorted by code unit; without `--json` the names are printed on stderr one per line after the error). A target that is not a directory is `INIT_TARGET_NOT_EMPTY` with an empty `data.entries`.
 
 ## Codes
 

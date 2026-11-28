@@ -2,10 +2,12 @@
 // registers a thin spec here; src/cli only parses, injects and prints.
 import { readFileSync } from "node:fs";
 import type { ParseArgsOptionsConfig } from "node:util";
-import { succeed, type CliResult } from "../core/result.js";
+import { fail, succeed, type CliResult } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
+import { initBook } from "../core/book/init.js";
+import type { Profile } from "../core/book/writer.js";
 
-export type Profile = "interactive" | "readonly";
+export type { Profile };
 
 export interface CommandArgs {
   /** Absolute book root: --book resolved against the working directory. */
@@ -19,6 +21,9 @@ export interface CommandArgs {
   positionals: string[];
   /** The command's own parsed flags (globals removed). */
   flags: Record<string, string | boolean | undefined>;
+  /** Host name and process id, for the book lock (ADR-0004 step 2). */
+  host: string;
+  pid: number;
 }
 
 export interface CommandSpec {
@@ -26,6 +31,14 @@ export interface CommandSpec {
   name: string;
   summary: string;
   takesAsOf: boolean;
+  /**
+   * The command acts on an existing book. The CLI then checks, before the
+   * handler: NOT_A_BOOK, then PROFILE_DENIED for a `mutates` command, then the
+   * config for a read (ADR-0026 refusal order).
+   */
+  opensBook: boolean;
+  /** The command writes the book; `--profile readonly` refuses it (NFR-04). */
+  mutates: boolean;
   /** The command's own flags; the globals are added by the CLI. */
   options: ParseArgsOptionsConfig;
   positionals: { min: number; max: number };
@@ -33,12 +46,52 @@ export interface CommandSpec {
   requiredFlags?: readonly string[];
   run(args: CommandArgs): CliResult | Promise<CliResult>;
   text(result: CliResult): string;
+  /**
+   * Text mode only: lines from a refusal's `data`, written to stderr after the
+   * problem lines (plan Q6). Untrusted names belong here, never in a message.
+   */
+  refusalText?(result: CliResult): string;
 }
 
 export type Registry = readonly CommandSpec[];
 
+/** `capdesk init [--dispatch auto|role-load]` (CAP-007). */
+export const initCommand: CommandSpec = {
+  name: "init",
+  summary: "Create a book in an empty directory",
+  takesAsOf: false,
+  opensBook: false,
+  mutates: true,
+  options: { dispatch: { type: "string" } },
+  positionals: { min: 0, max: 0 },
+  run: (args) => {
+    const { dispatch } = args.flags;
+    const result = initBook({
+      book: args.book,
+      dispatch: typeof dispatch === "string" ? dispatch : undefined,
+      profile: args.profile,
+      now: args.now,
+      pid: args.pid,
+      host: args.host,
+    });
+    return result.ok
+      ? succeed("init", args.asOf, result.data, result.warnings)
+      : {
+          ...fail("init", args.asOf, result.errors, result.data),
+          warnings: result.warnings,
+        };
+  },
+  text: (result) => `initialised a book in ${String(result.data.book)}\n`,
+  refusalText: (result) => {
+    const { entries } = result.data;
+    return Array.isArray(entries)
+      ? entries.map((name) => `${String(name)}\n`).join("")
+      : "";
+  },
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
-export const DEFAULT_COMMANDS: Registry = [];
+export const DEFAULT_COMMANDS: Registry = [initCommand];
 
 function readVersion(): string {
   // Same relative path from src/cli and dist/cli.
@@ -59,6 +112,8 @@ export const versionCommand: CommandSpec = {
   name: "version",
   summary: "Print the capdesk version",
   takesAsOf: false,
+  opensBook: false,
+  mutates: false,
   options: builtinOptions,
   positionals: { min: 0, max: 0 },
   run: ({ asOf }) => succeed("version", asOf, { version: readVersion() }),
@@ -83,6 +138,8 @@ export function helpCommand(registry: Registry): CommandSpec {
     name: "help",
     summary: "Print this help",
     takesAsOf: false,
+    opensBook: false,
+    mutates: false,
     options: builtinOptions,
     positionals: { min: 0, max: 0 },
     run: ({ asOf }) => succeed("help", asOf, { commands }),
