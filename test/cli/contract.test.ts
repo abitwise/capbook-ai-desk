@@ -152,6 +152,29 @@ describe("CLI contract, child process", { timeout: 60_000 }, () => {
     });
   });
 
+  it("NFR-01: a lone - in --as-of - is echoed, so its refusal ignores the clock (QE G2)", () => {
+    const runs = ["2026-01-15T12:00:00.000Z", "2028-01-15T12:00:00.000Z"].map(
+      (now) =>
+        spawn([probeBin, "probe", "--as-of", "-", "--json"], {
+          CAPDESK_TEST_FAKE_NOW: now,
+          NODE_OPTIONS: `--import=${fakeClock}`,
+        }),
+    );
+    for (const { code, stdout } of runs) {
+      expect(code).toBe(2);
+      const body = oneDocument(stdout);
+      expect(body.as_of).toBe("-");
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "AS_OF_INVALID", field: "as-of" }),
+      ]);
+      expect(body.errors).toHaveLength(1);
+    }
+    expect(runs[0]?.stdout).toBe(runs[1]?.stdout);
+    assertDeterministic(node, [probeBin, "probe", "--as-of", "-", "--json"], {
+      expectStatus: 2,
+    });
+  });
+
   describe("NFR-10: a validation failure changes nothing", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "capdesk-nfr10-"));
     afterAll(() => rmSync(dir, { recursive: true, force: true }));

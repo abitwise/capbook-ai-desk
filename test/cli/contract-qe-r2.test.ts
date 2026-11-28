@@ -57,10 +57,17 @@ const REGISTRY: CommandSpec[] = [
   }),
 ];
 
-// Values for --as-of in both forms. The lone "-" is left out on purpose: it is
-// QE re-review gap G2 (`--as-of -` is accepted by the strict parse, refused as
-// AS_OF_INVALID, but not echoed); its fix adds "-" here.
-const AS_OF_VALUES = ["-1", "--x", "2026-02-30", "2026-11-27", "", "x", "-1x"];
+// Values for --as-of in both forms.
+const AS_OF_VALUES = [
+  "-1",
+  "--x",
+  "2026-02-30",
+  "2026-11-27",
+  "",
+  "x",
+  "-1x",
+  "-",
+];
 
 const argvArb = fc
   .tuple(

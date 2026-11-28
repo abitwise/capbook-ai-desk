@@ -599,6 +599,70 @@ describe("as_of echo of a given --as-of (QE G1, NFR-01)", () => {
       expect(ok.body.as_of).toBe("2026-11-27");
     },
   );
+
+  // QE G2: parseArgs takes a lone "-" as a value (it is option-like only when
+  // longer than one character), so `--as-of -` is echoed too.
+  it.each(clocks)(
+    "probe --as-of -: AS_OF_INVALID, as_of - (local $date)",
+    async ({ now }) => {
+      const { code, body } = await runJsonAt(
+        now,
+        ["probe", "--as-of", "-"],
+        [probe("probe")],
+      );
+      expect(code).toBe(2);
+      expect(body.as_of).toBe("-");
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "AS_OF_INVALID", field: "as-of" }),
+      ]);
+    },
+  );
+
+  it.each(clocks)(
+    "--version --as-of -: FLAG_NOT_APPLICABLE, as_of - (local $date)",
+    async ({ now }) => {
+      const { code, body } = await runJsonAt(now, [
+        "--version",
+        "--as-of",
+        "-",
+      ]);
+      expect(code).toBe(2);
+      expect(body.as_of).toBe("-");
+      expect(body.errors).toEqual([
+        expect.objectContaining({
+          code: "FLAG_NOT_APPLICABLE",
+          field: "as-of",
+        }),
+      ]);
+    },
+  );
+
+  it.each(clocks)(
+    "a lone - as the last --as-of is echoed (local $date)",
+    async ({ now }) => {
+      const { body } = await runJsonAt(
+        now,
+        ["probe", "--as-of", "2026-02-30", "--as-of", "-"],
+        [probe("probe")],
+      );
+      expect(body.as_of).toBe("-");
+    },
+  );
+
+  it.each(clocks)(
+    "probe --as-of - --book -x: FLAG_VALUE_INVALID on book, not as-of (local $date)",
+    async ({ now }) => {
+      const { code, body } = await runJsonAt(
+        now,
+        ["probe", "--as-of", "-", "--book", "-x"],
+        [probe("probe")],
+      );
+      expect(code).toBe(2);
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "FLAG_VALUE_INVALID", field: "book" }),
+      ]);
+    },
+  );
 });
 
 describe("handler-result guard (QE N3, Security/NFR S1)", () => {

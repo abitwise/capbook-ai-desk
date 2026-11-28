@@ -89,6 +89,15 @@ function resolve(
   return best;
 }
 
+/**
+ * A separate value parseArgs refuses as a flag's value: longer than one character
+ * and starting with "-", the same test as Node parseArgs' isOptionLikeValue. A
+ * lone "-" is a value.
+ */
+function optionLike(value: string): boolean {
+  return value.length > 1 && value.startsWith("-");
+}
+
 /** Maps a parseArgs strict failure to a usage code, naming the flag from the tokens. */
 function parseFailure(
   err: unknown,
@@ -123,7 +132,7 @@ function parseFailure(
       type === "boolean"
         ? token.value !== undefined
         : token.value === undefined ||
-          (!token.inlineValue && token.value.startsWith("-"));
+          (!token.inlineValue && optionLike(token.value));
     if (bad) {
       return {
         code: "FLAG_VALUE_INVALID",
@@ -166,7 +175,7 @@ async function evaluate(
     tokens: true,
   });
   // Echoed on every result: the last --as-of value the strict parse would accept
-  // as given (`--as-of=<v>` always, `--as-of <v>` unless v starts with "-"), even
+  // as given (`--as-of=<v>` always, `--as-of <v>` unless v is optionLike), even
   // when stage 4 refuses it, so a refusal depends on argv alone (NFR-01). Else
   // today's local date.
   const givenAsOf = loose.tokens.findLast(
@@ -175,7 +184,7 @@ async function evaluate(
   let asOf =
     givenAsOf?.kind === "option" &&
     givenAsOf.value !== undefined &&
-    (givenAsOf.inlineValue || !givenAsOf.value.startsWith("-"))
+    (givenAsOf.inlineValue || !optionLike(givenAsOf.value))
       ? givenAsOf.value
       : localDate(io.now);
   let spec: CommandSpec | undefined;
