@@ -1,0 +1,1 @@
+{"id":"20261128T180613Z-architect-design-decision-af4029a5","kind":"decision","by":"architect-design","at":"2026-11-28T18:06:13.843Z","verified_by":"","confidence":"high","refs":["ADR-0002","CAP-055","memory-bank/50-decisions/ADR-0002-determinism-enforcement.md","memory-bank/plans/tickets/CAP-055.md","20261128T180244Z-architect-design-observation-9db92491"],"supersedes":null}

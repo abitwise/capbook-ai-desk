@@ -51,6 +51,12 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch18). This answers Security/
 - Consequences: the YAML half lands in CAP-055. The markdown functions land with the first ticket that writes core markdown holding outside text. Each writer ticket gets one hostile-text criterion.
 - Not changed: the set, the canonical JSON form, the text-mode escapes (ADR-0007), and every file the core stores byte for byte as it received it.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch19). This repairs the rule 4 escape vectors (context `gf-arch18`, note 20261128T180244Z-architect-design-observation-9db92491). The added sentence is marked "(gf-arch19)"; the repaired places are listed here.
+- Rule 4, gf-arch15 vector table: rows 3, 4, 5 and 8 held the raw characters U+202E, U+2028, U+E0041 and U+200B where escape text was meant. Each now holds ASCII escape text in lowercase hex. The output column holds the escape `canonicalJson` writes (two surrogate escapes for U+E0041). The input column holds the JavaScript escape notation the table's lead sentence names.
+- Rule 4, "The rule": the U+E0041 example held the raw character. It now holds the two surrogate escapes.
+- The table's lead sentence now says that both columns are ASCII except the U+00E9 row.
+- Not changed: the rule, the set, the other rows, and the gf-arch18 vectors. CAP-055 criteria 1, 2 and 6 copy or cite these vectors; BA/PM corrects them (context `gf-arch19`).
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -175,7 +181,7 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
 **4. Serialisation.** Output is UTF-8, LF line endings, one trailing newline. JSON output and anything that is hashed uses one canonical form: object keys sorted by `byCodeUnit`, no insignificant whitespace, only strings, integers, booleans, null, arrays and objects. Non-integer numbers are serialised as decimal strings (rule 5), so hashed JSON never depends on float printing. YAML the core writes goes through one `stringifyBook()` with fixed options (indent 2, no line folding, block style).
 
 (gf-arch15) **String escaping is part of the canonical form.** Before this, it was whatever ECMA-262 `JSON.stringify` writes, by implication.
-- **The rule.** Every string in canonical JSON, object keys included, is first written as `JSON.stringify` writes it. That is ECMA-262 QuoteJSONString: `\"` and `\\`; the short escapes `\b`, `\f`, `\n`, `\r` and `\t`; any other C0 control as a lowercase `\u00xx`; a lone surrogate as a lowercase `\udxxx`. Then every code point in the **output escape set** below is written as a lowercase `\uxxxx` escape. A code point above U+FFFF becomes its two surrogate escapes, so U+E0041 is written `󠁁`. Every other code point is written raw as UTF-8.
+- **The rule.** Every string in canonical JSON, object keys included, is first written as `JSON.stringify` writes it. That is ECMA-262 QuoteJSONString: `\"` and `\\`; the short escapes `\b`, `\f`, `\n`, `\r` and `\t`; any other C0 control as a lowercase `\u00xx`; a lone surrogate as a lowercase `\udxxx`. Then every code point in the **output escape set** below is written as a lowercase `\uxxxx` escape. A code point above U+FFFF becomes its two surrogate escapes, so U+E0041 is written `\udb40\udc41`. Every other code point is written raw as UTF-8.
 - **The output escape set** (195 code points, enumerated):
   - U+007F to U+009F: DEL and the C1 controls;
   - U+00AD (soft hyphen), U+061C (Arabic letter mark), U+180E (Mongolian vowel separator);
@@ -198,18 +204,18 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
   - U+2028 and U+2029 break readers that split lines.
   - Today only argv is echoed. CAP-007 first echoes other text (`INIT_TARGET_NOT_EMPTY` entry names), and CAP-017 echoes broker CSV cells.
 - **Why now.** CAP-007 starts storing canonical JSON in the hash-chained ledger. Before the first real book, a change to string escaping costs golden files only. After it, the change is a migration.
-- **Vectors (normative).** The escape ticket's test holds these rows verbatim. Inputs are in JavaScript escape notation. Outputs are the exact characters written.
+- **Vectors (normative).** The escape ticket's test holds these rows verbatim. Inputs are in JavaScript escape notation. Outputs are the exact characters written. (gf-arch19) Every backslash in both columns is a literal ASCII backslash: in the input column it starts a JavaScript escape, and in the output column it is a character `canonicalJson` writes, so a `u` and 4 lowercase hex digits after it are ASCII text. Both columns are ASCII except the `é` row.
 
 | Input | `canonicalJson` output |
 |---|---|
 | `"a\u009b31m"` | `"a\u009b31m"`, six ASCII characters for the escape, not the bytes `c2 9b` |
 | `"\u007f"` | `"\u007f"` |
-| `"x‮y"` | `"x‮y"` |
-| `" "` | `" "` |
-| `"\u{e0041}"` | `"󠁁"` |
+| `"x\u202ey"` | `"x\u202ey"` |
+| `"\u2028"` | `"\u2028"` |
+| `"\u{e0041}"` | `"\udb40\udc41"` |
 | `"\u001b"` | `"\u001b"`, unchanged from `JSON.stringify` |
 | `"é"` | `"é"`, raw bytes `c3 a9` |
-| `{"​": 1}` | `{"​":1}`, keys too. Keys are still sorted by `byCodeUnit` on the unescaped key |
+| `{"\u200b": 1}` | `{"\u200b":1}`, keys too. Keys are still sorted by `byCodeUnit` on the unescaped key |
 
 - ~~**Not covered here.** Markdown and YAML that the core writes (render blocks, packs, `stringifyBook`) are not covered. Security/NFR question 3 in the same note stays open (Consequences).~~ (gf-arch18) Now covered, in the next paragraph.
 
@@ -591,6 +597,7 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 - (gf-arch15) To undo the escape set, remove the post-pass from `canonicalJson`, and make the text escapes keep LF and tab again. Then regenerate the golden files. Before the first real book, nothing else moves. After it, every stored canonical JSON file and every ledger hash would differ from a fresh serialisation, so a ledger migration ADR would be needed first. Rolling back the set is therefore cheap only before M0 exit.
 - (gf-arch15) To undo the layout, import-boundary or `noInlineConfig` rules, remove the test or the config block, and amend rule 2. No code or data depends on them.
 - (gf-arch18) To undo the YAML escaping, remove the two options and the pass from `stringifyBook`, and regenerate the golden files. To undo the markdown escaping, remove `mdInline` and `mdFence` from their callers, and regenerate the golden files. Before the first real book nothing else moves. After it, stored YAML files keep their bytes and still parse, so no migration is needed; only new files differ in style. A rendered block in a stored artifact would report `BLOCK_STALE` as a warning on a later `verify` (ADR-0003 step 4).
+- (gf-arch19) The repair changes no rule, so no code, golden file or ledger moves. To undo it, revert the commit that carries it. That puts the raw characters back, and they contradict the rule above the table. CAP-055 is in Backlog and no `src/core/model/escape.ts` exists on any branch (read 2026-11-28), so no test holds the rows yet.
 - (gf-arch16) To undo the object-domain checks, remove the brand rows from `canonicalJson`, or put the hole check back to `in`, and amend rule 4. To undo the `node:util` ban, remove its entry and its lint cases, and amend rule 2. No accepted value's bytes change either way, so no golden file or ledger moves, at any time.
 - (gf-arch11) To undo the global-object ban or the wider globs, edit `coreGlobals` or the four `files` values in `eslint.config.js`, and the `tsconfig.json` include, then amend rule 2. No code or data depends on them.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
