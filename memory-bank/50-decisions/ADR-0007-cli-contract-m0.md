@@ -39,6 +39,12 @@ Three things are added to the Output section: text-mode escaping at two levels, 
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch17) by the owner's fifth decision set, item 4 (context `owner-decisions`, note 20261128T172823Z-orchestrator-decision-33ae85e0). The owner allows a cap on the refused-import error list, between 200 and 1000 errors, plus a total count. This changes owner decision 8 (context `owner-decisions`, note 20261127T215026Z-orchestrator-decision-66aefe35). The cap is **200**, with the count in `data.errors_total`. The Output section's gf-arch15 bullet "Every failing row stays listed" is replaced by "The error list is capped at 200". The refused-import contract points to it. The edits are marked "(gf-arch17)". Where ADR-0006 (Generic CSV) and ADR-0026 (the `ROW_*` rows, the import's row check) say "every failing row", read it as every failing row up to this cap. ADR-0006 is not edited. ADR-0026 gains one pointer line in its Status, and its text is not edited.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch18). The edits are marked "(gf-arch18)". They answer the open items of BA/PM's gf-plan9 pass (context `gf-plan9`, note 20261128T174534Z-ba-pm-observation-ffd12b69, items C, D and E):
+- The 200 cap also applies to the policy check of `policy validate` and `policy set`, and to the validation of `instruments set`. Measured: a 1 MiB file can give tens of thousands of faults to each.
+- A generic JSON import (CAP-019) is `positions import`, so the cap applies to it as written. Its stage order is stated.
+- The exact commands get their POSIX shell quoting rule, which gf-arch15 left to CAP-017.
+- How the core escapes text in the YAML and markdown it writes is in ADR-0002 rule 4 (gf-arch18), not here.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -69,6 +75,15 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch17) by the owner's fifth de
   - **Line structure.** A problem renders as exactly one `capdesk: <CODE>: …` line, plus at most one hint line. The renderer writes the line breaks; they are never taken from a value. So text in a cell, a header or a file name cannot start a forged `capdesk:` line (Security/NFR L4).
   - **Not reversible.** A literal backslash is not escaped, so text output cannot be parsed back. That is accepted, because nothing parses it. The JSON value is the exact one.
   - **Display only.** An exact command (`add_command`, `map_command`, `retry_command`) that holds a member of the set is shown escaped in text mode, so it is not a copy-paste-exact command there. The JSON value stays exact. POSIX shell quoting per argument is still CAP-017's (Security/NFR).
+  - (gf-arch18) **POSIX shell quoting of the exact commands** (Security/NFR L5, ASVS V1.2.5). CAP-017 builds it to this rule.
+    - Each exact command is a list of arguments joined by one space. The first argument is `capdesk`.
+    - An argument is written as it is when it is not empty and every character in it is one of `A`-`Z`, `a`-`z`, `0`-`9`, `_`, `.`, `/`, `:`, `@`, `%`, `+`, `,` and `-`. Any other argument is wrapped in single quotes, and each `'` inside it is written as `'\''`. An empty argument is written `''`.
+    - Inside single quotes a POSIX shell takes every character as itself, LF included. So the shell receives exactly the arguments the core meant. There is one form only, so the bytes are deterministic (NFR-01).
+    - `=` and `~` are not in the bare set, because some shells expand a word that starts with them. So `--map isin:IE00B4L5Y983=ETF-WORLD` is written `--map 'isin:IE00B4L5Y983=ETF-WORLD'`.
+    - The quoted string is the value: the library result and `--json` hold it. Text mode then applies the value escape for display, as the bullet above says.
+    - Vectors: `ETF-WORLD` gives `ETF-WORLD`; `A 1` gives `'A 1'`; `a'b` gives `'a'\''b'`; `$(id)` gives `'$(id)'`; `~x` gives `'~x'`; `é` gives `'é'`; the empty argument gives `''`.
+    - Measured 2026-11-28 (gf-arch18), in a scratch script outside the repository: 300 generated argument lists, drawn from shell metacharacters, quotes, backslash, LF, tab, `é`, U+202E, U+E0041 and an emoji, were quoted by this rule and run through `/bin/sh` (which is `dash` there), `dash` and `bash` on Linux. Each shell received exactly the original arguments: 900 runs, 0 failures. `zsh`, the macOS default shell, was not installed: `UNKNOWN - verify`, which the ADR-0016 macOS CI job can settle. Shells that are not POSIX are not covered.
+    - NUL never reaches an argument: the CSV reader refuses it (ADR-0026, gf-arch14). Which arguments each command holds, for example whether the file path is the one given or the absolute one, is not changed here.
 - (gf-arch15) **Untrusted text stays in data slots** (Security/NFR L3, made general).
   - `message` and `hint` hold fixed text written in code. Only these are interpolated into them: numbers, codes, flag and column names from the code's own lists, and the caller's own `file` argument.
   - Text from an input file, a book file, a directory listing or a submitted artifact goes in `field` or in `data`, never in `message` or `hint`.
@@ -88,7 +103,18 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch17) by the owner's fifth de
     - for `positions import`, the row check (ADR-0026 step 3 group 5, "The import's row check"), including the input file read that comes before its stages;
     - for `positions add`, the batch check (ADR-0018 decision 4, "The batch check"), including the input file read that comes before its file stage.
 
-    Other refusals of these two commands (usage checks, `NOT_A_BOOK`, `HEAD_MOVED`, `APPROVAL_REQUIRED` and the rest) are not affected. Nor is any other command. `warnings[]` is never capped.
+    Other refusals of these two commands (usage checks, `NOT_A_BOOK`, `HEAD_MOVED`, `APPROVAL_REQUIRED` and the rest) are not affected. Nor is any other command, except for the checks the gf-arch18 bullets below add. `warnings[]` is never capped.
+  - (gf-arch18) **A generic JSON import (CAP-019)** is `positions import` with a JSON file. So its row check is under the cap as written above, including the input file read before it. ADR-0026 already names the `<file>` of `positions import` for that read. In the order, its JSON stage takes the place of the CSV and header stages, and its rows stage runs in array order.
+  - (gf-arch18) **Also under the cap: the policy check and the instrument check.** The same rule applies, with the same constant and the same `data.errors_total`, to:
+    - `policy validate <file>` and `policy set <file>`, on the dry run and the apply: the check of the named policy file, which covers the ADR-0006 schema and rules and the ADR-0009 checks (`SLEEVE_IN_USE`, and the merged-master check of `--instruments`), including the input file reads before it;
+    - `instruments set <file>`, on the dry run and the apply: the validation of the merged master (ADR-0009), including the input file read before it.
+
+    Other refusals of these commands are not affected. `errors[]` keeps the first 200 errors in the order the check builds them. The ticket's Tech Lead plan names that order and a test asserts it; the same input and book give the same order (NFR-01). There is no `data.unmapped[]`. The text-mode line reads, for example, `200 of 1234 errors shown; fix these and run the command again to see the rest.`
+    - **Why.** Measured 2026-11-28 (gf-arch18) with yaml 2.9.1 and zod 4.6.7, the lockfile versions, on Node v26.12.1 on Linux, in a scratch script outside the repository. The schemas were stand-ins written from ADR-0006, not the CAP-010 or CAP-011 code, which does not exist yet:
+      - an instruments file of 1 MiB of `- 1` lines gave 262,144 faults, and one of `- {id: a}` lines gave 419,428, in under 1 s with up to 612 MB RSS;
+      - a policy whose `sleeves` filled 1 MiB with `- {id: a, target: 2}` gave 45,590 faults.
+
+      Each check lists every fault it finds (ADR-0026, gf-arch13), so without the cap both would far exceed 200. The rule is not one cap in `fail()` for every command, which gf-arch17 rejected: it names two more checks, each of which lists one fault per entry of a file the caller names. "Lists every fault" for these checks is an Architect rule (ADR-0026, gf-arch13), not an owner decision, so no owner decision changes.
   - **What is kept.** `errors[]` holds the first 200 errors, in the order the check already builds them:
     - for the import, the stage order of ADR-0026 (CSV stage, header stage, rows stage) and line order inside each stage, as CAP-017 criteria 7, 9 and 13 assert;
     - for `positions add`, the order in ADR-0018 decision 4 item 3.
@@ -174,6 +200,10 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch17) by the owner's fifth de
 - (gf-arch17) A truncation flag (`data.errors_truncated`) or a warning code (`ERRORS_TRUNCATED`). Rejected. Comparing `data.errors_total` with the length of `errors[]` gives the same answer, and a warning would add a registry code.
 - (gf-arch17) Cap `errors[]` but keep every `data.unmapped[]` entry. Rejected. The unmapped entries are the largest part of the result, and an entry with no matching error would break the one-to-one link that CAP-017 criterion 7 asserts.
 - (gf-arch17) One cap in `fail()` for every command. Not chosen. Only these two checks list one fault per row or entry of a 1 MiB file, and the owner's answer covers the import list.
+- (gf-arch18) Leave the policy and instrument checks uncapped, as gf-arch17 left them. Rejected. Measured, each gives tens of thousands of faults from a 1 MiB file, which is the agent-context and output-size problem the cap exists for.
+- (gf-arch18) A separate, larger cap for the policy and instrument checks. Rejected. One constant is simpler, and an agent reads all four results the same way.
+- (gf-arch18) Quote every argument of an exact command. Rejected. `'capdesk' 'positions' 'import'` is harder to read, and the bare set is safe in every POSIX shell.
+- (gf-arch18) Backslash-escape each special character, or use `$'…'` quoting. Rejected. Backslash escaping cannot carry LF, and `$'…'` was not POSIX before 2024, so `dash` and older shells may not have it (`UNKNOWN - verify`).
 
 ## Consequences
 
@@ -192,6 +222,12 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch17) by the owner's fifth de
 - (gf-arch17) Tickets. BA/PM adds the criteria; this ADR edits no ticket.
   - **CAP-017:** the 200 cap, `data.errors_total`, `data.unmapped[]` following the kept errors, and the text-mode line. The gf-arch15 1 MiB worst-case cases (ADR-0026) now also assert exactly 200 errors and `data.errors_total` equal to the full count.
   - **CAP-020 (`positions add`):** the same rule for the batch check, with a case of more than 200 failing entries.
+- (gf-arch18) Tickets. BA/PM adds the criteria; this ADR edits no ticket.
+  - **CAP-010:** the cap on the policy check of `policy validate <file>` and `policy set <file>`, with a case of more than 200 faults.
+  - **CAP-011:** the cap on the `instruments set` validation, with a case of more than 200 faults, and on the `--instruments` merged-master check.
+  - **CAP-019:** the input file read and the cap, as for CSV, with the JSON stage in place of the CSV and header stages.
+  - **CAP-017:** the POSIX quoting of `add_command`, `map_command` and `retry_command`, with the vectors and a shell round trip.
+  - Not ruled here, for a later Architect pass: other checks that list one fault per item of a caller-named input. `verify` reports every failing record mention in file order (ADR-0022 rule 3), so a 1 MiB artifact could give thousands of `REF_*` errors (CAP-032, CAP-033). The same may hold for the block checks of CAP-031. Both are `UNKNOWN - verify`.
 
 ## Rollback
 
@@ -200,3 +236,5 @@ Commands and flags are additive until M7. Renaming one before M7 means updating 
 (gf-arch15) The text-mode escapes and the 64-code-point cut roll back by changing `escape.ts`, or the one mapping in CAP-017, and regenerating golden files. No book data holds text-mode output or a cut field.
 
 (gf-arch17) The cap is one constant. Moving it within 200 to 1000 needs an amendment here and new golden files, and nothing in the book changes. Removing it returns to owner decision 8 as first written, and the 2 MiB bound on the input cap applies again (ADR-0026).
+
+(gf-arch18) The policy and instrument checks leave the cap by an amendment here and new golden files; nothing in the book changes. The quoting rule changes by an amendment here, one function in CAP-017 and new golden files. No book file holds an exact command.

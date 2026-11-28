@@ -46,6 +46,11 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch16). This answers the Tech 
 - Rule 3: how to build an object keyed by data, so that a key such as `__proto__` or `constructor` loses nothing.
 - Consequences: the gf-arch15 escape ticket carries all three. CAP-005 does not change, and its QE PASS at 16a2b42 stands.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch18). This answers Security/NFR question 3 (context `cap-006`, note 20261128T001206Z-security-nfr-observation-6fc7d2c5), which gf-arch15 left open: the output escape set also governs the YAML and the markdown the core writes. The edited text is marked "(gf-arch18)".
+- Rule 4: `stringifyBook()` writes every string, keys included, in double quotes, and writes each member of the set as a YAML `\u` or `\U` escape. Core-written markdown takes text from outside the code only through two functions in `escape.ts`: one for a value inside a line, one for a whole text embedded in a pack.
+- Consequences: the YAML half lands in CAP-055. The markdown functions land with the first ticket that writes core markdown holding outside text. Each writer ticket gets one hostile-text criterion.
+- Not changed: the set, the canonical JSON form, the text-mode escapes (ADR-0007), and every file the core stores byte for byte as it received it.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -206,7 +211,45 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
 | `"é"` | `"é"`, raw bytes `c3 a9` |
 | `{"​": 1}` | `{"​":1}`, keys too. Keys are still sorted by `byCodeUnit` on the unescaped key |
 
-- **Not covered here.** Markdown and YAML that the core writes (render blocks, packs, `stringifyBook`) are not covered. Security/NFR question 3 in the same note stays open (Consequences).
+- ~~**Not covered here.** Markdown and YAML that the core writes (render blocks, packs, `stringifyBook`) are not covered. Security/NFR question 3 in the same note stays open (Consequences).~~ (gf-arch18) Now covered, in the next paragraph.
+
+(gf-arch18) **YAML and markdown the core writes.** This answers Security/NFR question 3 (context `cap-006`, note 20261128T001206Z-security-nfr-observation-6fc7d2c5). The same output escape set governs both. "Text from outside the code" below means any string the code did not write as a literal: a CSV cell, a broker identifier, a name or sleeve id the owner or an agent wrote, an account id, a reason, a file name, an argv value, or text from a submitted artifact or proposal.
+- **What is not escaped.** A file the core stores byte for byte as it received it: `imports/<id16>.<ext>`, a submitted artifact under `reports/`, `strategy.md`, and a stored proposal of a submitted artifact kind. Its id is the hash of the bytes received, so escaping would change the evidence. Every output that shows such a file escapes it there: JSON by this rule, text mode by ADR-0007, a pack by `mdFence` below.
+- **YAML: one writer, every string in double quotes.**
+  - `stringifyBook()` stays the only YAML writer in the core. Its fixed options gain `defaultStringType: "QUOTE_DOUBLE"` and `defaultKeyType: null`. So every string scalar, keys included, is written in double quotes. Numbers, booleans and null stay plain. No block scalar (`|` or `>`) is written: a string holding LF is written on one line with `\n`.
+  - Then one pass over the output writes each member of the output escape set as a YAML escape: `\u` and 4 lowercase hex digits up to U+FFFF, and `\U` and 8 lowercase hex digits above it. Every other code point stays as the library wrote it. The set comes from `src/core/model/escape.ts`. There is no second copy.
+  - The pass is exact for the same reason as in JSON. Every string sits inside double quotes, no member of the set is YAML syntax, and the library writes a backslash in content as `\\`. A YAML parser returns the same strings.
+  - The library already escapes C0 controls inside double quotes (`\0`, `\a`, `\e`, `\t`, `\n`, `\r`, `\x1f` and so on). It writes the members of the set raw, even inside double quotes, which is why the pass exists.
+  - **Why double quotes everywhere.** A plain scalar cannot hold an escape, so a member of the set could not be escaped in one. Double quotes also stop any reader from taking a string for another type. `NO`, `yes`, `on`, `2026-11-27` and `1:20` are strings under YAML 1.2, which ADR-0001 parses. But a YAML 1.1 reader (an editor plug-in, another tool) reads them, when plain, as false, true, true, a date and a number. ADR-0001 says book files are readable by any parser; this makes that hold. YAML 1.1 also treats U+0085, U+2028 and U+2029 as line breaks; escaped, they are not.
+  - **Measured** on Node v26.12.1 on Linux on 2026-11-28 (gf-arch18), with yaml 2.9.1 (the lockfile version), in a scratch script outside the repository:
+    - with today's options, U+202E, U+200B, U+FEFF, U+00AD, U+2028 and U+E0041 are written raw in plain scalars. U+009B, DEL and U+0085 are written raw inside double quotes. `NO`, `yes`, `on`, `2026-11-27` and `1:20` are written plain. A string holding LF is written as a `|-` block;
+    - parsed with `version: "1.1"`, plain `NO` gives false and plain `on` gives true;
+    - with the two options and the pass, 5000 generated objects parse back deep-equal, both under the ADR-0001 parse options and under `version: "1.1"`. Their strings and keys were drawn from the whole set, C0 controls, lone surrogates, astral code points, YAML indicator characters and the words above. No output holds a raw member of the set, or a C0 control other than the structural LF.
+  - **Values do not change; bytes do.** No real book exists. CAP-005's `stringifyBook` has no caller yet: read on the CAP-005, CAP-006 and CAP-016 branches on 2026-11-28.
+  - **Vectors (normative).** Each input is a JavaScript string, in JavaScript escape notation. Each output is the exact line `stringifyBook({ v: input })` writes, before its LF. In the output column every backslash is a literal backslash character, and every character is ASCII except in the last row.
+
+| Input | `stringifyBook` output line |
+|---|---|
+| `"x‮y"` | `"v": "x‮y"` |
+| `"\u{e0041}"` | `"v": "\U000e0041"` |
+| `"a\u009b31m"` | `"v": "a\u009b31m"` |
+| `"line\ncapdesk: x"` | `"v": "line\ncapdesk: x"`, one line |
+| `"NO"` | `"v": "NO"` |
+| `"a\\‮"` (a, a backslash, U+202E) | `"v": "a\\‮"` |
+| key `"x​y"` with the number `1` | `"x​y": 1` |
+| `"é"` | `"v": "é"`, raw bytes `c3 a9` |
+
+- **Markdown: two functions, and no value starts a line.** The core writes markdown in render block bodies (ADR-0003), in packs (ADR-0008), and in any later core-written report. Text from outside the code enters it only through two functions in `src/core/model/escape.ts`:
+  1. **`mdInline(value)`, for a value inside a line**: a table cell, a list item, the value after a label. First a backslash is put before each of six ASCII characters: `\`, `` ` ``, `&`, `<`, `[` and `|`. Then the ADR-0007 value escape runs: C0 and C1 controls, tab, LF and CR included, become `\xNN`, and the other members of the set become `\u{…}`.
+     - After the value escape the value holds no line break, so it cannot start or end a line.
+     - `|` cannot split a table cell. Each original backslash is doubled, so every `|` written follows an odd run of backslashes. It stays escaped whether a renderer looks only at the one backslash before it or counts the run.
+     - `<` cannot open HTML, a comment or an autolink. `[` cannot open a link or an image, whose URL a viewer would fetch when it renders the file. `&` cannot write a character reference such as `&#x202e;`, which would put a member of the set back into the rendered text. `` ` `` cannot open a code span that swallows text the code wrote.
+     - Instrument ids (`[A-Z0-9][A-Z0-9._-]*`), decimal strings, dates and hashes hold none of the six, so they are written unchanged, and an agent can copy them. Emphasis characters (`*`, `_`, `~`) are not escaped. At worst they change emphasis, and `_` occurs in ids.
+  2. **`mdFence(text, info)`, for a whole text embedded in a pack**: an artifact, a proposal, the strategy, the digest, the profile, or a YAML file. First the ADR-0007 document pass runs: the members of the set and the C0 controls other than LF and tab are escaped, CR as `\x0d`. Then the text is wrapped in a backtick fence one longer than the longest run of backticks anywhere in it, and at least 3 long. `info` is a fixed word the builder writes (for example `markdown` or `yaml`). Inside a fence nothing is markup. So no line of the embedded text can become a pack heading, an ADR-0008 section marker, `## Omitted` or an ADR-0003 block marker. Design §11 says such content is data.
+  - **The line rule.** A value never begins a line. Every line that holds a value starts with text the code wrote: `| `, a list marker, a label. With the two functions, no value can make a heading, a list item, a block quote, a fence, a front-matter fence, an HTML block or a marker. A pack's front matter is written with `stringifyBook()`.
+  - **Display only.** Both functions are display escapes, and nothing parses a value back out of markdown. The values live in the book's YAML and in `--json`.
+  - **Deterministic.** Both functions are pure and use only the enumerated set (NFR-01). A block body is rendered through them, so `verify` re-renders the same bytes (ADR-0003 step 4).
+  - Whether every renderer follows the CommonMark and GFM rules relied on here (backslash escapes of ASCII punctuation, the table pipe escape) is `UNKNOWN - verify`. No markdown parser was run for this ruling. The line rule and the fence hold by construction, whatever the renderer.
 
 (gf-arch16) **The object domain: no built-in internal state, whatever the prototype.** This answers the Tech Lead ruling on CAP-005 QE gaps 1 and 2 (context `cap-005`, note 20261128T085659Z-tech-lead-decision-c67c7f67).
 - **The rule.** A canonical-JSON object is an ordinary object whose whole value is its own enumerable string-keyed properties. Its prototype is `Object.prototype` or `null`, as before. It carries no built-in internal state.
@@ -434,6 +477,14 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch16) Run the brand rows before the prototype check. Rejected. It would change the reason for every built-in that keeps its own prototype, for no gain.
 - (gf-arch16) State the domain by contract only ("callers never swap a prototype") and add no check. Rejected. The Tech Lead floor is that `canonicalJson` never silently drops a value, and the check costs a constant per object.
 - (gf-arch16) Allow all of `node:util` in `src/core`. Rejected. `debuglog` and `styleText` read the environment (rule 2, gf-arch16).
+- (gf-arch18) Leave YAML quoting to the library's defaults. Rejected. Measured: it writes the members of the set raw, and it writes `NO` and `on` plain, which a YAML 1.1 reader takes for booleans.
+- (gf-arch18) Double-quote only the strings that hold a member of the set or need quotes, and keep the rest plain. Rejected. The pass would have to know which scalars are quoted. A plain scalar holding a member would be left raw, or broken by the pass. Plain `NO` would stay a YAML 1.1 trap.
+- (gf-arch18) Plain schema keys and quoted data keys, through a node visitor with an allow-list of key names. Not chosen. It is more code for looks, and a key the visitor misses would be left raw. It can come later by amendment: a YAML style change alters only newly written files, and stored files still parse.
+- (gf-arch18) Refuse outside text that holds a member of the set. Rejected, as for JSON: NFR-14 keeps cells as written, and a broker name may carry U+00AD.
+- (gf-arch18) Escape every non-ASCII code point in YAML. Rejected, as for JSON: owner names in `é` or CJK would become unreadable in the files the owner opens.
+- (gf-arch18) Backslash-escape all ASCII punctuation in markdown values. Rejected. Ids hold `_`, `.` and `-`, and an agent that copies `ETF\_WORLD` from a raw pack gets a wrong id.
+- (gf-arch18) HTML character references (`&#124;`) instead of backslash escapes. Rejected. They are harder to read in raw markdown, which is how agents read packs.
+- (gf-arch18) Escape only in the CLI output. Rejected. The owner opens book files in an editor, and an agent reads a stored pack from disk.
 
 ## Consequences
 
@@ -513,7 +564,14 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
       - Lint: `import { debuglog } from "node:util"` in `src/core/book/x.ts` and in `src/core/model/x.ts` gives `no-restricted-imports`. `import { isMap } from "node:util/types"` in `src/core/model/x.ts` gives no finding. `import { parseArgs } from "node:util"` in `src/cli/x.ts` gives no finding.
     - **Backstop.** The CAP-007 Security/NFR review of the canonicalisation and collision class (condition (c) of CAP-005 re-plan 20261127T230047Z-tech-lead-decision-73d5457d) checks that these items have landed or are in this ticket's scope. If neither holds, that review raises it. The same review rates the rule 4 deny-list residual and checks the rule 3 data-keyed object rule.
     - **CAP-005 does not change.** Its QE PASS at 16a2b42 stands.
-- (gf-arch15) **Still open, owner architect-design:** Security/NFR question 3, on escaping CSV-sourced names in the markdown and YAML the core writes (render blocks, packs, `stringifyBook`). It must be ruled before the first ticket that writes CSV-sourced text into a book file or a pack. CAP-011 (the instrument master writer) is the first candidate. This amendment does not decide it.
+- ~~(gf-arch15) **Still open, owner architect-design:** Security/NFR question 3, on escaping CSV-sourced names in the markdown and YAML the core writes (render blocks, packs, `stringifyBook`). It must be ruled before the first ticket that writes CSV-sourced text into a book file or a pack. CAP-011 (the instrument master writer) is the first candidate. This amendment does not decide it.~~ (gf-arch18) Ruled in rule 4, "YAML and markdown the core writes".
+- (gf-arch18) **Tickets for rule 4's YAML and markdown escaping.** BA/PM words the criteria; this ADR edits no ticket.
+  - **CAP-055 gains the YAML half:** the two `stringifyBook` options, the pass, the vector table above verbatim, and a property test. CAP-005's `test/core/model/yaml.test.ts` expectations change with it: plain strings become quoted, and the `|-` block becomes one line with `\n`. CAP-055's order is unchanged: it depends on CAP-005 and CAP-006, and merges before CAP-017 and before M0 exit. It now also merges before CAP-011. Size is BA/PM's call. It adds two options, one pass over the existing set, and tests.
+  - **CAP-011 gains CAP-055 as a dependency.** It is the first writer of text an agent copied from a refused import (`instrument_draft`, ADR-0007).
+  - **CAP-007** (in Ready for Dev) writes `.capdesk/config.yaml` and `.capdesk/state.yaml` through `stringifyBook`. It builds against this rule now. Whichever of CAP-007 and CAP-055 merges second regenerates the golden YAML. The same holds for every other YAML writer that merges before CAP-055.
+  - **Every ticket that writes text from outside the code into a YAML file** gets one hostile-text criterion: the written file parses back, under the ADR-0001 options, to exactly the input text, and holds no raw member of the set. In M0: CAP-010 (sleeve ids), CAP-011 (instrument names and identifiers, exposure keys), CAP-015 (the version writer), CAP-017 (account ids in a position version), CAP-018 (mapping values from CSV cells), CAP-020 (batch values), CAP-024 and CAP-025 (manifest text from argv and outcomes), CAP-033 (verdict reasons copied into the manifest) and CAP-045 (the correction reason). The criterion needs CAP-055 merged.
+  - **The markdown functions** land in `escape.ts` with the first ticket that writes core markdown holding outside text: CAP-030 (render) or CAP-026 (the pack engine), whichever starts first. CAP-027, CAP-028, CAP-029 and CAP-046 use them. Each gets a hostile-text criterion.
+  - ADR-0003, ADR-0006 and ADR-0008 are not edited. ADR-0006's examples show plain scalars. They illustrate the fields; the bytes follow rule 4.
 - (gf-arch15) **CAP-052 carries the layout, file-type, import-boundary and `noInlineConfig` rules of rule 2.** Proposed criteria, which BA/PM words:
   - Given a tracked file under `src/` that is extensionless, or is named `x.JS`, `x.jsx` or `x.es6`, when `npm test` runs, then a test fails and names the file.
   - Given a tracked file `src/Core/x.ts`, or `src/util/x.ts`, the same holds.
@@ -532,6 +590,7 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 - (gf-arch14) To undo a CAP-052 ban, remove its entry from the shared array in `eslint.config.js` (or the `no-eval` / `no-new-func` line), together with its lint case, and amend rule 2. No code or data depends on the bans.
 - (gf-arch15) To undo the escape set, remove the post-pass from `canonicalJson`, and make the text escapes keep LF and tab again. Then regenerate the golden files. Before the first real book, nothing else moves. After it, every stored canonical JSON file and every ledger hash would differ from a fresh serialisation, so a ledger migration ADR would be needed first. Rolling back the set is therefore cheap only before M0 exit.
 - (gf-arch15) To undo the layout, import-boundary or `noInlineConfig` rules, remove the test or the config block, and amend rule 2. No code or data depends on them.
+- (gf-arch18) To undo the YAML escaping, remove the two options and the pass from `stringifyBook`, and regenerate the golden files. To undo the markdown escaping, remove `mdInline` and `mdFence` from their callers, and regenerate the golden files. Before the first real book nothing else moves. After it, stored YAML files keep their bytes and still parse, so no migration is needed; only new files differ in style. A rendered block in a stored artifact would report `BLOCK_STALE` as a warning on a later `verify` (ADR-0003 step 4).
 - (gf-arch16) To undo the object-domain checks, remove the brand rows from `canonicalJson`, or put the hole check back to `in`, and amend rule 4. To undo the `node:util` ban, remove its entry and its lint cases, and amend rule 2. No accepted value's bytes change either way, so no golden file or ledger moves, at any time.
 - (gf-arch11) To undo the global-object ban or the wider globs, edit `coreGlobals` or the four `files` values in `eslint.config.js`, and the `tsconfig.json` include, then amend rule 2. No code or data depends on them.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
