@@ -153,13 +153,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 1/2)
-- [CAP-008] doctor reports changes made around the core  (owner: BA/PM, since: 2026-11-28)
+## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 3/6)
+## Ready for Dev (WIP 4/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-015] Position versions, heads and positions diff  (owner: Tech Lead, since: 2026-11-28)
+- [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
 ## In Development (WIP 0/3)
 
