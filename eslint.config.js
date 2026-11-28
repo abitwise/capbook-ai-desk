@@ -59,6 +59,11 @@ const coreImportsBase = [
     ["os", "http", "https", "net", "dns", "tls", "dgram"],
     "No OS or network modules in src/core (ADR-0002, NFR-08).",
   ),
+  // Exact specifiers: node:util/types stays allowed for the rule 4 brand checks.
+  ...banModules(
+    ["util"],
+    "Only node:util/types is allowed in src/core (ADR-0002 rule 2, gf-arch16).",
+  ),
   ...nodeAndBare(["crypto"]).map((name) => ({
     name,
     importNames: ["randomUUID", "randomBytes", "randomInt"],

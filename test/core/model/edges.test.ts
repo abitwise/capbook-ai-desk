@@ -84,7 +84,8 @@ describe("stringifyBook output stability", () => {
 
   it.each(lookalikes)("quotes %j so it reads back as the same string", (s) => {
     const out = stringifyBook({ k: s });
-    expect(out.startsWith("k: ") && /^k: ["']/.test(out)).toBe(true);
+    // ADR-0002 rule 4 (gf-arch18): the key is double-quoted too.
+    expect(out.startsWith('"k": ') && /^"k": ["']/.test(out)).toBe(true);
     expect(parse(out)).toEqual({ k: s });
   });
 
