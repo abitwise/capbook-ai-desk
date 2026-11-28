@@ -31,7 +31,10 @@ afterEach(() => {
 
 /** Runs git in `dir`; returns stdout. */
 export function git(dir: string, ...args: string[]): string {
-  return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" });
+  return execFileSync("git", ["-C", dir, ...args], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
 }
 
 /** The commit count on HEAD, 0 when there is no commit. */
