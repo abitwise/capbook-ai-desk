@@ -2,7 +2,14 @@
 // invisible or bidi character. The set is written as numeric ranges, so this file holds
 // none itself. A test that needs one builds it at run time with String.fromCodePoint.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -111,5 +118,132 @@ describe("no raw invisible characters in tracked src/ and test/ files", () => {
     expect(
       findInvisible(files, (f) => readFileSync(join(root, f), "utf8")),
     ).toEqual([]);
+  });
+});
+
+// CAP-058 QE: the ranges checked against the ticket's set written out independently, the
+// boundaries, line numbering, and a real git index with tracked, untracked and outside files.
+describe("CAP-058 QE: the guard's set, boundaries, lines and tracked-file scope", () => {
+  // The ticket's PCRE class, transcribed as hex text; the regex is built at run time.
+  const TICKET_SET = [
+    "007F-009F",
+    "00AD",
+    "061C",
+    "180E",
+    "200B-200F",
+    "2028-202E",
+    "2060-206F",
+    "FEFF",
+    "FFF9-FFFB",
+    "E0000-E007F",
+  ];
+  const bs = String.fromCharCode(92);
+  const oracle = new RegExp(
+    "^[" +
+      TICKET_SET.map((r) =>
+        r
+          .split("-")
+          .map((h) => bs + "u{" + h + "}")
+          .join("-"),
+      ).join("") +
+      "]$",
+    "u",
+  );
+  const hex = (cp: number): string =>
+    "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+
+  it("flags exactly the ticket's set over every Unicode scalar value", () => {
+    const parts: string[] = [];
+    const want: string[] = [];
+    let line = 1;
+    for (let cp = 0; cp <= 0x10ffff; cp += 1) {
+      if (cp >= 0xd800 && cp <= 0xdfff) continue;
+      const ch = String.fromCodePoint(cp);
+      parts.push(ch);
+      if (cp === 0x0a) line += 1;
+      if (oracle.test(ch)) want.push(`all.ts:${line}: ${hex(cp)}`);
+    }
+    // 33 + 1 + 1 + 1 + 5 + 7 + 16 + 1 + 3 + 128 code points.
+    expect(want).toHaveLength(196);
+    const text = parts.join("");
+    expect(findInvisible(["all.ts"], () => text)).toEqual(want);
+  });
+
+  it("flags both ends of every range and neither neighbour outside it", () => {
+    for (const r of TICKET_SET) {
+      const [lo, hi] = r.split("-").map((h) => parseInt(h, 16)) as [
+        number,
+        number | undefined,
+      ];
+      const top = hi ?? lo;
+      for (const cp of [lo, top]) {
+        expect(findInvisible(["b.ts"], () => String.fromCodePoint(cp))).toEqual(
+          [`b.ts:1: ${hex(cp)}`],
+        );
+      }
+      for (const cp of [lo - 1, top + 1]) {
+        expect(findInvisible(["b.ts"], () => String.fromCodePoint(cp))).toEqual(
+          [],
+        );
+      }
+    }
+  });
+
+  it("counts lines by LF, so CRLF files keep their line numbers, and keeps order", () => {
+    const rlo = String.fromCodePoint(0x202e);
+    const tag = String.fromCodePoint(0xe0041);
+    const files: Record<string, string> = {
+      "a.ts": rlo + "x\r\ny\r\nz" + tag + rlo + "\r\n",
+      "b.ts": "clean\n",
+      "c.ts": "\n\n" + tag,
+    };
+    expect(
+      findInvisible(["a.ts", "b.ts", "c.ts"], (f) => files[f] ?? ""),
+    ).toEqual([
+      "a.ts:1: U+202E",
+      "a.ts:3: U+E0041",
+      "a.ts:3: U+202E",
+      "c.ts:3: U+E0041",
+    ]);
+  });
+
+  it("scans tracked src/ and test/ files only: not untracked files, not other folders", () => {
+    const env = gitEnv();
+    const dir = mkdtempSync(join(tmpdir(), "invisible-chars-qe-"));
+    const rlo = String.fromCodePoint(0x202e);
+    try {
+      execFileSync("git", ["init", "-q"], { cwd: dir, env });
+      for (const sub of ["src", "test", "docs"]) mkdirSync(join(dir, sub));
+      writeFileSync(join(dir, "src/a.ts"), "export const a = 1;\n");
+      writeFileSync(
+        join(dir, "test/new.test.ts"),
+        '// ok\nconst s = "' + rlo + '";\n',
+      );
+      writeFileSync(join(dir, "test/untracked.ts"), rlo + "\n");
+      writeFileSync(join(dir, "docs/d.md"), rlo + "\n");
+      writeFileSync(join(dir, "top.ts"), rlo + "\n");
+      execFileSync(
+        "git",
+        ["add", "src/a.ts", "test/new.test.ts", "docs/d.md", "top.ts"],
+        { cwd: dir, env },
+      );
+      const files = tracked(dir);
+      expect(files).toEqual(["src/a.ts", "test/new.test.ts"]);
+      expect(
+        findInvisible(files, (f) => readFileSync(join(dir, f), "utf8")),
+      ).toEqual(["test/new.test.ts:2: U+202E"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("throws when git cannot list files, so the real run cannot pass on a git error", () => {
+    // Assumes the temp directory is not inside a git repository, as on CI and dev hosts.
+    const dir = mkdtempSync(join(tmpdir(), "invisible-chars-qe-nogit-"));
+    try {
+      expect(() => tracked(dir)).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
