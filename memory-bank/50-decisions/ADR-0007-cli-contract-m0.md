@@ -58,6 +58,12 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Answers System Analyst
 
 The doctor rules themselves are in ADR-0004 (gf-arch24).
 
+Pointer (Architect/Design, subtask gf-arch25, 2026-11-28). The policy check's codes and stage order, which the gf-arch18 cap bullet leaves to the CAP-010 plan, are ratified in ADR-0026 (gf-arch25). Two points touch this ADR's Output section:
+- The gf-arch15 64-code-point cut covers the key segment of every unknown key's `field`: the policy check, the trade batch and the `instruments set` file. So "In M0 the only such field is `COLUMN_UNKNOWN`" now reads "`COLUMN_UNKNOWN` and every unknown-key path".
+- `data.sleeves_in_use[]` of `policy validate` and `policy set` follows the kept `SLEEVE_IN_USE` errors, as `data.unmapped[]` follows `errors[]` (gf-arch17).
+
+The text below is not edited.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).

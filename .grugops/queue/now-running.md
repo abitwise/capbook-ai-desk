@@ -4,4 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | gf-plan20 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-28T23:49:17.621Z |
-| gf-arch25 | grugops-architect-design | grugops-architect-design |  | 2026-11-28T23:49:23.293Z |
+| gf-tl6 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-28T23:51:24.383Z |

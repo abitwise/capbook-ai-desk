@@ -6,6 +6,8 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch2). Amends ADR-0006 (inst
 
 Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). ADR-0026 (gf-arch22), item 4, places `NO_CHANGE` last in group 5. Inside a run, a `NO_CHANGE` apply gives no `VERDICT_REQUIRED`. A `NO_CHANGE` dry run with `--run` records no proposal, and `data.proposal` is `null`. The text below is not edited.
 
+Pointer (Architect/Design, subtask gf-arch25, 2026-11-28). ADR-0026 (gf-arch25) sets the codes of the policy check. On `policy validate` and `policy set`, the "both directions" below are `INSTRUMENT_UNKNOWN` for a vehicle instrument missing from the master and `SLEEVE_IN_USE` for an instrument sleeve the policy lacks. `SLEEVE_IN_USE` applies also at setup, when the sleeve was never in any policy. `SLEEVE_UNKNOWN` is used only by `instruments set`. `SLEEVE_IN_USE` gives one error per instrument, with `file: instruments.yaml` and `field: [i].sleeve`, and the pairs go in `data.sleeves_in_use[]`. The text below is not edited.
+
 ## Context
 
 ADR-0007 lists no command that writes `instruments.yaml`, but M0 needs one in two places. In setup, the instrument entries drafted with the policy must reach the book. In update, an import refused for an unknown symbol (ADR-0006) can only proceed once the owner adds the instrument. The core is the only writer of the book (§9). Under `monitor`, instruments may not change (§10.4, NFR-04). An instrument with no sleeve is an unknown, not an error (§9.1, ADR-0006).

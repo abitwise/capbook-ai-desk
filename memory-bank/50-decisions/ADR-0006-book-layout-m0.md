@@ -16,6 +16,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers System Analyst
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Item 4 of the gf-arch22 paragraph gains one bullet, marked "(gf-arch24)". The version read uses the book read of ADR-0004 (gf-arch24), so a non-regular candidate is not intact. No new code, and no file format changes.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch25). Confirms readings R1 and R4 of the CAP-015 Tech Lead plan (context `cap-015`, note 20261128T234714Z-tech-lead-decision-36c74e48). Item 4 of the gf-arch22 paragraph gains one bullet, and the position version gains a paragraph on account ids, both marked "(gf-arch25)". The error counts (R1 to R3) are in ADR-0026 (gf-arch25). No new code, and no file format changes.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.
@@ -107,6 +109,7 @@ Directories for later milestones (`dossiers/`, `journal/`, `signals/`, `pipeline
      - A candidate or `state.yaml` that is not a regular file (a symlink, a FIFO, a device or a directory) is not intact. It gives `FILE_MODIFIED` naming its path, and it is never opened.
      - A kind directory that is a symlink is not descended into, so it holds no candidates, and a head or parent there is `FILE_MISSING`.
      - doctor reports the same paths, so the two never disagree.
+   - (gf-arch25) **A version that does not parse.** An intact version that fails to decode or parse, or fails its kind's schema, gives one `FILE_MODIFIED` naming its path, for every kind and every reader (CAP-015 R1). No figure from it is used. Details are in ADR-0026 (gf-arch25).
 
 **policy.yaml (M0 schema 1).** Fields: `schema: 1`, `base_currency` (ISO 4217), `sleeves[] {id, target, vehicles?[] {instrument, weight}}`, `drift_band {abs_pp, rel_pct}`, `cash {floor, excess_must_be_labelled}`, `limits {position_max_at_cost, position_max_at_market, sector_max, country_max, non_base_currency_max}`. Rules: sleeve ids unique; targets in [0, 1] summing to 1 within 1e-9; vehicle weights summing to 1 within a sleeve; every vehicle instrument exists in `instruments.yaml`. Unknown keys are refused (catches typos, NFR-10). Later fields from §9.1 (contributions, rebalancing, valuation, challenger, sourcing, cadences, and the rest of monitoring) are added to schema 1 additively by their milestones; `schema` increments only on an incompatible change. (gf-arch3, ADR-0017) M0 additions: `cash.excess_must_be_labelled` is optional, default `false` (labels arrive in M1); an optional `monitoring {stale_price_days, stale_positions_days}` block, integers >= 0, defaults 7 and 45, the design §9.1 monitoring block cut to its two M0 fields. `policy set` stores every defaulted field explicitly, so a stored version never relies on a default. Writes go through `policy set <file>` (validate, store version, update `policy.yaml` and heads); the approval flow for policy changes is the decision journal (M1).
 
@@ -126,6 +129,12 @@ cash:                         # sorted by account, then currency
 ```
 
 A full snapshot. An import is scoped to one account: it replaces that account's rows and carries the others forward (§9.2). (gf-arch3, ADR-0018) A manual batch (`positions add`) changes exactly the rows its entries name, in one or more accounts, carries every other row forward byte-identical, and records `origin: {kind: manual, accounts, file, format: trades}`. Decimal strings per ADR-0002.
+
+(gf-arch25) **Account ids (CAP-015 R4).** An account id is any non-empty string, kept exactly as written: no pattern, no trimming and no Unicode normalisation. This holds in a position version, a CSV `account` cell, a batch entry and `--account`.
+- The core never alters input (ADR-0026, gf-arch13), and a pattern could refuse a broker's own account id.
+- Hostile text is handled where it is written and shown: ADR-0002 rule 4 escapes it in book YAML, and ADR-0007 escapes it in output.
+- So the CAP-015 criterion 7 case with U+202E, U+200B and U+0085 applies.
+- A later pattern needs an amendment here and a migration rule for stored versions.
 
 **Generic CSV (M0).** RFC 4180, UTF-8 (a leading BOM is stripped), comma separator, `.` decimal point, header row required. Columns: `account` (required, must equal `--account`), `type` (`position` | `cash`), `instrument` or `isin` or `symbol` (at least one for a position row), `quantity`, `cost_basis` (total, in `currency`), `currency`, `amount` (cash rows). A position row maps by `instrument` id, then a saved mapping, then a unique ISIN, then a unique symbol. Any unmappable or invalid row refuses the whole import (exit 2) and lists every failing row with its line number. (gf-arch3, owner decision 8) A refused import writes nothing: no position version, no `imports/` file, no saved mapping and no `unknowns.yaml` entry (NFR-10 holds with no exception). Unmapped identifiers appear only in the result: the dry-run data and the errors, each with the exact command to add the instrument (ADR-0007 refusal contract). Semicolon separators and decimal commas are refused with a readable error in M0. The generic JSON shape (FR-02) is not M0 (design §17 M0: "positions (manual and CSV)"); when it comes, it is the same rows as a JSON array through the same mapper, in the milestone BA/PM assigns.
 

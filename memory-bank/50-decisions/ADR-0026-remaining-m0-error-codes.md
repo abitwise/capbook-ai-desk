@@ -49,6 +49,12 @@ Pointer (Architect/Design, subtask gf-arch24, 2026-11-28). The CAP-008 doctor ru
 
 The text below is not edited.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch25). Answers the two Tech Lead plans of gf-tl5:
+- CAP-010: the default fault codes and the stage order of the policy check (context `cap-010`, note 20261128T234720Z-tech-lead-decision-7b741391). They are ratified with five corrections, in a new section "(gf-arch25) The policy check: codes and stages".
+- CAP-015: readings R1 to R3 (context `cap-015`, note 20261128T234714Z-tech-lead-decision-36c74e48). R1 and R2 are confirmed and R3 is corrected, in a new section "(gf-arch25) Stored-version read: how many errors". R4 (account ids) is in ADR-0006 (gf-arch25).
+
+The `FILE_MODIFIED` and `FILE_MISSING` rows of the table gain `instruments.yaml`. The edits are marked "(gf-arch25)". No new code: every code named here is already defined (ADR-0004, ADR-0009, ADR-0014, ADR-0017, ADR-0018, this ADR).
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -76,8 +82,8 @@ Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into 
 | (gf-arch22) A caller's version reference in no accepted form (ADR-0006, gf-arch22, item 3) | `REF_MALFORMED` (reused, ADR-0022) | `positions diff` (two-argument form); `render changes --since` (CAP-046) | `field` names the argument (`a`, `b` or `since`). Hint: pass `sha256:<64 hex>` or its first 16 hex, in lower case. Shape in the gf-arch22 section. |
 | (gf-arch22) A caller's version reference in an accepted form that names no stored version of the kind | `REF_NOT_FOUND` (reused, ADR-0022) | the same | `field` as above. Hint: pass a version id the book printed. Only the kind's own directory is searched, so a policy id passed to `positions diff` is not found. |
 | (gf-arch22) A caller's `<id16>` that matches intact stored files holding two or more different full ids | `REF_AMBIGUOUS` (new) | the same | `field` as above. The candidates' full ids go in `data`, sorted with `byCodeUnit`. Hint: give the full id. |
-| (gf-arch22) A file the core reads holds what the core did not write there: a stored version whose bytes do not hash to its name's id16, or a `.capdesk/state.yaml` that is not a map of exactly `policy` and `positions`, each `null` or a full id | `FILE_MODIFIED` (reused, ADR-0004) | every command that reads a head or a stored version (ADR-0006, gf-arch22, item 4) | `file` names the path. For `state.yaml`, `field` names the key when one key's value is the fault. Hint: restore the file from git; `positions/*`, `policy/*` and `state.yaml` cannot be adopted (ADR-0011). |
-| (gf-arch22) A file the core needs is absent: `.capdesk/state.yaml`, or the stored version that a head or a version's `parent` names | `FILE_MISSING` (reused, ADR-0004) | the same | For `state.yaml`, `file` names it. For a version, no `file`, because the `<NNNN>` of a missing file is unknown. `field` names the key that holds the id (`policy`, `positions` or `parent`), and the id goes in `data`. Hint: restore it from git; `capdesk doctor` names the path. |
+| (gf-arch22) A file the core reads holds what the core did not write there: a stored version whose bytes do not hash to its name's id16, or a `.capdesk/state.yaml` that is not a map of exactly `policy` and `positions`, each `null` or a full id | `FILE_MODIFIED` (reused, ADR-0004) | every command that reads a head or a stored version (ADR-0006, gf-arch22, item 4). (gf-arch25) Also every command that reads `instruments.yaml` for a check: `policy validate`, `policy set`, and later readers of the master | `file` names the path. For `state.yaml`, `field` names the key when one key's value is the fault. Hint: restore the file from git; `positions/*`, `policy/*` and `state.yaml` cannot be adopted (ADR-0011). (gf-arch25) The same for an `instruments.yaml` that is not a regular file, cannot be read, does not parse or fails the ADR-0006 instruments schema: one error, `file: instruments.yaml`, no `field` or `line`. It cannot be adopted either (ADR-0011). |
+| (gf-arch22) A file the core needs is absent: `.capdesk/state.yaml`, or the stored version that a head or a version's `parent` names | `FILE_MISSING` (reused, ADR-0004) | the same | For `state.yaml`, `file` names it. For a version, no `file`, because the `<NNNN>` of a missing file is unknown. `field` names the key that holds the id (`policy`, `positions` or `parent`), and the id goes in `data`. Hint: restore it from git; `capdesk doctor` names the path. (gf-arch25) A missing `instruments.yaml` gives `file: instruments.yaml` and no `field`. |
 
 **What these do not change.**
 - `run start` with no heads, as at setup, is not refused. The manifest records `null` for the missing version ids (ADR-0013).
@@ -421,6 +427,108 @@ It does not cover a book file the core has already ledgered and reads itself. Th
 | `instruments set --dry-run --run R`, merged master identical | the same | 0 |
 | `positions import --dry-run --run R`, rows and `as_of` unchanged, with mapping additions | the same, and `data.mapping_proposal: null` | 0 |
 
+**(gf-arch25) The policy check: codes and stages (CAP-010).**
+
+The policy check is the group 5 check of `policy validate <file>` and `policy set <file>`, on the dry run and the apply (gf-arch13). The 200 cap and `data.errors_total` of ADR-0007 (gf-arch18) apply to it. ADR-0007 leaves the order to the Tech Lead plan. The CAP-010 plan's defaults and order are ratified, with the five corrections marked C1 to C5 below.
+
+1. **Codes.** Every code already exists. Each exits 2, except the warning.
+
+   | Fault | Code | `file` | `field`, `line` |
+   |---|---|---|---|
+   | the policy file cannot be read | `INPUT_FILE_*` (gf-arch15) | the argument as given | none |
+   | not one YAML 1.2 document under the ADR-0001 options: invalid UTF-8, a syntax error, a duplicate key, a tag, a merge key, more than one document, or the alias limit | `YAML_MALFORMED` (reused, ADR-0018) | the argument | `line` when the parser gives one; no `field` |
+   | (C1) the document is not a mapping. An empty file parses as `null`, so it is included | `VALUE_INVALID` | the argument | no `field` |
+   | a required key is missing, `null` or an empty string (C1) | `VALUE_MISSING` | the argument | the key's path |
+   | a wrong type, a value out of range or pattern, `schema` not 1, an entry of `sleeves` or `vehicles` that is not a mapping, or an unknown key at any level | `VALUE_INVALID` | the argument | the path. For an unknown key, the key's own path. The message lists the allowed keys (ADR-0018, gf-arch14) |
+   | a sleeve id given twice | `VALUE_INVALID` | the argument | `sleeves[i].id`, once for each later duplicate |
+   | the sleeve targets do not sum to 1 within 1e-9 | `VALUE_INVALID` | the argument | `sleeves[].target`, one error |
+   | a sleeve's vehicle weights do not sum to 1 within 1e-9 | `VALUE_INVALID` | the argument | `sleeves[i].vehicles[].weight`, one error per sleeve |
+   | a vehicle instrument is not in `instruments.yaml` | `INSTRUMENT_UNKNOWN` (reused, ADR-0014) | the argument | `sleeves[i].vehicles[j].instrument` |
+   | an instrument's `sleeve` is not a sleeve of this policy | `SLEEVE_IN_USE` (reused, ADR-0009) | `instruments.yaml` | `[i].sleeve` (C4) |
+   | the book's `instruments.yaml` is missing | `FILE_MISSING` (reused) | `instruments.yaml` | none |
+   | the book's `instruments.yaml` is not a regular file, cannot be read, does not parse, or fails the ADR-0006 instruments schema | `FILE_MODIFIED` (reused) | `instruments.yaml` | none |
+   | `cash.excess_must_be_labelled: true` given explicitly | `EXCESS_LABELS_UNAVAILABLE` (warning, ADR-0017) | | |
+
+   - `field` is a path in the file that `file` names: keys joined by `.`, indices in `[]`, and `[]` alone for "every entry". A top-level list has no key, so its paths start with `[i]`.
+   - Message and hint are fixed text (ADR-0007, gf-arch15). Input and book text go in `field` or `data`. Numbers, such as the index of the first duplicate, may go in the message.
+
+2. **(C1) `null` counts as absent; an empty string counts as missing.**
+   - A required key that is `null` gives `VALUE_MISSING`, as an absent one does. An optional key that is `null` is treated as omitted. Its default is materialised and listed in `data.defaults_applied[]`, so `monitoring: null` lists the two `monitoring` paths.
+   - A required string (`base_currency`, a sleeve `id`, a vehicle `instrument`) that is `""` gives `VALUE_MISSING`.
+   - This is the rule of the trade batch (ADR-0018 decision 4, gf-arch14) and of an empty CSV cell (gf-arch14 above). The agent's remedy for `VALUE_MISSING` is "fill it in", and for `VALUE_INVALID` it is "correct it".
+   - An empty `sleeves` list reaches the rules and fails the targets sum. An empty `vehicles` list fails its weights sum. A sleeve with no vehicles omits the key.
+
+3. **(C2) One error per path.**
+   - A value that fails its type gets no range or pattern error.
+   - A container that is not of its type (`sleeves` not a list, an entry not a mapping) is not looked into.
+   - So the plan's tiebreak "for the same path, by code" never fires. It may stay in code as a guard.
+
+4. **(C3) Unknown keys are input text in `field`.**
+   - The key segment of an unknown key's path comes from the input file. ADR-0007 (gf-arch15) applies: the segment keeps at most its first 64 code points, followed by `...`, and the message says so as fixed text. The rest of the path (schema names and indices) is code text and is never cut.
+   - The cut is made when the result is built. Sorting uses the uncut path.
+   - The rule covers every `field` that holds an input key: this check, the trade batch's `entries[i].<key>` (ADR-0018, CAP-020) and the `instruments set` file (CAP-011). ADR-0007's "in M0 the only such field is `COLUMN_UNKNOWN`" is read under it.
+
+5. **(C4) `SLEEVE_IN_USE`.**
+   - The path is `[i].sleeve`, not `instruments[i].sleeve`. `instruments.yaml` is a top-level list (ADR-0006), and `field` is a path in the file `file` names.
+   - There is one error per instrument whose `sleeve` the policy lacks, in `instruments.yaml` order. An instrument with no `sleeve` is an unknown and gives none.
+   - `data.sleeves_in_use[]` holds `{instrument, sleeve}` for each `SLEEVE_IN_USE` error that is kept, in the same order. Entries after the cut are dropped, as `data.unmapped[]` follows `errors[]` (ADR-0007, gf-arch17).
+   - It is the policy side's only code for this fault. That includes setup, where the instrument was stored under `SLEEVES_UNCHECKED` and no earlier policy ever had the sleeve. `SLEEVE_UNKNOWN` stays the `instruments set` code (ADR-0009). The "both directions" that `policy set` checks (ADR-0009) are `INSTRUMENT_UNKNOWN` and `SLEEVE_IN_USE`. FEAT-002 setup step 7, which lists `SLEEVE_UNKNOWN` for `policy set`, is read so (System Analyst).
+
+6. **The book's `instruments.yaml`.**
+   - It is read through the book read of ADR-0004 (gf-arch24, item 2), so it is never followed through a link. A regular file whose open or read fails gives `FILE_MODIFIED`, with the system error code in the message (ADR-0004, gf-arch24).
+   - In M0 only an unadopted hand edit gets here. So a write stops at step 2a with `OUT_OF_BAND_PENDING` first, and a read gets the scan's finding in `warnings[]` as well.
+   - Every later command that reads the master for a check uses the same read and the same two codes (CAP-011, CAP-017, CAP-022).
+
+7. **Stages.** A stage that fails ends the check, and later stages do not run.
+   - **S1. The input file read** (gf-arch15): exactly 1 error.
+   - **S2. Decode and parse** (fatal UTF-8, then the ADR-0001 options): exactly 1 `YAML_MALFORMED`.
+   - **S3. Shape**: every fault, sorted by path, segment by segment:
+     - a path comes before every path it is a prefix of;
+     - an object's known keys come in schema order, then its unknown keys in input order. Schema order is the key order of the stored version: `schema`, `base_currency`, `sleeves`, `drift_band`, `cash`, `limits`, `monitoring`, and inside each block its ADR-0006 or ADR-0017 order;
+     - indices are ascending.
+   - **S4. Rules.**
+     - **(C5) The book's `instruments.yaml` is read first.** A fault there is the only error of the check, and `data.errors_total` is 1. No rule runs. The plan's "a single error that stops S4" leaves open whether D1 to D3 run first. They do not.
+     - Then every rule runs, in rule order, each in document order: D1 duplicate sleeve ids, D2 the targets sum, D3 the weights sums in sleeve order, D4 vehicle instruments in sleeve then vehicle order, D5 instrument sleeves in `instruments.yaml` order.
+   - **Sums.** Sums use binary64 `+` in list order. A sum passes when it differs from 1 by at most 1e-9. ADR-0006 states 1e-9 for targets. The same bound holds for vehicle weights, which it left unstated.
+   - **`data.errors_total`** is present when any stage fails, S1 included, and absent on success (ADR-0007, gf-arch18). Criterion 13's 250 targets of 2 are 250 S3 faults. `errors[]` holds `sleeves[0].target` to `sleeves[199].target`, and the total is 250.
+
+8. **`policy validate` with no `<file>`.**
+   - The head check and the version read (gf-arch22, item 1) take the place of S1. They are not part of the policy check, so their refusals carry no `data.errors_total`.
+   - Stored bytes that are intact but fail S2 or S3 give one `FILE_MODIFIED` naming the version path. That is reading R1 (next section), not a list of `VALUE_*` errors.
+   - Then S4 runs. The policy-side errors carry `file` set to the version path. Its result carries `data.errors_total` when it fails.
+
+| Case | Outcome | Exit |
+|---|---|---|
+| `policy validate p.yaml` where `p.yaml` is empty | `VALUE_INVALID` with `file: p.yaml` and no `field` | 2 |
+| `drift_band: null` | `VALUE_MISSING`, `field: drift_band` | 2 |
+| `monitoring:` with nothing after it, every other field explicit and valid | exit 0; `data.defaults_applied[]` holds `monitoring.stale_positions_days` and `monitoring.stale_price_days` | 0 |
+| `sleeves[0].target: "0.5"` (a string) | `VALUE_INVALID`, `field: sleeves[0].target`, and no range error | 2 |
+| an unknown key of 100 code points at the top level | `VALUE_INVALID`; `field` holds its first 64 code points and `...`; the message says it was cut | 2 |
+| a schema fault and a targets sum fault in one file | the schema fault only (S3 stops the check) | 2 |
+| a hand-edited `instruments.yaml` that fails its schema, and a policy with a duplicate sleeve id | `FILE_MODIFIED`, `file: instruments.yaml`, only; `data.errors_total: 1` | 2 |
+| setup: an instrument stored with `sleeve: equity-wrold` under `SLEEVES_UNCHECKED`, then `policy set` of a policy without that sleeve | `SLEEVE_IN_USE`, `file: instruments.yaml`, `field: [i].sleeve`, with the pair in `data.sleeves_in_use[]` | 2 |
+
+Reasons:
+- Every fault already has a code whose remedy fits, so no code is added (Alternatives).
+- Sorting S3 by path, not by the order the schema library reports, keeps the order in this ADR rather than in a library version (NFR-01). The rules are listed in rule order, as the plan chose, so one agent pass fixes one kind of fault.
+- `instruments.yaml` goes first in S4 because its remedy (restore from git) is of another kind than every rule fault. Mixing the two would list rule faults judged against a master the book cannot vouch for.
+
+**(gf-arch25) Stored-version read: how many errors (CAP-015 readings R1 to R3).**
+- **R1, confirmed for every version kind and every reader.** A stored version that is intact but does not parse, or fails its kind's schema, gives one `FILE_MODIFIED` naming its path. There is no `field`, no `line`, and no `YAML_MALFORMED` or `VALUE_*` list. This covers `compute`, `render`, `context`, `policy show`, `policy validate` with no `<file>` (item 8 above), `positions diff` and the parent read.
+  - The table row reads "holds what the core did not write there", and the remedy is the same: restore from git (`NOT_ADOPTABLE`, ADR-0011).
+  - In M0 only a hand-placed file named by its own hash gets here.
+  - A version written by a later capdesk under a newer schema is not an M0 case. The ADR that adds that schema states what an older core does with it.
+- **R2, confirmed.** Item 1.2 of the gf-arch22 section reads so for every reference the book holds:
+  - first, `FILE_MODIFIED` for each candidate that is not intact;
+  - then `FILE_MISSING`, only when that reference got no `FILE_MODIFIED` and no intact candidate matches its id.
+
+  So one changed byte in a head or a parent file gives exactly one error, as the gf-arch22 case table, CAP-010 criterion 20 and CAP-015 criterion 12 state.
+- **R3, corrected (CAP-062).** In the read check of the two-argument form (gf-arch22, item 2), a reference with a candidate that is not intact gets no `REF_*` error.
+  - This holds whether that file's `FILE_MODIFIED` was reported at this reference or at the earlier one. A file is reported once.
+  - `REF_NOT_FOUND` in the read check is for a full id whose candidates are all intact and none matches. As item 2 says, only a 64-bit prefix collision gets there.
+  - So with V1 changed, `positions diff <V1 id16> <V1 full id>` gives exactly 1 error: `FILE_MODIFIED` at `a`, and nothing for `b`.
+  - The plan's reading gave 2 errors (`REF_NOT_FOUND` for `b`). Under it, a full-id reference always added an error while an id16 reference did not, so the count depended on the form of the argument. It would also tell the caller to fix an argument that was right.
+
 ## Alternatives
 
 - **One generic `INPUT_INVALID` code for all of these.** Rejected. Agents branch on `errors[].code` (ADR-0007), and the hint differs per case.
@@ -465,6 +573,13 @@ It does not cover a book file the core has already ledgered and reads itself. Th
 - (gf-arch22) **Resolve an ambiguous id16 to the lowest `<NNNN>`.** Rejected. The read would silently pick one of two versions, which breaks the rule that the core never guesses.
 - (gf-arch22) **`NO_CHANGE` after the gate (group 6), so a run still needs a `PASS`.** Rejected. The gate checks what enters the book, and nothing does. It would cost a Compliance review of a no-op.
 - (gf-arch22) **Record a `NO_CHANGE` dry run's proposal under `--run`.** Rejected. That proposal is not what the apply would store, and the gate would review a no-op.
+- (gf-arch25) **Policy-specific codes (`POLICY_INVALID`, `TARGETS_SUM_INVALID` and the like).** Rejected. The generic codes were named for reuse ("Generic names on purpose", above), and the remedy is the one `VALUE_INVALID` already gives. The message states the rule.
+- (gf-arch25) **`SLEEVE_UNKNOWN` for an instrument sleeve the policy lacks when no earlier policy had it (setup).** Rejected. ADR-0009 gives the policy side `SLEEVE_IN_USE`. Two codes for one check on one command would make the agent branch on history it cannot see.
+- (gf-arch25) **A new code for a broken `instruments.yaml` (`INSTRUMENTS_INVALID`).** Rejected. It is a ledgered core file holding what the core did not write, which is the `FILE_MODIFIED` row. The remedy is the same.
+- (gf-arch25) **List the faults of a broken `instruments.yaml` field by field.** Rejected. It cannot be adopted, so the only remedy is to restore it, and `doctor` already names the path.
+- (gf-arch25) **Read `instruments.yaml` before S1.** It would report a broken book before any input fault, like the head check. Not chosen. `policy validate <file>` reads no head, the master is needed only by D4 and D5, and the owner can fix the draft's syntax while the book waits for a restore.
+- (gf-arch25) **`null` on any key as a wrong type (`VALUE_INVALID`).** Rejected. The trade batch and the CSV reader count an empty value as missing. A `monitoring:` key left empty is a common half-written block, and materialising its defaults is shown in `data.defaults_applied[]`.
+- (gf-arch25) **`REF_NOT_FOUND` for a full-id reference whose only candidate is not intact (the CAP-015 plan's R3).** Rejected (the R3 bullet above).
 
 ## Consequences
 
@@ -522,6 +637,12 @@ It does not cover a book file the core has already ledgered and reads itself. Th
   - **CAP-022, CAP-026 to CAP-030:** a broken head refuses with `FILE_MODIFIED` or `FILE_MISSING`. That includes a Desk Lead pack, whose head section is not required.
   - **CAP-046:** the `--since` reference codes, with `field: since`.
   - **CAP-008:** `FILE_MODIFIED` and `FILE_MISSING` are `error` codes, exit 2.
+- (gf-arch25) Tickets. BA/PM adds any criteria; this ADR edits no ticket.
+  - **CAP-010:** the plan's defaults stand with C1 to C5. The check tests gain the gf-arch25 case table: the empty file, `null` on a required and on an optional key, one error per path, the 64-code-point cut of an unknown key, `SLEEVE_IN_USE` at `[i].sleeve` with `data.sleeves_in_use[]` cut with `errors[]`, and the `instruments.yaml` fault alone. CAP-010 registers each of `YAML_MALFORMED`, `VALUE_MISSING`, `VALUE_INVALID`, `INSTRUMENT_UNKNOWN`, `SLEEVE_IN_USE` and `EXCESS_LABELS_UNAVAILABLE` that is not yet on main when it lands. None is on main 1c360d5.
+  - **CAP-011, CAP-020:** an unknown key's segment in `field` is cut at 64 code points (C3).
+  - **CAP-015:** R1 and R2 stand as planned.
+  - **CAP-062:** criterion 12's open count is 1 (R3).
+  - **FEAT-002** (System Analyst): setup step 7 names `INSTRUMENT_UNKNOWN` and `SLEEVE_IN_USE` for `policy set`, not `SLEEVE_UNKNOWN`.
 
 ## Rollback
 
@@ -534,3 +655,5 @@ Codes are additive until M7. Renaming one before M7 means updating the registry,
 (gf-arch21) Accepting a repository with history later needs an amendment here and new CAP-007 criteria. No book data changes, because the refusal writes nothing.
 
 (gf-arch22) Each code choice changes by an amendment here, plus the registry, `docs/commands.md` and golden files. A refusal writes nothing. Moving `NO_CHANGE` after the gate, or recording its proposal, changes only what a run records in the future. Proposals and ledger entries already written stay valid.
+
+(gf-arch25) The policy check's codes, paths and stage order change by an amendment here, plus the CAP-010 tests and golden files. A refusal writes nothing. The `null` rule is the one change that reaches stored data: a policy accepted with `monitoring: null` is stored with its defaults explicit. A stricter rule later refuses such an input but leaves every stored version valid.
