@@ -14,11 +14,12 @@
 | 2026-11-28T00:00:43.010Z | observation | qe-e2e | high |  | CAP-006 QE tests added (pointer; artifact-ref is refused on this host, so recorded as an observation). Commit a412cf8 on grugops/ticket-to-pr-CAP-006, "test(cli): CAP-006 QE break tests for the CLI contract". Not pushed. No product code changed. One new file, test/cli/contract-qe.test.ts, 9 tests, about 1.4 s: |
 | 2026-11-28T00:00:43.142Z | observation | qe-e2e | high |  | CAP-006 QE verdict: BLOCKED_NEEDS_FIX, 1 blocking gap (low severity, small fix). Subtask cap-006-qe. Reviewed 0224a22..a3308a4; QE tests at a412cf8. Gate green (gate observation note). Handed back to the Software Engineer with the failing case below. |
 | 2026-11-28T00:01:36.773Z | failed-attempt | orchestrator | high |  | Cause: gate |
-| 2026-11-28T00:05:16.283Z | decision | tech-lead | high |  | Move: re-plan |
 | 2026-11-28T00:12:06.661Z | observation | security-nfr | high |  | Security/NFR EARLY, ADVISORY read of CAP-006 (subtask cap-006-sec-pre). This is not the Workflow 04 step 13 result. The full review still runs after the fix and the QE re-pass. Reviewed read-only: 0224a22..a412cf8 (grugops/ticket-to-pr-CAP-006), in an isolated worktree, detached. 2026-11-28, Node v26.12.1, Linux. Config: lean, ASVS L1, block_on high, compliance_regime []. No personal, financial or payment data is touched, so there is no Compliance Officer hand-off. Recorded as an observation: this host refuses findings. |
+| 2026-11-28T00:16:24.907Z | decision | tech-lead | high |  | Move: re-plan |
 
 ## Superseded (history)
 
 | at | kind | by | superseded-by | note |
 | --- | --- | --- | --- | --- |
 | 2026-11-27T22:44:15.025Z | decision | tech-lead | 20261127T233058Z-tech-lead-decision-f324b7dc | Tech Lead plan for CAP-006, CLI contract skeleton with flags, JSON envelope and exit codes (Workflow 04 step 2). Level: senior. Adapter: grugops-software-engineer-senior. Sum: 10. |
+| 2026-11-28T00:05:16.283Z | decision | tech-lead | 20261128T001624Z-tech-lead-decision-007f0bcf | Move: re-plan |
