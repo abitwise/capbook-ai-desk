@@ -3,4 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-007-qe2 | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-28T22:47:08.647Z |
+| gf-plan16 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-28T23:02:24.076Z |
+| cap-007-sec2 | grugops-security-nfr | grugops-security-nfr |  | 2026-11-28T23:03:56.167Z |
