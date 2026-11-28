@@ -155,6 +155,9 @@ export function initBook(opts: InitOptions): InitResult {
   }
   // Plan Q5: a missing target is created.
   mkdirSync(book, { recursive: true });
+  // Re-plan F5: git first, so a git failure leaves no half-made book.
+  const repo = gitInit(book);
+  if (!repo.ok) return refuse(repo.errors);
   try {
     mkdirSync(path.join(book, ".capdesk"));
   } catch (err) {
@@ -164,7 +167,6 @@ export function initBook(opts: InitOptions): InitResult {
   const locked = takeLock(book, opts.host, opts.pid);
   if (!locked.ok) return refuse(locked.errors);
   try {
-    gitInit(book);
     for (const d of EMPTY_DIRS)
       mkdirSync(path.join(book, d), { recursive: true });
     const ctx = {

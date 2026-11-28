@@ -167,4 +167,79 @@ describe("git auto-commit (ADR-0004 step 5)", () => {
       errors: [{ code: "GIT_FAILED" }],
     });
   });
+
+  it("commits a staged path that was then deleted without a spurious GIT_FAILED (re-plan F1)", () => {
+    const root = repo();
+    commitBook(root, "test write", record(root, { keep: "1" }));
+    const entries = record(root, { x: "1" });
+    git(root, "add", "x"); // as a failed commit leaves it
+    record(root, { x: null });
+    expect(commitBook(root, "test write", readLedger(root))).toEqual({
+      ok: true,
+    });
+    expect(entries).toHaveLength(2);
+    expect(git(root, "ls-files", "x").trim()).toBe("");
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("commits a write and a HEAD delete left by two failed runs in one commit with the last seq (re-plan F1)", () => {
+    const root = repo();
+    commitBook(root, "test write", record(root, { q: "1" }));
+    const hook = path.join(root, ".git/hooks/pre-commit");
+    writeFileSync(hook, "#!/bin/sh\nexit 1\n");
+    chmodSync(hook, 0o755);
+    expect(commitBook(root, "test write", record(root, { p: "2" })).ok).toBe(
+      false,
+    );
+    expect(commitBook(root, "test write", record(root, { q: null })).ok).toBe(
+      false,
+    );
+    rmSync(hook);
+    const entries = record(root, { r: "3" });
+    expect(commitBook(root, "test write", entries)).toEqual({ ok: true });
+    expect(commitCount(root)).toBe(2);
+    expect(committedFiles(root)).toEqual([
+      ".capdesk/ledger.jsonl",
+      "p",
+      "q",
+      "r",
+    ]);
+    expect(
+      git(
+        root,
+        "log",
+        "-1",
+        "--format=%(trailers:key=Capdesk-Ledger-Seq,valueonly)",
+      ).trim(),
+    ).toBe("4");
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("criterion 18: commits a ledgered path that .git/info/exclude ignores (add -f)", () => {
+    const root = repo();
+    writeFileSync(path.join(root, ".git/info/exclude"), "prices/\n");
+    const entries = record(root, { "prices/2026-01-02.yaml": "1" });
+    expect(commitBook(root, "test write", entries)).toEqual({ ok: true });
+    expect(committedFiles(root)).toEqual([
+      ".capdesk/ledger.jsonl",
+      "prices/2026-01-02.yaml",
+    ]);
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("gitInit makes a repository inside an empty .git directory", () => {
+    const root = tempDir();
+    mkdirSync(path.join(root, ".git"));
+    expect(gitInit(root)).toEqual({ ok: true });
+    expect(git(root, "rev-parse", "--is-inside-work-tree").trim()).toBe("true");
+  });
+
+  it("gitInit gives GIT_FAILED when .git is a file of garbage", () => {
+    const root = tempDir();
+    writeFileSync(path.join(root, ".git"), "garbage\n");
+    expect(gitInit(root)).toMatchObject({
+      ok: false,
+      errors: [{ code: "GIT_FAILED" }],
+    });
+  });
 });

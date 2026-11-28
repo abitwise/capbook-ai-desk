@@ -5,7 +5,7 @@
 // Hooks and signing are the owner's and are never bypassed. Git output is
 // untrusted text and is never echoed.
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import path from "node:path";
 import { byCodeUnit } from "../model/order.js";
 import type { Errors } from "../result.js";
@@ -38,9 +38,36 @@ function git(root: string, args: readonly string[]): string {
   );
 }
 
-/** `git init` when the book has no .git yet. */
-export function gitInit(root: string): void {
-  if (!existsSync(path.join(root, ".git"))) git(root, ["init", "-q"]);
+/** Whether `git` succeeds; false on any failure (no repository: exit 128). */
+function succeeds(root: string, args: readonly string[]): boolean {
+  try {
+    git(root, args);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `git init` when the book's .git is absent or not a repository (an empty
+ * directory, say). init runs it before it makes .capdesk/, so a failure leaves
+ * no half-made book. Any git failure is GIT_FAILED.
+ */
+export function gitInit(
+  root: string,
+): { ok: true } | { ok: false; errors: Errors } {
+  if (succeeds(root, ["rev-parse", "--git-dir"])) return { ok: true };
+  if (succeeds(root, ["init", "-q"])) return { ok: true };
+  return {
+    ok: false,
+    errors: [
+      {
+        code: "GIT_FAILED",
+        message: "git could not create the repository",
+        hint: "make .git a git repository or remove it, then run init again",
+      },
+    ],
+  };
 }
 
 /** The number of ledger entries in HEAD; 0 with no HEAD or no ledger in it. */
@@ -76,25 +103,21 @@ function onDisk(root: string, p: string): boolean {
   }
 }
 
-/**
- * The paths git can record: on disk, or known to the index or HEAD. A path
- * written and then deleted before any commit is known to neither and drops out.
- */
-function recordable(root: string, paths: string[]): string[] {
-  const missing = paths.filter((p) => !onDisk(root, p));
-  if (missing.length === 0) return paths;
-  const known = new Set(
-    [
-      git(root, ["ls-files", "-z", "--cached", "--", ...missing]),
-      gitHead(root, missing),
-    ].flatMap((out) => out.split("\u{0}")),
-  );
-  return paths.filter((p) => onDisk(root, p) || known.has(p));
+/** The members of `paths` that git listed, by exact name (a dir pathspec lists its files). */
+function listed(out: string, paths: string[]): Set<string> {
+  const names = new Set(out.split("\u{0}"));
+  return new Set(paths.filter((p) => names.has(p)));
 }
 
-function gitHead(root: string, paths: string[]): string {
+function inIndex(root: string, paths: string[]): Set<string> {
+  const out = git(root, ["ls-files", "-z", "--cached", "--", ...paths]);
+  return listed(out, paths);
+}
+
+function inHead(root: string, paths: string[]): Set<string> {
+  let out: string;
   try {
-    return git(root, [
+    out = git(root, [
       "ls-tree",
       "-r",
       "-z",
@@ -104,8 +127,9 @@ function gitHead(root: string, paths: string[]): string {
       ...paths,
     ]);
   } catch {
-    return ""; // no HEAD yet
+    return new Set(); // no HEAD yet
   }
+  return listed(out, paths);
 }
 
 /**
@@ -125,9 +149,18 @@ export function commitBook(
       if (entry.seq <= committed) continue;
       for (const file of entry.files) scope.add(file.path);
     }
-    const paths = recordable(root, [...scope].sort(byCodeUnit));
+    const paths = [...scope].sort(byCodeUnit);
     const seq = entries.at(-1)?.seq ?? 0;
-    git(root, ["add", "-A", "--", ...paths]);
+    // Stage set, read before staging: on disk or in the index. The ledger is
+    // always on disk. -f: no ignore rule keeps a ledgered path out (gf-arch21
+    // rule d).
+    const indexed = inIndex(root, paths);
+    const stage = paths.filter((p) => onDisk(root, p) || indexed.has(p));
+    git(root, ["add", "-A", "-f", "--", ...stage]);
+    // Commit set, read after staging: in the index or in HEAD. A delete staged
+    // by a failed run is in HEAD only; a path a failed run staged and that was
+    // then deleted is in neither once `add` has dropped it.
+    const known = new Set([...inIndex(root, paths), ...inHead(root, paths)]);
     git(root, [
       ...identityArgs(root),
       "commit",
@@ -137,7 +170,7 @@ export function commitBook(
       "-m",
       `Capdesk-Ledger-Seq: ${String(seq)}`,
       "--",
-      ...paths,
+      ...paths.filter((p) => known.has(p)),
     ]);
     return { ok: true };
   } catch {

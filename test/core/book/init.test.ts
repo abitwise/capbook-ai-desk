@@ -229,3 +229,28 @@ describe("capdesk init (ADR-0006 layout, ADR-0020 config)", () => {
     expect(readFileSync(file, "utf8")).toBe("x");
   });
 });
+
+describe("capdesk init and a .git that is not a repository (re-plan F5)", () => {
+  it("makes a repository inside an empty .git directory: exit 0, 1 commit, 1 entry", async () => {
+    const dir = tempDir();
+    mkdirSync(path.join(dir, ".git"));
+    expect((await init(dir)).code).toBe(0);
+    expect(git(dir, "rev-parse", "--is-inside-work-tree").trim()).toBe("true");
+    expect(commitCount(dir)).toBe(1);
+    expect(ledger(dir)).toHaveLength(1);
+  });
+
+  it("gives exit-1 GIT_FAILED for a .git file of garbage, no .capdesk/, and the same on a re-run", async () => {
+    const dir = tempDir();
+    writeFileSync(path.join(dir, ".git"), "garbage\n");
+    for (let i = 0; i < 2; i++) {
+      const { code, body } = await init(dir);
+      expect(code).toBe(1);
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "GIT_FAILED" }),
+      ]);
+      expect(existsSync(path.join(dir, ".capdesk"))).toBe(false);
+    }
+    expect(readFileSync(path.join(dir, ".git"), "utf8")).toBe("garbage\n");
+  });
+});
