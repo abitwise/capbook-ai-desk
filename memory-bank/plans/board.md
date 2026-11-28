@@ -170,10 +170,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 1/2)
-- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Security/NFR, since: 2026-11-27)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Human owner, since: 2026-11-27)
 
 ## In UAT (WIP 0/4)
 
