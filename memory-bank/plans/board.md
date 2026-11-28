@@ -160,7 +160,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Software Engineer, since: 2026-11-28)
 
 ## In Review (WIP 0/3)
 
@@ -185,7 +186,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Orchestrator, since: 2026-11-28)
 
 ## Blocked (visible, time-tracked)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Tech Lead, since: 2026-11-28)
 
 ## Conventions
 

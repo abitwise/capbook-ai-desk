@@ -47,6 +47,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch18). The edits are marked "
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch20). Answers open point 3 of the CAP-012 Tech Lead plan (context `cap-012`, note 20261128T213416Z-tech-lead-decision-159ffbaa). More than one approval on one command is `FLAG_NOT_APPLICABLE`: `--approval` together with `--approval-file`, or either flag given twice. The edit is one bullet under `FLAG_NOT_APPLICABLE`, marked "(gf-arch20)". No new code. Points 1 and 2 of the same plan are ruled in ADR-0026 (gf-arch20) and ADR-0012 (gf-arch20).
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q6 of the CAP-007 Tech Lead plan (context `cap-007`, note 20261128T213939Z-tech-lead-decision-0ac65d46): a command may give an optional text renderer for its refusal data. The Output section gains one bullet, marked "(gf-arch21)". No new code. The other CAP-007 points are ruled in ADR-0004, ADR-0006, ADR-0020 and ADR-0026 (all gf-arch21).
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -90,6 +92,14 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch20). Answers open point 3 o
   - `message` and `hint` hold fixed text written in code. Only these are interpolated into them: numbers, codes, flag and column names from the code's own lists, and the caller's own `file` argument.
   - Text from an input file, a book file, a directory listing or a submitted artifact goes in `field` or in `data`, never in `message` or `hint`.
   - The CAP-006 usage messages already echo argv, the caller's own input. The value escape covers them.
+- (gf-arch21) **Refusal data in text mode** (CAP-007 plan Q6).
+  - A command may give a text renderer for its refusal: the optional `CommandSpec.refusalText`.
+  - Without `--json`, when `ok` is false, its lines go to stderr after the problem lines. With `--json` it is not called, and `data` carries the same values.
+  - It is a text renderer, so each value it copies from argv, an input file, the book or a directory listing goes through the value escape. The whole of stderr goes through the document pass (gf-arch15).
+  - It never writes a `capdesk: <CODE>:` problem line.
+  - A non-string return is `INTERNAL_ERROR`, exit 1, as for the success renderer.
+  - When the gf-arch17 cut line is present, it stays directly after the last error line, and the refusal text follows it.
+  - In M0, `init` uses it to print `INIT_TARGET_NOT_EMPTY`'s `data.entries[]`, one per line. CAP-017 may use it for the refused-import list.
 - (gf-arch15) **Echoed input text in `field` is capped** (Security/NFR L2 second option, and AR3).
   - When a command copies text from an input file into an error's or warning's `field`, it keeps at most the first 64 code points and appends `...`. The message then says that the text was cut, as fixed text.
   - A code point is never split. Decoded input holds no lone surrogate (ADR-0026, CAP-016).
@@ -213,6 +223,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch20). Answers open point 3 o
 - (gf-arch20) Two approvals: `APPROVAL_NOT_APPLICABLE`. Rejected. Its remedy is to remove the approval, and here the remedy is to keep one. This ADR and ADR-0026 split a code where the remedy differs, and gf-arch8 kept `APPROVAL_NOT_APPLICABLE` for ungated commands and dry runs.
 - (gf-arch20) Two approvals: `FLAG_VALUE_INVALID`. Rejected. Each value is well-formed. The fault is the combination.
 - (gf-arch20) Two approvals: join them, or keep the last or the file. Rejected. The core would record text the owner did not give as one instruction, or drop text silently.
+- (gf-arch21) Refusal data on stdout. Rejected. This ADR puts diagnostics on stderr. A script that reads stdout from a failed command would get partial result text.
+- (gf-arch21) Entry names inside the problem line. Rejected. gf-arch15 keeps untrusted text out of `message`.
 
 ## Consequences
 
@@ -250,3 +262,5 @@ Commands and flags are additive until M7. Renaming one before M7 means updating 
 (gf-arch18) The policy and instrument checks leave the cap by an amendment here and new golden files; nothing in the book changes. The quoting rule changes by an amendment here, one function in CAP-017 and new golden files. No book file holds an exact command.
 
 (gf-arch20) Allowing two approvals later needs an amendment here, with a rule for which text is recorded, and new CAP-012 criteria. No book data changes, because the refusal writes nothing.
+
+(gf-arch21) `refusalText` is optional. Removing it drops only the text-mode lines. The JSON result does not change, and no book data holds text output.
