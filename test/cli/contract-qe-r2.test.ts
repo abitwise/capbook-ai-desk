@@ -4,6 +4,7 @@
 // --profile rule (R3, Security/NFR S2) as a property, and byte identity of the
 // new paths across TZ, locale and the fake clock.
 import { fileURLToPath } from "node:url";
+import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { CommandArgs, CommandSpec } from "../../src/cli/commands.js";
@@ -473,3 +474,368 @@ describe(
     });
   },
 );
+
+// ---- QE re-review of 51fc1f8: the lone "-" rule (G2) and unreadable throws (N6) ----
+
+const GLOBALS = {
+  book: { type: "string" },
+  json: { type: "boolean" },
+  "as-of": { type: "string" },
+  profile: { type: "string" },
+} as const satisfies ParseArgsOptionsConfig;
+
+const COMMAND_OPTIONS: Record<string, ParseArgsOptionsConfig> = {
+  probe: {},
+  "probe-date": { date: { type: "string" } },
+  "run start": { workflow: { type: "string" } },
+};
+
+/** Node's own strict parse, the oracle: the as-of value it accepts, or the flag it names. */
+function nodeStrict(
+  argv: string[],
+  command: string,
+):
+  | { accepted: true; asOf: string | undefined }
+  | { accepted: false; code: string; field: string } {
+  try {
+    const { values } = parseArgs({
+      args: argv,
+      options: { ...GLOBALS, ...COMMAND_OPTIONS[command] },
+      strict: true,
+      allowPositionals: true,
+    });
+    const v = values["as-of"];
+    return { accepted: true, asOf: typeof v === "string" ? v : undefined };
+  } catch (err) {
+    const e = err as { code: string; message: string };
+    const field = /'--([^ '=]+)/.exec(e.message)?.[1] ?? "";
+    return {
+      accepted: false,
+      code:
+        e.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION"
+          ? "FLAG_UNKNOWN"
+          : "FLAG_VALUE_INVALID",
+      field,
+    };
+  }
+}
+
+const strictArgvArb = fc
+  .tuple(
+    fc.constantFrom(["probe"], ["probe-date"], ["run", "start"]),
+    fc.array(
+      fc
+        .tuple(fc.constantFrom(...AS_OF_VALUES), fc.boolean())
+        .map(([v, inline]) => (inline ? [`--as-of=${v}`] : ["--as-of", v])),
+      { maxLength: 3 },
+    ),
+    fc.array(
+      fc.constantFrom(
+        ["--as-of"],
+        ["-"],
+        ["--book", "-"],
+        ["--profile", "-"],
+        ["--date", "-"],
+        ["--workflow", "-"],
+        ["--book", "-x"],
+        ["--date", "-1"],
+        ["--bogus"],
+      ),
+      { maxLength: 3 },
+    ),
+  )
+  .chain(([command, asOf, noise]) =>
+    fc
+      .shuffledSubarray([...asOf, ...noise], {
+        minLength: asOf.length + noise.length,
+      })
+      .map((rest) => ({
+        command: command.join(" "),
+        argv: ["--json", ...command, ...rest.flat()],
+      })),
+  );
+
+describe("the lone - rule against Node's strict parse (QE G2 re-review)", () => {
+  it("an --as-of value Node accepts is echoed under both clocks byte for byte; a value Node refuses is named exactly as Node names it", async () => {
+    await fc.assert(
+      fc.asyncProperty(strictArgvArb, async ({ command, argv }) => {
+        const a = await run(argv, ioA, REGISTRY);
+        const b = await run(argv, ioB, REGISTRY);
+        const ea = parseOne(a.stdout);
+        const oracle = nodeStrict(argv, command);
+        if (oracle.accepted) {
+          if (oracle.asOf !== undefined) {
+            expect(ea.as_of).toBe(oracle.asOf);
+            expect(b.stdout).toBe(a.stdout);
+          }
+        } else {
+          expect(a.code).toBe(2);
+          expect(ea.errors.map((e) => [e.code, e.field])).toEqual([
+            [oracle.code, oracle.field],
+          ]);
+        }
+      }),
+      { numRuns: 500 },
+    );
+  });
+
+  it.each([
+    [["probe", "--book", "-", "--as-of", "-x"], "FLAG_VALUE_INVALID", "as-of"],
+    [
+      ["probe", "--profile", "-", "--as-of", "-1"],
+      "FLAG_VALUE_INVALID",
+      "as-of",
+    ],
+    [
+      ["probe-date", "--date", "-", "--as-of", "--x"],
+      "FLAG_VALUE_INVALID",
+      "as-of",
+    ],
+    [["probe", "--book", "-", "--bogus"], "FLAG_UNKNOWN", "bogus"],
+    [["probe", "--profile", "-"], "PROFILE_INVALID", "profile"],
+    [["run", "start", "--as-of", "-"], "FLAG_NOT_APPLICABLE", "as-of"],
+    [["probe", "--as-of", "-", "-"], "AS_OF_INVALID", "as-of"],
+    [["probe", "--as-of", "−1"], "AS_OF_INVALID", "as-of"],
+  ])(
+    "%j gives exactly [%s field %s], byte-identical under both clocks",
+    async (args, code, field) => {
+      const a = await run(["--json", ...args], ioA, REGISTRY);
+      const b = await run(["--json", ...args], ioB, REGISTRY);
+      expect(a.code).toBe(2);
+      expect(parseOne(a.stdout).errors.map((e) => [e.code, e.field])).toEqual([
+        [code, field],
+      ]);
+      if (args.includes("-x") || args.includes("-1") || args.includes("--x")) {
+        // The refused --as-of value is option-like, so as_of is the default date.
+        expect(parseOne(a.stdout).as_of).toBe(localDate(ioA.now));
+      } else if (args.includes("--as-of")) {
+        expect(b.stdout).toBe(a.stdout);
+      }
+    },
+  );
+
+  it("probe-date --as-of - with --date missing: FLAG_MISSING, as_of - under both clocks", async () => {
+    const a = await run(
+      ["--json", "probe-date", "--as-of", "-"],
+      ioA,
+      REGISTRY,
+    );
+    const b = await run(
+      ["--json", "probe-date", "--as-of", "-"],
+      ioB,
+      REGISTRY,
+    );
+    const body = parseOne(a.stdout);
+    expect(a.code).toBe(2);
+    expect(body.as_of).toBe("-");
+    expect(body.errors.map((e) => e.code)).toEqual(["FLAG_MISSING"]);
+    expect(b.stdout).toBe(a.stdout);
+  });
+
+  it("a valid --as-of after a lone - wins: ok, as_of is that date", async () => {
+    for (const io of [ioA, ioB]) {
+      const r = await run(
+        ["--json", "probe", "--as-of", "-", "--as-of", "2026-11-27"],
+        io,
+        REGISTRY,
+      );
+      expect(r.code).toBe(0);
+      expect(parseOne(r.stdout).as_of).toBe("2026-11-27");
+    }
+  });
+
+  it("text mode, probe --as-of -: the refusal on stderr is byte-identical under both clocks", async () => {
+    const a = await run(["probe", "--as-of", "-"], ioA, REGISTRY);
+    const b = await run(["probe", "--as-of", "-"], ioB, REGISTRY);
+    expect(a.code).toBe(2);
+    expect(a.stdout).toBe("");
+    expect(a.stderr).toContain("capdesk: AS_OF_INVALID:");
+    expect(b.stderr).toBe(a.stderr);
+  });
+});
+
+const UNREADABLE = "a thrown value could not be read";
+
+/** A value whose toString throws the value itself. */
+function selfThrowing(): unknown {
+  const value: unknown = {
+    toString(): string {
+      throw value;
+    },
+  };
+  return value;
+}
+
+function revoked<T extends object>(target: T): T {
+  const p = Proxy.revocable(target, {});
+  p.revoke();
+  return p.proxy;
+}
+
+const withProp = (key: string, descriptor: PropertyDescriptor): Error =>
+  Object.defineProperty(new Error("readable message"), key, descriptor);
+
+describe("a thrown value that cannot be read, harder cases (QE N6 re-review)", () => {
+  const thrower = (make: () => unknown): CommandSpec =>
+    spec("t", {
+      run: () => {
+        throw make();
+      },
+    });
+
+  it.each<[string, () => unknown, string]>([
+    ["a revoked proxy of an Error", () => revoked(new Error("x")), UNREADABLE],
+    [
+      "a proxy whose getPrototypeOf trap throws",
+      () =>
+        new Proxy(new Error("x"), {
+          getPrototypeOf() {
+            throw selfThrowing();
+          },
+        }),
+      UNREADABLE,
+    ],
+    [
+      "a proxy of an Error whose every read throws",
+      () =>
+        new Proxy(new Error("x"), {
+          get() {
+            throw revoked({});
+          },
+        }),
+      UNREADABLE,
+    ],
+    ["Object.create(null)", () => Object.create(null) as unknown, UNREADABLE],
+    [
+      "a value whose Symbol.toPrimitive throws",
+      () => ({
+        [Symbol.toPrimitive]() {
+          throw selfThrowing();
+        },
+      }),
+      UNREADABLE,
+    ],
+    [
+      "an Error whose message getter throws a revoked proxy",
+      () =>
+        withProp("message", {
+          get() {
+            throw revoked({});
+          },
+        }),
+      UNREADABLE,
+    ],
+    [
+      "an Error whose message is a value whose toString throws",
+      () => withProp("message", { value: selfThrowing() }),
+      UNREADABLE,
+    ],
+    [
+      "an Error whose message is a symbol",
+      () => withProp("message", { value: Symbol("s") }),
+      "Symbol(s)",
+    ],
+    [
+      "an Error whose stack is a value whose toString throws",
+      () => withProp("stack", { value: selfThrowing() }),
+      "readable message",
+    ],
+  ])(
+    "%s: run() resolves to one INTERNAL_ERROR document, data {}, in JSON and text",
+    async (_label, make, message) => {
+      const json = await run(["t", "--as-of", AS_OF, "--json"], ioA, [
+        thrower(make),
+      ]);
+      expect(json.code).toBe(1);
+      const body = parseOne(json.stdout);
+      expect(body.ok).toBe(false);
+      expect(body.data).toEqual({});
+      expect(body.errors).toEqual([{ code: "INTERNAL_ERROR", message }]);
+      expect(json.stderr).toContain(message);
+      const text = await run(["t", "--as-of", AS_OF], ioA, [thrower(make)]);
+      expect(text.code).toBe(1);
+      expect(text.stdout).toBe("");
+      expect(text.stderr).toContain(`capdesk: INTERNAL_ERROR: ${message}`);
+    },
+  );
+
+  it.each<[string, () => unknown]>([
+    [
+      "an async handler rejecting with an unreadable value",
+      () => Promise.reject(selfThrowing() as Error),
+    ],
+    [
+      "a thenable whose then getter throws an unreadable value",
+      () => ({
+        get then(): never {
+          throw selfThrowing();
+        },
+      }),
+    ],
+    [
+      "a thenable that rejects with a revoked proxy",
+      () => ({
+        then(_ok: unknown, reject: (e: unknown) => void) {
+          reject(revoked(new Error("x")));
+        },
+      }),
+    ],
+    [
+      "a result proxy whose ownKeys trap throws an unreadable value",
+      () =>
+        new Proxy(
+          {},
+          {
+            ownKeys() {
+              throw selfThrowing();
+            },
+          },
+        ),
+    ],
+  ])(
+    "%s: one INTERNAL_ERROR document with the fixed message",
+    async (_label, make) => {
+      const t = spec("t", {
+        run: () => make() as ReturnType<CommandSpec["run"]>,
+      });
+      const r = await run(["t", "--as-of", AS_OF, "--json"], ioA, [t]);
+      expect(r.code).toBe(1);
+      expect(parseOne(r.stdout).errors).toEqual([
+        { code: "INTERNAL_ERROR", message: UNREADABLE },
+      ]);
+    },
+  );
+
+  it("text() throwing an unreadable value on an ok result: exit 1, empty stdout, INTERNAL_ERROR on stderr", async () => {
+    const t = spec("t", {
+      text: () => {
+        throw selfThrowing();
+      },
+    });
+    const r = await run(["t", "--as-of", AS_OF], ioA, [t]);
+    expect(r.code).toBe(1);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toContain(`capdesk: INTERNAL_ERROR: ${UNREADABLE}`);
+  });
+
+  it("a data getter throwing a revoked proxy: the serialisation fallback gives one document, data {}", async () => {
+    const t = spec("t", {
+      run: (args) =>
+        succeed("t", args.asOf, {
+          get x(): unknown {
+            throw revoked({});
+          },
+        }),
+    });
+    const r = await run(["t", "--as-of", AS_OF, "--json"], ioA, [t]);
+    expect(r.code).toBe(1);
+    const body = parseOne(r.stdout);
+    expect(body.data).toEqual({});
+    expect(body.errors).toEqual([
+      {
+        code: "INTERNAL_ERROR",
+        message: `result could not be serialised: ${UNREADABLE}`,
+      },
+    ]);
+  });
+});
