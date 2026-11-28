@@ -685,6 +685,11 @@ describe("handler-result guard (QE N3, Security/NFR S1)", () => {
         withError(a, { code: "CONFIG_INVALID", message: "m", extra: "x9x" }),
       "x9x",
     ],
+    [
+      "a warning entry that is not a plain object",
+      (a) => ({ ...envelope(a), warnings: ["DISPATCH_FORCED"] }),
+      "DISPATCH_FORCED",
+    ],
   ];
 
   it.each(cases)(
