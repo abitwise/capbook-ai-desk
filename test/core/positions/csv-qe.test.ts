@@ -164,9 +164,7 @@ describe("CAP-016 QE: RFC 4180 edges", () => {
 });
 
 /** Independent reference: one code unit at a time, string concatenation. */
-function reference(
-  input: string,
-):
+function reference(input: string):
   | {
       ok: true;
       header: string[];
