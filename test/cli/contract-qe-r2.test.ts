@@ -666,7 +666,7 @@ function selfThrowing(): unknown {
   return value;
 }
 
-function revoked<T extends object>(target: T): T {
+function revoked(target: object): unknown {
   const p = Proxy.revocable(target, {});
   p.revoke();
   return p.proxy;
@@ -762,7 +762,10 @@ describe("a thrown value that cannot be read, harder cases (QE N6 re-review)", (
   it.each<[string, () => unknown]>([
     [
       "an async handler rejecting with an unreadable value",
-      () => Promise.reject(selfThrowing() as Error),
+      async () => {
+        await Promise.resolve();
+        throw selfThrowing();
+      },
     ],
     [
       "a thenable whose then getter throws an unreadable value",
