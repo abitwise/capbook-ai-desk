@@ -142,6 +142,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
+- [CAP-054] Interim private flag in package.json  (owner: BA/PM, since: 2026-11-28)
 
 ## Ready (WIP 8/8)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-27)
@@ -163,7 +164,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Software Engineer, since: 2026-11-28)
 
 
 ## In Review (WIP 0/3)
@@ -171,20 +173,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 4/4)
+## Ready for UAT (WIP 0/4)
+
+## In UAT (WIP 4/4)
 - [CAP-005] Determinism primitives for canonical output and hashing  (owner: Human owner, since: 2026-11-28)
 - [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Human owner, since: 2026-11-28)
 - [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Human owner, since: 2026-11-28)
-- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Human owner, since: 2026-11-27)
-
-## In UAT (WIP 0/4)
+- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Human owner, since: 2026-11-28)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
 
 ## Blocked (visible, time-tracked)
-- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Tech Lead, since: 2026-11-28)
 
 ## Conventions
 

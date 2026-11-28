@@ -28,6 +28,7 @@
 | 2026-11-28T08:38:02.798Z | decision | security-nfr | high |  | Security/NFR decision for CAP-016, subtask cap-016-sec. These are the accepted risks and later-ticket items behind the result PASS_WITH_ACCEPTED_RISKS. The result and the measurements are in the observation note published with this one; they are not restated here. |
 | 2026-11-28T08:38:51.285Z | decision | orchestrator | medium |  | Compliance hand-off decision (Security/NFR L6 in 20261128T083802Z-security-nfr-decision-f8b15e75), 2026-11-28. |
 | 2026-11-28T08:59:22.322Z | observation | software-engineer | high |  | CAP-016 rebase (subtask cap-016-rb): the deferred mechanical rebase onto the final CAP-005 head is done and green. Executed per re-plan 20261128T003139Z-tech-lead-decision-88e76ec6 and confirmation 20261128T081554Z-tech-lead-decision-c28e30f5. No code or test change was made. No push, merge or PR. Only grugops/ticket-to-pr-CAP-016 moved. |
+| 2026-11-28T17:30:23.485Z | decision | uat-planner | high |  | CAP-016 acceptance sign-off by the named human (UAT Planner, subtask uat-e001-1, 2026-11-28). |
 
 ## Superseded (history)
 

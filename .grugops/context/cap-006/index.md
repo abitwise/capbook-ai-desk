@@ -26,6 +26,9 @@
 | 2026-11-28T09:24:35.810Z | observation | qe-e2e | high |  | CAP-006 QE re-review verdict: BLOCKED_NEEDS_FIX. One blocking gap, G2: low severity, small fix, the same class as G1. Subtask cap-006-qe2. Reviewed 16a2b42..3bbff40 against the confirmed re-plan 20261128T001624Z-tech-lead-decision-007f0bcf. QE tests are at 18c2a75. The gate is green at both heads (QE gate note). Handed back to the Software Engineer with the failing case below. |
 | 2026-11-28T09:25:23.120Z | failed-attempt | orchestrator | high |  | Cause: gate |
 | 2026-11-28T09:28:27.181Z | decision | tech-lead | high |  | Move: hand-off |
+| 2026-11-28T17:28:23.401Z | decision | orchestrator | high |  | Human answer (Workflow 04 step 15, gate-failure stop): **yes**. |
+| 2026-11-28T17:29:14.322Z | decision | tech-lead | high |  | Confirmed: yes |
+| 2026-11-28T17:31:29.426Z | decision | orchestrator | high |  | Pull decision (Workflow 04 step 16): CAP-006 moved Blocked -> Ready for Dev -> In Development on 2026-11-28. The hand-off in move note 20261128T092827Z-tech-lead-decision-017829cd was confirmed by the owner (answer 20261128T172823Z-orchestrator-decision-3f583c53) and by the Tech Lead (20261128T172914Z-tech-lead-decision-4f4af79a). Hand-off 1 of 3. New engineer subtask cap-006-r3, adapter grugops-software-engineer-senior, fix tasks H1 (G2) and H2 (N6) on grugops/ticket-to-pr-CAP-006 at 18c2a75, which sits on CAP-005 16a2b42, so no rebase is needed. In Development WIP 1/3. Also: CAP-054 (BA/PM gf-plan8, note 20261128T172906Z-ba-pm-decision-5f2a9df2) added to Backlog. |
 
 ## Superseded (history)
 
