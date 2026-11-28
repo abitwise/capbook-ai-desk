@@ -12,3 +12,4 @@
 {"id":"20261128T223548Z-security-nfr-decision-857f910b","kind":"decision","by":"security-nfr","at":"2026-11-28T22:35:48.471Z","verified_by":"","confidence":"high","refs":["CAP-057","src/core/book/input-file.ts","ADR-0026","NFR-14","0fa66f1","20261128T223544Z-security-nfr-observation-30f09b2c"],"supersedes":"20261128T222919Z-security-nfr-decision-43608123"}
 {"id":"20261128T223624Z-orchestrator-decision-9dcf4da3","kind":"decision","by":"orchestrator","at":"2026-11-28T22:36:24.176Z","verified_by":"","confidence":"high","refs":["CAP-057"],"supersedes":null}
 {"id":"20261128T224656Z-orchestrator-decision-eaeba765","kind":"decision","by":"orchestrator","at":"2026-11-28T22:46:56.609Z","verified_by":"","confidence":"high","refs":["CAP-057"],"supersedes":null}
+{"id":"20261128T224803Z-orchestrator-observation-a3d6c0df","kind":"observation","by":"orchestrator","at":"2026-11-28T22:48:03.186Z","verified_by":"","confidence":"high","refs":["CAP-057","main"],"supersedes":null}

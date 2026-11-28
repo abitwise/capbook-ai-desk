@@ -1,0 +1,8 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-010
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-28T22:48:48.931Z | observation | system-analyst | medium |  | System Analyst, CAP-010 analysis (subtask cap-010-sa), 2026-11-28. Input: the BA/PM gf-plan14 gaps for CAP-010 (note 20261128T224318Z-ba-pm-decision-61307837, section CAP-010). Read against the design (sections 9, 10.4, 10.5, invariant 2), ADR-0004 (step 3, gf-arch21 codes), ADR-0006 (Identity, gf-arch21 "What init writes"), ADR-0007 (Output, gf-arch18 cap), ADR-0009, ADR-0011, ADR-0012, ADR-0014, ADR-0015, ADR-0021, ADR-0025 and ADR-0026 (gf-arch10 read order, gf-arch13 groups, gf-arch15 reader, gf-arch20 APPROVAL_NOT_APPLICABLE). No ADR, code, ticket or board row was edited. |
