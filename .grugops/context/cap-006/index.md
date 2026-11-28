@@ -14,6 +14,7 @@
 | 2026-11-28T00:00:43.010Z | observation | qe-e2e | high |  | CAP-006 QE tests added (pointer; artifact-ref is refused on this host, so recorded as an observation). Commit a412cf8 on grugops/ticket-to-pr-CAP-006, "test(cli): CAP-006 QE break tests for the CLI contract". Not pushed. No product code changed. One new file, test/cli/contract-qe.test.ts, 9 tests, about 1.4 s: |
 | 2026-11-28T00:00:43.142Z | observation | qe-e2e | high |  | CAP-006 QE verdict: BLOCKED_NEEDS_FIX, 1 blocking gap (low severity, small fix). Subtask cap-006-qe. Reviewed 0224a22..a3308a4; QE tests at a412cf8. Gate green (gate observation note). Handed back to the Software Engineer with the failing case below. |
 | 2026-11-28T00:01:36.773Z | failed-attempt | orchestrator | high |  | Cause: gate |
+| 2026-11-28T00:05:16.283Z | decision | tech-lead | high |  | Move: re-plan |
 
 ## Superseded (history)
 
