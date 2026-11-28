@@ -1,0 +1,12 @@
+{
+  "name": "fixture-optional-dep",
+  "version": "1.0.0",
+  "license": "FSL-1.1-MIT",
+  "dependencies": {
+    "yaml": "^2.0.0",
+    "zod": "^4.0.0"
+  },
+  "optionalDependencies": {
+    "fixture-extra-opt": "^1.0.0"
+  }
+}
