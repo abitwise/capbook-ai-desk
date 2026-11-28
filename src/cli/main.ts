@@ -44,7 +44,9 @@ const GLOBAL_OPTIONS = {
   profile: { type: "string" },
 } as const satisfies ParseArgsOptionsConfig;
 
-const PROFILES: readonly string[] = ["interactive", "readonly"];
+// Ordered from least to most restrictive; a repeated --profile resolves to the
+// latest in this list. M2 inserts `monitor` where its ADR places it.
+const PROFILES: readonly Profile[] = ["interactive", "readonly"];
 
 type Errors = [Problem<ErrorCode>, ...Problem<ErrorCode>[]];
 
@@ -296,11 +298,22 @@ async function evaluate(
       asOf = asOfFlag;
     }
   }
-  const profileFlag = values.profile;
-  if (typeof profileFlag === "string" && !PROFILES.includes(profileFlag)) {
+  // Every given --profile is checked; the most restrictive valid one applies, so
+  // a later --profile never loosens an earlier readonly (ADR-0007's rule between
+  // the flag and a run's pinned profile, applied to repeats).
+  let profile: Profile = "interactive";
+  const invalid = new Set<string>();
+  for (const token of parsed.tokens) {
+    if (token.kind !== "option" || token.name !== "profile") continue;
+    const value = token.value ?? "";
+    const rank = PROFILES.indexOf(value as Profile);
+    if (rank === -1) invalid.add(value);
+    else if (rank > PROFILES.indexOf(profile)) profile = value as Profile;
+  }
+  for (const value of invalid) {
     globals.push({
       code: "PROFILE_INVALID",
-      message: `--profile must be interactive or readonly: ${profileFlag}`,
+      message: `--profile must be interactive or readonly: ${value}`,
       field: "profile",
     });
   }
@@ -315,8 +328,6 @@ async function evaluate(
   );
 
   // Stage 5: the handler. A throw is INTERNAL_ERROR, exit 1.
-  const profile: Profile =
-    profileFlag === "readonly" ? "readonly" : "interactive";
   try {
     const raw: unknown = await spec.run({
       book: path.resolve(io.cwd, book),

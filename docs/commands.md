@@ -4,12 +4,12 @@ The record of capdesk's commands, flags, output, exit codes and error codes (ADR
 
 ## Global flags
 
-| Flag                                | Default               | Meaning                                                                                                                                                                               |
-| ----------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--book <dir>`                      | the working directory | The book to act on. Resolved against the working directory; no upward search, and no existence check in the CLI itself (a command that needs a book refuses with `NOT_A_BOOK`).       |
-| `--json`                            | off                   | Print exactly one JSON document on stdout, success or failure. On when the exact token `--json` appears before any `--`.                                                              |
-| `--as-of <YYYY-MM-DD>`              | today's local date    | The as-of date, on commands that take it. Must be a real calendar date. Echoed as `as_of` in every result. On a command that does not take it: `FLAG_NOT_APPLICABLE`, `field: as-of`. |
-| `--profile <interactive\|readonly>` | `interactive`         | The profile. `monitor` is refused in M0 (`PROFILE_INVALID`).                                                                                                                          |
+| Flag                                | Default               | Meaning                                                                                                                                                                                                                                                     |
+| ----------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--book <dir>`                      | the working directory | The book to act on. Resolved against the working directory; no upward search, and no existence check in the CLI itself (a command that needs a book refuses with `NOT_A_BOOK`).                                                                             |
+| `--json`                            | off                   | Print exactly one JSON document on stdout, success or failure. On when the exact token `--json` appears before any `--`.                                                                                                                                    |
+| `--as-of <YYYY-MM-DD>`              | today's local date    | The as-of date, on commands that take it. Must be a real calendar date. Echoed as `as_of` in every result. On a command that does not take it: `FLAG_NOT_APPLICABLE`, `field: as-of`.                                                                       |
+| `--profile <interactive\|readonly>` | `interactive`         | The profile. `monitor` is refused in M0 (`PROFILE_INVALID`). Given more than once, every value must be valid and the most restrictive applies (`readonly` over `interactive`), the same rule ADR-0007 applies between this flag and a run's pinned profile. |
 
 ## Output
 

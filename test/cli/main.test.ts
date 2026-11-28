@@ -802,3 +802,64 @@ describe("handler-result guard (QE N3, Security/NFR S1)", () => {
     }
   });
 });
+
+describe("repeated --profile: the most restrictive applies (Security/NFR S2)", () => {
+  it.each([
+    [["--profile", "readonly", "--profile", "interactive"], "readonly"],
+    [["--profile", "interactive", "--profile", "readonly"], "readonly"],
+    [["--profile=readonly", "--profile", "interactive"], "readonly"],
+    [["--profile", "interactive", "--profile", "interactive"], "interactive"],
+    [["--profile", "readonly"], "readonly"],
+    [[], "interactive"],
+  ])("probe %j: exit 0, profile %s", async (flags, expected) => {
+    const p = probe("probe");
+    const { code } = await runJson(["probe", ...flags], [p]);
+    expect(code).toBe(0);
+    expect(p.calls.map((c) => c.profile)).toEqual([expected]);
+  });
+
+  it("an invalid value is refused even when a valid one follows", async () => {
+    const p = probe("probe");
+    const { code, body } = await runJson(
+      ["probe", "--profile", "bogus", "--profile", "readonly"],
+      [p],
+    );
+    expect(code).toBe(2);
+    expect(body.errors).toEqual([
+      expect.objectContaining({ code: "PROFILE_INVALID", field: "profile" }),
+    ]);
+    expect(body.errors[0]?.message).toContain("bogus");
+    expect(p.calls).toHaveLength(0);
+  });
+
+  it("monitor after readonly is refused in M0", async () => {
+    const { code, body } = await runJson(
+      ["probe", "--profile", "readonly", "--profile", "monitor"],
+      [probe("probe")],
+    );
+    expect(code).toBe(2);
+    expect(body.errors).toEqual([
+      expect.objectContaining({ code: "PROFILE_INVALID", field: "profile" }),
+    ]);
+  });
+
+  it("AS_OF_INVALID and PROFILE_INVALID are reported together", async () => {
+    const { code, body } = await runJson(
+      [
+        "probe",
+        "--as-of",
+        "2026-02-30",
+        "--profile",
+        "x",
+        "--profile",
+        "readonly",
+      ],
+      [probe("probe")],
+    );
+    expect(code).toBe(2);
+    expect(body.errors.map((e) => [e.code, e.field])).toEqual([
+      ["AS_OF_INVALID", "as-of"],
+      ["PROFILE_INVALID", "profile"],
+    ]);
+  });
+});
