@@ -39,6 +39,7 @@
 | 2026-11-28T17:58:09.628Z | observation | security-nfr | high |  | Security/NFR result for CAP-006: PASS_WITH_RISKS. Workflow 04 step 13, subtask cap-006-sec, 2026-11-28. |
 | 2026-11-28T17:58:14.073Z | decision | security-nfr | high |  | Accepted risks for CAP-006, Security/NFR step 13 (subtask cap-006-sec, 2026-11-28). Result PASS_WITH_RISKS at 970eb0f on grugops/ticket-to-pr-CAP-006; the evidence is in the Security/NFR observation note published with this one. There are no required fixes. |
 | 2026-11-28T17:58:46.634Z | decision | orchestrator | high |  | Board move (Orchestrator records the Security/NFR exit, 2026-11-28): CAP-006 In Security/NFR -> Ready for UAT. Security/NFR PASS_WITH_RISKS at head 970eb0f (20261128T175809Z-security-nfr-observation-e2df6952); no required fixes; accepted risks A1-A4 in 20261128T175814Z-security-nfr-decision-beeb88c4 for the owner to confirm at merge (A1 fix routed to CAP-055 before CAP-017). Branch grugops/ticket-to-pr-CAP-006 at 970eb0f, stacked on CAP-005 16a2b42, not pushed. Advisory for BA/PM at a later pass: the run start ticket must not redeclare `profile` in its own options. |
+| 2026-11-28T19:56:28.634Z | decision | orchestrator | high |  | Named-human sign-off (UAT option A), 2026-11-28. Human: Olger Oeselg (owner). Owner's words, verbatim: "accept CAP-006; UAT option A; rebase CAP-004" |
 
 ## Superseded (history)
 
