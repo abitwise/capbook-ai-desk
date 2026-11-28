@@ -45,6 +45,10 @@ export const CODES = {
   NOTHING_TO_ADOPT: usage,
   PACK_UNDEFINED: usage,
   PROPOSAL_NOT_IN_RUN: usage,
+  // ADR-0026 gf-arch15, reading an input file (CAP-057).
+  INPUT_FILE_UNREADABLE: usage,
+  INPUT_FILE_NOT_REGULAR: usage,
+  INPUT_FILE_TOO_LARGE: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

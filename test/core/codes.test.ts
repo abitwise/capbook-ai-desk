@@ -40,6 +40,21 @@ const SEED = [
   "PROPOSAL_NOT_IN_RUN",
 ];
 
+// The 3 input-file codes (ADR-0026 gf-arch15, CAP-057), each an exit-2 error.
+const INPUT_FILE = [
+  "INPUT_FILE_UNREADABLE",
+  "INPUT_FILE_NOT_REGULAR",
+  "INPUT_FILE_TOO_LARGE",
+];
+
+// The ADR-0026 hints, as docs/commands.md lists them under `### Input files`.
+const INPUT_FILE_HINTS: Record<string, string> = {
+  INPUT_FILE_UNREADABLE: "check the path and its permissions",
+  INPUT_FILE_NOT_REGULAR: "pass a regular file",
+  INPUT_FILE_TOO_LARGE:
+    "the limit is 1048576 bytes (1 MiB); split the file, for example one import per account",
+};
+
 interface Row {
   code: string;
   kind: string;
@@ -72,10 +87,26 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes", () => {
+  it("holds exactly the 33 seeded codes and the 3 input-file codes", () => {
     expect(SEED).toHaveLength(33);
-    expect(keys).toHaveLength(33);
-    expect([...keys].sort()).toEqual([...SEED].sort());
+    expect(INPUT_FILE).toHaveLength(3);
+    expect(keys).toHaveLength(36);
+    expect([...keys].sort()).toEqual([...SEED, ...INPUT_FILE].sort());
+  });
+
+  it("has the 3 input-file codes as exit-2 errors with their ADR-0026 hints documented", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    for (const code of INPUT_FILE) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows()).toContainEqual({ code, kind: "error", exit: "2" });
+      expect(doc).toContain(`\n- \`${code}\`: ${INPUT_FILE_HINTS[code]}\n`);
+    }
   });
 
   it("has FLAG_MISSING as an exit-2 error", () => {

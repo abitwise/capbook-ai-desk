@@ -101,6 +101,9 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `FLAG_UNKNOWN`             | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
 | `FLAG_VALUE_INVALID`       | error   | 2    | every command                                                              | ADR-0007 (gf-arch8, gf-arch10) |
 | `INIT_TARGET_NOT_EMPTY`    | error   | 2    | `init`                                                                     | ADR-0026                       |
+| `INPUT_FILE_NOT_REGULAR`   | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)           |
+| `INPUT_FILE_TOO_LARGE`     | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)           |
+| `INPUT_FILE_UNREADABLE`    | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)           |
 | `INTERNAL_ERROR`           | error   | 1    | every command                                                              | ADR-0007 (gf-arch8)            |
 | `NOTHING_TO_ADOPT`         | error   | 2    | `ledger adopt`                                                             | ADR-0026                       |
 | `NOT_A_BOOK`               | error   | 2    | every command except `init`, `--version`, `--help`                         | ADR-0026                       |
@@ -118,3 +121,11 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `SUPERSEDES_REQUIRED`      | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023             |
 | `VERDICT_REQUIRED`         | error   | 2    | gated writes with `--run`                                                  | ADR-0021                       |
 | `VERDICT_SUBJECT_INVALID`  | error   | 2    | `artifact submit` (compliance verdict)                                     | ADR-0021                       |
+
+### Input files
+
+Each of these is exit 2, carries `file` as the caller gave it and no `line` or `field`. The limit is 1048576 bytes; stdin is not supported (ADR-0026, gf-arch15).
+
+- `INPUT_FILE_UNREADABLE`: check the path and its permissions
+- `INPUT_FILE_NOT_REGULAR`: pass a regular file
+- `INPUT_FILE_TOO_LARGE`: the limit is 1048576 bytes (1 MiB); split the file, for example one import per account
