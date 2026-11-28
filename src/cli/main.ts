@@ -161,13 +161,20 @@ async function evaluate(
     options: GLOBAL_OPTIONS,
     strict: false,
     allowPositionals: true,
+    tokens: true,
   });
-  const givenAsOf = loose.values["as-of"];
-  // Echoed on every result: --as-of as given (even when stage 4 refuses it, so a
-  // refusal depends on argv alone, NFR-01), else today's local date.
+  // Echoed on every result: the last --as-of value the strict parse would accept
+  // as given (`--as-of=<v>` always, `--as-of <v>` unless v starts with "-"), even
+  // when stage 4 refuses it, so a refusal depends on argv alone (NFR-01). Else
+  // today's local date.
+  const givenAsOf = loose.tokens.findLast(
+    (t) => t.kind === "option" && t.name === "as-of",
+  );
   let asOf =
-    typeof givenAsOf === "string" && !givenAsOf.startsWith("-")
-      ? givenAsOf
+    givenAsOf?.kind === "option" &&
+    givenAsOf.value !== undefined &&
+    (givenAsOf.inlineValue || !givenAsOf.value.startsWith("-"))
+      ? givenAsOf.value
       : localDate(io.now);
   let spec: CommandSpec | undefined;
   if (loose.positionals.length === 0) {

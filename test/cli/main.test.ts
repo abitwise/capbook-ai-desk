@@ -473,3 +473,130 @@ describe("required flags (criterion 6, ADR-0007 gf-arch10)", () => {
     expect(bogus.body.errors[0]?.field).toBe("bogus");
   });
 });
+
+/** Runs with --json at a given clock; stdout is exactly one JSON document. */
+async function runJsonAt(now: Date, argv: string[], registry?: CommandSpec[]) {
+  const result = await run([...argv, "--json"], { ...io, now }, registry);
+  expect(result.stdout.endsWith("\n")).toBe(true);
+  expect(result.stdout.indexOf("\n")).toBe(result.stdout.length - 1);
+  return { ...result, body: JSON.parse(result.stdout) as Envelope };
+}
+
+describe("as_of echo of a given --as-of (QE G1, NFR-01)", () => {
+  // Two clocks with different local dates: an echoed value ignores them.
+  const clocks = [
+    { now: io.now, date: "2026-11-27" },
+    { now: new Date(2028, 0, 15, 12, 0), date: "2028-01-15" },
+  ];
+
+  it.each(clocks)(
+    "probe --as-of=-1: AS_OF_INVALID, as_of -1 (local $date)",
+    async ({ now }) => {
+      const { code, body } = await runJsonAt(
+        now,
+        ["probe", "--as-of=-1"],
+        [probe("probe")],
+      );
+      expect(code).toBe(2);
+      expect(body.as_of).toBe("-1");
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "AS_OF_INVALID", field: "as-of" }),
+      ]);
+    },
+  );
+
+  it.each(clocks)(
+    "--version --as-of=-1: FLAG_NOT_APPLICABLE, as_of -1 (local $date)",
+    async ({ now }) => {
+      const { code, body } = await runJsonAt(now, ["--version", "--as-of=-1"]);
+      expect(code).toBe(2);
+      expect(body.as_of).toBe("-1");
+      expect(body.errors).toEqual([
+        expect.objectContaining({
+          code: "FLAG_NOT_APPLICABLE",
+          field: "as-of",
+        }),
+      ]);
+    },
+  );
+
+  it.each(clocks)(
+    "the last --as-of is echoed (local $date)",
+    async ({ now }) => {
+      const { body } = await runJsonAt(
+        now,
+        ["probe", "--as-of=2026-02-30", "--as-of=-1"],
+        [probe("probe")],
+      );
+      expect(body.as_of).toBe("-1");
+    },
+  );
+
+  it.each(clocks)(
+    "probe --as-of -1: FLAG_VALUE_INVALID, as_of the local date $date",
+    async ({ now, date }) => {
+      const { code, body } = await runJsonAt(
+        now,
+        ["probe", "--as-of", "-1"],
+        [probe("probe")],
+      );
+      expect(code).toBe(2);
+      expect(body.as_of).toBe(date);
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "FLAG_VALUE_INVALID", field: "as-of" }),
+      ]);
+    },
+  );
+
+  it.each(clocks)(
+    "probe --as-of --json: FLAG_VALUE_INVALID, as_of the local date $date, never --json",
+    async ({ now, date }) => {
+      const { code, body } = await runJsonAt(
+        now,
+        ["probe", "--as-of"],
+        [probe("probe")],
+      );
+      expect(code).toBe(2);
+      expect(body.as_of).toBe(date);
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "FLAG_VALUE_INVALID", field: "as-of" }),
+      ]);
+    },
+  );
+
+  it.each(clocks)(
+    "probe --as-of=: FLAG_VALUE_INVALID, as_of empty (local $date)",
+    async ({ now }) => {
+      const { code, body } = await runJsonAt(
+        now,
+        ["probe", "--as-of="],
+        [probe("probe")],
+      );
+      expect(code).toBe(2);
+      expect(body.as_of).toBe("");
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "FLAG_VALUE_INVALID", field: "as-of" }),
+      ]);
+    },
+  );
+
+  it.each(clocks)(
+    "no regression: a separate value is still echoed and a valid one passes (local $date)",
+    async ({ now }) => {
+      const refused = await runJsonAt(
+        now,
+        ["probe", "--as-of", "2026-02-30"],
+        [probe("probe")],
+      );
+      expect(refused.code).toBe(2);
+      expect(refused.body.as_of).toBe("2026-02-30");
+      const ok = await runJsonAt(
+        now,
+        ["probe", "--as-of", "2026-11-27"],
+        [probe("probe")],
+      );
+      expect(ok.code).toBe(0);
+      expect(ok.body.as_of).toBe("2026-11-27");
+    },
+  );
+});

@@ -50,7 +50,7 @@ function oneDocument(stdout: string): Envelope {
 
 const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
 
-// About 45 spawns: 3 matrix runs of 12 and 9 single runs.
+// About 60 spawns: 4 matrix runs of 12 and 13 single runs.
 describe("CLI contract, child process", { timeout: 60_000 }, () => {
   it("criterion 1: an unknown command exits 2 with one JSON document", () => {
     const { code, stdout } = spawn([bin, "frobnicate", "--json"]);
@@ -127,6 +127,29 @@ describe("CLI contract, child process", { timeout: 60_000 }, () => {
       [probeBin, "probe", "--as-of", "2026-02-30", "--json"],
       { expectStatus: 2 },
     );
+  });
+
+  it("NFR-01: an inline --as-of=-1 is echoed, so its refusal ignores the clock (QE G1)", () => {
+    const runs = ["2026-01-15T12:00:00.000Z", "2028-01-15T12:00:00.000Z"].map(
+      (now) =>
+        spawn([probeBin, "probe", "--as-of=-1", "--json"], {
+          CAPDESK_TEST_FAKE_NOW: now,
+          NODE_OPTIONS: `--import=${fakeClock}`,
+        }),
+    );
+    for (const { code, stdout } of runs) {
+      expect(code).toBe(2);
+      const body = oneDocument(stdout);
+      expect(body.as_of).toBe("-1");
+      expect(body.errors).toEqual([
+        expect.objectContaining({ code: "AS_OF_INVALID", field: "as-of" }),
+      ]);
+      expect(body.errors).toHaveLength(1);
+    }
+    expect(runs[0]?.stdout).toBe(runs[1]?.stdout);
+    assertDeterministic(node, [probeBin, "probe", "--as-of=-1", "--json"], {
+      expectStatus: 2,
+    });
   });
 
   describe("NFR-10: a validation failure changes nothing", () => {
