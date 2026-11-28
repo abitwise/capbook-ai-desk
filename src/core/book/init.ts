@@ -13,7 +13,7 @@ import {
   DISPATCH_VALUES,
   type Dispatch,
 } from "./config.js";
-import { gitInit } from "./git.js";
+import { gitInit, hasHistory } from "./git.js";
 import { releaseLock, takeLock } from "./lock.js";
 import { profileDenied, writeChangeSet, type Profile } from "./writer.js";
 
@@ -140,12 +140,21 @@ export function initBook(opts: InitOptions): InitResult {
     const entries = readdirSync(book)
       .filter((name) => name !== ".git")
       .sort(byCodeUnit);
-    if (entries.length > 0) {
+    // QE gap 7 (ADR-0026 gf-arch21), pending the BA/PM scope reading: to accept
+    // history, drop this line and the `history` parts below.
+    const history = exists(path.join(book, ".git")) && hasHistory(book);
+    if (entries.length > 0 || history) {
+      const found = [
+        ...(entries.length > 0
+          ? [`${String(entries.length)} entries found`]
+          : []),
+        ...(history ? ["the git repository already has commits"] : []),
+      ];
       return refuse(
         [
           {
             code: "INIT_TARGET_NOT_EMPTY",
-            message: `${book} is not empty: ${String(entries.length)} entries found`,
+            message: `${book} is not empty: ${found.join("; ")}`,
             hint: "run init in an empty directory or one holding only an empty git repository",
           },
         ],

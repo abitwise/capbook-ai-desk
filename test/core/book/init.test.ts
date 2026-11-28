@@ -254,3 +254,67 @@ describe("capdesk init and a .git that is not a repository (re-plan F5)", () => 
     expect(readFileSync(path.join(dir, ".git"), "utf8")).toBe("garbage\n");
   });
 });
+
+// QE gap 7 (ADR-0026 gf-arch21), pending the BA/PM scope reading. To accept a
+// repository with history, drop this block and the history check in init.ts.
+describe("criterion 15: init refuses a repository with history", () => {
+  function repoWithCommit(): string {
+    const dir = tempDir();
+    git(dir, "init", "-q");
+    git(
+      dir,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t.invalid",
+      "commit",
+      "-q",
+      "--allow-empty",
+      "-m",
+      "owner",
+    );
+    return dir;
+  }
+
+  const refs = (dir: string) => git(dir, "for-each-ref");
+
+  it("refuses a repository with 1 commit: exit 2, INIT_TARGET_NOT_EMPTY, entries [], HEAD and refs unchanged", async () => {
+    const dir = repoWithCommit();
+    const head = git(dir, "rev-parse", "HEAD");
+    const before = refs(dir);
+    const { code, body } = await init(dir);
+    expect(code).toBe(2);
+    expect(body.errors).toEqual([
+      expect.objectContaining({ code: "INIT_TARGET_NOT_EMPTY" }),
+    ]);
+    expect(body.errors[0]?.message).toContain(dir);
+    expect(body.errors[0]?.message).toContain(
+      "the git repository already has commits",
+    );
+    expect(body.data.entries).toEqual([]);
+    expect(existsSync(path.join(dir, ".capdesk"))).toBe(false);
+    expect(git(dir, "rev-parse", "HEAD")).toBe(head);
+    expect(refs(dir)).toBe(before);
+  });
+
+  it("refuses an unborn orphan HEAD while another branch has a commit", async () => {
+    const dir = repoWithCommit();
+    git(dir, "checkout", "-q", "--orphan", "fresh");
+    const before = refs(dir);
+    const { code, body } = await init(dir);
+    expect(code).toBe(2);
+    expect(body.errors[0]?.code).toBe("INIT_TARGET_NOT_EMPTY");
+    expect(existsSync(path.join(dir, ".capdesk"))).toBe(false);
+    expect(refs(dir)).toBe(before);
+  });
+
+  it("gives one error naming both the entries and the history", async () => {
+    const dir = repoWithCommit();
+    writeFileSync(path.join(dir, "a.csv"), "x");
+    const { body } = await init(dir);
+    expect(body.errors).toHaveLength(1);
+    expect(body.errors[0]?.message).toContain("1 entries found");
+    expect(body.errors[0]?.message).toContain("already has commits");
+    expect(body.data.entries).toEqual(["a.csv"]);
+  });
+});

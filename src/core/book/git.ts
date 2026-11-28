@@ -70,6 +70,20 @@ export function gitInit(
   };
 }
 
+/**
+ * Whether the book's .git is a repository with history (ADR-0026 gf-arch21,
+ * QE gap 7): any ref, or a HEAD that resolves. Read-only; a .git that is not a
+ * repository has no history.
+ */
+export function hasHistory(root: string): boolean {
+  try {
+    if (git(root, ["for-each-ref", "--count=1"]).trim() !== "") return true;
+  } catch {
+    return false; // not a repository
+  }
+  return succeeds(root, ["rev-parse", "--verify", "-q", "HEAD"]);
+}
+
 /** The number of ledger entries in HEAD; 0 with no HEAD or no ledger in it. */
 function committedCount(root: string): number {
   let text: string;

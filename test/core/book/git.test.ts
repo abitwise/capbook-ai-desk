@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { commitBook, gitInit } from "../../../src/core/book/git.js";
+import { commitBook, gitInit, hasHistory } from "../../../src/core/book/git.js";
 import {
   appendEntry,
   bareSha256,
@@ -241,5 +241,16 @@ describe("git auto-commit (ADR-0004 step 5)", () => {
       ok: false,
       errors: [{ code: "GIT_FAILED" }],
     });
+  });
+
+  it("hasHistory: false for an empty repository or no repository, true for a commit or an orphan HEAD", () => {
+    const empty = repo();
+    expect(hasHistory(empty)).toBe(false);
+    expect(hasHistory(tempDir())).toBe(false);
+    const withCommit = repo();
+    commitBook(withCommit, "test write", record(withCommit, { a: "1" }));
+    expect(hasHistory(withCommit)).toBe(true);
+    git(withCommit, "checkout", "-q", "--orphan", "fresh");
+    expect(hasHistory(withCommit)).toBe(true);
   });
 });
