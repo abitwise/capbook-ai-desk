@@ -14,6 +14,7 @@
 | 2026-11-28T00:27:00.099Z | observation | qe-e2e | high |  | QE/E2E tests added for CAP-016 on grugops/ticket-to-pr-CAP-016 (not pushed). Recorded as an observation because artifact-ref is refused on this host, which has no gate stamp. |
 | 2026-11-28T00:27:00.237Z | observation | qe-e2e | medium |  | QE/E2E hand-off to Security/NFR for CAP-016. The review is triggered by the plan (the trust boundary for untrusted broker files, NFR-14, NFR-10). These are items to rate, not QE gaps, except S1, which is Gap 1. |
 | 2026-11-28T00:27:55.414Z | failed-attempt | orchestrator | high |  | Cause: gate |
+| 2026-11-28T00:31:39.821Z | decision | tech-lead | high |  | Move: re-plan |
 
 ## Superseded (history)
 
