@@ -600,3 +600,205 @@ describe("as_of echo of a given --as-of (QE G1, NFR-01)", () => {
     },
   );
 });
+
+describe("handler-result guard (QE N3, Security/NFR S1)", () => {
+  /** A probe "p" whose handler returns `make(asOf)` unchecked. */
+  const returning = (make: (asOf: string) => unknown, extra = {}) =>
+    probe("p", {
+      run: ((args: CommandArgs) => make(args.asOf)) as CommandSpec["run"],
+      ...extra,
+    });
+  const envelope = (asOf: string) => ({
+    ok: true,
+    command: "p",
+    as_of: asOf,
+    data: {},
+    errors: [] as unknown[],
+    warnings: [] as unknown[],
+  });
+  const withError = (asOf: string, error: unknown) => ({
+    ...envelope(asOf),
+    ok: false,
+    errors: [error],
+  });
+  const toStringCode = { toString: () => "INTERNAL_ERROR" };
+
+  // [case, handler result, a string of the bad value that must not reach stdout]
+  const cases: [string, (asOf: string) => unknown, string?][] = [
+    ["ok:false with no error", (a) => ({ ...envelope(a), ok: false })],
+    ["undefined", () => undefined],
+    [
+      "an unregistered error code",
+      (a) => withError(a, { code: "NOT_REGISTERED", message: "m" }),
+      "NOT_REGISTERED",
+    ],
+    [
+      "a warning code in errors",
+      (a) => withError(a, { code: "DISPATCH_FORCED", message: "m" }),
+      "DISPATCH_FORCED",
+    ],
+    ["data null", (a) => ({ ...envelope(a), data: null })],
+    ["data an array", (a) => ({ ...envelope(a), data: [1] })],
+    [
+      "an extra top-level key",
+      (a) => ({ ...envelope(a), secret: "s3cret-value" }),
+      "s3cret-value",
+    ],
+    ["another command", (a) => ({ ...envelope(a), command: "other" }), "other"],
+    [
+      "another as_of",
+      (a) => ({ ...envelope(a), as_of: "1999-01-01" }),
+      "1999-01-01",
+    ],
+    [
+      "an error with no message",
+      (a) => withError(a, { code: "CONFIG_INVALID" }),
+      "CONFIG_INVALID",
+    ],
+    [
+      'error code "toString"',
+      (a) => withError(a, { code: "toString", message: "m" }),
+      "toString",
+    ],
+    [
+      'error code "__proto__"',
+      (a) => withError(a, { code: "__proto__", message: "m" }),
+      "__proto__",
+    ],
+    [
+      "an object error code that coerces to INTERNAL_ERROR",
+      (a) => withError(a, { code: toStringCode, message: "m" }),
+    ],
+    [
+      "field 5",
+      (a) => withError(a, { code: "CONFIG_INVALID", message: "m", field: 5 }),
+      "CONFIG_INVALID",
+    ],
+    [
+      "line 1.5",
+      (a) => withError(a, { code: "CONFIG_INVALID", message: "m", line: 1.5 }),
+      "1.5",
+    ],
+    [
+      "an error entry with an extra key",
+      (a) =>
+        withError(a, { code: "CONFIG_INVALID", message: "m", extra: "x9x" }),
+      "x9x",
+    ],
+  ];
+
+  it.each(cases)(
+    "%s: exit 1, exactly INTERNAL_ERROR, one JSON document",
+    async (_, make, marker) => {
+      const { code, body, stdout } = await runJson(["p"], [returning(make)]);
+      expect(code).toBe(1);
+      expect(body.ok).toBe(false);
+      expect(body.command).toBe("p");
+      expect(body.as_of).toBe("2026-11-27");
+      expect(body.data).toEqual({});
+      expect(body.errors.map((e) => e.code)).toEqual(["INTERNAL_ERROR"]);
+      expect(body.errors[0]?.message).toMatch(
+        /^handler returned an invalid result: /,
+      );
+      if (marker !== undefined) expect(stdout).not.toContain(marker);
+    },
+  );
+
+  it.each(cases)(
+    "%s, text mode: empty stdout, INTERNAL_ERROR on stderr",
+    async (_, make) => {
+      const result = await run(["p"], io, [returning(make)]);
+      expect(result.code).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain(
+        "capdesk: INTERNAL_ERROR: handler returned an invalid result: ",
+      );
+    },
+  );
+
+  it("reads an ok getter exactly once", async () => {
+    let reads = 0;
+    const flipping = returning((a) => {
+      const r: Record<string, unknown> = envelope(a);
+      delete r.ok;
+      // false on the first read, true after: a guard that reads twice is fooled.
+      return Object.defineProperty(r, "ok", {
+        get: () => {
+          reads += 1;
+          return reads > 1;
+        },
+        enumerable: true,
+      });
+    });
+    const { code, body } = await runJson(["p"], [flipping]);
+    expect(reads).toBe(1);
+    expect(code).toBe(1);
+    expect(body.errors.map((e) => e.code)).toEqual(["INTERNAL_ERROR"]);
+  });
+
+  it.each([
+    ["undefined", undefined],
+    ["42", 42],
+  ])(
+    "text() returning %s: exit 1, INTERNAL_ERROR, empty stdout",
+    async (_, value) => {
+      const p = probe("p", {
+        text: (() => value) as unknown as CommandSpec["text"],
+      });
+      const result = await run(["p"], io, [p]);
+      expect(result.code).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain(
+        "capdesk: INTERNAL_ERROR: handler returned an invalid result: text() did not return a string",
+      );
+    },
+  );
+
+  it("no regression: valid results pass through byte-identical", async () => {
+    const warn = {
+      code: "DISPATCH_FORCED",
+      message: "forced",
+      hint: "h",
+    } as const;
+    const cases: [CommandSpec, string][] = [
+      [
+        probe("p", {
+          run: (args) => succeed("p", args.asOf, { n: 1 }, [warn]),
+        }),
+        '{"as_of":"2026-11-27","command":"p","data":{"n":1},"errors":[],"ok":true,"warnings":[{"code":"DISPATCH_FORCED","hint":"h","message":"forced"}]}\n',
+      ],
+      [
+        probe("p", {
+          run: (args) =>
+            fail("p", args.asOf, [
+              {
+                code: "CONFIG_INVALID",
+                message: "bad",
+                file: "c.yaml",
+                line: 3,
+                field: "f",
+                hint: "fix",
+              },
+            ]),
+        }),
+        '{"as_of":"2026-11-27","command":"p","data":{},"errors":[{"code":"CONFIG_INVALID","field":"f","file":"c.yaml","hint":"fix","line":3,"message":"bad"}],"ok":false,"warnings":[]}\n',
+      ],
+      [
+        probe("p", {
+          run: (args) => ({
+            ...fail("p", args.asOf, [
+              { code: "CONFIG_INVALID", message: "bad" },
+            ]),
+            warnings: [warn],
+          }),
+        }),
+        '{"as_of":"2026-11-27","command":"p","data":{},"errors":[{"code":"CONFIG_INVALID","message":"bad"}],"ok":false,"warnings":[{"code":"DISPATCH_FORCED","hint":"h","message":"forced"}]}\n',
+      ],
+    ];
+    for (const [spec, expected] of cases) {
+      const result = await run(["p", "--json"], io, [spec]);
+      expect(result.stdout).toBe(expected);
+      expect(result.stderr).toBe("");
+    }
+  });
+});

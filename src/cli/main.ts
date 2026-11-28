@@ -6,7 +6,7 @@
 // 5 handler, 6 render.
 import path from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
-import type { ErrorCode } from "../core/codes.js";
+import { CODES, type ErrorCode, type WarningCode } from "../core/codes.js";
 import { canonicalJson } from "../core/model/canonical.js";
 import { isIsoDate } from "../core/model/date.js";
 import {
@@ -318,7 +318,7 @@ async function evaluate(
   const profile: Profile =
     profileFlag === "readonly" ? "readonly" : "interactive";
   try {
-    const result = await spec.run({
+    const raw: unknown = await spec.run({
       book: path.resolve(io.cwd, book),
       asOf,
       profile,
@@ -326,10 +326,135 @@ async function evaluate(
       positionals,
       flags,
     });
-    return { spec, result };
+    return { spec, result: checkResult(raw, name, asOf) };
   } catch (err) {
     return { spec, ...internal(name, asOf, err) };
   }
+}
+
+const RESULT_KEYS = new Set([
+  "ok",
+  "command",
+  "as_of",
+  "data",
+  "errors",
+  "warnings",
+]);
+const PROBLEM_KEYS = new Set([
+  "code",
+  "message",
+  "file",
+  "line",
+  "field",
+  "hint",
+]);
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const proto: unknown = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+/** A key outside `allowed`, symbols included; never reads a value. */
+function extraKey(v: object, allowed: Set<string>): boolean {
+  return Reflect.ownKeys(v).some(
+    (k) => typeof k !== "string" || !allowed.has(k),
+  );
+}
+
+class InvalidResult extends Error {
+  constructor(rule: string) {
+    // Names the rule and the path, never the handler's value (no new echo path).
+    super(`handler returned an invalid result: ${rule}`);
+  }
+}
+
+/** Copies one error or warning entry, reading each field once. */
+function copyProblem(
+  raw: unknown,
+  kind: "error" | "warning",
+  at: string,
+): Problem<string> {
+  if (!isPlainObject(raw))
+    throw new InvalidResult(`${at} is not a plain object`);
+  if (extraKey(raw, PROBLEM_KEYS))
+    throw new InvalidResult(`${at} has a key outside the error shape`);
+  const { code, message, file, line, field, hint } = raw;
+  if (typeof code !== "string" || !Object.hasOwn(CODES, code)) {
+    throw new InvalidResult(`${at}.code is not a registered code`);
+  }
+  if (CODES[code as keyof typeof CODES].kind !== kind) {
+    throw new InvalidResult(`${at}.code is not a registered ${kind}`);
+  }
+  if (typeof message !== "string")
+    throw new InvalidResult(`${at}.message is not a string`);
+  const out: Problem<string> = { code, message };
+  for (const [key, value] of [
+    ["file", file],
+    ["field", field],
+    ["hint", hint],
+  ] as const) {
+    if (!Object.hasOwn(raw, key)) continue;
+    if (typeof value !== "string")
+      throw new InvalidResult(`${at}.${key} is not a string`);
+    out[key] = value;
+  }
+  if (Object.hasOwn(raw, "line")) {
+    if (!Number.isSafeInteger(line))
+      throw new InvalidResult(`${at}.line is not a safe integer`);
+    out.line = line as number;
+  }
+  return out;
+}
+
+function copyProblems(
+  raw: unknown,
+  kind: "error" | "warning",
+  at: string,
+): Problem<string>[] {
+  if (!Array.isArray(raw)) throw new InvalidResult(`${at} is not an array`);
+  const n = raw.length;
+  const out: Problem<string>[] = [];
+  for (let i = 0; i < n; i++)
+    out.push(copyProblem(raw[i], kind, `${at}[${i}]`));
+  return out;
+}
+
+/**
+ * The handler/CLI trust boundary (Security/NFR S1): snapshot each field once,
+ * validate the snapshot, and rebuild the result from it. Throws InvalidResult.
+ */
+function checkResult(raw: unknown, command: string, asOf: string): CliResult {
+  if (typeof raw !== "object" || raw === null)
+    throw new InvalidResult("result is not an object");
+  if (extraKey(raw, RESULT_KEYS))
+    throw new InvalidResult("result has a key outside the envelope");
+  const r = raw as Record<string, unknown>;
+  const ok = r.ok;
+  const gotCommand = r.command;
+  const gotAsOf = r.as_of;
+  const data = r.data;
+  const errorsRaw = r.errors;
+  const warningsRaw = r.warnings;
+  if (typeof ok !== "boolean") throw new InvalidResult("ok is not a boolean");
+  if (gotCommand !== command)
+    throw new InvalidResult("command is not the command's name");
+  if (gotAsOf !== asOf)
+    throw new InvalidResult("as_of is not the as-of date the CLI resolved");
+  if (!isPlainObject(data))
+    throw new InvalidResult("data is not a plain object");
+  const errors = copyProblems(errorsRaw, "error", "errors");
+  const warnings = copyProblems(warningsRaw, "warning", "warnings");
+  if (ok !== (errors.length === 0))
+    throw new InvalidResult("ok does not match errors");
+  return {
+    ok,
+    command,
+    as_of: asOf,
+    data,
+    errors: errors as Problem<ErrorCode>[],
+    warnings: warnings as Problem<WarningCode>[],
+  };
 }
 
 function internal(command: string, asOf: string, err: unknown): Outcome {
@@ -380,7 +505,11 @@ export async function run(
   let text = "";
   if (!json && outcome.result.ok && outcome.spec) {
     try {
-      text = outcome.spec.text(outcome.result);
+      const rendered: unknown = outcome.spec.text(outcome.result);
+      if (typeof rendered !== "string") {
+        throw new InvalidResult("text() did not return a string");
+      }
+      text = rendered;
     } catch (err) {
       outcome = internal(outcome.result.command, outcome.result.as_of, err);
     }
