@@ -230,13 +230,13 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
 
 | Input | `stringifyBook` output line |
 |---|---|
-| `"x‮y"` | `"v": "x‮y"` |
+| `"x\u202ey"` | `"v": "x\u202ey"` |
 | `"\u{e0041}"` | `"v": "\U000e0041"` |
 | `"a\u009b31m"` | `"v": "a\u009b31m"` |
 | `"line\ncapdesk: x"` | `"v": "line\ncapdesk: x"`, one line |
 | `"NO"` | `"v": "NO"` |
-| `"a\\‮"` (a, a backslash, U+202E) | `"v": "a\\‮"` |
-| key `"x​y"` with the number `1` | `"x​y": 1` |
+| `"a\\\u202e"` (a, a backslash, U+202E) | `"v": "a\\\u202e"` |
+| key `"x\u200by"` with the number `1` | `"x\u200by": 1` |
 | `"é"` | `"v": "é"`, raw bytes `c3 a9` |
 
 - **Markdown: two functions, and no value starts a line.** The core writes markdown in render block bodies (ADR-0003), in packs (ADR-0008), and in any later core-written report. Text from outside the code enters it only through two functions in `src/core/model/escape.ts`:
