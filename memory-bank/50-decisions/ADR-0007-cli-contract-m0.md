@@ -31,6 +31,12 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch13) by ADR-0026 (gf-arch13)
 - A command stops at the first failing check of the refusal order, and that check lists every fault it finds. The import's row check lists every failing row in one result, as this ADR requires.
 - The "refused adapter target" in the exit 2 list is now narrower. `ADAPTER_TARGET_REFUSED` is only for a book inside a grugops-governed repository. A non-book target is `NOT_A_BOOK` (ADR-0005 rule 2, gf-arch13).
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch15). The edits are marked "(gf-arch15)". They answer the Security/NFR items left for an Architect ruling:
+- N1 and N2 for text mode (context `cap-006`, note 20261128T001206Z-security-nfr-observation-6fc7d2c5). The JSON half is in ADR-0002 rule 4 (gf-arch15).
+- L2, L3, L4 and AR3 from the CAP-016 review (context `cap-016`, notes 20261128T083802Z-security-nfr-decision-f8b15e75 and 20261128T083758Z-security-nfr-observation-5d9ff3fd).
+
+Three things are added to the Output section: text-mode escaping at two levels, untrusted text kept out of `message` and `hint`, and a length cap on input text echoed in `field`. The refused-import contract keeps "every failing row". The input file check (L1) is in ADR-0026 (gf-arch15).
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -50,6 +56,31 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch13) by ADR-0026 (gf-arch13)
 - With `--json`: exactly one JSON document on stdout, success or failure, nothing else on stdout:
   `{"ok": true|false, "command": "...", "as_of": "...", "data": {...}, "errors": [...], "warnings": [...]}`.
 - An error or warning is `{"code": "UPPER_SNAKE", "message": "...", "file"?: "...", "line"?: n, "field"?: "sleeves[2].target", "hint"?: "..."}`. Codes are stable and documented; messages may improve.
+- (gf-arch15) **Escaping with `--json`.** Strings are escaped as ADR-0002 rule 4 says (gf-arch15). Every member of the output escape set is written as a `\u` escape. Parsed values are unchanged.
+- (gf-arch15) **Escaping without `--json`: two levels,** both from `src/core/model/escape.ts`, with the same set:
+  1. **The value escape.** It applies to every value interpolated into a line of text that the code did not write as a literal:
+     - an error's or warning's `message`, `hint`, `file` and `field`;
+     - any text a command's text renderer copies from argv, an input file, the book or a directory listing.
+
+     It escapes U+0000 to U+001F and U+007F to U+009F as `\xNN`, with two lowercase hex digits. That includes tab (`\x09`), LF (`\x0a`) and CR (`\x0d`). Every other member of the set is escaped as `\u{…}`, in lowercase hex with at least 4 digits (`\u{202e}`, `\u{e0041}`).
+  2. **The document pass.** It replaces CAP-006's `clean()` and applies to the whole stdout text and the whole stderr. It uses the same escapes, except that LF and tab are kept, because they are structural there. It is a backstop. A stack trace on stderr goes through this pass only.
+  - **Line structure.** A problem renders as exactly one `capdesk: <CODE>: …` line, plus at most one hint line. The renderer writes the line breaks; they are never taken from a value. So text in a cell, a header or a file name cannot start a forged `capdesk:` line (Security/NFR L4).
+  - **Not reversible.** A literal backslash is not escaped, so text output cannot be parsed back. That is accepted, because nothing parses it. The JSON value is the exact one.
+  - **Display only.** An exact command (`add_command`, `map_command`, `retry_command`) that holds a member of the set is shown escaped in text mode, so it is not a copy-paste-exact command there. The JSON value stays exact. POSIX shell quoting per argument is still CAP-017's (Security/NFR).
+- (gf-arch15) **Untrusted text stays in data slots** (Security/NFR L3, made general).
+  - `message` and `hint` hold fixed text written in code. Only these are interpolated into them: numbers, codes, flag and column names from the code's own lists, and the caller's own `file` argument.
+  - Text from an input file, a book file, a directory listing or a submitted artifact goes in `field` or in `data`, never in `message` or `hint`.
+  - The CAP-006 usage messages already echo argv, the caller's own input. The value escape covers them.
+- (gf-arch15) **Echoed input text in `field` is capped** (Security/NFR L2 second option, and AR3).
+  - When a command copies text from an input file into an error's or warning's `field`, it keeps at most the first 64 code points and appends `...`. The message then says that the text was cut, as fixed text.
+  - A code point is never split. Decoded input holds no lone surrogate (ADR-0026, CAP-016).
+  - The cut happens when the command builds its result, in the library, not in the CLI. So `--json` and the library return the same value (library parity, below). Escaping changes bytes only; a cut changes the value, so it cannot sit in the output layer.
+  - The reader itself stays exact (CAP-016). In M0 the only such field is `COLUMN_UNKNOWN` (ADR-0026, gf-arch15).
+  - Not cut: the `data` values that feed an exact command, `data.unmapped[].identifiers` and the commands built from them. A cut identifier would give a wrong `map_command`. The 1 MiB input cap bounds them (ADR-0026, gf-arch15).
+  - Why 64: the longest ADR-0006 column name is 10 characters, so 64 is enough to recognise a mistyped name, and it bounds the output from one hostile header name.
+- (gf-arch15) **Every failing row stays listed.** The refused-import contract below is unchanged, and `errors[]` has no count cap in M0. That follows owner decision 8.
+  - Under the 1 MiB input cap, Security/NFR measured the worst hostile file (a wide header) at 1.05 million errors, 178 MB of error JSON and 833 MB peak RSS. It still serialises. The cap is 2 MiB at most for that reason.
+  - This residual is accepted, owner architect-design. A cap on the count would change owner decision 8, so it goes to the owner as a question. It is not decided here.
 - `context` writes the pack to stdout (or to `runs/<id>/packs/<role>.md` with `--run`, ADR-0008); with `--json` the pack is returned in `data.pack` with `data.id`, `data.bytes`, `data.omitted`.
 
 **Exit codes.** Exactly the four of §10.5:
@@ -106,12 +137,28 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch13) by ADR-0026 (gf-arch13)
 - (gf-arch10) Extending `ARGUMENT_MISSING` to required flags: no new code, but every `ARGUMENT_*` code here means a positional, and `field` could not tell a positional named `file` from a flag `--file`. Rejected.
 - (gf-arch10) `FLAG_REQUIRED`: it fits the `*_REQUIRED` names, but `FLAG_REQUIRED` with `field: run` next to `RUN_FLAG_REQUIRED` would give two codes for "no `--run`" that differ only by when they fire. Rejected.
 - (gf-arch10) A code per command or per flag (for example `DATE_REQUIRED`): many codes for one rule, already rejected above for misapplied flags. Rejected.
+- (gf-arch15) Keep LF and tab in text mode and escape only the set. Rejected. A CSV header or cell holding an LF would start a forged `capdesk:` line on stderr (Security/NFR L4).
+- (gf-arch15) Cut echoed text in the CLI output layer, with the library exact (Security/NFR's wording of the L2 option). Rejected. `--json` would then carry a different value from the library result, which breaks library parity. The cut sits in the command's result instead.
+- (gf-arch15) Cut every echoed input string, `data.unmapped[]` identifiers included. Rejected. A cut identifier makes `map_command` wrong, and the input cap already bounds those values.
+- (gf-arch15) List the first N errors plus a total count. Not chosen here, because it changes owner decision 8. It is the owner's question (Status).
 
 ## Consequences
 
 - Agents parse `--json`; humans read text. Both come from one result object, so they cannot disagree.
 - Usage errors share exit code 2 with validation failures; scripts tell them apart by `errors[].code`.
+- (gf-arch15) Tickets:
+  - **The output escape set ticket** (new, ADR-0002 gf-arch15) lands both text-mode levels with the JSON half, and replaces `clean()`. Cases, both in text mode:
+    - Given an error whose `field` is `x\ncapdesk: ok`, then stderr holds exactly one `capdesk:` line for it, plus its hint line, and the field shows `x\x0acapdesk: ok`.
+    - Given `--as-of=<U+202E>1`, then stderr shows `\u{202e}1` and holds no raw U+202E.
+  - **CAP-017:**
+    - keeps CSV text out of `message` and `hint` (Security/NFR L3, with its case);
+    - cuts `COLUMN_UNKNOWN`'s `field` at 64 code points;
+    - tests the 1 MiB worst-case files (ADR-0026, gf-arch15).
+  - **CAP-007:** `INIT_TARGET_NOT_EMPTY` puts the entry names in `data.entries[]`, sorted by `byCodeUnit`, and not in `message`. The message gives the count. The text renderer prints one value-escaped name per line. This reads the scope's "names the directory and the entries found" under the data-slot rule above. BA/PM aligns criterion 2's wording when CAP-007 is next refined. File names are untrusted text: on Linux a name may hold any byte except `/` and NUL.
+  - **CAP-006:** no change to its confirmed plan. `clean()` ships as planned, and the escape ticket replaces it.
 
 ## Rollback
 
 Commands and flags are additive until M7. Renaming one before M7 means updating the kit's workflow files and golden files in the same change. Supersede this ADR.
+
+(gf-arch15) The text-mode escapes and the 64-code-point cut roll back by changing `escape.ts`, or the one mapping in CAP-017, and regenerating golden files. No book data holds text-mode output or a cut field.

@@ -21,6 +21,11 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch14). The edits are marked "
 - SA-Q49: the trade batch's own check is staged in ADR-0018 decision 4 (gf-arch14); group 5 below points to it.
 - The four Tech Lead defaults of the amended CAP-016 plan (context `cap-016`, note 20261128T000708Z-tech-lead-decision-bf4a435c) are ratified. A NUL byte is now an encoding fault, and an empty `type` cell is `VALUE_MISSING`.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch15). The edits are marked "(gf-arch15)". The inputs are Security/NFR L1, L2 and AR3 from the CAP-016 review (context `cap-016`, notes 20261128T083802Z-security-nfr-decision-f8b15e75 and 20261128T083758Z-security-nfr-observation-5d9ff3fd).
+- A new section, "Reading an input file", adds three codes: `INPUT_FILE_UNREADABLE`, `INPUT_FILE_NOT_REGULAR` and `INPUT_FILE_TOO_LARGE`. It sets the 1 MiB cap, the bounded read and the refusal of non-regular files, and places the check first in the change-set check of every command that takes a `<file>` argument. This settles the case that the gf-arch14 ADR-0018 note left open (context `gf-arch14`, note 20261128T002146Z-architect-design-decision-0db00fef): a `<file>` path that does not exist or cannot be read.
+- The import's row check gains that file check before its CSV stage.
+- In the command result, `COLUMN_UNKNOWN`'s `field` is cut at 64 code points (ADR-0007, gf-arch15). The reader stays exact.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -113,7 +118,7 @@ The way out of an invalid config is to make the file valid first: revert it with
   - `SUPERSEDES_REQUIRED` is listed with `verify`'s reasons, not before them. When the head has a `FAIL`, the agent adds `supersedes` and fixes the blocks in one round. When the head has a `PASS`, the hint (a new run) makes the block reasons moot, and seeing them costs nothing. `SUPERSEDES_INVALID` and the chain bound are already `verify` step 4, so the chain faults stay in one place.
   - The chain bound comes before `VERDICT_REQUIRED` because a `PASS` cannot lift it. Reporting `VERDICT_REQUIRED` first would send the kit to a Compliance review that the bound then refuses. This is the same reason `RUN_OPEN` comes before `DISPATCH_REQUIRED`. The bound is the hand-back-to-the-owner signal (ADR-0013).
   - Standalone `verify` reports the same step 4 faults, minus `SUPERSEDES_REQUIRED`, so moving the chain bound into group 6 would split `verify` in two.
-- **The import's row check (ADR-0007 refused-import contract).** It is one check in group 5, made of three stages:
+- **The import's row check (ADR-0007 refused-import contract).** It is one check in group 5, made of three stages. (gf-arch15) Before them, the input file check (section "Reading an input file") reads the file. A fault there is the only error, and no stage runs.
   1. **The CSV stage** (CAP-016) stops at its first fault: `CSV_ENCODING_UNSUPPORTED`, then `CSV_SEPARATOR_UNSUPPORTED`, then RFC 4180 syntax (`CSV_MALFORMED`). The one exception is a record whose field count differs from the header. Those are listed together, one `CSV_MALFORMED` per record. (gf-arch14) When a syntax fault follows such records, the result lists the field-count records found before it, then the syntax fault, in line order, and stops. Records after the syntax fault are not read.
   2. **The header stage** lists every `COLUMN_*` fault, then stops.
   3. **The rows stage** carries each row until its first failing step and lists all of that step's faults for the row:
@@ -176,7 +181,7 @@ A builder added later states its required sections in code (ADR-0008), and this 
 | `CSV_SEPARATOR_UNSUPPORTED` | 1 | none | the header record is one field and contains `;`. (gf-arch14) Also: the header record has a syntax fault, and the first physical line (after the BOM) contains `;` and no `,`, as in `"account";"type"` | export with `,` as separator and `.` as decimal point |
 | `CSV_MALFORMED` | the line where the record starts | none | RFC 4180 syntax: an unterminated quoted field, a `"` inside an unquoted field, text after a closing quote, a lone CR outside quotes, a blank line, or empty input with no header (line 1). Also a record whose field count differs from the header's; the message gives the expected and found counts | none fixed |
 | `COLUMN_MISSING` | 1 | the column name; `instrument` for the identifier group, with a message naming `instrument`, `isin` and `symbol` | always required: `account`, `type`, `currency`. Also `quantity`, `cost_basis` and an identifier when any row is a `position` row, and `amount` when any row is a `cash` row. Once per column | add the column |
-| `COLUMN_UNKNOWN` | 1 | the header name as written | not one of the nine ADR-0006 columns (case-sensitive, not trimmed) | the nine names |
+| `COLUMN_UNKNOWN` | 1 | the header name as written. (gf-arch15) In the command result (CAP-017), a name longer than 64 code points is cut to its first 64, followed by `...`, and the message says so. The reader's own problem keeps the name whole | not one of the nine ADR-0006 columns (case-sensitive, not trimmed) | the nine names |
 | `COLUMN_DUPLICATE` | 1 | the column name | a column named twice | none fixed |
 | `DECIMAL_INVALID` | the row's line | the column | a figure fails the ADR-0002 rule 5 pattern (`isDecimalString`). A decimal comma gets its own message | for a decimal comma: use `.` as the decimal point |
 | `VALUE_MISSING` | the row's line | the column; `instrument` when a position row has no identifier | a cell that the row's type requires is empty. (gf-arch14) `account`, `type` and `currency` are required on every row, so an empty `type` cell is `VALUE_MISSING`, not `VALUE_INVALID` | none fixed |
@@ -210,6 +215,43 @@ A builder added later states its required sections in code (ADR-0008), and this 
   - Negative cash is a real broker figure (overdraft, margin). ADR-0018 decision 4 already warns rather than refuses for the same reason.
 - These are Architect defaults. BA/PM may change the zero-quantity rule, for example to skip such rows with a warning, if a broker's export lists closed positions at 0. Whether the M0 brokers do that is `UNKNOWN - verify`.
 
+**(gf-arch15) Reading an input file (Security/NFR L1).** This covers every file the caller names for a command to read as input:
+- the `<file>` positionals of `positions import`, `positions add`, `policy validate`, `policy set`, `instruments set` and `artifact submit`;
+- the flag values that name a file to read, such as `--instruments <draft>` (ADR-0021) and `--approval-file` (ADR-0012).
+
+It does not cover a book file the core has already ledgered and reads itself. Those files are guarded by ADR-0004 and ADR-0011, and `ledger adopt <path>` names such files.
+
+| Code | When | Hint |
+|---|---|---|
+| `INPUT_FILE_UNREADABLE` | the path cannot be inspected, opened or read: it does not exist (`ENOENT`), a path part is not a folder (`ENOTDIR`), permission is denied (`EACCES`), there is a symlink loop (`ELOOP`), or a read fails. The message names the system error code, which is fixed ASCII from Node | check the path and its permissions |
+| `INPUT_FILE_NOT_REGULAR` | the path, after following symlinks, is not a regular file: a folder, a FIFO, a socket, or a character or block device | pass a regular file |
+| `INPUT_FILE_TOO_LARGE` | the file holds more than 1048576 bytes | the limit is 1048576 bytes (1 MiB); split the file, for example one import per account |
+
+- **Shared shape.** Each code exits 2, carries `file` (the argument as the caller gave it) and no `line` or `field`, and leaves the book unchanged (NFR-10). It is the only error of its check: no parse runs on that file. These codes go into the CAP-006 registry and `docs/commands.md` with the first ticket that uses them.
+- **How the file is read.** One function in `src/core/book`, the only tier that touches disk (ADR-0002 rule 2), does it for every command:
+  1. `stat` the path, following symlinks. An error gives `INPUT_FILE_UNREADABLE`. Anything but a regular file gives `INPUT_FILE_NOT_REGULAR`, and the file is not opened.
+  2. Open it with `O_RDONLY | O_NONBLOCK`, then `fstat` the descriptor. If it is not a regular file now (the path was swapped after step 1), the result is `INPUT_FILE_NOT_REGULAR`. `O_NONBLOCK` means that opening a FIFO swapped in never blocks; on a regular file the flag has no effect.
+  3. Read at most 1048577 bytes, looping until end of file or that count. More than 1048576 bytes gives `INPUT_FILE_TOO_LARGE`. The size that `stat` reports never decides acceptance on its own: a FIFO or a device reports 0, and Security/NFR measured `fs.readFileSync('/dev/zero')` still running at 17.5 GB RSS after 20 s. An `fstat` size above the cap may refuse early.
+  4. Close the descriptor whatever happens.
+  5. The bytes of this one read are the only ones the command uses: it parses them, hashes them and stores them (`imports/<id16>.<ext>`, ADR-0014). The file is never read a second time.
+- **Paths.** `src/cli` resolves a relative argument against the working directory (ADR-0002 rule 1) and passes an absolute path. `file` echoes the argument as given. A symlink to a regular file is accepted, because the input lies outside the book. NFR-14's symlink rule is about writes and book paths.
+- **Where it sits.** The check runs first in the check that first needs the file's content:
+  - for `positions import`, before the CSV stage of the row check (group 5, above);
+  - for `positions add`, before the file stage of ADR-0018 decision 4 (`YAML_MALFORMED`);
+  - for `--approval-file`, at the head of the approval check (group 4);
+  - for a read such as `policy validate <file>`, first among the read's own checks.
+
+  When one check needs two files (`policy set <file> --instruments <draft>`), both are read, and every fault is listed, the positional first. Usage checks still come first. A missing `--account` is `FLAG_MISSING` with no file opened (CAP-017 criteria 11 and 12).
+- **Exit 2 for all three.** The caller's argument is wrong, and the book is unchanged. Exit 1 stays for book I/O, git and internal faults (ADR-0007).
+- **Why 1 MiB.** Security/NFR measured the worst cases at 5946168: retained heap is 77 to 210 bytes per input byte. A wide header gave these results:
+  - 1 MiB: 212 MB heap, 833 MB peak RSS, 178 MB of error JSON;
+  - 2 MiB: 429 MB heap, 1.56 GB peak RSS, 356 MB of error JSON;
+  - 3 MiB: the error JSON exceeds V8's string limit.
+
+  With no count cap on `errors[]` (ADR-0007, gf-arch15), the cap must be 2 MiB at most. 1 MiB holds about 15,000 to 20,000 position rows, and an M0 portfolio has far fewer. Whether any M0 broker export exceeds 1 MiB is `UNKNOWN - verify` (BA/PM). Raising the cap above 2 MiB first needs a count cap on `errors[]`.
+- **One number, no flag.** The cap is a constant in code. Changing it needs an amendment here.
+- **Not decided:** reading input from stdin (`-`). No M0 command takes it.
+
 ## Alternatives
 
 - **One generic `INPUT_INVALID` code for all of these.** Rejected. Agents branch on `errors[].code` (ADR-0007), and the hint differs per case.
@@ -234,6 +276,13 @@ A builder added later states its required sections in code (ADR-0008), and this 
 - (gf-arch14) **`SUPERSEDES_REQUIRED` as its own check before `verify`.** Rejected: when the head has a `FAIL`, it costs a round trip (add `supersedes`, resubmit, only then see `BLOCK_STALE`).
 - (gf-arch14) **A field-count fault before a syntax fault: report only the syntax fault.** Rejected: it drops faults already found, and the owner would meet them on the next try.
 - (gf-arch14) **Refuse every C0 control character as an encoding fault.** Rejected: only NUL marks a UTF-16 file. A stray control character in a cell is a cell value, kept as written (NFR-14).
+- (gf-arch15) **Check the size with `stat` only.** Rejected: a FIFO or a device reports size 0 and then reads without end (Security/NFR measured `/dev/zero`).
+- (gf-arch15) **One code for every input-file fault.** Rejected: the remedies differ (fix the path, pass a regular file, split the file), and this ADR splits a code where the hint differs.
+- (gf-arch15) **A code per system error (`INPUT_FILE_NOT_FOUND`, `INPUT_FILE_DENIED`, …).** Rejected: the remedy is the same, and the message already names the system error code.
+- (gf-arch15) **Exit 1 for an unreadable input file, as an I/O fault.** Rejected: the caller named the file. ADR-0007's exit 1 class is for faults in the book, git and the program.
+- (gf-arch15) **A `--max-bytes` flag, or a cap in the book config.** Rejected: the cap is a safety bound, not a preference, and a larger cap needs the error-count cap first.
+- (gf-arch15) **A cap per format.** Rejected for M0: every M0 input is small, and one number is easier to document and test.
+- (gf-arch15) **Read the file in `src/cli` and pass bytes to the library.** Rejected: the library entry would then lack the checks, which breaks library parity (ADR-0007). `src/core/book` is already the disk tier.
 
 ## Consequences
 
@@ -263,8 +312,27 @@ A builder added later states its required sections in code (ADR-0008), and this 
   - CAP-016 (now in review): `CSV_ENCODING_UNSUPPORTED` for a NUL byte. Cases: UTF-16 LE without a BOM gives line 1; UTF-16 BE without a BOM gives line 1; a UTF-8 file with one NUL byte on line 3 gives line 3; a file with 0xFF on line 4 and NUL on line 2 gives line 2. An empty `type` cell gives `VALUE_MISSING`, `field: type`. The plan's "Dropped: treating U+0000 or a BOM-less UTF-16 file as an encoding fault" is reversed. The other three defaults stand as built.
   - CAP-033: the duplicate-with-a-moved-ref case gives `ARTIFACT_DUPLICATE` only, and the `SUPERSEDES_REQUIRED` plus `BLOCK_STALE` case lists both.
   - CAP-031 or CAP-048: the fourth gated submission in a chain with no `PASS` gives `REVISION_LIMIT` only.
+- (gf-arch15) Tickets and tests from this amendment:
+  - **CAP-017 (REQUIRED, the Security/NFR gate condition; ASVS V5.2.1, L1, default severity high):**
+    - creates the shared input-file reader;
+    - registers the three `INPUT_FILE_*` codes;
+    - places the check before the CSV stage;
+    - cuts `COLUMN_UNKNOWN`'s `field`.
+
+    Cases:
+    - Given a positions file of 1048577 bytes, when `positions import` runs (dry run or apply), then it exits 2 with exactly one `INPUT_FILE_TOO_LARGE` carrying `file`. There is no `CSV_*` error, the book's file hashes and ledger are unchanged, and the CSV reader is not called.
+    - Given a FIFO, and given `/dev/zero`, as the file argument, then the import exits 2 with `INPUT_FILE_NOT_REGULAR`, within the default test timeout, and RSS stays under 200 MB.
+    - Given a folder, then `INPUT_FILE_NOT_REGULAR`. Given a missing path, then `INPUT_FILE_UNREADABLE` with `ENOENT` in the message.
+    - Given a valid file of exactly 1048576 bytes, then it is processed normally.
+    - Given a symlink to a valid file, then it is processed normally.
+    - Given 1 MiB hostile files of the two measured shapes (a wide header, and count-mismatch records), when the import runs with `--json` and in text mode, then each exits 2 with the specific codes, not `INTERNAL_ERROR`, and the process does not crash. If text mode fails at that size, the cap is lowered before release. That needs an amendment here.
+    - Given a header name of 100 code points that is not a column, then `field` holds its first 64 code points followed by `...`, and the message says it was cut. Given a name of 64 code points or fewer, then `field` holds it whole.
+  - **CAP-010 (`policy validate`, `policy set`, `--instruments`), CAP-011 (`instruments set`), CAP-012 (`--approval-file`), CAP-020 (`positions add`) and CAP-033 (`artifact submit`):** each reads its `<file>` through the same reader, with no new code. BA/PM adds one criterion to each when it is next refined, for example: given a file of 1048577 bytes, the command exits 2 with `INPUT_FILE_TOO_LARGE`. Whichever of these lands before CAP-017 creates the reader instead, and CAP-017 reuses it. Security/NFR's gate condition binds only CAP-017.
+  - **CAP-016:** unchanged. The reader takes bytes and keeps `COLUMN_UNKNOWN`'s name whole.
 - Tests: each code with the NFR-10 byte compare. For `ROW_DUPLICATE`, also two identifiers resolving to one instrument, and a file that has both duplicate and unmapped rows, where every failing row is listed.
 
 ## Rollback
 
 Codes are additive until M7. Renaming one before M7 means updating the registry, `docs/commands.md`, the kit files and the golden files in the same change. Supersede this ADR.
+
+(gf-arch15) The cap is one constant. Raising it to at most 2 MiB needs only an amendment here and new test sizes. Going above 2 MiB needs a count cap on `errors[]` first (ADR-0007, gf-arch15). Removing the non-regular-file refusal is not a rollback option, because it reopens the `/dev/zero` hang.

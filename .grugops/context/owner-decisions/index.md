@@ -9,6 +9,7 @@
 | 2026-11-27T22:44:16.640Z | decision | orchestrator | high |  | Owner decisions, second set — Olger Oeselg, in chat, 2026-11-27, answering "1A 2A 3A 4 yes 5A 6C 7A" to options the Orchestrator presented. Recorded by the Orchestrator. |
 | 2026-11-27T23:01:24.832Z | decision | orchestrator | high |  | # Owner decisions, 3rd set (Olger Oeselg, owner, 2026-11-27) |
 | 2026-11-27T23:02:41.105Z | decision | orchestrator | high |  | # Owner decision: ADR-0027 M0 passive-core preset approved as proposed |
+| 2026-11-28T08:13:49.411Z | decision | orchestrator | high |  | Owner decisions (fourth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "confirm all four plans; private yes; cash A". |
 
 ## Superseded (history)
 

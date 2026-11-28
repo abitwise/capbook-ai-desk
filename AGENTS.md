@@ -61,48 +61,53 @@ Clear voice — this is a resolution and safety rule, not a joke.
 <!-- claim: C-28-017 -->
 Real commands only, with flags, preferring fast single-file variants. If a command is unknown, ship `UNKNOWN - verify` — never fabricate. Do not enforce here what a linter or CI already enforces.
 
-No scaffold exists yet, so every slot below is `UNKNOWN - verify`. The intended commands in `memory-bank/greenfield-plan.md` §6 are proposals pending the toolchain ADR (O-11). Fill a slot only after the scaffold proves the command.
+**Proven on CAP-001 branch, lands when merged.** The filled slots come from the toolchain scaffold (ADR-0001) on branch `grugops/ticket-to-pr-CAP-001`, head `8b99e6a`. Engineer, QE and Security/NFR each ran the gate commands from a clean install; the engineer proved the single-file, format, dev and clean commands (context `cap-001`). That branch is not merged to main. Until a human merges it, there is no `package.json` here and these commands fail. Runs used Node 26.12.1 on Linux. Node 24.11 and macOS are not checked yet (CAP-004). Run from the repository root.
 
 ### Install
 
-- Install / bootstrap: `UNKNOWN - verify`
+- Install / bootstrap: `npm ci`
 
 ### Development
 
-- Dev / run: `UNKNOWN - verify`
+- Dev / run: `npm run build && node dist/cli/index.js --version` (the built `capdesk` bin; `--help` lists options)
 
 ### Test
 
-- Test (all): `UNKNOWN - verify`
-- Test (single file): `UNKNOWN - verify`
+- Test (all, with coverage): `npm test` (runs `vitest run --coverage`; the threshold lives in `vitest.config.ts`)
+- Test (single file): `npx vitest run <file>`, e.g. `npx vitest run test/cli/main.test.ts`
 
 ### Acceptance
 
-- Acceptance / BDD scenarios: `UNKNOWN - verify` <!-- host runner, e.g. cucumber-js / behave / `bddgen && playwright test` — names live here only as examples, never as a hard command -->
+- Acceptance / BDD scenarios: `UNKNOWN - verify` (no acceptance runner is scaffolded yet) <!-- host runner, e.g. cucumber-js / behave / `bddgen && playwright test` — names live here only as examples, never as a hard command -->
 
 ### Test integrity
 
-- Skip-count capture: `UNKNOWN - verify` <!-- the host runner's reported skipped-test COUNT (an integer) for the gate's test-integrity step. Examples by runner — verify against yours, never fabricate: vitest `vitest run --reporter=json | jq '.numPendingTests + .numTodoTests'`; jest `jest --json | jq '.numPendingTests'`; pytest `pytest --json-report --json-report-file=- | jq '.summary.skipped'`; go `go test -json ./... | jq -s '[.[]|select(.Action=="skip")]|length'` — examples only, never a hard command. If the count cannot be determined, record `UNKNOWN - verify`, never a silent 0. -->
+- Skip-count capture: `npx vitest run --reporter=json --outputFile=<file>`, then N = `numPendingTests + numTodoTests` from that file (without `--outputFile` the JSON goes to stdout)
+- Skip registry check: `node tools/grugops/skip-integrity.js .grugops/test-skips.md --skip-count <N>` (a factory tool, works on this branch now)
+<!-- the host runner's reported skipped-test COUNT (an integer) for the gate's test-integrity step. Examples by runner — verify against yours, never fabricate: vitest `vitest run --reporter=json | jq '.numPendingTests + .numTodoTests'`; jest `jest --json | jq '.numPendingTests'`; pytest `pytest --json-report --json-report-file=- | jq '.summary.skipped'`; go `go test -json ./... | jq -s '[.[]|select(.Action=="skip")]|length'` — examples only, never a hard command. If the count cannot be determined, record `UNKNOWN - verify`, never a silent 0. -->
 
 ### Lint
 
-- Lint (all): `UNKNOWN - verify`
-- Lint (single file, autofix): `UNKNOWN - verify`
-- Format (single file): `UNKNOWN - verify`
+- Lint (all): `npm run lint` (runs `eslint .`)
+- Lint (single file, autofix): `npx eslint <file> --fix`
+- Format (single file): `npx prettier --write <file>`; check only: `npx prettier --check <file>`
+- Format (all): `UNKNOWN - verify`. `npx prettier --check .` fails on 500+ kit and memory-bank files because there is no `.prettierignore` (CAP-004 decides).
 
 ### Typecheck
 
-- Typecheck (single file): `UNKNOWN - verify`
+- Typecheck (all): `npm run typecheck` (runs `tsc --noEmit -p tsconfig.json`)
+- Typecheck (single file): `UNKNOWN - verify`. Not tried: `tsc <file>` ignores `tsconfig.json`, so use `npm run typecheck`.
 
 ### Build
 
-- Build (use sparingly): `UNKNOWN - verify`
-- Docs build / link-check: `UNKNOWN - verify`
-- Clean / reset: `UNKNOWN - verify`
+- Build (use sparingly): `npm run build` (runs `tsc -p tsconfig.build.json` to `dist/`)
+- Licence check: `node scripts/check-licences.mjs` (reads `package-lock.json`; exit 1 names any package outside the ADR-0001 allowlist)
+- Docs build / link-check: `UNKNOWN - verify` (no docs build exists yet)
+- Clean / reset: `rm -rf dist coverage`; full reset before a gate run: `rm -rf node_modules dist coverage`, then `npm ci`
 
 ### E2E
 
-- E2E: `UNKNOWN - verify` <!-- no browser E2E: end-to-end is CLI golden files on the synthetic example book (greenfield-plan §3) -->
+- E2E: `UNKNOWN - verify` (the golden-file suite does not exist yet) <!-- no browser E2E: end-to-end is CLI golden files on the synthetic example book (greenfield-plan §3) -->
 
 ## Delivery
 

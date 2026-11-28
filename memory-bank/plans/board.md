@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-11-27 by Orchestrator
+_Updated: 2026-11-28 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -166,12 +166,16 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 0/3)
 
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: QE/E2E, since: 2026-11-28)
 
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 4/4)
+- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Human owner, since: 2026-11-28)
+- [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Human owner, since: 2026-11-28)
+- [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Human owner, since: 2026-11-28)
 - [CAP-004] CI pipeline on the Node and OS matrix  (owner: Human owner, since: 2026-11-27)
 
 ## In UAT (WIP 0/4)
@@ -181,10 +185,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Done (WIP unlimited)
 
 ## Blocked (visible, time-tracked)
-- [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Tech Lead, since: 2026-11-27)
-- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Tech Lead, since: 2026-11-27)
-- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Tech Lead, since: 2026-11-27)
-- [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Tech Lead, since: 2026-11-27)
 
 ## Conventions
 

@@ -36,6 +36,16 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch13). This answers the `Temp
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch14). Rule 2 gains the CAP-052 bans: Security/NFR items L1 to L4 from the CAP-001 review (context `cap-001`, notes 20261127T232715Z-security-nfr-observation-96aaf0e7 and 20261127T232719Z-security-nfr-decision-3a508e9c), ratified with a few Architect additions in the same classes. It also states how the M2 provider exception interacts with them. The `UNKNOWN - verify` on whether an undeclared `Temporal` is flagged is now measured. The edited text is marked "(gf-arch14)". Not decided here: the CAP-001 R1 hand-off (`src/core` TypeScript only), which waits on the owner.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch15). The edited text is marked "(gf-arch15)".
+- Rule 4: string escaping is part of the canonical form. One enumerated **output escape set** is written as `\u` escapes in every canonical JSON string. This answers Security/NFR N1 and N2 (context `cap-006`, note 20261128T001206Z-security-nfr-observation-6fc7d2c5, Architect questions 1 and 2). The text-mode half is in ADR-0007 (gf-arch15). A new ticket lands it; CAP-005 and CAP-006 keep their confirmed plans.
+- Rule 2: the `src` layout and file types, the `src/core` import boundary, and no inline lint config in `src/core`. This answers QE X1 to X5 from the CAP-001 R1 re-check (context `cap-001`, note 20261128T083435Z-qe-e2e-observation-3508f177), as Security/NFR rated them (notes 20261128T083933Z-security-nfr-observation-885b7544 and 20261128T083937Z-security-nfr-decision-cf935fbb). It writes down Architect ruling 20261128T081742Z-architect-design-decision-a3cb6569 (`src/core` holds TypeScript only), which the gf-arch14 line above points to. CAP-052 lands it.
+
+Amended 2026-11-28 (Architect/Design, subtask gf-arch16). This answers the Tech Lead ruling on CAP-005 QE gaps 1 and 2 (context `cap-005`, note 20261128T085659Z-tech-lead-decision-c67c7f67). The edited text is marked "(gf-arch16)".
+- Rule 4: a canonical-JSON object holds no built-in internal state, whatever its prototype. A fixed deny list of brands refuses the rest. It is checked with `node:util/types`, plus two receiver probes. An array hole is checked as an own property. Every value that stays accepted keeps its bytes and its hash.
+- Rule 2: `src/core` may import `node:util/types` and no other part of `node:util`.
+- Rule 3: how to build an object keyed by data, so that a key such as `__proto__` or `constructor` loses nothing.
+- Consequences: the gf-arch15 escape ticket carries all three. CAP-005 does not change, and its QE PASS at 16a2b42 stands.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -109,6 +119,39 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
     - accepted risk A1 (aliases, `Reflect`, the constructor cast);
     - `node:child_process` in tier (a), because `src/core/book` runs git, and a child process can reach the network;
     - other `process` reads in tier (a), such as `process.pid` or `process.cpuUsage()`.
+- (gf-arch15) **The `src` layout, file types and the `src/core` import boundary (CAP-052).** Each rule adds a check and relaxes nothing.
+  - **Layout.** The tracked files under `src/` are exactly `src/index.ts` and the files under `src/cli/` and `src/core/`, with that exact case. A new top-level folder under `src/` needs an amendment here, because it would sit outside every rule 2 tier.
+  - **File types.** Every file name under `src/` ends in `.ts`, `.mts` or `.cts` (`.d.ts` included). This writes down Architect ruling 20261128T081742Z-architect-design-decision-a3cb6569 (`src/core` holds TypeScript only, from the ADR-0001 Language row). It also extends the rule to every name ESLint does not enumerate: an extensionless file, `x.JS`, `x.jsx`, `x.es6`. The CAP-001 lint block stays the close for `.js`, `.mjs` and `.cjs` under `src/core`.
+  - **Import boundary.** A `src/core` module imports only these:
+    - other `src/core` modules;
+    - Node built-ins, written with the `node:` prefix (which ones a tier may use is the lint rules' job);
+    - the ADR-0001 runtime dependencies `yaml` and `zod`.
+
+    It never imports `src/cli` or `src/index.ts`. `src/cli` may read the clock, the environment and argv (rule 1), so a core import of a CLI helper is a rule 1 route that lint does not follow. The rule also matches ADR-0007: `src/cli` only parses, injects and prints.
+  - **Mechanism: one test over the tracked files** (`git ls-files src`). It checks two things:
+    1. the layout and file-type allow-list;
+    2. for each `src/core` file, every import and export specifier, listed with `ts.preProcessFile` from the existing `typescript` dev dependency. A relative specifier must resolve inside `src/core`. A bare specifier must be `node:…`, `yaml`, `zod` or a subpath of those two.
+
+    It walks tracked files, not the working tree, so OS litter such as `.DS_Store` does not fail it on a dev machine. It needs no new dependency. A failure names the file and the rule.
+  - **No inline lint config in `src/core`.** A config block for `src/core/**` sets `linterOptions: { noInlineConfig: true }`. Exceptions to rule 2 live in `eslint.config.js`, where review sees them (the CAP-020 `decimal.ts` exception, the M2 provider exception). So an inline directive has no legitimate use in `src/core`. A grep of `src` on the CAP-001, CAP-005, CAP-006 and CAP-016 branches finds no inline ESLint directive. `src/cli` keeps inline config.
+  - **Measured on 2026-11-28 (gf-arch15).** ESLint 10.16.0 with the CAP-001 `eslint.config.js` at 8b99e6a, plus that block and `disableTypeChecked`, used through `lintText` with nothing written:
+    - `/* eslint-disable no-restricted-syntax */` at the top of `src/core/model/dis.js` no longer hides the "src/core is TypeScript only" error;
+    - `// eslint-disable-next-line no-restricted-globals` before `fetch` in `src/core/model/x.ts` no longer hides the `fetch` error;
+    - `/* eslint-disable */` before `Date.now()` in `src/core/book/x.ts` no longer hides the `Date.now` error;
+    - each ignored directive gets a warning that it has no effect;
+    - an inline directive in `src/cli/x.ts` still works.
+  - **What this closes** (QE X1 to X5, Security/NFR ratings in note 20261128T083937Z-security-nfr-decision-cf935fbb, all low):
+    - X1 (extensionless JS) and X3 (other extensions): closed by the file-type check.
+    - X5 (a case-varied folder such as `src/Core`, and any other folder outside `src/core`): closed by the layout check. A helper folder that `src/core` reaches by import is closed by the import boundary.
+    - X2 (`src/core/node_modules/x.js`): closed once committed, because a force-added file is tracked and fails the file-type check. An uncommitted local file stays an accepted risk (Security/NFR).
+    - X4 (an inline `eslint-disable`): closed in `src/core` by `noInlineConfig`. This also closes the directive part of accepted risk A1 for TypeScript files. The alias and `Reflect` part of A1 stays with review.
+- (gf-arch16) **`node:util` in `src/core`: only `node:util/types`.** `node:util` and its bare twin `util` join the tier (a) banned modules (`coreImportsBase`), so every tier inherits them. `node:util/types` stays allowed. Rule 4 (gf-arch16) needs it for its brand checks.
+  - **Why.** Two parts of `node:util` read the environment past the `process.env` ban, which is a rule 1 route:
+    - `util.debuglog` reads `NODE_DEBUG`. Measured on Node v26.12.1 on 2026-11-28 (gf-arch16): with `NODE_DEBUG=capx`, `debuglog("capx")` writes to stderr.
+    - `util.styleText` reads `NO_COLOR`, `NODE_DISABLE_COLORS` and `FORCE_COLOR` (Node v24 API docs, read 2026-11-28).
+  - **The ban does not catch the subpath.** `no-restricted-imports` `paths` entries match the whole specifier. Measured with ESLint 10.16.0 `Linter.verify`, nothing written: a `paths` ban on `node:util` and `util` flags `import { debuglog } from "node:util"` and `import { types } from "util"`. It does not flag a named or a namespace import from `node:util/types`. A bare `util/types` already fails the gf-arch15 import-boundary test, because it is neither `node:…` nor `yaml` or `zod`.
+  - **Nothing breaks.** No `src/core` file imports `node:util` today. A `git grep` at 16a2b42 (CAP-005) and on the CAP-001, CAP-006 and CAP-016 branches finds it only in `src/cli`, which keeps `parseArgs`.
+  - **Lands with the gf-arch15 escape ticket**, which adds the first `node:util/types` import (Consequences, gf-arch16).
 - The price provider (M2) will live in `src/core/prices/providers/` with its own lint exception for network imports, recorded in that milestone's ADR.
   - (gf-arch14) **How it interacts with the CAP-052 bans.**
     - The exception covers that directory only, with the `{ts,mts,cts}` set (gf-arch11). It lifts only the network bans the provider needs: named network modules and/or `fetch`.
@@ -122,7 +165,107 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
 
 **3. Ordering.** Every list that reaches output is sorted by a key with one comparator, `byCodeUnit(a, b)` (`a < b ? -1 : a > b ? 1 : 0`). Directory listings are always sorted before use. Objects built from data (exposure maps, per-currency totals) are emitted with keys sorted by `byCodeUnit`. Objects with a schema (policy, position version, manifest) are emitted in schema field order, fixed in code.
 
+(gf-arch16) **Building an object keyed by data.** A data-keyed object is one whose keys come from data: an exposure map by sector or country, per-currency totals, or anything keyed by an instrument id, a sleeve name or other owner-written or CSV text. Build it so that no key can reach an inherited member. Collect entries in a `Map` with `get` and `set` and convert once with `Object.fromEntries`, or build on `Object.create(null)`, where plain assignment creates an own property even for `"__proto__"`. Never assign `obj[key] = v` on an object whose prototype is `Object.prototype` (an `{}` literal), and never `Object.assign` data into one: `o["__proto__"] = 5` is a silent no-op, so `{"b":1}` comes out. Never read or test a data key on such an object with `obj[key]`, `??`, truthiness or `in`: `constructor`, `toString` and `__proto__` are inherited, so `t[k] = (t[k] ?? 0) + 2` with `k = "constructor"` stores `"function Object() { [native code] }2"`. Test membership with `Map.prototype.has` or `Object.hasOwn`. Never write `m[key] = v` on a `Map`: `m["__proto__"] = null` nulls the Map's prototype (Tech Lead, measured), which rule 4 refuses once the gf-arch16 checks land and which serialises as `"{}"` before. Object spread, a computed key in a literal (`{ [k]: v }`), `Object.fromEntries` and `JSON.parse` create own properties and are safe. `canonicalJson` cannot catch any of this, because the data is gone before it is called. Measured on Node v26.12.1 on 2026-11-28 (gf-arch16). Every consumer that builds such an object follows this; CAP-023 (concentration and coverage) is the first known one. Each consumer's Tech Lead plan says how it builds its maps, and the CAP-007 Security/NFR review checks the rule.
+
 **4. Serialisation.** Output is UTF-8, LF line endings, one trailing newline. JSON output and anything that is hashed uses one canonical form: object keys sorted by `byCodeUnit`, no insignificant whitespace, only strings, integers, booleans, null, arrays and objects. Non-integer numbers are serialised as decimal strings (rule 5), so hashed JSON never depends on float printing. YAML the core writes goes through one `stringifyBook()` with fixed options (indent 2, no line folding, block style).
+
+(gf-arch15) **String escaping is part of the canonical form.** Before this, it was whatever ECMA-262 `JSON.stringify` writes, by implication.
+- **The rule.** Every string in canonical JSON, object keys included, is first written as `JSON.stringify` writes it. That is ECMA-262 QuoteJSONString: `\"` and `\\`; the short escapes `\b`, `\f`, `\n`, `\r` and `\t`; any other C0 control as a lowercase `\u00xx`; a lone surrogate as a lowercase `\udxxx`. Then every code point in the **output escape set** below is written as a lowercase `\uxxxx` escape. A code point above U+FFFF becomes its two surrogate escapes, so U+E0041 is written `󠁁`. Every other code point is written raw as UTF-8.
+- **The output escape set** (195 code points, enumerated):
+  - U+007F to U+009F: DEL and the C1 controls;
+  - U+00AD (soft hyphen), U+061C (Arabic letter mark), U+180E (Mongolian vowel separator);
+  - U+200B to U+200F: zero-width space, zero-width non-joiner, zero-width joiner, and the left-to-right and right-to-left marks;
+  - U+2028 to U+202E: the line and paragraph separators, and the bidi embeddings and overrides;
+  - U+2060 to U+2064: the word joiner and the invisible operators;
+  - U+2066 to U+206F: the bidi isolates and the deprecated format characters;
+  - U+FEFF (zero-width no-break space, the BOM), and U+FFF9 to U+FFFB (the interlinear annotation characters);
+  - U+E0000 to U+E007F: the tag characters.
+
+  U+0000 to U+001F are not in the set, because `JSON.stringify` already escapes them.
+- **Enumerated, never a Unicode property class.** The set is a fixed list of code-point ranges in code. It is never written as `\p{Cf}`, `\p{C}` or any other property class. Those tables follow the Unicode version of the Node build, which differs across the ADR-0016 matrix, and these bytes must not differ (NFR-01). Changing the set needs an amendment here, and then the golden files are regenerated.
+- **One module.** `src/core/model/escape.ts` exports the set and the two text-mode escapes (ADR-0007, gf-arch15). `canonicalJson` and `src/cli` both import it. There is no second copy of the set.
+- **Values do not change; bytes do.** The output stays valid RFC 8259 JSON. `JSON.parse` returns the same strings as before. Only the bytes change, and with them the hashes.
+- **Scope.** Everything this rule covers: `--json` output, the ledger (ADR-0004), manifests and any other hashed JSON. There is one canonical form, so there is no CLI-only post-escape (see Alternatives).
+- **Implementation note.** No member of the set is a JSON structural character. DEL is the only ASCII member, and it is never part of an escape. So one pass over each `JSON.stringify` result, replacing members of the set, is exact. Measured on Node v26.12.1 on Linux on 2026-11-28 (gf-arch15), with a scratch script outside the repository: a string holding ESC, DEL, U+009B, U+00AD, U+061C, U+202E, U+2028, U+200B, U+FEFF, U+E0041, a backslash, a quote, `é`, an emoji and a lone surrogate parses back to the same string, and the output holds no member of the set raw.
+- **Why.** These are Security/NFR N1 and N2 (context `cap-006`, note 20261128T001206Z-security-nfr-observation-6fc7d2c5).
+  - Raw C1 inside UTF-8 acts as a terminal control in some terminals, and U+009D can reach OSC 52 (the clipboard). The xterm family is the known case. Which other terminals act on it is `UNKNOWN - verify`.
+  - Bidi, zero-width and tag characters reorder or hide text that the owner copies or an agent reads. That covers Trojan Source copy-paste of the exact commands, and hidden text as a prompt-injection carrier (NFR-14).
+  - U+2028 and U+2029 break readers that split lines.
+  - Today only argv is echoed. CAP-007 first echoes other text (`INIT_TARGET_NOT_EMPTY` entry names), and CAP-017 echoes broker CSV cells.
+- **Why now.** CAP-007 starts storing canonical JSON in the hash-chained ledger. Before the first real book, a change to string escaping costs golden files only. After it, the change is a migration.
+- **Vectors (normative).** The escape ticket's test holds these rows verbatim. Inputs are in JavaScript escape notation. Outputs are the exact characters written.
+
+| Input | `canonicalJson` output |
+|---|---|
+| `"a\u009b31m"` | `"a\u009b31m"`, six ASCII characters for the escape, not the bytes `c2 9b` |
+| `"\u007f"` | `"\u007f"` |
+| `"x‮y"` | `"x‮y"` |
+| `" "` | `" "` |
+| `"\u{e0041}"` | `"󠁁"` |
+| `"\u001b"` | `"\u001b"`, unchanged from `JSON.stringify` |
+| `"é"` | `"é"`, raw bytes `c3 a9` |
+| `{"​": 1}` | `{"​":1}`, keys too. Keys are still sorted by `byCodeUnit` on the unescaped key |
+
+- **Not covered here.** Markdown and YAML that the core writes (render blocks, packs, `stringifyBook`) are not covered. Security/NFR question 3 in the same note stays open (Consequences).
+
+(gf-arch16) **The object domain: no built-in internal state, whatever the prototype.** This answers the Tech Lead ruling on CAP-005 QE gaps 1 and 2 (context `cap-005`, note 20261128T085659Z-tech-lead-decision-c67c7f67).
+- **The rule.** A canonical-JSON object is an ordinary object whose whole value is its own enumerable string-keyed properties. Its prototype is `Object.prototype` or `null`, as before. It carries no built-in internal state.
+  - A built-in object keeps its data in internal slots, not in properties: a Map's entries, a Date's time value, a boxed primitive's value, a buffer's bytes, a promise's result.
+  - Swapping its prototype to `null` or to `Object.prototype` does not make it a plain object. `canonicalJson` refuses it with a `CanonicalJsonError` at its path. It never writes it as `{}`, and never as its index properties.
+- **Why.** Measured on Node v26.12.1 on Linux on 2026-11-28 (gf-arch16), on a scratch copy of `src/core/model/canonical.ts` at 16a2b42 outside the repository. The Tech Lead measured the same list.
+  - With the prototype set to `null` or to `Object.prototype`, each of these serialises as `"{}"`: Map, Set, WeakMap, WeakSet, WeakRef, FinalizationRegistry, `Date(5)`, boxed Number, Boolean, Symbol and BigInt, Promise, ArrayBuffer, SharedArrayBuffer, DataView, sync and async generator objects, and Map and Set iterators. So `sha256Canonical` of a Map equals `sha256Canonical({})`.
+  - A swapped `Uint8Array([1, 2])` gives `{"0":1,"1":2}`, and a `Float16Array` the same way.
+  - With its own prototype, each is refused as "not a plain object".
+- **Arrays.** An array is an Array exotic object (`Array.isArray`), whatever its prototype, as before. Its value is its elements `0` to `length − 1`, and each must be an **own** property. The hole check is `Object.hasOwn(value, i)`, not `i in value`. With `in`, an inherited value fills a hole silently: with `Array.prototype[1] = "P"`, `[1,,3]` gives `[1,"P",3]`, and `Object.prototype[1]` does the same (measured gf-arch16). This is Tech Lead gap 2.
+- **Detection: a fixed deny list.** JavaScript has no general test for "has internal slots". `canonical.ts` holds one check per row:
+
+| Brand (named in the error) | Check |
+|---|---|
+| Map | `isMap` |
+| Set | `isSet` |
+| WeakMap | `isWeakMap` |
+| WeakSet | `isWeakSet` |
+| Date | `isDate` |
+| boxed primitive (Number, String, Boolean, Symbol, BigInt) | `isBoxedPrimitive` |
+| Promise | `isPromise` |
+| ArrayBuffer | `isArrayBuffer` |
+| SharedArrayBuffer | `isSharedArrayBuffer` |
+| ArrayBuffer view (DataView and every typed array) | `isArrayBufferView` |
+| generator object (sync and async) | `isGeneratorObject` |
+| Map iterator | `isMapIterator` |
+| Set iterator | `isSetIterator` |
+| WeakRef | probe: `WeakRef.prototype.deref` called on the value |
+| FinalizationRegistry | probe: `FinalizationRegistry.prototype.unregister` called on the value with a fresh `{}` token |
+
+  The `is…` checks are imported from `node:util/types`. The two probe methods are read once, at module load. A probe that returns without throwing means the brand. Each measured row matched its brand, and no row matched a legitimate object (below).
+- **Where it runs.** In the object branch of the walk, in this order:
+  1. the prototype check, unchanged, with its unchanged "not a plain object" reason, so a Map with its own prototype fails exactly as at 16a2b42;
+  2. the `node:util/types` rows;
+  3. the own-key check (`checkOwnKeys`);
+  4. the two probe rows, only when the object has no own keys at all.
+
+  The reason names the brand, for example "built-in Map is not a plain object". Tests assert the error class and the path, not the wording.
+- **Why `node:util/types`.** It is the runtime's own brand check. It has no side effects, throws nothing, and sees through a swapped prototype.
+  - ADR-0001 makes capdesk a Node-only library, so a `node:` built-in costs no portability. The gf-arch15 import boundary allows `node:` built-ins, and rule 2 (gf-arch16) allows this one subpath in `src/core`.
+  - The Node v24 API docs (read 2026-11-28) give `util.types` as added in v10.0.0 and `require('util/types')` as exposed in v15.3.0. Every predicate in the table is v10.x or older. A run on the 24.11.0 floor is `UNKNOWN - verify`; the ADR-0016 CI matrix proves it.
+- **Why two probes.** `node:util/types` on Node v26.12.1 has no WeakRef or FinalizationRegistry predicate (measured gf-arch16).
+  - The first step of `deref` and of `unregister` is ECMA-262 RequireInternalSlot. So each throws a TypeError exactly when the value lacks that brand's slot.
+  - Neither changes the state of the value. `unregister` with an unregistered token returns false. `deref` only keeps its target alive until the end of the current job.
+  - A probe throws on every object that is not its brand. Measured gf-arch16 over 10^6 plain objects: the 13 `node:util/types` rows took 113 ms, against 50 ms for `Object.keys` plus sort, but the two probes took 3.1 s (about 1.5 µs per throw). So the probes run only on an object with no own keys, which data rarely holds. The walk stays linear, at a constant cost per object.
+- **Every value that stays accepted keeps its bytes and its hash.**
+  - The new refusals hit only objects that carry a listed brand, which pass the prototype check only after a caller swapped their prototype, and arrays whose hole an inherited value filled.
+  - Two of these gave output other than `{}` before and are refused now: the swapped typed array (`{"0":1,"1":2}`) and the filled hole (`[1,"P",3]`). No parser and no M0 code builds either, and no real book exists.
+  - Measured gf-arch16: an object literal, `Object.create(null)` with properties, `JSON.parse('{"__proto__":1,"b":2}')`, an `Object.groupBy` result, a RegExp `groups` object and a frozen object match no row and no probe, and keep their bytes.
+  - Not rows, because the own-key check already refuses them with a swapped prototype (measured gf-arch16): RegExp (`lastIndex`), Error (`stack`), the arguments object (`length`), and a module namespace object (its symbol key). A boxed String was refused for its `length`, and is now caught first by `isBoxedPrimitive`.
+- **Residual: the list is hand-kept.** Owner: architect-design. With a swapped prototype, these still serialise as `"{}"` (measured gf-arch16), and no row catches them:
+  - built-ins with no `node:util/types` predicate and no side-effect-free probe: Array, String and RegExp-string iterators and iterator helpers (their only probe, `next`, advances them), `DisposableStack`, and `Temporal` and `Intl` objects (both banned globals in `src/core`, so `canonical.ts` cannot name them);
+  - an object whose state sits in private class fields (`#x`), from a user class or a Node class such as `URL`. JavaScript cannot see a private field from outside its class;
+  - a Proxy. `node:util/types` reads the brand of the Proxy, not of its target, so `isMap` of a Proxy over a swapped Map is false. Proxies stay out of scope (CAP-005 re-plan 20261127T230047Z-tech-lead-decision-73d5457d), with the Tech Lead's gap 3 residuals;
+  - a WeakRef or FinalizationRegistry that also carries own properties (the probe gate). Neither holds data with a deterministic JSON form: a WeakRef's target can vanish at any time;
+  - a V8 external value, which has a null prototype from birth. Only native add-ons create one, and rule 2 bans `process.dlopen` and `process.binding`.
+
+  Each of these needs a caller that swaps a prototype on purpose, or a native add-on. A new built-in that keeps data in internal slots needs a new row, by amendment here. The CAP-007 Security/NFR review rates this residual together with the gap 3 residuals.
+- **Not the `__proto__` trap.** A data-keyed object built with `obj[key] = v` loses data before `canonicalJson` sees it. Rule 3 (gf-arch16) states how to build one.
 
 **5. Numbers (M0).** Amounts, quantities, prices, FX rates and weights in core-written data files are stored as decimal strings matching `^-?(0|[1-9][0-9]*)(\.[0-9]+)?$`. Owner-authored configuration (policy, instruments, presets) may use plain YAML numbers, validated finite and in range. Computation uses IEEE-754 binary64 with `+ − × ÷`, comparisons and the allowed `Math` functions only; these are exactly specified, so results are identical on every platform and Node version. Rounding happens once, at output, in one module `src/core/model/num.ts` (`formatAmount`, `formatWeight`, …) using `Number.prototype.toFixed` semantics, which the spec fixes exactly. Display precision: amounts 2 dp, weights and percentages 2 dp, quantities up to 6 dp with trailing zeros removed.
 
@@ -276,6 +419,21 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch9) Compare the `formatWeight` strings directly. Rejected. Comparing decimal strings numerically takes more code than reading them as integers.
 - (gf-arch11) Ban `globalThis.<name>` pairs with `no-restricted-properties` (QE's suggestion), instead of the global object itself. Rejected. It misses computed keys built at run time and aliases (`const g = globalThis; g.fetch`). The list would also have to repeat every banned global.
 - (gf-arch11) Forbid `.mts` and `.cts` files under `src/core`, instead of linting them. Rejected for now. That needs a separate file-name check, and it is a module-format rule, not a determinism rule. Linting them costs four glob edits. Security/NFR may still choose it to close the `.cts` part of the residuals below.
+- (gf-arch15) Escape only in the CLI, after `canonicalJson`, and leave hashed JSON as `JSON.stringify` writes it. Rejected. That gives two JSON forms, which rule 4 forbids. The ledger also holds `command` strings and `files[]` paths, which `capdesk show`, `doctor` and the packs echo later.
+- (gf-arch15) Write the set as `\p{Cf}` plus `\p{Zl}`, `\p{Zp}` and `\p{Cc}`. Rejected. The tables follow each Node build's Unicode version (NFR-01).
+- (gf-arch15) Escape every non-ASCII code point (`\uxxxx` for all of them). Rejected. Owner-written names such as `é` and CJK text would become unreadable in `--json` and in book files, and the risk lies in the set, not in non-ASCII text as a whole.
+- (gf-arch15) Refuse input that holds a member of the set, instead of escaping it on output. Rejected. ADR-0026 keeps cells exactly as written (NFR-14), and a broker export may carry U+FEFF or U+00AD in a name. Refusing it would block an honest import.
+- (gf-arch15) Walk the working tree for the layout check, instead of `git ls-files`. Rejected. It also catches an uncommitted X2 file, but it fails on OS litter on a dev machine, and an uncommitted file never ships.
+- (gf-arch15) `eslint-plugin-import` `no-restricted-paths` for the import boundary. Rejected. It adds a dev dependency, and the test already lists every specifier.
+- (gf-arch15) `no-restricted-imports` regex patterns for the import boundary. Rejected. They match a relative specifier as text, so `../cli/x.js` from `src/core/model` (which is `src/core/cli`) and from `src/core` (which is `src/cli`) look the same.
+- (gf-arch15) Apply the file-type allow-list to `src/core` only, as ruling a3cb6569 scoped the lint block. Rejected. X5 shows that a folder outside `src/core` escapes every tier, so the layout must be fixed for all of `src`. The ADR-0001 Language row already covers all package code.
+- (gf-arch16) Detect built-ins by their `Object.prototype.toString` tag. Rejected. Measured: with a null prototype it catches only the legacy brands (Date, boxed Number, Boolean and String, RegExp, Error, arguments). A Map, Set, buffer, typed array, Promise or Weak* gives `[object Object]`.
+- (gf-arch16) A pure-JS receiver probe for every brand (`Map.prototype.has.call` and so on), so that `src/core` needs no `node:util` import. Rejected. Every non-matching object throws, which measured about 1.5 µs per probe, so 13 more probes would add seconds per million objects. Some probes have side effects: `Promise.prototype.then` registers a reaction and marks the promise handled, and an iterator's `next` advances it. The DataView `byteLength` getter throws on a detached buffer, which would read as "not a DataView". Probes are kept only for the two brands `node:util/types` lacks, and gated.
+- (gf-arch16) `structuredClone` the root and compare each node's kind with its clone. Rejected. It copies the whole tree, a `DataCloneError` loses the path, it runs getters, and it rests on V8 serializer behaviour, not a documented brand check. It still misses private fields.
+- (gf-arch16) Refuse every Proxy with `isProxy`. Rejected. Proxies are out of scope (CAP-005 re-plan), and it would refuse a Proxy over a plain object, which is accepted today.
+- (gf-arch16) Run the brand rows before the prototype check. Rejected. It would change the reason for every built-in that keeps its own prototype, for no gain.
+- (gf-arch16) State the domain by contract only ("callers never swap a prototype") and add no check. Rejected. The Tech Lead floor is that `canonicalJson` never silently drops a value, and the check costs a constant per object.
+- (gf-arch16) Allow all of `node:util` in `src/core`. Rejected. `debuglog` and `styleText` read the environment (rule 2, gf-arch16).
 
 ## Consequences
 
@@ -327,6 +485,43 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 
 - (gf-arch14) CAP-052 carries every rule 2 ban added by gf-arch14, with one lint case per ban, each asserting the rule id. The Architect additions are `node:http2`, `node:inspector`, `node:vm`, `node:worker_threads`, `module`, `process.binding`, `process.dlopen` and `crypto.getRandomValues`. Each gets a case in a `src/core` tier, plus one case showing it does not fire in `src/cli`. L4 is the exception, because it covers `src/**`. A `process` case in a tier (b) or (c) file and in a `src/core/book` file shows the L2 split. CAP-052's `UNKNOWN - verify` test note about `Temporal` can go, because the probe settled it. Until CAP-052 lands, these routes fail no lint rule, and review catches them.
 - (gf-arch13) Until CAP-052 lands, `Temporal` in `src/core` fails no lint rule. Measured in the CAP-006 plan: `coreGlobals` in `eslint.config.js` at 685848f lists `Intl`, `fetch`, `globalThis` and `global`. Review catches it meanwhile. No `src` code uses `Temporal`: on 2026-11-27 a `git grep` of `src` at 685848f and on the CAP-006 branch at a3308a4 found only a comment in `src/cli/main.ts` saying it is not used.
+- (gf-arch15) **The output escape set lands in a new ticket**, which BA/PM cuts and numbers. It is not CAP-005, CAP-006 or CAP-007. The confirmed CAP-005 and CAP-006 plans do not change.
+  - **Scope:**
+    - `src/core/model/escape.ts`, holding the set and the two text-mode escapes (ADR-0007, gf-arch15);
+    - `canonicalJson` applies the rule above;
+    - CAP-006's `clean()` in `src/cli/main.ts` is replaced by the two text-mode escapes;
+    - `docs/commands.md` states both output forms.
+  - **Tests:**
+    - the vector table above, verbatim;
+    - a property test that `JSON.parse(canonicalJson(v))` deep-equals `v` for strings drawn from the whole set, astral code points and lone surrogates included;
+    - a property test that no member of the set appears raw in the output;
+    - the ADR-0007 text-mode cases.
+  - **Size:** S.
+  - **Depends on** CAP-005 and CAP-006 (it edits their files after they merge).
+  - **Must merge before CAP-017.** CAP-017 gains it as a dependency. It must also merge before M0 exit.
+  - **Not a dependency of CAP-007.** The ruling exists now, so CAP-007 builds against it. CAP-007 writes JSON only through `canonicalJson` and text only through the CLI renderer, so the escape ticket changes one place. A golden file or hash fixture that holds a member of the set is regenerated by whichever of the two tickets merges second. No real book exists yet.
+  - (gf-arch16) **Also in scope: the rule 4 object domain and the `node:util` ban.** This is Tech Lead note 20261128T085659Z-tech-lead-decision-c67c7f67, gaps 1 and 2 (context `cap-005`). These items change no canonical bytes, so no golden file or hash fixture moves for them. The ticket's order is unchanged: it depends on CAP-005 and CAP-006, and merges before CAP-017 and before M0 exit. Size stays S.
+    - **Scope additions:**
+      - the rule 4 brand rows and their order in `canonicalJson` (gap 1);
+      - the hole check `Object.hasOwn(value, i)` in place of `i in value` (gap 2);
+      - `node:util` and `util` in `coreImportsBase` in `eslint.config.js` (rule 2, gf-arch16).
+    - **Criteria, which BA/PM words:**
+      - Given each rule 4 row's built-in with its prototype set to `null`, and again to `Object.prototype`, `canonicalJson` throws `CanonicalJsonError` with the value's path: `$` at the top level, `$.v` when nested as `{ v }`. `sha256Canonical` throws, so it never returns `sha256Canonical({})`. The cases cover at least `Uint8Array`, `DataView`, `Float16Array` where the build has it, the five boxed primitives, one sync and one async generator, and WeakRef and FinalizationRegistry with no own keys.
+      - Given a Map with its own prototype, `canonicalJson` still throws "not a plain object" at the same path.
+      - Given `Array.prototype[1]` set, and deleted again in `finally`, `canonicalJson([1,,3])` throws at `$[1]`. The same holds with `Object.prototype[1]`. No current test tells `in` from `Object.hasOwn`, so this test is the point of the change.
+      - Given the accepted objects that rule 4 lists (a literal, `Object.create(null)` with properties, `JSON.parse('{"__proto__":1,"b":2}')`, an `Object.groupBy` result, a RegExp `groups` object, a frozen object), the bytes are unchanged. The CAP-005 vectors and tests pass unedited.
+      - Lint: `import { debuglog } from "node:util"` in `src/core/book/x.ts` and in `src/core/model/x.ts` gives `no-restricted-imports`. `import { isMap } from "node:util/types"` in `src/core/model/x.ts` gives no finding. `import { parseArgs } from "node:util"` in `src/cli/x.ts` gives no finding.
+    - **Backstop.** The CAP-007 Security/NFR review of the canonicalisation and collision class (condition (c) of CAP-005 re-plan 20261127T230047Z-tech-lead-decision-73d5457d) checks that these items have landed or are in this ticket's scope. If neither holds, that review raises it. The same review rates the rule 4 deny-list residual and checks the rule 3 data-keyed object rule.
+    - **CAP-005 does not change.** Its QE PASS at 16a2b42 stands.
+- (gf-arch15) **Still open, owner architect-design:** Security/NFR question 3, on escaping CSV-sourced names in the markdown and YAML the core writes (render blocks, packs, `stringifyBook`). It must be ruled before the first ticket that writes CSV-sourced text into a book file or a pack. CAP-011 (the instrument master writer) is the first candidate. This amendment does not decide it.
+- (gf-arch15) **CAP-052 carries the layout, file-type, import-boundary and `noInlineConfig` rules of rule 2.** Proposed criteria, which BA/PM words:
+  - Given a tracked file under `src/` that is extensionless, or is named `x.JS`, `x.jsx` or `x.es6`, when `npm test` runs, then a test fails and names the file.
+  - Given a tracked file `src/Core/x.ts`, or `src/util/x.ts`, the same holds.
+  - Given `src/core/model/x.ts` importing `../../cli/main.js`, or `../../index.js`, or the bare specifier `fs`, the same holds.
+  - Given the clean tree, the test passes.
+  - Given `/* eslint-disable no-restricted-syntax */` at the top of a `src/core` JS file, and `// eslint-disable-next-line no-restricted-globals` before `fetch` in a `src/core` TS file, when linted, then the original error is still reported. The same directive in `src/cli` still works.
+
+  Security/NFR recommended the X1 test before CAP-007 brings real code into `src/core`. BA/PM may split these rules out of CAP-052 to get that order. They need no Security/NFR ban decision.
 
 ## Rollback
 
@@ -335,6 +530,9 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 (gf-arch7) To undo the `num.ts` contract (the negative-zero rule, or the `formatWeight` unit), amend the table here, change `num.ts` and its test together, and regenerate the golden files. Until CAP-022 and CAP-030 commit golden files, nothing else depends on it.
 - (gf-arch9) To go back to unrounded breach tests, replace `toBasisPoints` on both sides with the plain fractions in the CAP-022 and CAP-023 comparisons, and regenerate the golden files that hold boundary cases. No book record holds a breach flag, so no data migrates. Rendered blocks in stored artifacts do show breaches: a later `verify` of an older artifact then reports `BLOCK_STALE` as a warning (ADR-0003 step 4), as for the gf-arch7 rollback above.
 - (gf-arch14) To undo a CAP-052 ban, remove its entry from the shared array in `eslint.config.js` (or the `no-eval` / `no-new-func` line), together with its lint case, and amend rule 2. No code or data depends on the bans.
+- (gf-arch15) To undo the escape set, remove the post-pass from `canonicalJson`, and make the text escapes keep LF and tab again. Then regenerate the golden files. Before the first real book, nothing else moves. After it, every stored canonical JSON file and every ledger hash would differ from a fresh serialisation, so a ledger migration ADR would be needed first. Rolling back the set is therefore cheap only before M0 exit.
+- (gf-arch15) To undo the layout, import-boundary or `noInlineConfig` rules, remove the test or the config block, and amend rule 2. No code or data depends on them.
+- (gf-arch16) To undo the object-domain checks, remove the brand rows from `canonicalJson`, or put the hole check back to `in`, and amend rule 4. To undo the `node:util` ban, remove its entry and its lint cases, and amend rule 2. No accepted value's bytes change either way, so no golden file or ledger moves, at any time.
 - (gf-arch11) To undo the global-object ban or the wider globs, edit `coreGlobals` or the four `files` values in `eslint.config.js`, and the `tsconfig.json` include, then amend rule 2. No code or data depends on them.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.

@@ -1,0 +1,13 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: gf-arch15
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-28T08:51:19.470Z | decision | architect-design | high |  | Architect/Design, gf-arch15, ruling 1 of 6: N1 and N2, the canonical bytes. This answers Security/NFR Architect questions 1 and 2 (context cap-006, note 20261128T001206Z-security-nfr-observation-6fc7d2c5). ADR-0002 rule 4 is amended in place and marked (gf-arch15). |
+| 2026-11-28T08:51:19.509Z | decision | architect-design | high |  | Architect/Design, gf-arch15, ruling 2 of 6: Security/NFR L4, text-mode clean() keeping LF and tab (context cap-016, note 20261128T083802Z-security-nfr-decision-f8b15e75), together with the text half of N2 (context cap-006, note 20261128T001206Z-security-nfr-observation-6fc7d2c5). ADR-0007 Output is amended in place and marked (gf-arch15). |
+| 2026-11-28T08:51:26.918Z | decision | architect-design | high |  | Architect/Design, gf-arch15, ruling 3 of 6: Security/NFR L1, the input file size cap and the refusal of non-regular files (context cap-016, notes 20261128T083802Z-security-nfr-decision-f8b15e75 and 20261128T083758Z-security-nfr-observation-5d9ff3fd). ADR-0026 gains the section "Reading an input file" (gf-arch15). Its row-check paragraph, Alternatives, Consequences and Rollback are edited too. |
+| 2026-11-28T08:51:26.973Z | decision | architect-design | medium |  | Architect/Design, gf-arch15, ruling 4 of 6: Security/NFR L2, whether to cap the number of listed errors and the length of echoed text (context cap-016, note 20261128T083802Z-security-nfr-decision-f8b15e75). ADR-0007 Output is amended in place and marked (gf-arch15). |
+| 2026-11-28T08:51:27.025Z | decision | architect-design | high |  | Architect/Design, gf-arch15, ruling 5 of 6: Security/NFR AR3, the uncapped COLUMN_UNKNOWN field (context cap-016, note 20261128T083802Z-security-nfr-decision-f8b15e75, plan question (a)). The ADR-0026 code table row for COLUMN_UNKNOWN is amended in place and marked (gf-arch15). |
+| 2026-11-28T08:51:27.071Z | decision | architect-design | high |  | Architect/Design, gf-arch15, ruling 6 of 6: QE X1 to X5 from the CAP-001 R1 re-check (context cap-001, note 20261128T083435Z-qe-e2e-observation-3508f177), as Security/NFR rated them in its re-check, which landed before this ruling (notes 20261128T083933Z-security-nfr-observation-885b7544 and 20261128T083937Z-security-nfr-decision-cf935fbb). Security rated all five low: X1 is a later-ticket item for CAP-052, and X2 to X5 are accepted risks owned by architect-design. ADR-0002 rule 2 gains one bullet (gf-arch15), with Alternatives, Consequences and Rollback. |
