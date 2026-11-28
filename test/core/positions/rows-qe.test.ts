@@ -89,6 +89,50 @@ describe("CAP-016 QE: cells, header and echo edges", () => {
     ]);
   });
 
+  it.each([
+    ["a quoted empty type", '""', "VALUE_MISSING"],
+    ["a type of one space", " ", "VALUE_INVALID"],
+    ["a type of one tab", "\t", "VALUE_INVALID"],
+    ["a type with a trailing space", "position ", "VALUE_INVALID"],
+    ["an upper-case type", "POSITION", "VALUE_INVALID"],
+  ])(
+    "gives %s only its type error, with position cells filled",
+    (_n, t, code) => {
+      const csv = `account,type,isin,quantity,cost_basis,currency,amount\nA,${t},X,-5,1,EUR,9\n`;
+      expect(run(csv)).toEqual({
+        ok: false,
+        rows: [],
+        errors: [
+          {
+            code,
+            line: 2,
+            field: "type",
+            message: expect.stringMatching(/^[\x20-\x7E]+$/) as string,
+          },
+        ],
+      });
+    },
+  );
+
+  it("lists an empty type with the account and currency faults, and keeps the next valid row", () => {
+    const result = run(`${POS}B,,X,1,1,eur\nA,position,Y,2,0,EUR\n,,X,1,1,\n`);
+    expect(brief(result)).toEqual([
+      ["ROW_ACCOUNT_MISMATCH", 2, "account"],
+      ["VALUE_MISSING", 2, "type"],
+      ["VALUE_INVALID", 2, "currency"],
+      ["VALUE_MISSING", 4, "account"],
+      ["VALUE_MISSING", 4, "type"],
+      ["VALUE_MISSING", 4, "currency"],
+    ]);
+    expect(result.rows.map((r) => r.line)).toEqual([3]);
+  });
+
+  it("still needs amount for a cash row next to an empty-type row", () => {
+    expect(brief(run("account,type,currency\nA,,EUR\nA,cash,EUR\n"))).toEqual([
+      ["COLUMN_MISSING", 1, "amount"],
+    ]);
+  });
+
   it("refuses a currency with an embedded LF (JS '$' is end of input)", () => {
     expect(brief(run(`${CASH}A,cash,"EUR\n",1\n`))).toEqual([
       ["VALUE_INVALID", 2, "currency"],

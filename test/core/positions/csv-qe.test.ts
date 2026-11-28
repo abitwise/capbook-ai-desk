@@ -97,9 +97,98 @@ describe("CAP-016 QE: encoding edges (criterion 5)", () => {
     });
   });
 
-  it("refuses a BOM-less UTF-16 LE file, without throwing (code open to the Architect)", () => {
-    const result = readCsv(bytesOf([0x61, 0, 0x2c, 0, 0x62, 0, 10, 0]));
-    expect(result.ok).toBe(false);
+  it("refuses a BOM-less UTF-16 LE file as CSV_ENCODING_UNSUPPORTED line 1 (ADR-0026)", () => {
+    const input = bytesOf([0x61, 0, 0x2c, 0, 0x62, 0, 10, 0]);
+    expect(brief(input)).toEqual([["CSV_ENCODING_UNSUPPORTED", 1]]);
+  });
+});
+
+describe("CAP-016 QE: NUL refusal edges (ADR-0026)", () => {
+  const utf16 = (text: string, bigEndian: boolean): number[] =>
+    [...text].flatMap((c) => {
+      const u = c.charCodeAt(0);
+      return bigEndian ? [u >> 8, u & 0xff] : [u & 0xff, u >> 8];
+    });
+
+  it.each([
+    ["a file that is one NUL byte", bytesOf([0]), 1],
+    ["a NUL as the first byte", bytesOf([0], "a,b\n"), 1],
+    ["a BOM then a NUL", bytesOf([0xef, 0xbb, 0xbf, 0], "a\n"), 1],
+    ["a NUL as the last byte, no final LF", bytesOf("a,b\n1,2\n3,", [0]), 3],
+    ["a NUL after the final LF", bytesOf("a,b\n1,2\n", [0]), 3],
+    ["a NUL right after an LF", bytesOf("a,b\n", [0], "1,2\n"), 2],
+    ["a NUL right before an LF", bytesOf("a,b\n1,2", [0], "\n"), 2],
+    [
+      "a NUL after a lone CR (not a line break)",
+      bytesOf("a,b\n1\r", [0], "\n"),
+      2,
+    ],
+    [
+      "a NUL on line 3 of a CRLF file",
+      bytesOf("a,b\r\n1,2\r\n", [0], "\r\n"),
+      3,
+    ],
+    ["a NUL and 0xFF on the same line", bytesOf("a,b\n", [0], [0xff], "\n"), 2],
+    [
+      "an overlong C0 80 (modified UTF-8 NUL)",
+      bytesOf("a,b\n", [0xc0, 0x80], "\n"),
+      2,
+    ],
+    [
+      "BOM-less UTF-16 LE with CRLF",
+      bytesOf(utf16("a,b\r\nA,1\r\n", false)),
+      1,
+    ],
+    ["BOM-less UTF-16 BE with CRLF", bytesOf(utf16("a,b\r\nA,1\r\n", true)), 1],
+    ["BOM-less UTF-16 LE with a ';' header", bytesOf(utf16("a;b\n", false)), 1],
+    [
+      "BOM-less UTF-16 LE that opens with an LF",
+      bytesOf(utf16("\na\n", false)),
+      2,
+    ],
+    ["BOM-less UTF-32 LE", bytesOf([0x61, 0, 0, 0, 0x0a, 0, 0, 0]), 1],
+  ])("refuses %s at its physical line", (_name, input, line) => {
+    const result = readCsv(input);
+    expect(result).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: "CSV_ENCODING_UNSUPPORTED",
+          message: expect.stringMatching(/^[\x20-\x7E]+$/) as string,
+          line,
+          hint: "export the file as UTF-8",
+        },
+      ],
+    });
+  });
+
+  it("refuses a NUL anywhere in CSV punctuation with exactly one error at its line, 1000 cases", () => {
+    const piece = fc.constantFrom(
+      "a",
+      ",",
+      '"',
+      '""',
+      ";",
+      "\n",
+      "\r\n",
+      "\r",
+      "\u{FEFF}",
+      "\u{1F600}",
+    );
+    fc.assert(
+      fc.property(fc.array(piece, { maxLength: 60 }), fc.nat(), (parts, at) => {
+        const cut = at % (parts.length + 1);
+        const text = [...parts.slice(0, cut), "\u0000", ...parts.slice(cut)];
+        const joined = text.join("");
+        const line = joined
+          .slice(0, joined.indexOf("\u0000"))
+          .split("\n").length;
+        expect(brief(enc(joined))).toEqual([
+          ["CSV_ENCODING_UNSUPPORTED", line],
+        ]);
+      }),
+      { numRuns: 1000 },
+    );
   });
 });
 
@@ -284,6 +373,50 @@ describe("CAP-016 QE: differential property against a reference tokeniser", () =
           });
           return;
         }
+        const want = reference(text);
+        if (want.ok) {
+          expect(got).toEqual({
+            ok: true,
+            table: { header: want.header, records: want.records },
+          });
+        } else {
+          expect(got.ok).toBe(false);
+          if (!got.ok) {
+            expect(got.errors.map((e) => [e.code, e.line])).toEqual(
+              want.lines.map((l) => ["CSV_MALFORMED", l]),
+            );
+          }
+        }
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
+  // The property above sends every case holding U+0000 to the NUL rule, so only
+  // part of its runs reach the reference. This one draws no NUL, so all 1000 do,
+  // with pieces that put LFs next to quotes (the LF count over [from, to)).
+  it("agrees on tables and error lines for NUL-free punctuation with quoted LFs, 1000 cases", () => {
+    const piece = fc.constantFrom(
+      "a",
+      "1",
+      " ",
+      ",",
+      '"',
+      '""',
+      "\n",
+      "\r\n",
+      "\r",
+      '"\n',
+      '\n"',
+      '""\n',
+      "\n\n",
+      "\u{FEFF}",
+      "\u{1F600}",
+    );
+    fc.assert(
+      fc.property(fc.array(piece, { maxLength: 80 }), (parts) => {
+        const text = parts.join("");
+        const got = readCsv(enc(text));
         const want = reference(text);
         if (want.ok) {
           expect(got).toEqual({

@@ -23,4 +23,13 @@ describe("CAP-016 QE: linear time on long lines of quoted fields", () => {
     const result = readCsv(enc(`a,b\n"${'""'.repeat(n)}",${"y".repeat(n)}\n`));
     expect(result.ok && result.table.records[0]?.fields[0]?.length).toBe(n);
   });
+
+  it("counts 1,600,000 LFs between doubled quotes in one quoted field (4.8 MB)", () => {
+    const n = 1_600_000;
+    const result = readCsv(enc(`a\n"${'\n""'.repeat(n)}"\nq\n`));
+    expect(result.ok && result.table.records.map((r) => r.line)).toEqual([
+      2,
+      n + 3,
+    ]);
+  });
 });
