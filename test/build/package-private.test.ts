@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 function privateProblems(manifest: unknown): string[] {
   const seen =
     typeof manifest === "object" && manifest !== null && "private" in manifest
-      ? JSON.stringify((manifest as { private: unknown }).private)
+      ? JSON.stringify(manifest.private)
       : "missing";
   return seen === "true"
     ? []
