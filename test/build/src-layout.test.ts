@@ -282,3 +282,52 @@ describe("import boundary: backslashes and yaml/zod subpaths (CAP-052 B1, B2)", 
     expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([]);
   });
 });
+
+// CAP-052 QE: B1 and B2 edge cases the criteria 16 to 18 cases do not reach.
+// Measured with ts.resolveModuleName (nodenext): tsc reads a backslash in a bare
+// subpath as a separator, so the run-time specifier zod/v4<backslash>core resolves to
+// zod/v4/core in typecheck. The B2 regex alone accepts it (one segment, v4<backslash>core),
+// so only B1 refuses it. Virtual sources hold two backslashes per run-time backslash.
+describe("import boundary: B1 and B2 edge cases (CAP-052 QE)", () => {
+  it.each([
+    [String.raw`import { z } from "zod/v4\\core";`, String.raw`zod/v4\core`],
+    [
+      String.raw`import { readFile } from "node:fs\\promises";`,
+      String.raw`node:fs\promises`,
+    ],
+    [
+      String.raw`export * from "yaml/x\\..\\..\\..\\src\\cli\\main.js";`,
+      String.raw`yaml/x\..\..\..\src\cli\main.js`,
+    ],
+    [
+      String.raw`import a from "../y\\..\\..\\..\\cli\\main.js";`,
+      String.raw`../y\..\..\..\cli\main.js`,
+    ],
+  ])("rejects the backslash specifier in %s", (text, specifier) => {
+    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([
+      `src/core/model/x.ts: import-boundary rule: ${specifier}`,
+    ]);
+  });
+
+  it.each(["zod/.", "zod/..", "yaml/x/..", "yaml/x/.", "zod/v4//", "yaml//"])(
+    "rejects the bare specifier %s (a trailing dot or empty segment)",
+    (specifier) => {
+      expect(
+        checkSrc(
+          ["src/core/book/x.ts"],
+          reading(`import a from "${specifier}";`),
+        ),
+      ).toEqual([`src/core/book/x.ts: import-boundary rule: ${specifier}`]);
+    },
+  );
+
+  it("accepts segments that only start with a dot (gf-arch23: neither . nor ..)", () => {
+    const text = [
+      'import a from "yaml/.hidden";',
+      'import b from "zod/...";',
+      'import c from "zod/v4/..x";',
+      'import d from "zod/v4/locales/en.js";',
+    ].join("\n");
+    expect(checkSrc(["src/core/book/x.ts"], reading(text))).toEqual([]);
+  });
+});
