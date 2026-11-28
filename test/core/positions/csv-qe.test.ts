@@ -78,12 +78,10 @@ describe("CAP-016 QE: encoding edges (criterion 5)", () => {
     expect(brief(input)).toEqual([["CSV_ENCODING_UNSUPPORTED", line]]);
   });
 
-  it("keeps NUL, a mid-file BOM and U+FFFE as text (valid UTF-8)", () => {
+  it("keeps a mid-file BOM and U+FFFE as text (valid UTF-8)", () => {
     const result = readCsv(
       bytesOf(
-        "acc",
-        [0],
-        "ount,b\n",
+        "account,b\n",
         [0xef, 0xbb, 0xbf],
         "x,",
         [0xef, 0xbf, 0xbe],
@@ -93,7 +91,7 @@ describe("CAP-016 QE: encoding edges (criterion 5)", () => {
     expect(result).toEqual({
       ok: true,
       table: {
-        header: ["acc\u0000ount", "b"],
+        header: ["account", "b"],
         records: [{ line: 2, fields: ["\u{FEFF}x", "\u{FFFE}"] }],
       },
     });
@@ -276,6 +274,16 @@ describe("CAP-016 QE: differential property against a reference tokeniser", () =
       fc.property(fc.array(piece, { maxLength: 50 }), (parts) => {
         const text = parts.join("");
         const got = readCsv(enc(text));
+        const nul = text.indexOf("\u0000");
+        if (nul !== -1) {
+          // ADR-0026: a NUL byte refuses the file at its physical line.
+          const line = text.slice(0, nul).split("\n").length;
+          expect(got).toMatchObject({
+            ok: false,
+            errors: [{ code: "CSV_ENCODING_UNSUPPORTED", line }],
+          });
+          return;
+        }
         const want = reference(text);
         if (want.ok) {
           expect(got).toEqual({

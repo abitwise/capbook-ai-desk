@@ -33,6 +33,7 @@ export interface CsvTable {
 export type CsvReadResult =
   { ok: true; table: CsvTable } | { ok: false; errors: CsvProblem[] };
 
+const NUL = 0x00;
 const LF = 0x0a;
 const CR = 0x0d;
 const QUOTE = 0x22;
@@ -50,15 +51,11 @@ interface Tokens {
   fault?: { line: number; message: string };
 }
 
-/** Counts LF in `text[from, to)`; `indexOf` keeps it linear. */
+/** Counts LF in `text[from, to)`. It reads nothing at or after `to`, so it stays linear. */
 function countLf(text: string, from: number, to: number): number {
   let n = 0;
-  for (
-    let at = text.indexOf("\n", from);
-    at !== -1 && at < to;
-    at = text.indexOf("\n", at + 1)
-  ) {
-    n += 1;
+  for (let i = from; i < to; i += 1) {
+    if (text.charCodeAt(i) === LF) n += 1;
   }
   return n;
 }
@@ -151,8 +148,9 @@ function problem(
 }
 
 /**
- * Line of the first piece, split at LF, that is not UTF-8. LF never occurs inside a
- * multibyte sequence, so the first failing piece holds the first bad byte.
+ * Line of the first piece, split at LF, that is not UTF-8 or holds a NUL byte. LF
+ * never occurs inside a multibyte sequence, so the first failing piece holds the
+ * first bad byte.
  */
 function firstBadLine(
   bytes: Uint8Array,
@@ -162,8 +160,10 @@ function firstBadLine(
   for (let line = 1; start <= bytes.length; line += 1) {
     const at = bytes.indexOf(LF, start);
     const end = at === -1 ? bytes.length : at;
+    const piece = bytes.subarray(start, end);
+    if (piece.indexOf(NUL) !== -1) return line;
     try {
-      decoder.decode(bytes.subarray(start, end));
+      decoder.decode(piece);
     } catch {
       return line;
     }
@@ -196,16 +196,19 @@ function isSemicolonHeader(text: string, head: Tokens): boolean {
  */
 export function readCsv(bytes: Uint8Array): CsvReadResult {
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-  let text: string;
+  let text: string | undefined;
   try {
     text = decoder.decode(bytes);
   } catch {
+    text = undefined;
+  }
+  if (text === undefined || bytes.indexOf(NUL) !== -1) {
     return {
       ok: false,
       errors: [
         problem(
           "CSV_ENCODING_UNSUPPORTED",
-          "the file is not valid UTF-8",
+          "the file is not valid UTF-8 text",
           firstBadLine(bytes, decoder),
           "export the file as UTF-8",
         ),

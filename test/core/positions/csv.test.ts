@@ -122,6 +122,55 @@ describe("readCsv encoding (criteria 5 and 6)", () => {
   });
 });
 
+describe("readCsv NUL and BOM-less UTF-16 (ADR-0026)", () => {
+  const only = (bytes: Uint8Array, line: number): void => {
+    const errors = errorsOf(bytes);
+    expect(brief(errors)).toEqual([["CSV_ENCODING_UNSUPPORTED", line]]);
+    expect(errors[0]).toMatchObject({ hint: "export the file as UTF-8" });
+    expect(errors[0]).not.toHaveProperty("field");
+  };
+  const utf16 = (text: string, bigEndian: boolean): Uint8Array =>
+    Uint8Array.from(
+      [...text].flatMap((c) =>
+        bigEndian ? [0, c.charCodeAt(0)] : [c.charCodeAt(0), 0],
+      ),
+    );
+
+  it("refuses UTF-16 LE without a BOM at line 1", () => {
+    only(utf16("account,type\n", false), 1);
+  });
+
+  it("refuses UTF-16 BE without a BOM at line 1", () => {
+    only(utf16("account,type\n", true), 1);
+  });
+
+  it("names the line of a NUL byte", () => {
+    only(bytesOf("a,b\n1,2\n3,", [0], "\n5,6\n"), 3);
+  });
+
+  it("names the first bad line when NUL comes before an invalid byte", () => {
+    only(bytesOf("a,b\n1,", [0], "\n3,4\n5,", [0xff], "\n"), 2);
+  });
+
+  it("names the first bad line when an invalid byte comes before NUL", () => {
+    only(bytesOf("a,b\n1,", [0xff], "\n3,", [0], "\n"), 2);
+  });
+
+  it("names the physical line of a NUL inside a quoted field", () => {
+    only(bytesOf('a,b\n"x\ny', [0], 'z",2\n'), 3);
+  });
+
+  it("reports only the encoding error for a ';' header with a NUL on line 2", () => {
+    only(bytesOf("a;b\n1;", [0], "\n"), 2);
+  });
+
+  it("keeps other control characters as cell text", () => {
+    expect(
+      tableOf("a,b\n\u0001\u007f\u0085,\u202e\n").records[0]?.fields,
+    ).toEqual(["\u0001\u007f\u0085", "\u202e"]);
+  });
+});
+
 describe("readCsv BOM and line endings", () => {
   it("strips exactly one leading BOM", () => {
     expect(tableOf("\u{FEFF}account,type\n").header[0]).toBe("account");
