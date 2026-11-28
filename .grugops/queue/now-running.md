@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-006-r3 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-11-28T17:31:33.794Z |
+| cap-006-qe3 | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-28T17:41:52.948Z |

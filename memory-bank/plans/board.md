@@ -143,6 +143,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-054] Interim private flag in package.json  (owner: BA/PM, since: 2026-11-28)
+- [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: BA/PM, since: 2026-11-28)
+- [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: BA/PM, since: 2026-11-28)
 
 ## Ready (WIP 8/8)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-27)
@@ -160,15 +162,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 0/2)
 
 ## Ready for Dev (WIP 2/6)
-
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 
-## In Development (WIP 1/3)
-- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Software Engineer, since: 2026-11-28)
+## In Development (WIP 0/3)
 
-
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: QE/E2E, since: 2026-11-28)
 
 
 ## In Security/NFR (WIP 0/2)
