@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   rmSync,
 } from "node:fs";
@@ -12,6 +13,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { afterEach } from "vitest";
+import { initBook } from "../../src/core/book/init.js";
 
 const made: string[] = [];
 
@@ -55,7 +57,9 @@ function walk(root: string, rel: string, out: Map<string, string>): void {
   })) {
     const child = rel === "" ? entry.name : `${rel}/${entry.name}`;
     if (child === ".git") continue;
-    if (entry.isDirectory()) {
+    if (entry.isSymbolicLink()) {
+      out.set(child, `symlink:${readlinkSync(path.join(root, child))}`);
+    } else if (entry.isDirectory()) {
       out.set(`${child}/`, "dir");
       walk(root, child, out);
     } else {
@@ -80,6 +84,24 @@ export function snapshot(dir: string): Snapshot {
     head: headOf(dir),
     commits: commitCount(dir),
   };
+}
+
+export const NOW = "2026-11-28T12:00:00.000Z";
+export const HOST = "test-host";
+
+/** A fresh book made by init in-process with fixed now and host. */
+export function makeBook(dispatch?: string): string {
+  const root = tempDir();
+  const result = initBook({
+    book: root,
+    dispatch,
+    profile: "interactive",
+    now: NOW,
+    pid: process.pid,
+    host: HOST,
+  });
+  if (!result.ok) throw new Error(`makeBook: ${result.errors[0].code}`);
+  return root;
 }
 
 /** The ledger lines, parsed. */
