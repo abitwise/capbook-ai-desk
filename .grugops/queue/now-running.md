@@ -6,4 +6,4 @@
 | cap-064-qe | claude-code | claude-code |  | 2026-11-29T20:15:57.138Z |
 | cap-075-tl3 | claude-code | claude-code |  | 2026-11-29T20:22:36.013Z |
 | cap-008-dev2 | claude-code | claude-code | senior | 2026-11-29T20:27:34.956Z |
-| cap-073-sec | claude-code | claude-code |  | 2026-11-29T20:40:34.341Z |
+| gf-arch46 | claude-code | claude-code |  | 2026-11-29T20:47:24.408Z |
