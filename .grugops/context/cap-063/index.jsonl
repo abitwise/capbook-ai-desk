@@ -2,3 +2,4 @@
 {"id":"20261129T170631Z-software-engineer-decision-efb49171","kind":"decision","by":"software-engineer","at":"2026-11-29T17:06:31.281Z","verified_by":"","confidence":"high","refs":["CAP-063","ADR-0002"],"supersedes":null}
 {"id":"20261129T170733Z-orchestrator-observation-4052152b","kind":"observation","by":"orchestrator","at":"2026-11-29T17:07:33.241Z","verified_by":"","confidence":"high","refs":["CAP-063","ea866ed"],"supersedes":null}
 {"id":"20261129T171722Z-qe-e2e-observation-f323385a","kind":"observation","by":"qe-e2e","at":"2026-11-29T17:17:22.275Z","verified_by":"","confidence":"high","refs":["CAP-063","ADR-0002"],"supersedes":null}
+{"id":"20261129T172438Z-tech-lead-decision-7db84827","kind":"decision","by":"tech-lead","at":"2026-11-29T17:24:38.268Z","verified_by":"","confidence":"high","refs":["CAP-063","CAP-056"],"supersedes":null}
