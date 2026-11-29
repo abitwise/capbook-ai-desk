@@ -170,11 +170,13 @@ export async function socketAt(file: string): Promise<void> {
   await new Promise<void>((resolve) => server.listen(file, resolve));
 }
 
-function describeEntry(abs: string): string {
+function describeEntry(abs: Buffer): string {
   const st = lstatSync(abs);
   const mode = (st.mode & 0o7777).toString(8);
   const head = `mode=${mode} mtime=${String(st.mtimeMs)}`;
-  if (st.isSymbolicLink()) return `link ${head} -> ${readlinkSync(abs)}`;
+  if (st.isSymbolicLink()) {
+    return `link ${head} -> ${readlinkSync(abs, { encoding: "buffer" }).toString("hex")}`;
+  }
   if (st.isDirectory()) return `dir ${head}`;
   if (!st.isFile()) return `other ${head}`;
   try {
@@ -186,27 +188,31 @@ function describeEntry(abs: string): string {
 
 /**
  * Every entry below `root`, `.git` included, by lstat: type, mode, mtime, the
- * bytes of regular files, link targets. A FIFO or socket is never opened; an
- * unreadable file or directory is marked. Access times are excluded.
+ * bytes of regular files, link targets. Names are read as raw bytes (keys are
+ * latin1, so a name that is not UTF-8 keeps its own key). A FIFO or socket is
+ * never opened; an unreadable file or directory is marked. Access times are
+ * excluded.
  */
 export function fullSnapshot(root: string): Record<string, string> {
   const out: Record<string, string> = {};
-  const walk = (rel: string): void => {
-    let names: string[];
+  const slash = Buffer.from("/");
+  const walk = (abs: Buffer, rel: string): void => {
+    let names: Buffer[];
     try {
-      names = readdirSync(path.join(root, rel));
+      names = readdirSync(abs, { encoding: "buffer" });
     } catch {
       out[`${rel}/`] = "unlistable";
       return;
     }
-    for (const name of names.sort()) {
-      const child = rel === "" ? name : `${rel}/${name}`;
-      const abs = path.join(root, child);
-      out[child] = describeEntry(abs);
-      if (lstatSync(abs).isDirectory()) walk(child);
+    for (const name of names.sort((x, y) => Buffer.compare(x, y))) {
+      const key = name.toString("latin1");
+      const child = rel === "" ? key : `${rel}/${key}`;
+      const childAbs = Buffer.concat([abs, slash, name]);
+      out[child] = describeEntry(childAbs);
+      if (lstatSync(childAbs).isDirectory()) walk(childAbs, child);
     }
   };
-  walk("");
+  walk(Buffer.from(root), "");
   return out;
 }
 

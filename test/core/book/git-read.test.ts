@@ -2,7 +2,7 @@
 // read-only git calls doctor makes. node:child_process is wrapped: every git
 // argv is recorded, and a test can make the call for one subcommand throw a
 // chosen value. Every other call runs real git on a temp book.
-import { rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,7 +47,9 @@ vi.mock("node:child_process", async (importOriginal) => {
 
 const { gitRead, headBlob, headState } =
   await import("../../../src/core/book/git.js");
+const { doctor } = await import("../../../src/core/book/doctor.js");
 const helpers = await import("../../helpers/book.js");
+const doctorHelpers = await import("../../helpers/doctor.js");
 const { tempDir, git } = helpers;
 
 /** A book made by init, with init's own git calls cleared from the record. */
@@ -229,5 +231,58 @@ describe("headState and headBlob contain every git failure (gf-sec1 section 4)",
     for (const c of rec.calls) {
       expect(c.some((a) => /^--(textconv|filters)/.test(a))).toBe(false);
     }
+  });
+});
+
+describe("doctor's git calls (criterion 25 bullet 3; core.fsmonitor)", () => {
+  /** Every subcommand of the calls recorded, sorted and unique. */
+  function subcommands(): string[] {
+    return [...new Set(rec.calls.map((c) => c[0] ?? ""))].sort();
+  }
+
+  it("runs only rev-parse, cat-file without --textconv or --filters, and ls-tree on books A, B and an unborn repository", () => {
+    const a = doctorHelpers.bookA();
+    const b = doctorHelpers.bookB();
+    const unborn = makeBook();
+    rmSync(path.join(unborn, ".git"), { recursive: true, force: true });
+    git(unborn, "init", "-q");
+    for (const root of [a, b, unborn]) {
+      rec.calls = [];
+      doctor(root);
+      expect(rec.calls.length).toBeGreaterThan(0);
+      for (const sub of subcommands()) {
+        expect(["cat-file", "ls-tree", "rev-parse"]).toContain(sub);
+      }
+      for (const c of rec.calls) {
+        expect(c.some((x) => /^--(textconv|filters)/.test(x))).toBe(false);
+      }
+    }
+  });
+
+  it("a committed 2 MiB ledgered file gives no UNCOMMITTED and no GIT_FAILED", () => {
+    const root = makeBook();
+    doctorHelpers.testWrite(root, {
+      "big.bin": new Uint8Array(2097152).fill(7),
+    });
+    expect(doctor(root).errors).toEqual([]);
+  });
+
+  it("a core.fsmonitor hook in .git/config is never run by doctor", () => {
+    const root = makeBook();
+    const dir = tempDir();
+    const marker = path.join(dir, "marker");
+    const hook = path.join(dir, "fsmonitor.sh");
+    writeFileSync(hook, `#!/bin/sh\necho ran > ${JSON.stringify(marker)}\n`);
+    chmodSync(hook, 0o755);
+    git(root, "config", "core.fsmonitor", hook);
+    expect(doctor(root).errors).toEqual([]);
+    expect(existsSync(marker)).toBe(false);
+    // Control: a command that refreshes the index does run the hook.
+    try {
+      git(root, "status", "--porcelain");
+    } catch {
+      // the hook's output is not a valid fsmonitor reply; it still ran
+    }
+    expect(existsSync(marker)).toBe(true);
   });
 });
