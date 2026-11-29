@@ -119,6 +119,32 @@ describe("diffPositions (CAP-062 T4)", () => {
     expect(r.ok).toBe(true);
     expect(r.data.from).toEqual(r.data.to);
   });
+
+  it("two references to an intact file that fails schema 1 give 1 FILE_MODIFIED (parsed once), refs in data", () => {
+    const { root, s1, s2 } = bookV1V2();
+    writeFileSync(join(root, s1.file), "schema: 2\n");
+    const fake = (b: Uint8Array) =>
+      new TextDecoder().decode(b) === "schema: 2\n" ? s1.id : real(b);
+    const bad = {
+      code: "FILE_MODIFIED",
+      message: "the stored version is not a valid position version",
+      file: s1.file,
+      hint: HINT_MODIFIED,
+    };
+    const same = diffPositions(root, AS_OF, [s1.id, s1.id.slice(7, 23)], {
+      sha256: fake,
+    });
+    expect(same.errors).toEqual([bad]);
+    expect(same.data).toEqual({ refs: { a: s1.id, b: s1.id.slice(7, 23) } });
+    // b failing alone: the error is b's file.
+    const onB = diffPositions(root, AS_OF, [s2.id, s1.id], { sha256: fake });
+    expect(onB.errors).toEqual([bad]);
+  });
+
+  it("any other count is a programming error (the CLI checks the count first)", () => {
+    const { root } = bookV1V2();
+    expect(() => diffPositions(root, AS_OF, ["x"])).toThrow(TypeError);
+  });
 });
 
 function real(b: Uint8Array): string {
