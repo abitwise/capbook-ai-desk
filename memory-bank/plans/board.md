@@ -165,7 +165,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Tech Lead, since: 2026-11-29)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-012] Owner approval records on gated writes  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 2/3)
 - [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: QE/E2E, since: 2026-11-29)
@@ -173,16 +174,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 3/4)
-- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Human owner, since: 2026-11-29)
-- [CAP-012] Owner approval records on gated writes  (owner: Human owner, since: 2026-11-27)
-- [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Human owner, since: 2026-11-29)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 4/4)
+## In UAT (WIP 6/4)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Human owner, since: 2026-11-29)
 - [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Human owner, since: 2026-11-29)
 - [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: Human owner, since: 2026-11-29)
 - [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Human owner, since: 2026-11-29)
+- [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Human owner, since: 2026-11-29)
+- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Human owner, since: 2026-11-29)
 
 ## Ready to Release (WIP 0/4)
 
