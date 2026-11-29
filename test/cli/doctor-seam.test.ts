@@ -349,3 +349,86 @@ describe("the open recorder (criteria 13, 15, 18, 26, 28)", () => {
     }
   });
 });
+
+describe("the install check in process (ADR-0005 gf-arch26)", () => {
+  const AGENTS = "AGENTS.md";
+
+  async function findings(root: string): Promise<string[]> {
+    const { body } = await both(root);
+    return body.errors.map((e) => `${e.code} ${e.file ?? ""}: ${e.message}`);
+  }
+
+  function listed(): string {
+    const root = makeBook();
+    writeFileSync(path.join(root, AGENTS), "# a\n");
+    testWrite(root, {
+      ".capdesk/install.json": installJson({ [AGENTS]: "# a\n" }),
+    });
+    return root;
+  }
+
+  it("gives one finding per listed-path class", async () => {
+    const changed = listed();
+    writeFileSync(path.join(changed, AGENTS), "# b\n");
+    const missing = listed();
+    rmSync(path.join(missing, AGENTS));
+    const fifo = listed();
+    rmSync(path.join(fifo, AGENTS));
+    mkfifo(path.join(fifo, AGENTS));
+    const failing = listed();
+    rec.fsFault = {
+      op: "open",
+      path: path.join(failing, AGENTS),
+      error: Object.assign(new Error("x"), { code: "EIO" }),
+    };
+    expect(await findings(failing)).toEqual([
+      `FILE_UNTRACKED ${AGENTS}: the entry is not in the ledger`,
+      `INSTALL_DRIFT ${AGENTS}: the installed file cannot be read (EIO)`,
+    ]);
+    rec.fsFault = undefined;
+    expect(await findings(changed)).toEqual([
+      `FILE_UNTRACKED ${AGENTS}: the entry is not in the ledger`,
+      `INSTALL_DRIFT ${AGENTS}: the installed file differs from the install list`,
+    ]);
+    expect(await findings(missing)).toEqual([
+      `INSTALL_DRIFT ${AGENTS}: the installed file is missing`,
+    ]);
+    expect(await findings(fifo)).toEqual([
+      `FILE_UNTRACKED ${AGENTS}: the entry is not in the ledger`,
+      `INSTALL_DRIFT ${AGENTS}: the installed file is not a regular file`,
+    ]);
+  });
+
+  it("gives one finding naming install.json per install-file class", async () => {
+    const bad = makeBook();
+    testWrite(bad, { ".capdesk/install.json": '{"files":[1]}' });
+    const refused = makeBook();
+    testWrite(refused, {
+      ".capdesk/install.json": installJson({ "../x": "x" }),
+    });
+    const unreadable = makeBook();
+    testWrite(unreadable, { ".capdesk/install.json": installJson({}) });
+    const link = makeBook();
+    symlinkSync("nowhere", path.join(link, ".capdesk/install.json"));
+    const install = ".capdesk/install.json";
+    expect(await findings(bad)).toEqual([
+      `INSTALL_DRIFT ${install}: the install file is not a valid install list`,
+    ]);
+    expect(await findings(refused)).toEqual([
+      `INSTALL_DRIFT ${install}: the install file lists a path the core refuses`,
+    ]);
+    expect(await findings(link)).toEqual([
+      `FILE_UNTRACKED ${install}: the entry is not in the ledger`,
+      `INSTALL_DRIFT ${install}: the install file is not a regular file`,
+    ]);
+    rec.fsFault = {
+      op: "open",
+      path: path.join(unreadable, install),
+      error: Object.assign(new Error("x"), { code: "EIO" }),
+    };
+    expect(await findings(unreadable)).toEqual([
+      `FILE_MODIFIED ${install}: the ledgered file cannot be read (EIO)`,
+      `INSTALL_DRIFT ${install}: the install file cannot be read (EIO)`,
+    ]);
+  });
+});
