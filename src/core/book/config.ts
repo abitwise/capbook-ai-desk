@@ -1,19 +1,11 @@
 // Book config schema 1 (ADR-0020 decision 1): exactly 4 keys, every one stored.
 // Messages are fixed text: no value read from the file is echoed (ADR-0007).
-import {
-  closeSync,
-  constants,
-  fstatSync,
-  lstatSync,
-  openSync,
-  readSync,
-} from "node:fs";
-import path from "node:path";
 import { z } from "zod";
 import type { ErrorCode } from "../codes.js";
 import { byCodeUnit } from "../model/order.js";
 import { parseBook, stringifyBook } from "../model/yaml.js";
 import type { Errors, Problem } from "../result.js";
+import { readBookFile, type ReadBookFileResult } from "./read.js";
 
 export const CONFIG_FILE = ".capdesk/config.yaml";
 
@@ -155,72 +147,66 @@ function checkConfig(value: unknown): ConfigResult {
   return { ok: false, errors: [first, ...rest] };
 }
 
-/** Loads and validates `<root>/.capdesk/config.yaml` (ADR-0020 rule 1). */
-export function loadConfig(root: string): ConfigResult {
-  const file = path.join(root, CONFIG_FILE);
-  let bytes: Uint8Array;
-  try {
-    // lstat first: a symlinked config is refused, never followed out of the
-    // book (NFR-14), so no outside text reaches `field`.
-    if (!lstatSync(file).isFile()) {
-      return fileFault("the config file is not a regular file");
-    }
-    // Read at most one byte past the bound, so an oversized file is refused
-    // before any decode or parse and never held whole (ADR-0020 rule 1).
-    const limit = BOOK_FILE_MAX_BYTES + 1;
-    const buf = Buffer.allocUnsafe(limit);
-    let total = 0;
-    // A swap after the lstat (R-066-2, NFR-14): O_NOFOLLOW refuses a link
-    // (ELOOP), O_NONBLOCK keeps a FIFO from blocking the open, and fstat on the
-    // descriptor refuses anything that is not a regular file.
-    let fd: number;
-    try {
-      fd = openSync(
-        file,
-        constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
-      );
-    } catch (err) {
-      if ((err as { code?: unknown }).code === "ELOOP") {
-        return fileFault("the config file is not a regular file");
-      }
-      throw err;
-    }
-    try {
-      if (!fstatSync(fd).isFile()) {
-        return fileFault("the config file is not a regular file");
-      }
-      while (total < limit) {
-        const n = readSync(fd, buf, total, limit - total, null);
-        if (n === 0) break;
-        total += n;
-      }
-    } finally {
-      closeSync(fd);
-    }
-    if (total > BOOK_FILE_MAX_BYTES) {
-      return fileFault(
-        `the config file is larger than ${BOOK_FILE_MAX_BYTES} bytes`,
-      );
-    }
-    bytes = buf.subarray(0, total);
-  } catch (err) {
-    if ((err as { code?: unknown }).code === "ENOENT") {
-      return fileFault("the config file is missing");
-    }
-    throw err;
+/** The fixed message for a config the book read could not return. */
+function readFault(read: Exclude<ReadBookFileResult, { ok: true }>): string {
+  if (read.reason === "missing") return "the config file is missing";
+  if (read.reason === "too-large") {
+    return `the config file is larger than ${BOOK_FILE_MAX_BYTES} bytes`;
   }
+  // CAP-008 criterion 30: a socket swapped in after the lstat fails the open
+  // with ENXIO (Linux) or EOPNOTSUPP (macOS); a swapped entry is not regular.
+  if (
+    read.reason === "not-regular" ||
+    read.errno === "ENXIO" ||
+    read.errno === "EOPNOTSUPP"
+  ) {
+    return "the config file is not a regular file";
+  }
+  return `the config file cannot be read (${read.errno ?? "UNKNOWN"})`;
+}
+
+/**
+ * Reads and validates `<root>/.capdesk/config.yaml` (ADR-0020 rule 1) through
+ * the book read (ADR-0004 gf-arch24 item 2): each component listed and lstat-ed,
+ * opened without following a link or blocking, bounded. Also gives the
+ * `git.autocommit` doctor uses: the parsed boolean, otherwise true (item 4).
+ */
+export function readConfig(root: string): {
+  result: ConfigResult;
+  autocommit: boolean;
+} {
+  const read = readBookFile(root, CONFIG_FILE, BOOK_FILE_MAX_BYTES);
+  if (!read.ok) return { result: fileFault(readFault(read)), autocommit: true };
   let text: string;
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    text = new TextDecoder("utf-8", { fatal: true }).decode(read.bytes);
   } catch {
-    return fileFault("the config file is not valid UTF-8");
+    return {
+      result: fileFault("the config file is not valid UTF-8"),
+      autocommit: true,
+    };
   }
   const parsed = parseBook(text);
   if (!parsed.ok) {
-    return fileFault(
-      `the config file is not valid YAML: ${parsed.reason}`,
-      parsed.line,
-    );
+    return {
+      result: fileFault(
+        `the config file is not valid YAML: ${parsed.reason}`,
+        parsed.line,
+      ),
+      autocommit: true,
+    };
   }
-  return checkConfig(parsed.value);
+  const value: unknown = parsed.value;
+  const autocommit = has(value, ["git", "autocommit"])
+    ? (value as { git: { autocommit: unknown } }).git.autocommit
+    : undefined;
+  return {
+    result: checkConfig(value),
+    autocommit: typeof autocommit === "boolean" ? autocommit : true,
+  };
+}
+
+/** Loads and validates `<root>/.capdesk/config.yaml` (ADR-0020 rule 1). */
+export function loadConfig(root: string): ConfigResult {
+  return readConfig(root).result;
 }
