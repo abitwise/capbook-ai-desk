@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-067-qe2 | claude-code | claude-code |  | 2026-11-29T18:36:26.663Z |
+| cap-067-sec2 | claude-code | claude-code |  | 2026-11-29T18:43:33.744Z |
