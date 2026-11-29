@@ -164,10 +164,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 1/3)
 - [CAP-008] doctor reports changes made around the core  (owner: Software Engineer, since: 2026-11-29)
 
-## In Review (WIP 1/3)
-- [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: QE/E2E, since: 2026-11-29)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
+## In Security/NFR (WIP 2/2)
+- [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Security/NFR, since: 2026-11-29)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 1/4)
