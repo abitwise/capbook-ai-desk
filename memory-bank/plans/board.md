@@ -147,13 +147,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-077] src/core lint: no ambient declarations; tier (a) process properties allow-list (ADR-0002 rule 2, gf-arch46)  (owner: BA/PM, since: 2026-11-29)
 
-## Ready (WIP 6/8)
+## Ready (WIP 5/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
-- [CAP-076] Ledger read and append that never block or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
@@ -162,9 +161,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-062] positions diff command  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 2/3)
+## In Development (WIP 3/3)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Software Engineer, since: 2026-11-29)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Software Engineer, since: 2026-11-29)
+- [CAP-076] Ledger read and append that never block or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 0/3)
 
