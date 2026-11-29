@@ -563,10 +563,16 @@ function problemLine(p: Problem<string>): string {
 
 // One `  stack: ` line per LF-separated part of a stack, empty parts included, so a
 // thrown message or frame can never start a line of its own (ADR-0007 gf-arch33).
+// A part of printable ASCII only holds nothing to escape: the value escape would
+// return it unchanged, so it is skipped for speed (a stack has many such parts).
+const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
 function stackLines(stack: string): string {
   return stack
     .split("\n")
-    .map((part) => `  stack: ${escapeValue(part)}\n`)
+    .map(
+      (part) =>
+        `  stack: ${PRINTABLE_ASCII.test(part) ? part : escapeValue(part)}\n`,
+    )
     .join("");
 }
 
