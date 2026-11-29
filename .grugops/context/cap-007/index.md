@@ -41,6 +41,8 @@
 | 2026-11-29T11:06:55.621Z | failed-attempt | orchestrator | high |  | Cause: gate. QE delta check cap-007-qe4 of the main catch-up merge acfd594 ended BLOCKED_NEEDS_FIX (QE note 20261129T110604Z-qe-e2e-observation-846b8780), 2026-11-29. The merge resolutions are sound (true unions, gf-arch28 change exact, R2 files byte-identical). Missing merge duty: CAP-007's init text renderers never got CAP-055's value escape, which Tech Lead plan 0ac65d46 l.239-241, CAP-007 criterion 2 and ADR-0007 gf-arch21 assign to whichever of CAP-007 and CAP-055 lands second. |
 | 2026-11-29T11:09:35.933Z | decision | tech-lead | high |  | Move: hand-off |
 | 2026-11-29T11:10:16.293Z | decision | orchestrator | high |  | Human answer under the owner's standing delegation (Workflow 04 step 15, gate-failure stop, exhaust_self_fix_budget default block): **yes**. |
+| 2026-11-29T11:11:35.402Z | decision | tech-lead | high |  | Confirmed: yes |
+| 2026-11-29T11:11:57.735Z | decision | orchestrator | high |  | Step 16, 2026-11-29: Tech Lead move 20261129T110935Z-tech-lead-decision-5cc3955f (hand-off, To: software-engineer, Cause-id 20261129T110655Z-orchestrator-failed-attempt-450b6469), owner answer under delegation 20261129T111016Z-orchestrator-decision-53d0c516, Tech Lead Confirmed: yes 20261129T111135Z-tech-lead-decision-e5fa33a3. Move: CAP-007 Blocked -> Ready for Dev -> In Development (WIP 2/3). Subtask cap-007-r5, adapter grugops-software-engineer-senior, on grugops/ticket-to-pr-CAP-007 from d3a2bba: G1 and G2 in src/cli/commands.ts only, per the move note; then Tech Lead diff check, QE short delta, Security/NFR cap-007-sec4 (which also rates G3). Subtask cap-007-tl7 closed. |
 
 ## Superseded (history)
 
