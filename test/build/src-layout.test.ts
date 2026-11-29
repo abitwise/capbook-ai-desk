@@ -389,3 +389,136 @@ describe("import boundary: no % in a src/core specifier (CAP-052 B3, gf-arch26)"
     ).toEqual([]);
   });
 });
+
+// CAP-063 criteria 4 to 6 (ADR-0002 rule 2, gf-arch26, gf-arch27): a node: specifier in
+// a src/core file must be on its tier's list, matched as the whole specifier. Tier (a)
+// is all of src/core; tiers (b) and (c) are src/core/{model,context,artifacts}.
+describe("import boundary: node: built-ins per tier (CAP-063, gf-arch26)", () => {
+  const tierA = [
+    "node:fs",
+    "node:fs/promises",
+    "node:path",
+    "node:child_process",
+    "node:crypto",
+    "node:process",
+    "node:util/types",
+  ];
+  const line = (file: string, specifier: string) =>
+    `${file}: import-boundary rule: ${specifier}`;
+
+  it.each([
+    "node:sqlite",
+    "node:repl",
+    "node:cluster",
+    "node:wasi",
+    "node:diagnostics_channel",
+    "node:trace_events",
+  ])("refuses %s in src/core/book/x.ts with one failure line", (specifier) => {
+    expect(
+      checkSrc(
+        ["src/core/book/x.ts"],
+        reading(`import a from "${specifier}";`),
+      ),
+    ).toEqual([line("src/core/book/x.ts", specifier)]);
+  });
+
+  it.each([
+    ["src/core/model/x.ts", "node:sqlite"],
+    ["src/core/context/x.ts", "node:sqlite"],
+    ["src/core/artifacts/x.ts", "node:sqlite"],
+    ["src/core/model/x.ts", "node:fs"],
+    ["src/core/model/x.ts", "node:fs/promises"],
+    ["src/core/model/x.ts", "node:path"],
+    ["src/core/model/x.ts", "node:child_process"],
+    ["src/core/model/x.ts", "node:process"],
+  ])("refuses %s importing %s with one failure line", (file, specifier) => {
+    expect(checkSrc([file], reading(`import a from "${specifier}";`))).toEqual([
+      line(file, specifier),
+    ]);
+  });
+
+  it("reads only src/core files: node:sqlite in src/cli gives no failure", () => {
+    expect(
+      checkSrc(["src/cli/x.ts"], reading('import a from "node:sqlite";')),
+    ).toEqual([]);
+  });
+
+  it.each(tierA)("accepts %s in src/core/book/x.ts", (specifier) => {
+    expect(
+      checkSrc(
+        ["src/core/book/x.ts"],
+        reading(`import a from "${specifier}";`),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each(["node:crypto", "node:util/types"])(
+    "accepts %s in src/core/model/x.ts",
+    (specifier) => {
+      expect(
+        checkSrc(
+          ["src/core/model/x.ts"],
+          reading(`import a from "${specifier}";`),
+        ),
+      ).toEqual([]);
+    },
+  );
+});
+
+// CAP-063 criterion 8 (ADR-0002 rule 2, gf-arch30, CAP-052 QE N1): Node reads a specifier
+// as a URL (it ends the path at ? or # and drops TAB, LF and CR) while the checker reads
+// a posix path. The whole specifier must be ASCII letters, digits, . _ - and /, plus one
+// leading node:; anything else is refused, never decoded. The TAB, LF and CR forms are
+// written as escapes in the virtual source (ts.preProcessFile unescapes them), and the
+// expected line holds the run-time character.
+describe("import boundary: plain specifier characters (CAP-063, CAP-052 QE N1, gf-arch30)", () => {
+  it.each([
+    [
+      "../../cli/zzq_target.js?/../../core/model/zzq_decoy.js",
+      "../../cli/zzq_target.js?/../../core/model/zzq_decoy.js",
+    ],
+    [
+      "../../cli/zzq_target.js#/../../core/model/zzq_decoy.js",
+      "../../cli/zzq_target.js#/../../core/model/zzq_decoy.js",
+    ],
+    ["../.\\t./cli/x.js", "../.\t./cli/x.js"],
+    ["../.\\n./cli/x.js", "../.\n./cli/x.js"],
+    ["../.\\r./cli/x.js", "../.\r./cli/x.js"],
+    [
+      "../../../node_modules/yaml/dist/index.js?/../../../../src/core/model/y.js",
+      "../../../node_modules/yaml/dist/index.js?/../../../../src/core/model/y.js",
+    ],
+  ])("refuses %j with one failure line", (written, specifier) => {
+    expect(
+      checkSrc(
+        ["src/core/model/x.ts"],
+        reading(`export { where } from "${written}";`),
+      ),
+    ).toEqual([`src/core/model/x.ts: import-boundary rule: ${specifier}`]);
+  });
+
+  it("accepts the control ../model/hash.js", () => {
+    expect(
+      checkSrc(
+        ["src/core/model/x.ts"],
+        reading('import { h } from "../model/hash.js";'),
+      ),
+    ).toEqual([]);
+  });
+});
+
+// CAP-063 criterion 9 (ADR-0002 rule 2, gf-arch30 with gf-arch26): a specifier that both
+// the character rule and the tier list refuse gives one failure line, not two.
+describe("import boundary: one line per specifier (CAP-063, gf-arch30)", () => {
+  it.each(["src/core/book/x.ts", "src/core/model/x.ts"])(
+    "gives node:crypto?x in %s exactly one failure line",
+    (file) => {
+      expect(
+        checkSrc(
+          [file],
+          reading('import { createHash } from "node:crypto?x";'),
+        ),
+      ).toEqual([`${file}: import-boundary rule: node:crypto?x`]);
+    },
+  );
+});
