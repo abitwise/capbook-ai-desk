@@ -15,3 +15,5 @@
 | 2026-11-29T19:54:28.534Z | decision | software-engineer | high |  | # CAP-075 fix round (cap-075-dev2): narrow RangeError catch around toJS |
 | 2026-11-29T19:56:21.241Z | observation | orchestrator | high |  | CAP-075 Orchestrator clean-room re-check of the fix round, 2026-11-29. Head 62a8b11 on 0da8e12: bdab4ba the failing test file yaml-tojs-overflow.test.ts, 62a8b11 the RangeError-only guard around doc.toJS() in yaml.ts. Engineer note: f16d16b3. |
 | 2026-11-29T20:21:27.156Z | observation | qe-e2e | high |  | # CAP-075 QE re-check (cap-075-qe2): FAIL, BLOCKED_NEEDS_FIX |
+| 2026-11-29T21:08:29.775Z | decision | tech-lead | high |  | # CAP-075 Tech Lead plan amendment (cap-075-tl3): one RangeError guard around the whole parse, and a key-anchor pass |
+| 2026-11-29T21:09:41.128Z | decision | orchestrator | high |  | CAP-075 fix round 2 routed, 2026-11-29. Tech Lead amendment ee180d2d accepted. Sum 7, mid. Same branch, on top of 54d18ea. |
