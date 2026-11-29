@@ -1,0 +1,8 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-078
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-29T22:52:40.293Z | decision | tech-lead | high |  | Tech Lead plan for CAP-078 (subtask cap-078-tl, Workflow 04 step 2). Level: mid. Adapter: grugops-software-engineer-mid. Sum 5. |

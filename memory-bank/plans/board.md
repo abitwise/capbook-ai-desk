@@ -149,13 +149,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-079] INTERNAL_ERROR gives fixed text for a Node system error - no absolute path from errno messages (R-076-1)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-080] Book read hardening: listDir drops only ENOENT; ENXIO and EOPNOTSUPP opens are not-regular  (owner: BA/PM, since: 2026-11-29)
 
-## Ready (WIP 6/8)
+## Ready (WIP 5/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
-- [CAP-078] parseLedger gives fixed text for a non-JSON ledger line - no ledger bytes in the message (R-076-2)  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
@@ -163,8 +162,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
 - [CAP-062] positions diff command  (owner: Software Engineer, since: 2026-11-29)
+- [CAP-078] parseLedger gives fixed text for a non-JSON ledger line - no ledger bytes in the message (R-076-2)  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 1/3)
 - [CAP-008] doctor reports changes made around the core  (owner: QE/E2E, since: 2026-11-29)
