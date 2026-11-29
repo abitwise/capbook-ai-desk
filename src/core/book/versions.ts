@@ -6,7 +6,13 @@
 import type { ErrorCode } from "../codes.js";
 import { parseBook, stringifyBook } from "../model/yaml.js";
 import type { Problem } from "../result.js";
-import { listDir, readBookFile, type DirEntry } from "./read.js";
+import { BOOK_FILE_MAX_BYTES, CHECK_ERRORS_MAX } from "./config.js";
+import {
+  listDir,
+  readBookFile,
+  VERSION_FILE_MAX_BYTES,
+  type DirEntry,
+} from "./read.js";
 
 export type VersionReadCode = Extract<
   ErrorCode,
@@ -85,7 +91,7 @@ export function readHeads(root: string): HeadsResult {
     ok: false,
     errors: [fileModified(STATE_YAML, message, field)],
   });
-  const read = readBookFile(root, STATE_YAML);
+  const read = readBookFile(root, STATE_YAML, BOOK_FILE_MAX_BYTES);
   if (!read.ok) {
     if (read.reason === "missing") {
       return {
@@ -102,6 +108,9 @@ export function readHeads(root: string): HeadsResult {
     }
     if (read.reason === "not-regular") {
       return fail("the heads file is not a regular file");
+    }
+    if (read.reason === "too-large") {
+      return fail(`the heads file is larger than ${BOOK_FILE_MAX_BYTES} bytes`);
     }
     return fail(`the heads file cannot be read (${read.errno ?? "UNKNOWN"})`);
   }
@@ -147,6 +156,17 @@ export function readHeads(root: string): HeadsResult {
             "the heads file holds a key other than policy and positions",
             key,
           ),
+    );
+  }
+  // ADR-0006 gf-arch32: at most CHECK_ERRORS_MAX problems, then one count problem.
+  const total = errors.length;
+  if (total > CHECK_ERRORS_MAX) {
+    errors.length = CHECK_ERRORS_MAX;
+    errors.push(
+      fileModified(
+        STATE_YAML,
+        `the heads file has ${total} faults; only the first ${CHECK_ERRORS_MAX} are listed`,
+      ),
     );
   }
   const [first, ...rest] = errors;
@@ -204,18 +224,19 @@ export function readVersion(
       );
       continue;
     }
-    const read = readBookFile(root, file);
+    const read = readBookFile(root, file, VERSION_FILE_MAX_BYTES);
     if (!read.ok) {
       // Listed, then gone: a concurrent delete, so not a candidate.
       if (read.reason === "missing") continue;
-      errors.push(
-        fileModified(
-          file,
-          read.reason === "not-regular"
-            ? "the stored version is not a regular file"
-            : `the stored version cannot be read (${read.errno ?? "UNKNOWN"})`,
-        ),
-      );
+      let message: string;
+      if (read.reason === "not-regular") {
+        message = "the stored version is not a regular file";
+      } else if (read.reason === "too-large") {
+        message = `the stored version is larger than ${VERSION_FILE_MAX_BYTES} bytes`;
+      } else {
+        message = `the stored version cannot be read (${read.errno ?? "UNKNOWN"})`;
+      }
+      errors.push(fileModified(file, message));
       continue;
     }
     const hash = opts.sha256 ? opts.sha256(read.bytes) : read.sha256;
