@@ -4,4 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | gf-plan36 | claude-code | claude-code |  | 2026-11-29T15:07:28.499Z |
-| cap-071-tl1 | claude-code | claude-code |  | 2026-11-29T15:07:54.471Z |
+| cap-071-dev | claude-code | claude-code | mid | 2026-11-29T15:11:21.141Z |
