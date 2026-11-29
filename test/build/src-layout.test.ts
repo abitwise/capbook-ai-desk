@@ -293,7 +293,8 @@ describe("src layout checker edge cases (QE)", () => {
       'import b from "../../cli/../core/y.js";',
       'import c from "..";',
     ].join("\n");
-    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([]);
+    // CAP-073 criterion 6 (gf-arch40): the importer is tier (a), so the path shape is still tested.
+    expect(checkSrc(["src/core/positions/x.ts"], reading(text))).toEqual([]);
   });
 
   it("strips GIT_* so a hook-set GIT_DIR and GIT_INDEX_FILE cannot reach another index", () => {
@@ -370,8 +371,9 @@ describe("import boundary: backslashes and yaml/zod subpaths (CAP-052 B1, B2)", 
       file === "src/core/book/x.ts"
         ? 'import e from "node:fs/promises";'
         : text;
+    // CAP-073 criterion 6 (gf-arch40): the importer is tier (a), so the path shape is still tested.
     expect(
-      checkSrc(["src/core/model/x.ts", "src/core/book/x.ts"], read),
+      checkSrc(["src/core/positions/x.ts", "src/core/book/x.ts"], read),
     ).toEqual([]);
   });
 });
