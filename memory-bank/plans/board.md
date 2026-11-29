@@ -165,11 +165,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Software Engineer, since: 2026-11-29)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Software Engineer, since: 2026-11-29)
 
-## In Review (WIP 2/3)
-- [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: QE/E2E, since: 2026-11-29)
+## In Review (WIP 1/3)
 - [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: QE/E2E, since: 2026-11-29)
 
-## In Security/NFR (WIP 1/2)
+## In Security/NFR (WIP 2/2)
+- [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Security/NFR, since: 2026-11-29)
 - [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 0/4)
