@@ -16,6 +16,13 @@ import path from "node:path";
 import type { ErrorCode, WarningCode } from "../codes.js";
 import { byCodeUnit } from "../model/order.js";
 import type { Errors, Problem } from "../result.js";
+import {
+  buildApproval,
+  readInstruction,
+  type Approval,
+  type ApprovalInput,
+  type ApprovalItem,
+} from "./approval.js";
 import { loadConfig, type Config } from "./config.js";
 import { commitBook } from "./git.js";
 import {
@@ -44,6 +51,20 @@ export interface WriteContext {
   now: string;
   pid: number;
   host: string;
+  /**
+   * Present on a gated apply only (ADR-0012): the approval check (group 4) runs
+   * after the config check and before the build, and the record goes into this
+   * write's ledger entry. Contract with CommandSpec.gated (src/cli): a command
+   * whose `gated` predicate is true passes this field, or the approval step 1
+   * accepted is dropped silently (Security/NFR R-a). Each gated command's own
+   * test shows its instruction reaches its ledger entry.
+   */
+  approval?: {
+    /** The approval the CLI took from argv; undefined when none was given. */
+    input: ApprovalInput | undefined;
+    /** The items the change set approves; sorted by the writer. */
+    items(changes: ChangeSet): ApprovalItem[];
+  };
 }
 
 export type WriteResult =
@@ -176,6 +197,7 @@ export function writeChangeSet(
   ctx: WriteContext,
   changes: ChangeSet,
   autocommit: boolean,
+  approval?: Approval,
 ): { ok: true; entry: LedgerEntry } | { ok: false; errors: Errors } {
   const [fault, ...faults] = checkChanges(root, changes);
   if (fault !== undefined) return { ok: false, errors: [fault, ...faults] };
@@ -210,6 +232,7 @@ export function writeChangeSet(
     profile: ctx.profile,
     run: ctx.run,
     files,
+    ...(approval === undefined ? {} : { approval }),
   });
   appendEntry(root, entry);
   if (autocommit) {
@@ -231,13 +254,18 @@ export const NO_CHANGE: Problem<WarningCode> = {
 };
 
 /**
- * Steps 1 and 2 and the config, then `step` on the locked book; the lock is
- * always released.
+ * Steps 1 and 2, the config and the approval check, then `step` on the locked
+ * book with the checked instruction (undefined when `ctx.approval` is absent);
+ * the lock is always released.
  */
 function onLockedBook<R>(
   root: string,
   ctx: WriteContext,
-  step: (config: Config, warnings: Problem<WarningCode>[]) => R,
+  step: (
+    config: Config,
+    warnings: Problem<WarningCode>[],
+    instruction: string | undefined,
+  ) => R,
 ): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
   const denied = profileDenied(ctx.profile);
   if (denied) return { ok: false, errors: denied, warnings: [] };
@@ -248,7 +276,15 @@ function onLockedBook<R>(
     // CAP-009 inserts ADR-0011 step 2a (the out-of-band scan) here.
     const loaded = loadConfig(root);
     if (!loaded.ok) return { ok: false, errors: loaded.errors, warnings };
-    return step(loaded.config, warnings);
+    // Group 4 (ADR-0026 gf-arch13): the approval check, before the build. It
+    // sits here so every writer on this path runs it (Security/NFR M1).
+    let instruction: string | undefined;
+    if (ctx.approval !== undefined) {
+      const read = readInstruction(ctx.approval.input);
+      if (!read.ok) return { ok: false, errors: [read.error], warnings };
+      instruction = read.instruction;
+    }
+    return step(loaded.config, warnings, instruction);
   } finally {
     releaseLock(locked.lock);
   }
@@ -260,12 +296,27 @@ function writeBuilt(
   ctx: WriteContext,
   config: Config,
   warnings: Problem<WarningCode>[],
+  instruction: string | undefined,
   changes: ChangeSet | { errors: Errors },
 ): WriteResult {
   if (!(changes instanceof Map)) {
     return { ok: false, errors: changes.errors, warnings };
   }
-  const written = writeChangeSet(root, ctx, changes, config.git.autocommit);
+  const approval =
+    ctx.approval === undefined || instruction === undefined
+      ? undefined
+      : buildApproval(
+          instruction,
+          ctx.approval.items(changes),
+          config.approval_mode,
+        );
+  const written = writeChangeSet(
+    root,
+    ctx,
+    changes,
+    config.git.autocommit,
+    approval,
+  );
   return { ...written, warnings };
 }
 
@@ -275,8 +326,8 @@ export function applyChanges(
   ctx: WriteContext,
   build: Build,
 ): WriteResult {
-  return onLockedBook(root, ctx, (config, warnings) =>
-    writeBuilt(root, ctx, config, warnings, build(config)),
+  return onLockedBook(root, ctx, (config, warnings, instruction) =>
+    writeBuilt(root, ctx, config, warnings, instruction, build(config)),
   );
 }
 
@@ -290,7 +341,7 @@ export function applyChangesOrUnchanged(
   ctx: WriteContext,
   build: BuildOrUnchanged,
 ): WriteResult | { ok: true; entry: null; warnings: Problem<WarningCode>[] } {
-  return onLockedBook(root, ctx, (config, warnings) => {
+  return onLockedBook(root, ctx, (config, warnings, instruction) => {
     const built = build(config);
     if (!(built instanceof Map) && "unchanged" in built) {
       return {
@@ -299,6 +350,6 @@ export function applyChangesOrUnchanged(
         warnings: [...warnings, built.unchanged],
       };
     }
-    return writeBuilt(root, ctx, config, warnings, built);
+    return writeBuilt(root, ctx, config, warnings, instruction, built);
   });
 }

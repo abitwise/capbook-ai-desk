@@ -13,6 +13,7 @@ import path from "node:path";
 import { canonicalJson } from "../model/canonical.js";
 import { sha256 } from "../model/hash.js";
 import { byCodeUnit } from "../model/order.js";
+import type { Approval } from "./approval.js";
 import { LEDGER_FILE } from "./paths.js";
 
 export const GENESIS_PREV = "0".repeat(64);
@@ -25,6 +26,8 @@ export interface LedgerFile {
 }
 
 export interface LedgerEntry {
+  /** The owner's approval on a gated write (ADR-0012); absent on every other entry. */
+  approval?: Approval;
   at: string;
   command: string;
   files: LedgerFile[];
@@ -40,12 +43,20 @@ export function bareSha256(data: string | Uint8Array): string {
   return sha256(data).slice("sha256:".length);
 }
 
-/** The next entry after `last` (genesis when undefined); files sorted by path. */
+/**
+ * The next entry after `last` (genesis when undefined); files sorted by path. An
+ * approval goes into the body before hashing, and only when given: canonicalJson
+ * refuses an undefined value, and an absent key keeps every older hash unchanged.
+ */
 export function makeEntry(
   last: LedgerEntry | undefined,
-  fields: Pick<LedgerEntry, "at" | "command" | "profile" | "run" | "files">,
+  fields: Pick<
+    LedgerEntry,
+    "approval" | "at" | "command" | "profile" | "run" | "files"
+  >,
 ): LedgerEntry {
   const body = {
+    ...(fields.approval === undefined ? {} : { approval: fields.approval }),
     at: fields.at,
     command: fields.command,
     files: [...fields.files].sort((a, b) => byCodeUnit(a.path, b.path)),
