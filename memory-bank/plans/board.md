@@ -164,12 +164,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Tech Lead, since: 2026-11-29)
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 2/2)
-- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Security/NFR, since: 2026-11-29)
+## In Security/NFR (WIP 1/2)
 - [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 2/4)
