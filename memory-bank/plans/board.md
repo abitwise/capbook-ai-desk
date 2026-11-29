@@ -148,7 +148,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
-## Ready (WIP 8/8)
+## Ready (WIP 7/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
@@ -156,16 +156,16 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-062] positions diff command  (owner: BA/PM, since: 2026-11-28)
 - [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: BA/PM, since: 2026-11-29)
-- [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 3/6)
+## Ready for Dev (WIP 4/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
+- [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Tech Lead, since: 2026-11-29)
 
 ## In Development (WIP 1/3)
 - [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: Software Engineer, since: 2026-11-29)
