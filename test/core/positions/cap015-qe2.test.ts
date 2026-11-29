@@ -33,6 +33,21 @@ const ctx: WriteContext = {
 
 type Position = ScopedChange["positions"][number];
 type Cash = ScopedChange["cash"][number];
+type ImportOrigin = Extract<ScopedChange["origin"], { kind: "import" }>;
+
+function origin(
+  account: string,
+  over: Partial<ImportOrigin> = {},
+): ImportOrigin {
+  return {
+    kind: "import",
+    account,
+    file: IMPORT_FILE,
+    format: "csv",
+    source: "generic",
+    ...over,
+  };
+}
 
 function position(account: string, over: Partial<Position> = {}): Position {
   return {
@@ -190,14 +205,14 @@ const cases: { name: string; bad: ScopedChange }[] = [
     name: "origin file that is not a full id",
     bad: {
       ...change("A", "2026-11-03"),
-      origin: { ...importOrigin("A"), file: "sha256:1" },
+      origin: origin("A", { file: "sha256:1" }),
     },
   },
   {
     name: 'origin source ""',
     bad: {
       ...change("A", "2026-11-03"),
-      origin: { ...importOrigin("A"), source: "" },
+      origin: origin("A", { source: "" }),
     },
   },
   {
@@ -268,11 +283,10 @@ describe("storeScopedVersion guard, sequences (cap-015-qe2)", () => {
         }),
       ],
       cash: [cash(account, { amount: "13579.24680" })],
-      origin: {
-        ...importOrigin(account),
+      origin: origin(account, {
         source: "QESOURCEMARKER",
         format: "QEFORMATMARKER",
-      },
+      }),
     };
     const e = thrownBy(() => storeScopedVersion(root, ctx, bad));
     expectFixedTypeError(e);
