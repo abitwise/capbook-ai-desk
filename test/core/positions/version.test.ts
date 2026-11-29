@@ -8,11 +8,11 @@ import {
   buildScoped,
   parseVersion,
   serializeVersion,
-  type CashRow,
   type PositionRow,
   type PositionVersion,
   type ScopedChange,
 } from "../../../src/core/positions/version.js";
+import { stringifyBook } from "../../../src/core/model/yaml.js";
 import {
   IMPORT_FILE,
   importOrigin,
@@ -65,38 +65,38 @@ describe("serializeVersion", () => {
     const { bytes, id } = serializeVersion(v1());
     expect(text(bytes)).toBe(
       [
-        "schema: 1",
-        "parent: null",
-        "origin:",
-        '  kind: "import"',
-        '  account: "B"',
-        `  file: "${IMPORT_FILE}"`,
-        '  format: "csv"',
-        '  source: "generic"',
-        'as_of: "2026-11-02"',
-        "accounts:",
-        '  - account: "A"',
-        '    as_of: "2026-11-01"',
-        '  - account: "B"',
-        '    as_of: "2026-11-02"',
-        "positions:",
-        '  - account: "A"',
-        '    instrument: "ETF-WORLD"',
-        '    quantity: "12.5"',
-        '    cost_basis: "1234.56"',
-        '    currency: "EUR"',
-        '  - account: "B"',
-        '    instrument: "BOND-EU"',
-        '    quantity: "3"',
-        '    cost_basis: "300.00"',
-        '    currency: "EUR"',
-        "cash:",
-        '  - account: "A"',
-        '    currency: "EUR"',
-        '    amount: "500.00"',
-        '  - account: "B"',
-        '    currency: "USD"',
-        '    amount: "10"',
+        '"schema": 1',
+        '"parent": null',
+        '"origin":',
+        '  "kind": "import"',
+        '  "account": "B"',
+        `  "file": "${IMPORT_FILE}"`,
+        '  "format": "csv"',
+        '  "source": "generic"',
+        '"as_of": "2026-11-02"',
+        '"accounts":',
+        '  - "account": "A"',
+        '    "as_of": "2026-11-01"',
+        '  - "account": "B"',
+        '    "as_of": "2026-11-02"',
+        '"positions":',
+        '  - "account": "A"',
+        '    "instrument": "ETF-WORLD"',
+        '    "quantity": "12.5"',
+        '    "cost_basis": "1234.56"',
+        '    "currency": "EUR"',
+        '  - "account": "B"',
+        '    "instrument": "BOND-EU"',
+        '    "quantity": "3"',
+        '    "cost_basis": "300.00"',
+        '    "currency": "EUR"',
+        '"cash":',
+        '  - "account": "A"',
+        '    "currency": "EUR"',
+        '    "amount": "500.00"',
+        '  - "account": "B"',
+        '    "currency": "USD"',
+        '    "amount": "10"',
         "",
       ].join("\n"),
     );
@@ -110,10 +110,10 @@ describe("serializeVersion", () => {
       file: IMPORT_FILE,
       accounts: ["A", "B"],
       kind: "manual",
-    } as PositionVersion["origin"];
+    };
     const out = text(serializeVersion(v).bytes);
     expect(out).toContain(
-      `origin:\n  kind: "manual"\n  accounts:\n    - "A"\n    - "B"\n  file: "${IMPORT_FILE}"\n  format: "trades"\n`,
+      `"origin":\n  "kind": "manual"\n  "accounts":\n    - "A"\n    - "B"\n  "file": "${IMPORT_FILE}"\n  "format": "trades"\n`,
     );
   });
 
@@ -183,8 +183,8 @@ describe("serializeVersion", () => {
     const out = text(bytes);
     for (const cp of [0x202e, 0x200b, 0x85])
       expect(out.includes(String.fromCodePoint(cp))).toBe(false);
-    expect(out).toContain('account: "NO"');
-    expect(out).not.toMatch(/account: NO\b/);
+    expect(out).toContain('"account": "NO"');
+    expect(out).not.toMatch(/"account": NO\b/);
     const parsed = parseYaml(out);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -202,13 +202,22 @@ describe("serializeVersion", () => {
     });
   });
 
-  it("throws on an account id with a lone surrogate (no UTF-8 form)", () => {
+  it("writes a lone surrogate in an account id as an ASCII YAML escape that round-trips", () => {
+    const lone = String.fromCharCode(0xd800);
     const v = v1();
-    v.accounts[0] = {
-      account: String.fromCharCode(0xd800),
-      as_of: "2026-11-01",
-    };
-    expect(() => serializeVersion(v)).toThrow(TypeError);
+    v.accounts[0] = { account: lone, as_of: "2026-11-01" };
+    v.positions = v.positions.filter((p) => p.account !== "A");
+    v.cash = v.cash.filter((c) => c.account !== "A");
+    const { bytes, id } = serializeVersion(v);
+    const out = text(bytes);
+    expect(out).toContain(`"account": "${String.fromCharCode(92)}ud800"`);
+    expect(out).toMatch(/^[\x20-\x7e\n]*$/);
+    expect(id).toMatch(/^sha256:[0-9a-f]{64}$/);
+    const back = parseVersion(bytes, "positions/x.yaml", parseYaml);
+    expect(back.ok && back.version.accounts.map((a) => a.account)).toEqual([
+      "B",
+      lone,
+    ]);
   });
 });
 
@@ -226,7 +235,7 @@ describe("parseVersion", () => {
   const bad = (mutate: (v: Record<string, unknown>) => void) => {
     const v = structuredClone(v1()) as unknown as Record<string, unknown>;
     mutate(v);
-    return text(serializeVersion(v as unknown as PositionVersion).bytes);
+    return stringifyBook(v);
   };
 
   it.each([
@@ -356,9 +365,9 @@ describe("buildScoped", () => {
     const oldText = text(serializeVersion(head).bytes);
     const newText = text(serializeVersion(v).bytes);
     const bLines = [
-      '  - account: "B"\n    as_of: "2026-11-02"\n',
-      '  - account: "B"\n    instrument: "BOND-EU"\n    quantity: "3"\n    cost_basis: "300.00"\n    currency: "EUR"\n',
-      '  - account: "B"\n    currency: "USD"\n    amount: "10"\n',
+      '  - "account": "B"\n    "as_of": "2026-11-02"\n',
+      '  - "account": "B"\n    "instrument": "BOND-EU"\n    "quantity": "3"\n    "cost_basis": "300.00"\n    "currency": "EUR"\n',
+      '  - "account": "B"\n    "currency": "USD"\n    "amount": "10"\n',
     ];
     for (const line of bLines) {
       expect(oldText).toContain(line);
@@ -435,7 +444,7 @@ describe("buildScoped", () => {
     const more = sameAsA("2026-11-01");
     more.cash = [
       ...more.cash,
-      { account: "A", currency: "USD", amount: "0" } as CashRow,
+      { account: "A", currency: "USD", amount: "0" },
     ];
     expect(buildScoped(v1(), V1_ID, more).kind).toBe("version");
     const less = sameAsA("2026-11-01");

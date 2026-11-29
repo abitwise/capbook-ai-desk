@@ -215,7 +215,7 @@ describe("readHeads", () => {
   it("gives FILE_MODIFIED for a symlinked state.yaml and does not follow it", () => {
     writeFileSync(
       join(outside, "state.yaml"),
-      "policy: null\npositions: null\n",
+      '"policy": null\n"positions": null\n',
     );
     mkdirSync(join(root, ".capdesk"));
     symlinkSync(
@@ -454,10 +454,10 @@ describe("candidates and nextNumber", () => {
 describe("stateYaml", () => {
   it("writes both heads in key order, null or a quoted full id", () => {
     expect(stateYaml({ policy: null, positions: null })).toBe(
-      "policy: null\npositions: null\n",
+      '"policy": null\n"positions": null\n',
     );
     expect(stateYaml({ policy: null, positions: ID_A })).toBe(
-      `policy: null\npositions: "${ID_A}"\n`,
+      `"policy": null\n"positions": "${ID_A}"\n`,
     );
     // Round trip through the reader.
     put(
