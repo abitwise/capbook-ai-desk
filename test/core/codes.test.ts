@@ -91,6 +91,10 @@ const CAP008 = [
   "UNCOMMITTED",
 ];
 
+// The version write cap (ADR-0006 "The write cap", ADR-0026 gf-arch39, CAP-074):
+// one exit-2 error.
+const WRITE_CAP = ["VERSION_TOO_LARGE"];
+
 interface Row {
   code: string;
   kind: string;
@@ -123,14 +127,15 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes and the 5 CAP-008 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes and the write-cap code", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
     expect(CAP015).toHaveLength(4);
     expect(APPROVAL).toHaveLength(3);
     expect(CAP008).toHaveLength(5);
-    expect(keys).toHaveLength(54);
+    expect(WRITE_CAP).toHaveLength(1);
+    expect(keys).toHaveLength(55);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -139,6 +144,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP015,
         ...APPROVAL,
         ...CAP008,
+        ...WRITE_CAP,
       ].sort(),
     );
   });
@@ -184,6 +190,26 @@ describe("code registry (criterion 5)", () => {
         { code, kind: "error", exit: "2" },
       ]);
     }
+  });
+
+  it("has VERSION_TOO_LARGE as an exit-2 error, documented once with its ADR-0026 hint", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    expect(CODES.VERSION_TOO_LARGE).toEqual({ kind: "error", exit: 2 });
+    expect(docRows().filter((r) => r.code === "VERSION_TOO_LARGE")).toEqual([
+      { code: "VERSION_TOO_LARGE", kind: "error", exit: "2" },
+    ]);
+    expect(doc).toContain(
+      "\n- `VERSION_TOO_LARGE`: a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)\n",
+    );
+    const line = doc
+      .split("\n")
+      .find((l) => l.startsWith("| `VERSION_TOO_LARGE` "));
+    const commands = (line ?? "").split("|")[4]?.trim();
+    expect(commands).toMatch(/^every command that writes a stored version/);
+    expect(line).toContain("ADR-0026 (gf-arch39)");
   });
 
   it("has the 3 input-file codes as exit-2 errors with their ADR-0026 hints documented", () => {

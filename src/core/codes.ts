@@ -73,6 +73,8 @@ export const CODES = {
   INSTALL_DRIFT: usage,
   OWNER_EDIT: usage,
   UNCOMMITTED: usage,
+  // The version write cap (CAP-074): ADR-0006 "The write cap", ADR-0026 gf-arch39.
+  VERSION_TOO_LARGE: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;
