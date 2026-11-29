@@ -109,6 +109,11 @@ function runChild(
     let stdout = "";
     let stderr = "";
     let timedOut = false;
+    if (child.stdout === null || child.stderr === null) {
+      child.kill("SIGKILL");
+      reject(new Error("the child has no stdout or stderr pipe"));
+      return;
+    }
     child.stdout.setEncoding("utf8").on("data", (d: string) => (stdout += d));
     child.stderr.setEncoding("utf8").on("data", (d: string) => (stderr += d));
     const timer = setTimeout(() => {
