@@ -11,3 +11,4 @@
 {"id":"20261129T184255Z-qe-e2e-observation-f711e9ba","kind":"observation","by":"qe-e2e","at":"2026-11-29T18:42:55.532Z","verified_by":"","confidence":"high","refs":["CAP-067","ADR-0006"],"supersedes":null}
 {"id":"20261129T184737Z-security-nfr-decision-28ea7a81","kind":"decision","by":"security-nfr","at":"2026-11-29T18:47:37.445Z","verified_by":"","confidence":"high","refs":["CAP-067","ADR-0006"],"supersedes":null}
 {"id":"20261129T184824Z-orchestrator-decision-bb7c4b9b","kind":"decision","by":"orchestrator","at":"2026-11-29T18:48:24.539Z","verified_by":"","confidence":"high","refs":["CAP-067","CAP-064"],"supersedes":null}
+{"id":"20261129T190347Z-orchestrator-observation-4d5054d2","kind":"observation","by":"orchestrator","at":"2026-11-29T19:03:47.421Z","verified_by":"","confidence":"high","refs":["CAP-070","CAP-012","CAP-072","CAP-067","main@a5ee32c"],"supersedes":null}
