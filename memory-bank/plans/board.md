@@ -18,6 +18,7 @@ _Updated: 2026-11-29 by Orchestrator
     ## In Development (WIP -1/3)         limited   — live count left, config limit right
     ## Backlog (WIP unlimited)          unlimited
     ## Blocked (visible, time-tracked)  blocked   — this exact name, and no WIP limit
+- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-29)
 
   An H2 with any other suffix opens NO column: `## Columns (spec §6.1)` and `## Conventions` are
   ordinary sections, not empty columns. An H3 never opens a column. A heading starts at column one.
@@ -159,17 +160,16 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 1/6)
+## Ready for Dev (WIP 0/6)
+
+## In Development (WIP 1/3)
 - [CAP-081] Load-stable tests: config-bounds and approval-qe timeouts, cap076-qe fd count  (owner: Software Engineer, since: 2026-11-29)
 
-## In Development (WIP 0/3)
-
-## In Review (WIP 1/3)
-- [CAP-062] positions diff command  (owner: QE/E2E, since: 2026-11-29)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 2/2)
+- [CAP-062] positions diff command  (owner: Security/NFR, since: 2026-11-29)
 - [CAP-080] Book read hardening: listDir drops only ENOENT; ENXIO and EOPNOTSUPP opens are not-regular  (owner: Security/NFR, since: 2026-11-29)
-- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 1/4)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
