@@ -102,6 +102,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-061] git runs with an environment built in src/cli, without inherited GIT_* variables  (owner: BA/PM, since: 2026-11-28)
 - [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: BA/PM, since: 2026-11-29)
 - [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: BA/PM, since: 2026-11-29)
+- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: BA/PM, since: 2026-11-29)
+- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and removal  (owner: BA/PM, since: 2026-11-29)
+- [CAP-069] Book file and directory permissions on a shared machine  (owner: BA/PM, since: 2026-11-29)
 
 - [EPIC-001] M0 Walking skeleton  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-002] M1 Allocations, journal and dossiers  (owner: BA/PM, since: 2026-11-27)
