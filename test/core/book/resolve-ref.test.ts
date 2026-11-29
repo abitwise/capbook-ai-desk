@@ -31,7 +31,7 @@ const NOT_FOUND = (field: string) => ({
   code: "REF_NOT_FOUND",
   message: "no stored positions version matches the reference",
   field,
-  hint: "pass the id of a stored version in positions/",
+  hint: "pass a version id the book printed",
 });
 
 describe("checkRef: the reference check, before any file is opened", () => {

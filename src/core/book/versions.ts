@@ -337,13 +337,14 @@ const REF_FORM = /^(sha256:[0-9a-f]{64}|[0-9a-f]{16})$/;
 const HINT_REF_MALFORMED =
   "pass sha256:<64 hex> or its first 16 hex, in lower case";
 const HINT_REF_AMBIGUOUS = "give the full id";
+const HINT_REF_NOT_FOUND = "pass a version id the book printed";
 
 function refNotFound(kind: VersionKind, field: string): RefProblem {
   return {
     code: "REF_NOT_FOUND",
     message: `no stored ${kind} version matches the reference`,
     field,
-    hint: `pass the id of a stored version in ${kind}/`,
+    hint: HINT_REF_NOT_FOUND,
   };
 }
 
