@@ -64,6 +64,8 @@ Pointer (Architect/Design, subtask gf-arch25, 2026-11-28). The policy check's co
 
 The text below is not edited.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers Q1 to Q3 of CAP-066 (context `gf-plan26`, note 20261129T113710Z-ba-pm-decision-c71852b6). The inputs are CAP-007 Security/NFR S2 (context `cap-007`, note 20261129T112757Z-security-nfr-decision-0d856c4a) and CAP-015 Security/NFR N4 (context `cap-015`, note 20261129T113332Z-security-nfr-decision-de1895b0). One rule covers both, for the two fixed-schema core files `.capdesk/config.yaml` and `.capdesk/state.yaml`. The 64-code-point cut covers a key read from them. Their check lists at most 200 problems plus one count problem. Each is read with a 64 KiB bound. Stored versions get a 16 MiB read bound. The Output section gains two bullets, marked "(gf-arch32)". The full rules are in ADR-0020 rule 1 (the config file), ADR-0006 gf-arch22 item 4 (`state.yaml` and versions) and ADR-0004 gf-arch24 items 2 and 6 (the book read and doctor). No new code. No owner decision changes, and the owner is not needed.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -126,6 +128,11 @@ The text below is not edited.
   - The reader itself stays exact (CAP-016). In M0 the only such field is `COLUMN_UNKNOWN` (ADR-0026, gf-arch15).
   - Not cut: the `data` values that feed an exact command, `data.unmapped[].identifiers` and the commands built from them. A cut identifier would give a wrong `map_command`. The 1 MiB input cap bounds them (ADR-0026, gf-arch15).
   - Why 64: the longest ADR-0006 column name is 10 characters, so 64 is enough to recognise a mistyped name, and it bounds the output from one hostile header name.
+  - (gf-arch32) **A key read from a book file is cut the same way.** That covers each unknown key of `.capdesk/config.yaml` (ADR-0020 rule 1, gf-arch32) and each extra key of `.capdesk/state.yaml` (ADR-0006, gf-arch32). The gf-arch15 data-slot rule already counts a book file as untrusted text, and a pull from the owner's remote can carry one.
+    - Only the key segment is cut. A segment taken from the code's own schema, such as `git.` in `git.<key>`, is kept.
+    - Two keys that cut to the same value give two problems with the same `field`. Both are listed, so the count is exact (as gf-arch24 does for names decoded with U+FFFD).
+    - Not cut: a book-relative path in `file` (gf-arch24). A cut path would name no file, and the file system bounds a name.
+    - A shared cut helper is optional. CAP-015 cuts inline in `versions.ts`, and this ADR does not ask for that code to move.
 - ~~(gf-arch15) **Every failing row stays listed.** The refused-import contract below is unchanged, and `errors[]` has no count cap in M0. That follows owner decision 8.~~
   - ~~Under the 1 MiB input cap, Security/NFR measured the worst hostile file (a wide header) at 1.05 million errors, 178 MB of error JSON and 833 MB peak RSS. It still serialises. The cap is 2 MiB at most for that reason.~~
   - ~~This residual is accepted, owner architect-design. A cap on the count would change owner decision 8, so it goes to the owner as a question. It is not decided here.~~
@@ -136,6 +143,11 @@ The text below is not edited.
 
     Other refusals of these two commands (usage checks, `NOT_A_BOOK`, `HEAD_MOVED`, `APPROVAL_REQUIRED` and the rest) are not affected. Nor is any other command, except for the checks the gf-arch18 bullets below add. `warnings[]` is never capped.
   - (gf-arch24) **Not under the cap: doctor's findings, and the findings list of step 2a.** NFR-04 says that every out-of-band change is reported by `doctor` with its code. A cap would change that wording, so a cap there is the owner's question, if a measured book ever needs one (ADR-0004, gf-arch24 item 6).
+  - (gf-arch32) **The config check and the heads check: the same 200, with a count problem instead of `data.errors_total`.** Each lists at most 200 problems, using the same constant. When it found more, one more problem follows: the file's own code, the file, no `field`, and a fixed message holding only the total. ADR-0020 rule 1 (gf-arch32) and ADR-0006 (gf-arch32) give the exact text.
+    - Why not `data.errors_total`: these checks run where only `errors[]` travels, in bookGate, the writer, `ledger adopt`, doctor's list and the version reads. So `data` is not theirs, and CAP-007 criterion 13 asserts `data` is `{}` on a config refusal. In doctor, a total would have to count findings that are not capped.
+    - The count problem is a real error: the file is invalid, and it has that many faults. No code is added.
+    - With 200 or fewer faults, nothing changes from CAP-007 and CAP-015 as built.
+    - doctor lists what these checks return. Its own findings stay uncapped (ADR-0004, gf-arch32 in item 6).
   - (gf-arch18) **A generic JSON import (CAP-019)** is `positions import` with a JSON file. So its row check is under the cap as written above, including the input file read before it. ADR-0026 already names the `<file>` of `positions import` for that read. In the order, its JSON stage takes the place of the CSV and header stages, and its rows stage runs in array order.
   - (gf-arch18) **Also under the cap: the policy check and the instrument check.** The same rule applies, with the same constant and the same `data.errors_total`, to:
     - `policy validate <file>` and `policy set <file>`, on the dry run and the apply: the check of the named policy file, which covers the ADR-0006 schema and rules and the ADR-0009 checks (`SLEEVE_IN_USE`, and the merged-master check of `--instruments`), including the input file reads before it;

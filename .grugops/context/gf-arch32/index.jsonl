@@ -1,0 +1,2 @@
+{"id":"20261129T114511Z-architect-design-decision-baee9f49","kind":"decision","by":"architect-design","at":"2026-11-29T11:45:11.137Z","verified_by":"","confidence":"high","refs":["CAP-066","CAP-007","CAP-015"],"supersedes":null}
+{"id":"20261129T114554Z-orchestrator-decision-7281f0cf","kind":"decision","by":"orchestrator","at":"2026-11-29T11:45:54.733Z","verified_by":"","confidence":"high","refs":["CAP-066","CAP-015"],"supersedes":null}

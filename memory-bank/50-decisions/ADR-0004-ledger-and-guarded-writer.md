@@ -18,6 +18,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Answers System Analyst
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch29). Answers the BA/PM question on CAP-008 criterion 28 (context `gf-plan24`, note 20261129T105646Z-ba-pm-decision-ec1aa826), which carries the doctor half of the fix direction for CAP-007 Security/NFR risk N1 (context `cap-007`, note 20261129T104544Z-security-nfr-decision-8ec321b2). A `.capdesk/lock` that is not a regular file is one `FILE_UNTRACKED` with a fourth fixed hint. gf-arch24 item 2 (the walk) and item 6 (the hints) are amended, and the doctor paragraph gains one sentence. The edits are marked "(gf-arch29)". No new code. The writer rules and ADR-0011 are not changed: the blocking class follows from ADR-0011's "minus the ignored paths of ADR-0004".
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers CAP-066 Q2, the part about doctor (context `gf-plan26`, note 20261129T113710Z-ba-pm-decision-c71852b6), and gives the book read its bounds for CAP-015 Security/NFR N4 (context `cap-015`, note 20261129T113332Z-security-nfr-decision-de1895b0). gf-arch24 items 2 and 6 each gain one bullet, and Consequences gains one, all marked "(gf-arch32)". No new code. doctor's own findings stay uncapped.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -134,6 +136,7 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
      - A file is opened only when the listing shows a regular file at a ledgered path, at a path listed in `.capdesk/install.json`, or at a core file the reader needs (the ledger, the config, `state.yaml`, a version candidate).
      - It is opened with `O_RDONLY | O_NONBLOCK | O_NOFOLLOW`, then `fstat` is called on the descriptor. If it is not a regular file now (the entry was swapped after the listing), it is treated as not regular. This is the ADR-0026 (gf-arch15) input read with `O_NOFOLLOW` added, because a book entry is never followed.
      - The hash is computed by streaming, so memory stays bounded. There is no size cap, so the time grows with the file (the ADR-0011 cost note).
+     - (gf-arch32) **A read that returns the bytes has a bound.** A core file the reader parses is read with a byte bound, reading at most the bound plus 1. `.capdesk/config.yaml` and `.capdesk/state.yaml` have 65536 bytes (ADR-0020 rule 1 and ADR-0006, both gf-arch32), and a version candidate has 16777216 bytes (ADR-0006, gf-arch32). A larger file is that file's own fault, as those ADRs give it. doctor's hash of a ledgered file holds no bytes, so it keeps no size cap. The ledger keeps none either, because it grows by design.
      - The descriptor is always closed.
      - Untracked entries are listed and never opened.
    - **At a ledgered path whose replayed state is a write,** by what `lstat` shows:
@@ -245,6 +248,7 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
      - This decision, ADR-0011 and NFR-04 say that every out-of-band change is reported with its code. The ADR-0007 cap of 200 names only the import, policy and instrument checks.
      - A cap would change NFR-04's wording, so if a measured book needs one, it goes to the owner.
      - Whether any M0 book reaches hundreds of findings is `UNKNOWN - verify`.
+     - (gf-arch32) **The config findings come from the config check as it returns them,** so at most 200 plus its count problem (ADR-0020 rule 1, gf-arch32). doctor adds no cap and removes none. This is not a cap on doctor's list, and NFR-04 holds. The out-of-band change is the edit of `.capdesk/config.yaml`, which init ledgered. doctor reports that edit at its path with its own code (`FILE_MODIFIED`, item 2), whatever the config check lists. The config findings describe one file's schema faults. They are not separate out-of-band changes. The count problem stays in the group 3 position of the order above, after the 200.
    - **Names that are not UTF-8.**
      - The walk lists raw bytes. Such a name can never be ledgered, because the ledger is UTF-8 and rule 3e needs well-formed text. So it is always `FILE_UNTRACKED`, blocking or not by location.
      - Its `file` is the path decoded with each invalid sequence replaced by U+FFFD (the WHATWG UTF-8 decode). The message says, as fixed text, that the name is not valid UTF-8.
@@ -332,6 +336,7 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - The Tech Lead amends plan gf-tl6: T1 `walkBook` yields `.capdesk/lock` with its kind and never descends it, and it is no longer in the skip set; T3 reports it when its kind is not a regular file, with the lock hint class and `blocking: true`; T8 pins the lock hint in docs/commands.md. The criterion-to-test map gains criterion 28: `test/cli/doctor.test.ts`, the open recorder and the blocking flag in `scan.test.ts`, and a walk case in `read.test.ts`.
   - The gf-plan19 bullets in CAP-008 that still say `.capdesk/lock` is not walked "whatever their type" and that there are three hints are older text. Criterion 28 and this ADR win. BA/PM may annotate them.
 - (gf-arch29) CAP-009 inherits the lock finding through step 2a: a read command warns `OUT_OF_BAND_PENDING` on it. Its owner may add the read-warning case.
+- (gf-arch32) CAP-008 and CAP-010 keep their criteria. CAP-066 lands first (its hard prerequisite), and the config read that doctor and the read commands use then carries the bounds. A config with more than 200 faults gives doctor 200 config findings plus the count problem, beside its other findings. BA/PM may add that case to CAP-008. This ADR edits no ticket.
 - (gf-arch29) CAP-064 is unchanged. Its writer still gives `BOOK_LOCKED` with the existing hint for a lock that is not a regular file. Whether that hint should point to doctor is for CAP-064's Tech Lead plan.
 
 ## Rollback
