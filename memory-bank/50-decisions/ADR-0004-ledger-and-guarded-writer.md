@@ -16,6 +16,8 @@ The QE verdict is note 20261128T221424Z-qe-e2e-observation-1490b1b5. A new secti
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Answers System Analyst SA-C08-1 to SA-C08-10 for CAP-008 (context `cap-008`, note 20261128T225619Z-system-analyst-observation-6d029a38), with the BA/PM gaps d to f (context `gf-plan14`, note 20261128T224318Z-ba-pm-decision-61307837), CAP-007 QE gap 9 (note 20261128T221424Z-qe-e2e-observation-1490b1b5) and QE re-review new gap 4 (note 20261128T230230Z-qe-e2e-observation-a7e0fb15). A new section, "(gf-arch24) doctor: how it reads, what the chain covers, git and the result", holds the rules. Step 5 gains one sentence, and the doctor paragraph gains a pointer. The edits are marked "(gf-arch24)". No new code. The CAP-007 rules are not changed. The guard's place in the blocking set is in ADR-0011 (gf-arch24), and the `file` data slot in ADR-0007 (gf-arch24).
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch29). Answers the BA/PM question on CAP-008 criterion 28 (context `gf-plan24`, note 20261129T105646Z-ba-pm-decision-ec1aa826), which carries the doctor half of the fix direction for CAP-007 Security/NFR risk N1 (context `cap-007`, note 20261129T104544Z-security-nfr-decision-8ec321b2). A `.capdesk/lock` that is not a regular file is one `FILE_UNTRACKED` with a fourth fixed hint. gf-arch24 item 2 (the walk) and item 6 (the hints) are amended, and the doctor paragraph gains one sentence. The edits are marked "(gf-arch29)". No new code. The writer rules and ADR-0011 are not changed: the blocking class follows from ADR-0011's "minus the ignored paths of ADR-0004".
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -44,7 +46,7 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Answers System Analyst
 
 A crash between step 4's renames and the ledger append leaves files the ledger does not know; `doctor` reports them as out-of-band and the owner reverts with git or adopts. A failed commit (step 5) leaves files and ledger consistent and is retried by the next successful commit, because commit scope is "every ledger entry not yet committed".
 
-**doctor.** Replays the ledger, checks the chain (`prev`/`hash`/`seq`), derives the expected hash of every ledgered path, and compares it with the disk. Reports, each with a stable code: `CHAIN_BROKEN`, `FILE_MODIFIED`, `FILE_MISSING`, `FILE_UNTRACKED` (present, not in the ledger, not ignored), `OWNER_EDIT` (`strategy.md` changed: expected, adopt to record it), `UNCOMMITTED` (ledgered but not in git HEAD), `INSTALL_DRIFT` (adapter or kit file differs from `.capdesk/install.json`, ADR-0005). Ignored paths: `.git/`, `.capdesk/lock`, `.capdesk/scratch/`, and the paths listed in `.capdesk/install.json`. Exit 0 when clean, 2 when anything is reported. (gf-arch24) Read this paragraph under the gf-arch24 section below: how doctor reads, the full chain rules, git, exit 1 on `GIT_FAILED`, and the result.
+**doctor.** Replays the ledger, checks the chain (`prev`/`hash`/`seq`), derives the expected hash of every ledgered path, and compares it with the disk. Reports, each with a stable code: `CHAIN_BROKEN`, `FILE_MODIFIED`, `FILE_MISSING`, `FILE_UNTRACKED` (present, not in the ledger, not ignored), `OWNER_EDIT` (`strategy.md` changed: expected, adopt to record it), `UNCOMMITTED` (ledgered but not in git HEAD), `INSTALL_DRIFT` (adapter or kit file differs from `.capdesk/install.json`, ADR-0005). Ignored paths: `.git/`, `.capdesk/lock`, `.capdesk/scratch/`, and the paths listed in `.capdesk/install.json`. Exit 0 when clean, 2 when anything is reported. (gf-arch24) Read this paragraph under the gf-arch24 section below: how doctor reads, the full chain rules, git, exit 1 on `GIT_FAILED`, and the result. (gf-arch29) `.capdesk/lock` is an ignored path only while it is a regular file or absent (gf-arch24 item 2).
 
 **(gf-arch21) Writer codes, recordable paths, deletes and the lock break (CAP-007).**
 
@@ -117,7 +119,15 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
      - It starts at the book root. The root's own path may hold symlinks (gf-arch21, item 2b).
      - It lists each directory and inspects each entry with `lstat`, never `stat`.
      - It never follows a symbolic link, and never descends through one. It descends only into real directories.
-     - Not walked, compared by exact name: the root's `.git`; `.capdesk/scratch` whatever its type; `.capdesk/lock` whatever its type.
+     - Not walked, compared by exact name: the root's `.git`; `.capdesk/scratch` whatever its type; ~~`.capdesk/lock` whatever its type~~ (gf-arch29: the lock moved to the next bullet).
+     - (gf-arch29) **`.capdesk/lock`, compared by exact name, is listed but never descended into.** The walk lists it with its `lstat` type, like any entry of `.capdesk/`. That `lstat` is doctor's only call on it: it is never opened, read, followed or descended into.
+       - A regular file, or no entry, is ignored. This is a live or stale lock, which doctor does not judge (item 1; CAP-008 criterion 25).
+       - Any other type is one `FILE_UNTRACKED` at `.capdesk/lock`, with the lock hint (item 6). That covers a symbolic link (dangling or not), a FIFO, a socket, a character or block device and a directory. Nothing inside a directory there is listed or reported.
+       - Why: the core creates the lock only as a regular file (`O_EXCL`, step 2), so any other type was put there outside the core. git stores links, so a pulled commit can carry one. After CAP-064 such a lock makes every write return `BOOK_LOCKED`, and before CAP-064 a write can hang on it (CAP-007 N1). doctor names the cause.
+       - Blocking: the entry is no longer an ignored path, so ADR-0011's `.capdesk/` class makes it blocking, with no new exception. A read command warns `OUT_OF_BAND_PENDING`. A write stops at `BOOK_LOCKED` in step 2, before step 2a.
+       - With `CHAIN_BROKEN` it is not reported, like every `FILE_UNTRACKED` (item 3). With a symlinked `.capdesk` it is never listed, because the walk does not descend the link. The ledger rule then gives `CHAIN_BROKEN` (CAP-008 R1, ADR-0026 gf-arch26).
+       - A swap between the `lstat` and the end of the run can only hide or show the finding. Nothing is opened, so no swap can make doctor read or block (item 1, transient findings).
+       - A path in `.capdesk/install.json` equal to `.capdesk/lock` fails item 3e as a reserved path. It gives `INSTALL_DRIFT` naming `.capdesk/install.json`, and the path is never read (CAP-008 R2, ADR-0005 gf-arch26).
      - An entry named `.git` in any letter case below the root is one `FILE_UNTRACKED` at its own path, whatever its type. It is not descended into, so a nested repository's internals are never listed.
    - **Exact names.** A ledgered path is present only when each of its components appears, byte for byte, in its parent's listing, and every parent on the way is a real directory. So a ledgered path below a symlink, below a file or below a directory that cannot be listed is `FILE_MISSING`. The entry in the way is reported at its own path: `FILE_UNTRACKED` when it is not ledgered, or by the table below when it is. A file renamed only in letter case on a case-insensitive file system is therefore `FILE_MISSING` plus `FILE_UNTRACKED`. Unicode normalisation by macOS file systems against this match is `UNKNOWN - verify`. M0 core paths are believed to be ASCII, which is not verified.
    - **Opening a file.**
@@ -214,7 +224,14 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
    - **Shape.**
      - `ok` is `false` on any finding or on `GIT_FAILED`.
      - Each one goes in `errors[]` as `{code, message, file, line?, field?, hint}`, as step 2a lists them (ADR-0011).
-     - `message` and `hint` are fixed text for each code and class. `FILE_UNTRACKED` has three hints: one for a core-managed path, the BOOK_LOCKED guard hint for `.capdesk/lock.break`, and one for any other path.
+     - `message` and `hint` are fixed text for each code and class. ~~`FILE_UNTRACKED` has three hints: one for a core-managed path, the BOOK_LOCKED guard hint for `.capdesk/lock.break`, and one for any other path.~~
+     - (gf-arch29) `FILE_UNTRACKED` has four hints:
+       - one for a core-managed path;
+       - the BOOK_LOCKED guard hint, for `.capdesk/lock.break` of any type;
+       - the lock hint, for `.capdesk/lock` (item 2, gf-arch29). It is new fixed ASCII text. It names `.capdesk/lock`, says it is not a regular file, and says to remove it when no capdesk process is running. It differs from the other three hints and from the held-lock BOOK_LOCKED hint ("wait for it to finish"), which would never come true here. It holds no link target and no system error code. The engineer pins the words in docs/commands.md;
+       - one for any other path.
+
+       The `message` of the lock finding is the ordinary `FILE_UNTRACKED` message. It adds no message class.
      - `warnings[]` is empty. The Tech Lead plan names `data`, and it holds no book text.
    - **`file` is a data slot.** It holds a book-relative path taken from a directory listing, the ledger or `.capdesk/install.json`, which is book text. ADR-0007 (gf-arch24) widens the gf-arch15 rule to name it.
    - **Order (NFR-01).**
@@ -266,6 +283,13 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch24) **`UNCOMMITTED` per entry.** Rejected. CAP-008 criterion 4 names a path, and the remedy acts on paths.
 - (gf-arch24) **Non-UTF-8 names shown with `\xNN` text.** Rejected. A book name may hold a real backslash, so the text would be ambiguous, and a JSON string cannot carry raw bytes.
 - (gf-arch24) **A cap on doctor's list.** Not chosen; see item 6.
+- (gf-arch29) **Keep skipping `.capdesk/lock` whatever its type.** Rejected. A planted lock would block every write while doctor reported 0 findings and exit 0, against NFR-04.
+- (gf-arch29) **Fold the lock into the core-managed hint.** Rejected. That hint is for an untracked file under a core-managed location, where adopt or revert is the remedy, and the lock is a reserved path that the writer refuses, so adopt cannot record it. The remedy here is to remove the entry.
+- (gf-arch29) **Fold it into the guard hint, or reuse the held-lock BOOK_LOCKED hint.** Rejected. The guard hint names another file, and "wait for it to finish" never comes true for a link or a directory.
+- (gf-arch29) **A new code (a lock that is not a regular file).** Rejected, as gf-arch24 rejected codes per entry type. The code's meaning holds (present, not in the ledger, not ignored), and the hint carries the remedy.
+- (gf-arch29) **Open the lock with `O_NOFOLLOW` and `fstat` it.** Rejected. The `lstat` type decides, and an open adds a read path for nothing.
+- (gf-arch29) **Descend a directory lock and report what it holds,** as the walk does below a directory guard. Rejected. It is one wrong entry with one remedy, as for `.git` below the root. Its contents were never core files.
+- (gf-arch29) **Report the lock beside `CHAIN_BROKEN`.** Rejected. It would add an exception to item 3, and the remedy there (restore the ledger, run doctor again) shows it on the next run.
 
 ## Consequences
 
@@ -304,6 +328,11 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - `config.ts` and `ledger.ts` read with `readFileSync`, which follows links and blocks on a FIFO. Recommended: they move to the book read when CAP-008 lands it. The Tech Lead may place the move in CAP-008 or CAP-009, unless Security/NFR asks for it in CAP-007.
   - Item 3e follows whatever Security/NFR rules on the reserved-path holes (QE re-review gap 1) and on rule e. If the rule is narrowed, an existing ledger that holds such a path becomes `CHAIN_BROKEN`. Before M7 only test books can hold one.
   - The step 5 sentence (gf-arch24) ratifies CAP-007 as built.
+- (gf-arch29) CAP-008 criterion 28 and its scope bullet stand as BA/PM wrote them. This ADR edits no ticket.
+  - The Tech Lead amends plan gf-tl6: T1 `walkBook` yields `.capdesk/lock` with its kind and never descends it, and it is no longer in the skip set; T3 reports it when its kind is not a regular file, with the lock hint class and `blocking: true`; T8 pins the lock hint in docs/commands.md. The criterion-to-test map gains criterion 28: `test/cli/doctor.test.ts`, the open recorder and the blocking flag in `scan.test.ts`, and a walk case in `read.test.ts`.
+  - The gf-plan19 bullets in CAP-008 that still say `.capdesk/lock` is not walked "whatever their type" and that there are three hints are older text. Criterion 28 and this ADR win. BA/PM may annotate them.
+- (gf-arch29) CAP-009 inherits the lock finding through step 2a: a read command warns `OUT_OF_BAND_PENDING` on it. Its owner may add the read-warning case.
+- (gf-arch29) CAP-064 is unchanged. Its writer still gives `BOOK_LOCKED` with the existing hint for a lock that is not a regular file. Whether that hint should point to doctor is for CAP-064's Tech Lead plan.
 
 ## Rollback
 
@@ -312,3 +341,5 @@ The ledger is append-only JSONL with a format carried by its fields; a new forma
 (gf-arch21) The path rules and `-f` are code in `src/core/book`. Loosening any of them needs an amendment here and new CAP-007 tests. No ledger entry changes, because a refusal writes nothing. Moving the break guard means changing one constant. A guard left at the old path is then removed by hand once.
 
 (gf-arch24) The doctor rules are code in `src/core/book`, with no stored format. Dropping the HEAD prefix rule, or loosening the line rules, needs an amendment here and new CAP-008 and CAP-009 tests. The canonical-bytes rule (item 3c) ties every stored line to ADR-0002's canonical form. A change to that form after the first real book is a migration with a `ledger migrate` entry, as ADR-0002 already says.
+
+(gf-arch29) To undo the lock finding, put `.capdesk/lock` back in the skip set, drop the lock hint, amend items 2 and 6, and remove CAP-008 criterion 28. No stored data depends on it.
