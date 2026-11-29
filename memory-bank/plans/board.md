@@ -158,10 +158,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 1/6)
-- [CAP-062] positions diff command  (owner: Tech Lead, since: 2026-11-28)
+## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-062] positions diff command  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 1/3)
 - [CAP-008] doctor reports changes made around the core  (owner: QE/E2E, since: 2026-11-29)
