@@ -172,18 +172,18 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Human owner, since: 2026-11-29)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 4/4)
-- [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: Human owner, since: 2026-11-29)
-- [CAP-012] Owner approval records on gated writes  (owner: Human owner, since: 2026-11-29)
-- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Human owner, since: 2026-11-29)
-- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Human owner, since: 2026-11-29)
+## In UAT (WIP 1/4)
+- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Human owner, since: 2026-11-29)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Orchestrator, since: 2026-11-29)
