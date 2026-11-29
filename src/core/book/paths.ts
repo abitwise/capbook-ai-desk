@@ -13,22 +13,57 @@ export const LOCK_FILE = ".capdesk/lock";
 export const BREAK_FILE = ".capdesk/lock.break";
 const SCRATCH_DIR = ".capdesk/scratch";
 
-// Compared in lower case: macOS and Windows file systems ignore letter case.
-const RESERVED = new Set([LEDGER_FILE, LOCK_FILE, BREAK_FILE]);
+// The path itself and everything under it is the writer's (rule c, item 4).
+const RESERVED = [LEDGER_FILE, LOCK_FILE, BREAK_FILE, SCRATCH_DIR];
+
+/**
+ * Code points git's is_hfs_dotgit ignores (HFS+ drops them from names):
+ * U+200C to U+200F, U+202A to U+202E, U+206A to U+206F and U+FEFF.
+ */
+function ignorable(cp: number): boolean {
+  return (
+    (cp >= 0x200c && cp <= 0x200f) ||
+    (cp >= 0x202a && cp <= 0x202e) ||
+    (cp >= 0x206a && cp <= 0x206f) ||
+    cp === 0xfeff
+  );
+}
+
+/**
+ * One segment as a case-folding disk may see it (Security R2): ignorable code
+ * points removed, then upper- and lower-cased, which maps U+017F to `s` and
+ * U+212A to `k`.
+ */
+function fold(segment: string): string {
+  let kept = "";
+  for (const ch of segment) {
+    if (!ignorable(ch.codePointAt(0) ?? 0)) kept += ch;
+  }
+  return kept.toUpperCase().toLowerCase();
+}
+
+/** A folded segment as NTFS names it (git's is_ntfs_dotgit): cut at `:`, trailing dots and spaces dropped. */
+function ntfsName(folded: string): string {
+  const colon = folded.indexOf(":");
+  const name = colon === -1 ? folded : folded.slice(0, colon);
+  return name.replace(/[. ]+$/, "");
+}
 
 /** Why the path's spelling is refused, or undefined when it is a plain relative POSIX path. */
 function spellingFault(p: string): string | undefined {
   if (p === "") return "empty path";
   if (p.startsWith("/")) return "absolute path";
-  if (p.includes("\\") || p.includes("\u{0}"))
+  if (p.includes("\\") || p.includes(String.fromCodePoint(0)))
     return "backslash or NUL in path";
   const segments = p.split("/");
   if (segments.some((s) => s === "" || s === "." || s === ".."))
     return "empty, '.' or '..' segment";
-  const lower = p.toLowerCase();
-  // git's own rule: .git in any segment (gf-arch21 rule a).
-  if (lower.split("/").includes(".git")) return "path inside .git";
-  if (RESERVED.has(lower) || lower.startsWith(`${SCRATCH_DIR}/`))
+  const names = segments.map((s) => ntfsName(fold(s)));
+  // git's own rule: .git (or its NTFS short name) in any segment (gf-arch21 rule a).
+  if (names.some((n) => n === ".git" || n === "git~1"))
+    return "path inside .git";
+  const folded = names.join("/");
+  if (RESERVED.some((r) => folded === r || folded.startsWith(`${r}/`)))
     return "path reserved for the writer";
   return undefined;
 }

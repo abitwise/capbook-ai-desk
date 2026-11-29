@@ -414,6 +414,44 @@ describe("guarded writer (ADR-0004 steps 1-6)", () => {
     },
   );
 
+  it.each([
+    ".git./config",
+    ".git /config",
+    "git~1/config",
+    "GIT~1/config",
+    ".git::$INDEX_ALLOCATION/config",
+    ".git:x",
+    ".git. ./x",
+    "sub/.git./config",
+    "sub/git~1/config",
+    `.g${String.fromCodePoint(0x200c)}it/config`,
+    `.git${String.fromCodePoint(0xfeff)}/config`,
+    `.capde${String.fromCodePoint(0x17f)}k/ledger.jsonl`,
+    ".capdesk/lock.break/x",
+    ".capdesk/ledger.jsonl/x",
+    ".capdesk/lock/x",
+    ".capdesk/scratch",
+  ])(
+    "Security R2: refuses %j, book unchanged, and the next clean write commits with status clean",
+    (p) => {
+      const root = makeBook();
+      rmSync(path.join(root, ".capdesk/scratch"), {
+        recursive: true,
+        force: true,
+      });
+      const before = snapshot(root);
+      expect(applyChanges(root, ctx, changes({ [p]: "x" }))).toMatchObject({
+        ok: false,
+        errors: [{ code: "PATH_REFUSED", file: p }],
+      });
+      expect(snapshot(root)).toEqual(before);
+      expect(applyChanges(root, ctx, changes({ "notes/a.txt": "1" })).ok).toBe(
+        true,
+      );
+      expect(git(root, "status", "--porcelain")).toBe("");
+    },
+  );
+
   it("criterion 18: commits a path that .git/info/exclude ignores, status clean", () => {
     const root = makeBook();
     writeFileSync(path.join(root, ".git/info/exclude"), "prices/\n");

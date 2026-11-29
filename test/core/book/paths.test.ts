@@ -110,6 +110,68 @@ describe("change-set paths (NFR-14)", () => {
     ).toEqual([]);
   });
 
+  // Security R2 (gf-arch21 rule e): every segment folded as HFS+ and NTFS see
+  // it. Non-ASCII characters are built with String.fromCodePoint.
+  it.each([
+    ".git./config",
+    ".git /config",
+    "git~1/config",
+    "GIT~1/config",
+    ".git::$INDEX_ALLOCATION/config",
+    ".git:x",
+    ".git. ./x",
+    ".git.../x",
+    "sub/.git./config",
+    "sub/git~1/config",
+    `.g${String.fromCodePoint(0x200c)}it/config`,
+    `.git${String.fromCodePoint(0xfeff)}/config`,
+    `${String.fromCodePoint(0x202e)}.git/hooks/x`,
+    `.gi${String.fromCodePoint(0x206f)}t`,
+  ])("rule e: refuses the .git alias %j as inside .git", (p) => {
+    expect(pathProblems(tempDir(), [p])).toEqual([
+      expect.objectContaining({
+        code: "PATH_REFUSED",
+        file: p,
+        message: "path refused: path inside .git",
+      }),
+    ]);
+  });
+
+  it.each([
+    `.capde${String.fromCodePoint(0x17f)}k/ledger.jsonl`,
+    `.capdesk/le${String.fromCodePoint(0x200d)}dger.jsonl`,
+    ".capdesk/lock.break/x",
+    ".capdesk/ledger.jsonl/x",
+    ".capdesk/lock/x",
+    ".capdesk/scratch",
+    ".CAPDESK/SCRATCH",
+    ".capdesk./ledger.jsonl",
+    ".capdesk/ledger.jsonl.",
+  ])("rule e: refuses the reserved alias %j", (p) => {
+    expect(pathProblems(tempDir(), [p])).toEqual([
+      expect.objectContaining({
+        code: "PATH_REFUSED",
+        file: p,
+        message: "path refused: path reserved for the writer",
+      }),
+    ]);
+  });
+
+  it("rule e: still allows names that only look like .git or the reserved paths", () => {
+    expect(
+      pathProblems(tempDir(), [
+        ".gitkeep",
+        "a/.git-x/y",
+        "a/x.git",
+        "git~2/x",
+        "git~10/x",
+        ".capdesk/lock.breaker",
+        ".capdesk/scratchpad/x",
+        "notes/10:30.md",
+      ]),
+    ).toEqual([]);
+  });
+
   it("lists every refused path, in the order given", () => {
     const root = tempDir();
     expect(
