@@ -161,16 +161,16 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 4/6)
+## Ready for Dev (WIP 3/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
-- [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Tech Lead, since: 2026-11-29)
 
 ## In Development (WIP 1/3)
-- [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: Software Engineer, since: 2026-11-29)
+- [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Software Engineer, since: 2026-11-29)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: QE, since: 2026-11-29)
 
 
 ## In Security/NFR (WIP 0/2)
