@@ -4,3 +4,4 @@
 {"id":"20261129T223735Z-qe-e2e-observation-72f7d7c1","kind":"observation","by":"qe-e2e","at":"2026-11-29T22:37:35.676Z","verified_by":"","confidence":"high","refs":["CAP-076"],"supersedes":null}
 {"id":"20261129T224227Z-security-nfr-decision-1013fb7b","kind":"decision","by":"security-nfr","at":"2026-11-29T22:42:27.474Z","verified_by":"","confidence":"high","refs":["CAP-076","NFR-14","NFR-03","NFR-10","R-064-2"],"supersedes":null}
 {"id":"20261129T224327Z-orchestrator-decision-fb8a737c","kind":"decision","by":"orchestrator","at":"2026-11-29T22:43:27.218Z","verified_by":"","confidence":"high","refs":["CAP-076","NFR-14"],"supersedes":null}
+{"id":"20261129T224651Z-orchestrator-observation-08cfccad","kind":"observation","by":"orchestrator","at":"2026-11-29T22:46:51.658Z","verified_by":"","confidence":"high","refs":["CAP-076","main@876970c"],"supersedes":null}
