@@ -28,7 +28,9 @@ import { commitBook } from "./git.js";
 import {
   appendEntry,
   bareSha256,
+  entryLine,
   makeEntry,
+  parseLedger,
   readLedger,
   type LedgerEntry,
   type LedgerFile,
@@ -187,10 +189,21 @@ function writeFile(file: string, temp: string, bytes: Uint8Array): void {
   renameSync(temp, file);
 }
 
+/** True when the ledger read accepts the entry's own line. */
+function readsBack(line: string): boolean {
+  try {
+    return parseLedger(line).length === 1;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Steps 3 to 5 on a locked book: check the change set, write each file, append
- * the ledger entry, commit when `autocommit` is on. init calls this directly on
- * the book it just created.
+ * the ledger entry, commit when `autocommit` is on. The entry's line is built
+ * once and read back before step 4, and those exact bytes are appended, so the
+ * core never writes a line its own read refuses (ADR-0001 "YAML strings", M4). init is its only direct caller; every other
+ * writer goes through applyChanges or applyChangesOrUnchanged.
  */
 export function writeChangeSet(
   root: string,
@@ -202,30 +215,13 @@ export function writeChangeSet(
   const [fault, ...faults] = checkChanges(root, changes);
   if (fault !== undefined) return { ok: false, errors: [fault, ...faults] };
   const entries = readLedger(root); // a torn ledger throws here, before any write
-  const files: LedgerFile[] = [];
-  let temp: string | undefined;
-  try {
-    for (const p of [...changes.keys()].sort(byCodeUnit)) {
-      const bytes = changes.get(p) ?? null;
-      const file = path.join(root, p);
-      if (bytes === null) {
-        rmSync(file, { force: true });
-        files.push({ op: "delete", path: p, sha256: null });
-      } else {
-        temp = path.join(
-          path.dirname(file),
-          `.${path.basename(file)}.${String(ctx.pid)}.capdesk-tmp`,
-        );
-        writeFile(file, temp, bytes);
-        temp = undefined;
-        files.push({ op: "write", path: p, sha256: bareSha256(bytes) });
-      }
-    }
-  } catch (err) {
-    // Best effort: drop our temp file; the rest is doctor's (ADR-0004).
-    if (temp !== undefined) rmSync(temp, { force: true });
-    throw err;
-  }
+  const order = [...changes.keys()].sort(byCodeUnit);
+  const files: LedgerFile[] = order.map((p) => {
+    const bytes = changes.get(p) ?? null;
+    return bytes === null
+      ? { op: "delete", path: p, sha256: null }
+      : { op: "write", path: p, sha256: bareSha256(bytes) };
+  });
   const entry = makeEntry(entries.at(-1), {
     at: ctx.now,
     command: ctx.command,
@@ -234,7 +230,34 @@ export function writeChangeSet(
     files,
     ...(approval === undefined ? {} : { approval }),
   });
-  appendEntry(root, entry);
+  const line = entryLine(entry); // built once: read back here, appended below
+  if (!readsBack(line)) {
+    throw new TypeError(
+      "writeChangeSet: the ledger entry would not read back; nothing was written",
+    );
+  }
+  let temp: string | undefined;
+  try {
+    for (const p of order) {
+      const bytes = changes.get(p) ?? null;
+      const file = path.join(root, p);
+      if (bytes === null) {
+        rmSync(file, { force: true });
+      } else {
+        temp = path.join(
+          path.dirname(file),
+          `.${path.basename(file)}.${String(ctx.pid)}.capdesk-tmp`,
+        );
+        writeFile(file, temp, bytes);
+        temp = undefined;
+      }
+    }
+  } catch (err) {
+    // Best effort: drop our temp file; the rest is doctor's (ADR-0004).
+    if (temp !== undefined) rmSync(temp, { force: true });
+    throw err;
+  }
+  appendEntry(root, entry, line);
   if (autocommit) {
     const committed = commitBook(root, ctx.command, [...entries, entry]);
     if (!committed.ok) return committed;

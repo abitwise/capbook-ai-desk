@@ -197,7 +197,7 @@ describe("serializeVersion", () => {
     });
   });
 
-  it("writes a lone surrogate in an account id as an ASCII YAML escape that round-trips", () => {
+  it("writes a lone surrogate in an account id as an ASCII YAML escape, and the read refuses it (CAP-072, ADR-0001 gf-arch37)", () => {
     const lone = String.fromCharCode(0xd800);
     const v = v1();
     v.accounts[0] = { account: lone, as_of: "2026-11-01" };
@@ -209,10 +209,11 @@ describe("serializeVersion", () => {
     expect(out).toMatch(/^[\x20-\x7e\n]*$/);
     expect(id).toMatch(/^sha256:[0-9a-f]{64}$/);
     const back = parseVersion(bytes, "positions/x.yaml");
-    expect(back.ok && back.version.accounts.map((a) => a.account)).toEqual([
-      "B",
-      lone,
-    ]);
+    expect(back.ok).toBe(false);
+    if (back.ok) return;
+    expect(back.error.code).toBe("FILE_MODIFIED");
+    expect(back.error.file).toBe("positions/x.yaml");
+    expect(Object.hasOwn(back.error, "field")).toBe(false);
   });
 });
 

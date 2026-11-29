@@ -78,7 +78,9 @@ const HEX64 = /^[0-9a-f]{64}$/;
 /**
  * Every entry in the ledger text, in order; [] for no ledger. A torn or
  * malformed line throws (INTERNAL_ERROR): appending after it would corrupt the
- * chain. Full chain checks are doctor's (CAP-008, CAP-009).
+ * chain. A line holding a string, key or value, that is not well-formed (an
+ * unpaired surrogate escape) is not an entry either (ADR-0001 "YAML strings").
+ * Full chain checks are doctor's (CAP-008, CAP-009).
  */
 export function parseLedger(text: string): LedgerEntry[] {
   if (text === "") return [];
@@ -89,8 +91,18 @@ export function parseLedger(text: string): LedgerEntry[] {
     .slice(0, -1)
     .split("\n")
     .map((line, i) => {
-      const entry = JSON.parse(line) as Partial<LedgerEntry> | null;
+      let wellFormed = true;
+      const entry = JSON.parse(line, (key, value: unknown) => {
+        if (
+          !key.isWellFormed() ||
+          (typeof value === "string" && !value.isWellFormed())
+        ) {
+          wellFormed = false;
+        }
+        return value;
+      }) as Partial<LedgerEntry> | null;
       if (
+        !wellFormed ||
         typeof entry !== "object" ||
         entry === null ||
         !Number.isSafeInteger(entry.seq) ||
@@ -132,11 +144,19 @@ export function readLedger(root: string): LedgerEntry[] {
   return parseLedger(text);
 }
 
-/** Appends one entry (O_APPEND, never through a symlink) and fsyncs it. */
-export function appendEntry(root: string, entry: LedgerEntry): void {
+/**
+ * Appends one entry (O_APPEND, never through a symlink) and fsyncs it. `line`
+ * is written verbatim and not checked: writeChangeSet passes the line it has
+ * already read back, so canonicalJson runs once for it.
+ */
+export function appendEntry(
+  root: string,
+  entry: LedgerEntry,
+  line: string = entryLine(entry),
+): void {
   const fd = openSync(path.join(root, LEDGER_FILE), APPEND_FLAGS, 0o666);
   try {
-    writeSync(fd, entryLine(entry));
+    writeSync(fd, line);
     fsyncSync(fd);
   } finally {
     closeSync(fd);
