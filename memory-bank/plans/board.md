@@ -163,11 +163,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 1/3)
-- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Software Engineer, since: 2026-11-29)
+## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
 - [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: QE/E2E, since: 2026-11-29)
+- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: QE/E2E, since: 2026-11-29)
 
 ## In Security/NFR (WIP 0/2)
 
