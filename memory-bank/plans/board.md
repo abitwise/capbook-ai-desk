@@ -95,7 +95,6 @@ limit (default from `factory.config.json#wip_limits`):
 WIP limits come from config (`wip_limits`); the numbers above are the lean defaults.
 
 ## Backlog (WIP unlimited)
-- [CAP-015] Position versions, heads and positions diff  (owner: BA/PM, since: 2026-11-28)
 - [CAP-053] Package file list for publishing  (owner: BA/PM, since: 2026-11-27)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
@@ -145,12 +144,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
-## Ready (WIP 5/8)
+## Ready (WIP 6/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
+- [CAP-062] positions diff command  (owner: BA/PM, since: 2026-11-28)
 
 ## In Analysis (WIP 0/2)
 
@@ -161,7 +161,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Software Engineer, since: 2026-11-28)
 
 ## In Review (WIP 0/3)
 
