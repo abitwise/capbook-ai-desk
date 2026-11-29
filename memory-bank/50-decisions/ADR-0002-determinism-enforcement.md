@@ -68,6 +68,12 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch26). This answers the CAP-0
 - Rule 2, gaps 4 and 5: rulings for a follow-up ticket, not CAP-052. They are in the bullet "(gf-arch26) For a follow-up ticket".
 - Not ruled here: QE gaps 7 and 8, which stay with Security/NFR under accepted risk A1.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch40). This answers three CAP-063 follow-ups that were accepted in note 20261129T174343Z-orchestrator-decision-02b54f1d (context `cap-063`): QE gaps 2 and 3 (note 20261129T171722Z-qe-e2e-observation-f323385a) and Security/NFR S1 (note 20261129T174312Z-security-nfr-decision-50509169, sections 4, 5 and 7). The edited text is marked "(gf-arch40)". Each rule adds a check and relaxes nothing. None refuses a tracked file on any of the 95 local branches. So this is not a `Fundamental:` change.
+- Rule 1: three host globals read the clock or make random values: `File` (the default `lastModified`), `Event` (`timeStamp`) and `URL.createObjectURL`.
+- Rule 2, gap 2: every folder name under `src/` is lower-case ASCII, so each tier folder has exactly one spelling.
+- Rule 2, gap 3: a data-only file imports only data-only files and the two ADR-0007 contract modules. The contract modules import only each other. "Data-only" then holds through imports, not only per file.
+- Rule 2, S1: host globals in `src/core` are an allow-list of four names, enforced with `no-undef`. `File`, `Event` and `URL` also join `coreGlobals`.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -81,6 +87,14 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
 - So under this rule only `src/cli` may call them, as for `Date.now()`.
 - Node 26 has `Temporal` as a global. On v26.12.1 on Linux, `typeof Temporal` is `"object"` and `Temporal.Now.instant` is a function (measured 2026-11-27, gf-arch13). Whether the Node 24.11.0 floor (ADR-0016) has it without a flag is `UNKNOWN - verify`.
 - Until the floor is shown to have it, no code under `src` uses `Temporal`, `src/cli` included. `src/cli` resolves the as-of date and `now` through `Date`, as the CAP-006 plan already does. The test fake clock may patch `Temporal.Now` where it exists (CAP-006); that is test code.
+
+(gf-arch40) **Three host globals read the clock or make random values** (CAP-063 Security/NFR S1).
+- `new File(bits, name)` without a `lastModified` option sets `lastModified` to `Date.now()`.
+- `Event.prototype.timeStamp` reads the monotonic clock. This holds for `Event` and for every subclass, such as `CustomEvent` and `MessageEvent`.
+- `URL.createObjectURL(blob)` returns `blob:nodedata:<random UUID>`.
+- Security/NFR measured all three on Node v26.12.1 (note 20261129T174312Z-security-nfr-decision-50509169, section 7). All three pass tsc and the type-aware lint in `src/core/model` at bb0d9cc.
+- So under this rule only `src/cli` may use them, as for `Date.now()` and `crypto.randomUUID()`. No `src/core` file on any local branch uses them (2026-11-29).
+- Rule 2 enforces this in the bullet "(gf-arch40) Host globals in `src/core`: an allow-list". Node adds host globals from release to release. A list of banned names falls behind, as the gf-arch26 and gf-arch30 reasons already say, so rule 2 lists the host globals core code may use.
 
 **2. Lint rules (ESLint, per directory).**
 - `src/core/**`: `no-restricted-globals` / `no-restricted-properties` / `no-restricted-syntax` ban `Date.now`, `new Date()` with no argument, `Date()` called bare, `performance.now`, `Math.random`, `crypto.randomUUID`, `crypto.randomBytes`, `process.env`, `process.argv`, `process.cwd`, `Intl`, `String.prototype.localeCompare`, `toLocaleString`, `toLocaleDateString`, `fetch`. `no-restricted-imports` bans `node:os`, `node:http`, `node:https`, `node:net`, `node:dns`, `node:tls`, `node:dgram`.
@@ -154,6 +168,23 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
     - other `process` reads in tier (a), such as `process.pid` or `process.cpuUsage()`.
 - (gf-arch15) **The `src` layout, file types and the `src/core` import boundary (CAP-052).** Each rule adds a check and relaxes nothing.
   - **Layout.** The tracked files under `src/` are exactly `src/index.ts` and the files under `src/cli/` and `src/core/`, with that exact case. A new top-level folder under `src/` needs an amendment here, because it would sit outside every rule 2 tier.
+  - (gf-arch40) **Folder names are lower-case ASCII (CAP-063 QE gap 2).** Dated 2026-11-29.
+    - **The rule.** In a tracked path under `src/`, every folder segment matches `^[a-z0-9._-]+$`. A folder segment is any segment before the file name.
+    - **The failure line.** A file that fails gets the existing line `<file>: layout rule`. The condition joins the existing layout condition with "or", so a file still gets at most one layout line.
+    - **File names are not covered.** The file-type rule already judges names such as `x.TS` and `x.JS`.
+    - **Why.** The checker (`dataOnlyTier`) and the ESLint tier globs both match folder names case-sensitively. Flat config has no option for a case-insensitive `files` glob.
+      - So `src/core/Model/x.ts` is tier (a) for both, and `node:fs` passes there (QE measured). On a case-insensitive file system, the macOS default, that folder is `src/core/model` at run time.
+      - A lookalike such as `src/core/mоdel` (with a Cyrillic `о`) is a different folder on every system, but in review it reads as `model`.
+      - With one spelling per folder, case-sensitive matching is exact. So neither the checker's tier regex nor the ESLint globs change.
+      - This carries the gf-arch15 words "with that exact case" down to every folder below `src/cli` and `src/core`.
+    - **Checker only, not lint.** The checker reads `git ls-files`, which are the paths CI checks out, so CI on Linux is the floor.
+      - One local case remains. A case-only rename on a case-insensitive disk that the git index does not record could let ESLint on that machine see the on-disk case. It affects that local lint run only, not CI.
+      - Whether ESLint on macOS reports the on-disk case stays `UNKNOWN - verify`.
+    - **Measured 2026-11-29**, nothing written to the repository. The condition was added to a scratch copy of the bb0d9cc checker.
+      - The tracked `src` of all 95 local branches gives 0 failures.
+      - Every existing case in `test/build/` passes unedited, except the two named in the gap 3 bullet "(gf-arch40) Data-only holds through imports".
+      - Each of these gives exactly one layout line: `src/core/Model/x.ts`, `src/core/MODEL/x.ts`, `src/core/mоdel/x.ts`, `src/core/model/Sub/x.ts` and `src/core/model/x y/a.ts`.
+      - `src/Core/x.ts` still gives exactly one line. `src/core/model/x.TS` still gives only the file-type line.
   - **File types.** Every file name under `src/` ends in `.ts`, `.mts` or `.cts` (`.d.ts` included). This writes down Architect ruling 20261128T081742Z-architect-design-decision-a3cb6569 (`src/core` holds TypeScript only, from the ADR-0001 Language row). It also extends the rule to every name ESLint does not enumerate: an extensionless file, `x.JS`, `x.jsx`, `x.es6`. The CAP-001 lint block stays the close for `.js`, `.mjs` and `.cjs` under `src/core`.
   - **Import boundary.** A `src/core` module imports only these:
     - other `src/core` modules;
@@ -219,6 +250,63 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
     - `src/core/{model,context,artifacts}`: `node:crypto` and `node:util/types`.
     These are the only `node:` specifiers in `src/core` on every local branch on 2026-11-29, plus `node:process`, which the CAP-001 test allows in `src/core/book`. The list closes `node:sqlite` in the data-only tiers and `node:repl`, `node:cluster`, `node:wasi`, `node:diagnostics_channel` and `node:trace_events` everywhere, and every module a later Node adds. A new built-in needs an amendment line here. The lint lists stay, because they give the message in the editor. The gf-arch15 sentence "which ones a tier may use is the lint rules' job" then reads "the lint rules and this list".
     - (gf-arch27) **`node:fs/promises` joins the tier (a) list, and the data-only list stays as it is** (CAP-063, BA/PM question in context `gf-plan21`). Reasons: on Node v26.12.1, `node:fs` exports `promises`, and it is the same object as `node:fs/promises` (measured 2026-11-29). So leaving it out closes no route while `node:fs` is allowed. Async fs reads the same disk as sync fs and reads no clock, locale or randomness. Its one extra risk, the write order of concurrent promises, is open through `node:fs` too, so a specifier list cannot close it, and review of `src/core/book` owns it. No `src/core` file on any local branch imports `node:fs/promises` (2026-11-29). The lint tiers already split it this way: `src/core/book` allows it and `dataOnlyImports` bans it, as pinned in `test/lint/determinism-breadth.test.ts`. No bare twin goes on either list, because the checker already refuses every bare built-in (only `yaml` and `zod` pass), and the lint lists keep both twins. Existing cases: the CAP-056 case on main passes unedited, because its `node:fs/promises` line is in `src/core/book/x.ts` and the three model files read `export {};`. The CAP-052 criterion 18 case at 0baa688 imports `node:fs/promises` in `src/core/model/x.ts`, where lint already refuses it. That case is a planned change in CAP-063: it changes so it still tests the specifier shape, and the Tech Lead picks how (for example, that line moves to a `src/core/book` file). CAP-063 criterion 7's "unedited" excludes that one case. Rejected: adding the module to the data-only list, because it would allow disk access that rule 2 bans in those tiers.
+- (gf-arch40) **Data-only holds through imports (CAP-063 QE gap 3).** Dated 2026-11-29. A data-only file never imports a tier (a) module.
+  - **Why.** Rule 2 says the data-only tiers "receive data, not paths". The plan of record says `src/core/model` is pure (greenfield plan §4, module boundary 1). The checks are made file by file, so a model file could import `../book/y.js`, which imports `node:fs`. Then neither statement held.
+  - **The rule, for a file under `src/core/{model,context,artifacts}/`.** In the import-boundary check (gf-arch15), a relative specifier must resolve to one of two places:
+    - into one of those three folders, at any depth;
+    - to one of the two ADR-0007 contract modules, `src/core/codes.ts` and `src/core/result.ts`. Under nodenext they are written `codes.js` and `result.js`.
+  - **The rule, for a contract module.** A relative specifier must resolve to the other contract module. ADR-0007 already says "they import nothing from `src/core` except each other". A contract module's `node:` specifiers are also held to the data-only list.
+  - **Bare specifiers do not change:** `yaml`, `zod` and their subpaths, plus the data-only `node:` list.
+  - **The rule holds transitively by construction.** Every file a data-only file can reach is either data-only or a contract module, and each of those follows the same rule.
+  - **Why the contract modules are allowed.** ADR-0007 makes them the shared result contract that "every `src/core` module returns". They import only each other, and they hold only data and types.
+  - **The three data-only folders may import each other in any direction.** The rule is about reach (disk, git and the process), not about layers inside the three.
+  - **Where.** In the checker only, in the relative branch of the `ok` expression. The failure line is the same, `<file>: import-boundary rule: <specifier>`, at most once per specifier. Lint cannot follow relative paths, which is why gf-arch15 rejected `no-restricted-imports` regex patterns.
+  - **What it means for design.** Some commands read or write the book and also compute: `artifact submit`, `context --run`, and from M1 the ADR-0022 reference resolvers. Such a command is put together in tier (a). The tier (a) code reads through `src/core/book` and passes data, or a lookup function, into the data-only code. This is greenfield module boundary 2: every write goes through `src/core/book`.
+  - **Measured 2026-11-29**, nothing written to the repository.
+    - The 95 local branches hold 46 distinct `src/core` blobs. No file in model, context or artifacts imports outside those folders. Context and artifacts do not exist yet. So nothing is refused.
+    - `result.ts` imports only `./codes.js`, and `codes.ts` imports nothing.
+    - The condition was added to a scratch copy of the bb0d9cc checker. With it, the 95 branches give 0 failures.
+    - Refused: `../book/y.js`, `../positions/y.js`, `../x.js` and `..` from a model file; `./model/y.js` from `result.ts`; and `./book/y.js` and `node:fs` from `codes.ts`.
+    - Accepted: model, context and artifacts targets, and `../codes.js` and `../result.js`, from a data-only file at any depth.
+  - **Two existing cases change.** This is a planned change, as with the gf-arch27 case.
+    - Both are in `test/build/src-layout.test.ts` at bb0d9cc: "accepts relative paths that leave src/core and come back" and "accepts the named subpaths, bare and relative specifiers".
+    - They import `../../cli/../core/y.js`, `..` and `../../../src/core/y.js` from `src/core/model/x.ts`. Each of those targets is tier (a), so the new rule refuses them.
+    - The importing file becomes a tier (a) file, and the specifiers stay, so the cases still test the path shape. The Tech Lead picks how; for example, `src/core/model/x.ts` becomes `src/core/positions/x.ts`.
+    - The other 209 tests in `test/build/` pass unedited.
+- (gf-arch40) **Host globals in `src/core`: an allow-list (CAP-063 Security/NFR S1).** Dated 2026-11-29. A free name in `src/core` is one of two kinds:
+  - an ECMAScript built-in;
+  - a host global, which Node or `@types/node` adds to the global scope.
+  - **ECMAScript built-ins** stay governed by the named bans above: `Date.now`, `new Date()`, `Math.random`, `Intl`, `Temporal`, the locale methods and the rest.
+  - **Host globals are refused unless listed.** The list is the same for every tier: `Buffer`, `TextEncoder`, `TextDecoder` and `process`.
+    - Tiers (b) and (c) keep their `process` ban (gf-arch14), so `process` stays refused there.
+    - These four are the only host globals any `src/core` file uses on the 95 local branches on 2026-11-29.
+    - A new name needs an amendment line here, as a new `node:` built-in does (gf-arch26).
+  - **Mechanism.** The tier (a) block (`src/core/**/*.{ts,mts,cts}`) sets `no-undef` to `error`, and sets `languageOptions.globals` to the four names as `readonly`.
+    - Every tier inherits both. No later block sets `no-undef`, and flat config merges `globals`.
+    - `tseslint` turns `no-undef` off for TypeScript files. This block turns it back on, for `src/core` only.
+    - It works because `tsconfig.json` sets `lib: ["es2024"]` with no DOM. So host globals come only from `@types/node`, which the ESLint scope analyser does not read. ESLint knows the ECMAScript globals from `ecmaVersion`.
+  - **Named entries.** `File`, `Event` and `URL` join `coreGlobals` with the tag `ADR-0002 rule 1, gf-arch40`. Then the editor message names rule 1 for the three S1 reads; `no-undef` reports them as well.
+    - The whole `URL` global is banned, not only `createObjectURL`. Core code needs no URL, and a ban on the name also catches an alias.
+  - **What else it refuses.** None of these is used in `src/core` today:
+    - `console` and `structuredClone`;
+    - the timers `setTimeout`, `setInterval`, `setImmediate` and `queueMicrotask`;
+    - `AbortSignal`, because `AbortSignal.timeout` is a timer;
+    - `Blob`, `CustomEvent`, `MessageChannel` and `BroadcastChannel`;
+    - every host global a later Node adds.
+    - Type references to `@types/node` global types, such as `NodeJS.*` and `BufferEncoding`, also fail. None is used in `src/core`.
+  - **Accepted residual.** The list does not catch a new ECMAScript built-in that reads the clock, the locale or randomness, as `Temporal` does. That needs a named ban. ECMAScript adds globals rarely and through TC39, and they reach the lint only through an ESLint upgrade, which review reads.
+  - **M2.** The price-provider exception block lifts the deny entry it needs (gf-arch14). It also adds the host names it needs, for example `fetch`, to its own `languageOptions.globals`.
+  - **Measured 2026-11-29**, with ESLint 10.16.0, typescript-eslint 8.74.0 and Node v26.12.1, in scratch copies outside the repository.
+    - Main 58227f0, with the bb0d9cc `eslint.config.js` plus the block: type-aware lint of `src` gives 29 files and 0 errors.
+    - bb0d9cc with the block and the three named entries: `npx eslint src eslint.config.js` exits 0. The 17 lint test files (663 tests) pass unedited.
+    - Under the lint-test harness (`disableTypeChecked` with `lintText`), all 46 distinct `src/core` blobs on the 95 local branches give 0 `no-undef` reports.
+    - Type-aware, in `src/core/book` and `src/core/model`: each of `new File([], "x").lastModified`, `new Event("x").timeStamp`, `new CustomEvent("x")`, `URL.createObjectURL(new Blob(["a"]))`, `new URL(…)`, `structuredClone`, `setTimeout`, `queueMicrotask`, `console.log`, `AbortSignal.timeout`, `MessageChannel` and `BroadcastChannel` gives `no-undef`. The same text gives nothing in `src/cli`.
+    - Under the harness, the `File`, `Event` and `URL` forms give `no-undef` in `src/core/model` (`.ts`), `src/core/context` (`.mts`) and `src/core/book` (`.cts`), and nothing in `src/cli`.
+    - These give no report: `TextEncoder`, `TextDecoder`, `Buffer.from`, `WeakRef`, `BigInt`, `Infinity`, `undefined` and `Record<…>`. Neither does a local binding named `File`.
+  - **Lint cases (BA/PM words them).** Each case lints the text as `src/core/book/x.ts`, `src/core/context/x.mts` and `src/core/model/x.ts`, and runs the same text as `src/cli/x.ts`.
+    - The three S1 forms give `no-restricted-globals` with the gf-arch40 tag in each core file, and nothing in `src/cli`.
+    - `structuredClone({})`, `setTimeout(…)` and `console.log(…)` give `no-undef` in each core file, and nothing in `src/cli`.
+    - `TextEncoder`, `TextDecoder` and `Buffer.from` give nothing in `src/core/book/x.ts`.
 - The price provider (M2) will live in `src/core/prices/providers/` with its own lint exception for network imports, recorded in that milestone's ADR.
   - (gf-arch14) **How it interacts with the CAP-052 bans.**
     - The exception covers that directory only, with the `{ts,mts,cts}` set (gf-arch11). It lifts only the network bans the provider needs: named network modules and/or `fetch`.
@@ -561,6 +649,14 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch26) Ban `crypto.webcrypto` as a property. Not needed: the allow-list refuses every import that could bind it (gf-arch26 bullet).
 - (gf-arch26) Decode a percent-encoded specifier, then resolve it. Rejected: the checker would have to copy Node's decoding rules, and no legitimate specifier holds `%`.
 - (gf-arch26) For gap 5, add the six modules to the deny lists. Rejected for the follow-up. `node:sqlite` is a recent built-in that the deny lists missed, and a deny list misses the next module the same way.
+- (gf-arch40) For gap 2, match tier folders case-insensitively. Rejected. The checker could take an `i` flag, but ESLint flat config has no case-insensitive `files` option. Every tier glob would need `[mM][oO][dD][eE][lL]` forms. And on Linux, `Model` and `model` would still be two folders.
+- (gf-arch40) For gap 2, require every `src` path to be lower-case, file names included. Rejected. It reaches past the tier problem, which is about folders. It would also change three existing exact-line cases (`x.JS`, `x.TS` and `x.Ts`, which expect the file-type line only).
+- (gf-arch40) For gap 2, refuse only a segment that case-folds to a tier name but differs from it (the Security/NFR candidate). Rejected. It leaves lookalike folders open, and it is a second list of tier names to keep in step.
+- (gf-arch40) For gap 3, let model import only model, `yaml` and `zod`. Rejected. ADR-0007 says every `src/core` module returns the contract modules' result. Context and artifacts also need model.
+- (gf-arch40) For gap 3, walk the import graph from each data-only file. Rejected. A rule on each import already gives the same result transitively, with less code.
+- (gf-arch40) For S1, ban only `File`, `Event` and `URL`. Rejected as the whole answer. It is the deny-list pattern that fell behind for `node:` modules and for import names (gf-arch26). The three named entries stay, for their message.
+- (gf-arch40) For S1, generate a deny list from the globals that `@types/node` declares. Rejected. It is a copy that drifts with `@types/node`, and `@types/node` is on 24 while the runtime is 26.
+- (gf-arch40) For S1, walk each `src/core` file with the TypeScript type checker in the checker. Rejected. It needs a `Program` in the test, which is more code for the same result as `no-undef`.
 
 ## Consequences
 
@@ -659,6 +755,14 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch23) CAP-059's missing input is recorded. Its criteria 1 and 2 match the measured cases above, and the Tech Lead no longer picks the form: it is `".claude/"`. Once it lands, the AGENTS.md scribe drops the `--ignore-pattern '.claude/'` workaround. CAP-052 scope B2 and criteria 16 to 18 stand as written. This ADR edits no ticket.
 
 - (gf-arch26) **CAP-052 carries the gf-arch26 rules for gaps 1, 2, 3 and 6.** It stays on `grugops/ticket-to-pr-CAP-052` at 0baa688, and the engineer's and QE's commits are kept. The re-plan touches `eslint.config.js` (the two `allowImportNames` entries and the `node:perf_hooks` entry), the lint tests (new cases only), and `test/build/src-layout.test.ts` (the `%` condition and its cases). BA/PM re-aligns the criteria first; gaps 7 and 8 go to Out of scope under A1. Security/NFR confirms the gf-arch14 and gf-arch26 Architect additions in the CAP-052 review. No other ticket changes. CAP-007 lints clean under the new entries (measured above).
+- (gf-arch40) **One follow-up ticket carries gap 2, gap 3 and S1.** BA/PM cuts and numbers it. This ADR edits no ticket.
+  - It touches `test/build/src-layout.test.ts`: the folder-case condition, the relative-branch condition, the data-only `node:` list for the contract modules, new cases, and the two planned case changes.
+  - It touches `eslint.config.js`: one `no-undef` and `globals` block, and three `coreGlobals` entries.
+  - It adds new cases under `test/lint/`.
+  - No `src` file changes.
+  - Its rules build on the CAP-063 checker (`dataOnlyTier` and the `ok` expression), so it branches from local `main` after CAP-063 merges.
+  - It needs no order against the other waiting branches. With the rules applied, every local branch gives 0 checker failures and 0 `no-undef` reports (measured above).
+  - Security/NFR reviews it. It closes CAP-063 gap 2, gap 3 and S1.
 
 ## Rollback
 
@@ -674,6 +778,7 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 - (gf-arch16) To undo the object-domain checks, remove the brand rows from `canonicalJson`, or put the hole check back to `in`, and amend rule 4. To undo the `node:util` ban, remove its entry and its lint cases, and amend rule 2. No accepted value's bytes change either way, so no golden file or ledger moves, at any time.
 - (gf-arch23) To undo the `.claude/` ignore, remove the entry and its scope-test cases, and amend rule 2. To undo the subpath rule, remove the segment check from the CAP-056 checker with its cases, and amend rule 2. No code or data depends on either.
 - (gf-arch26) To undo an allow-list, put the `importNames` entry back, together with its lint cases, and amend rule 2. To undo the `node:perf_hooks` ban or the `%` check, remove the entry or the condition with its cases, and amend rule 2. No code or data depends on them.
+- (gf-arch40) To undo the folder-case rule or the data-only import rule, remove its checker condition and its cases, and amend rule 2. To undo the host-global allow-list, remove the `no-undef` and `globals` block and its cases, and amend rules 1 and 2. The three named entries can stay or go on their own. No code or data depends on any of them.
 - (gf-arch11) To undo the global-object ban or the wider globs, edit `coreGlobals` or the four `files` values in `eslint.config.js`, and the `tsconfig.json` include, then amend rule 2. No code or data depends on them.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.
