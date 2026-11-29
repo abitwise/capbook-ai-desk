@@ -652,3 +652,94 @@ describe("import boundary: specifiers the token scan misses (CAP-063 QE gap 1)",
     ]);
   });
 });
+
+// CAP-073 criteria 1 and 2 (ADR-0002 rule 2, gf-arch40, CAP-063 QE gap 2): every folder
+// segment of a tracked src/ path is lower-case ASCII, a digit, or one of . _ -. A file
+// that fails gets one layout line, whatever else is wrong with its path. File names are
+// not covered. The Cyrillic o is written as an escape so this source stays ASCII.
+describe("folder names are lower-case ASCII (CAP-073, ADR-0002 rule 2 gf-arch40)", () => {
+  it.each([
+    "src/core/Model/x.ts",
+    "src/core/MODEL/x.ts",
+    "src/core/mоdel/x.ts",
+    "src/core/model/Sub/x.ts",
+    "src/core/model/x y/a.ts",
+    "src/cli/Sub/x.ts",
+  ])("refuses %s with one layout line", (file) => {
+    expect(checkSrc([file], reading("export {};"))).toEqual([
+      `${file}: layout rule`,
+    ]);
+  });
+
+  it("gives one layout line for src/Core/x.ts", () => {
+    expect(checkSrc(["src/Core/x.ts"], reading("export {};"))).toEqual([
+      "src/Core/x.ts: layout rule",
+    ]);
+  });
+
+  it("leaves the file name to the file-type rule", () => {
+    expect(checkSrc(["src/core/model/x.TS"], reading("export {};"))).toEqual([
+      "src/core/model/x.TS: file-type rule",
+    ]);
+  });
+
+  it.each(["src/core/model/a-b_c.1/x.ts", "src/cli/sub/x.ts"])(
+    "accepts %s",
+    (file) => {
+      expect(checkSrc([file], reading("export {};"))).toEqual([]);
+    },
+  );
+});
+
+// CAP-073 criteria 3 to 5 (ADR-0002 rule 2, gf-arch40, CAP-063 QE gap 3): a data-only file
+// (src/core/{model,context,artifacts}) imports only data-only files and the ADR-0007
+// contract modules (codes.js, result.js); a contract module imports only the other one.
+// Tier (a) files are not affected. One line per specifier, and the gf-arch30 character
+// rule stays the first branch.
+describe("data-only holds through imports (CAP-073, gf-arch40)", () => {
+  it.each([
+    ["src/core/model/x.ts", "../book/y.js"],
+    ["src/core/model/x.ts", "../positions/y.js"],
+    ["src/core/model/x.ts", "../x.js"],
+    ["src/core/model/x.ts", ".."],
+    ["src/core/context/x.ts", "../book/y.js"],
+    ["src/core/artifacts/x.ts", "../book/y.js"],
+    ["src/core/result.ts", "./model/y.js"],
+    ["src/core/codes.ts", "./book/y.js"],
+    ["src/core/codes.ts", "node:fs"],
+  ])("refuses %s importing %s", (file, specifier) => {
+    expect(checkSrc([file], reading(`import a from "${specifier}";`))).toEqual([
+      `${file}: import-boundary rule: ${specifier}`,
+    ]);
+  });
+
+  it.each([
+    ["src/core/model/x.ts", "./y.js"],
+    ["src/core/model/x.ts", "../context/y.js"],
+    ["src/core/model/x.ts", "../artifacts/y.js"],
+    ["src/core/model/x.ts", "../codes.js"],
+    ["src/core/model/x.ts", "../result.js"],
+    ["src/core/model/sub/x.ts", "../y.js"],
+    ["src/core/model/sub/x.ts", "../../codes.js"],
+    ["src/core/model/sub/x.ts", "../../result.js"],
+    ["src/core/artifacts/x.ts", "../model/y.js"],
+    ["src/core/result.ts", "./codes.js"],
+    ["src/core/codes.ts", "./result.js"],
+    ["src/core/codes.ts", "node:crypto"],
+    ["src/core/book/x.ts", "../model/y.js"],
+    ["src/core/book/x.ts", "../positions/y.js"],
+  ])("accepts %s importing %s", (file, specifier) => {
+    expect(checkSrc([file], reading(`import a from "${specifier}";`))).toEqual(
+      [],
+    );
+  });
+
+  it("gives one line, not two, for a specifier both rules refuse", () => {
+    expect(
+      checkSrc(
+        ["src/core/model/x.ts"],
+        reading('import a from "../book/y.js?x";'),
+      ),
+    ).toEqual(["src/core/model/x.ts: import-boundary rule: ../book/y.js?x"]);
+  });
+});
