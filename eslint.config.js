@@ -32,6 +32,20 @@ const coreGlobals = [
     message:
       "Temporal.Now reads the clock; pass the time in (ADR-0002 rule 1, gf-arch13).",
   },
+  {
+    name: "WebSocket",
+    message: "No network in src/core (ADR-0002 rule 2, gf-arch26, NFR-08).",
+  },
+  {
+    name: "navigator",
+    message:
+      "Reads the locale and the host; pass values in (ADR-0002 rule 2, gf-arch26, NFR-01).",
+  },
+  {
+    name: "crypto",
+    message:
+      "Web Crypto global; hash with createHash from node:crypto (ADR-0002 rule 2, gf-arch26).",
+  },
 ];
 const coreProperties = [
   ...[
