@@ -15,10 +15,9 @@ _Updated: 2026-11-29 by Orchestrator
 
   HEADINGS. A column heading is an H2 whose suffix is one of exactly THREE forms:
 
-    ## In Development (WIP -1/3)         limited   — live count left, config limit right
+    ## In Development (WIP 1/3)         limited   — live count left, config limit right
     ## Backlog (WIP unlimited)          unlimited
     ## Blocked (visible, time-tracked)  blocked   — this exact name, and no WIP limit
-- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-29)
 
   An H2 with any other suffix opens NO column: `## Columns (spec §6.1)` and `## Conventions` are
   ordinary sections, not empty columns. An H3 never opens a column. A heading starts at column one.
@@ -204,6 +203,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Orchestrator, since: 2026-11-28)
 
 ## Blocked (visible, time-tracked)
+- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-29)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Orchestrator, since: 2026-11-29)
 
 ## Conventions
