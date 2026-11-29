@@ -191,3 +191,109 @@ export function commitBook(
     return { ok: false, errors: GIT_FAILED };
   }
 }
+
+// The read-only calls doctor makes (ADR-0004 gf-arch24 item 5; Security gf-sec1
+// section 4): rev-parse, cat-file without --textconv or --filters, and ls-tree,
+// through the same fixed flags as git(). Every throw is caught and nothing of it
+// is kept: no message, stack, stdout or stderr reaches a result.
+const READ_SUBCOMMANDS = new Set(["rev-parse", "cat-file", "ls-tree"]);
+const BLOB_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+/** HEAD's ledger blob and git's own output stay under 64 MiB. */
+const GIT_READ_MAX_BUFFER = 67108864;
+
+/**
+ * Runs one read-only git call; its stdout bytes, or `{ok: false}` on any
+ * failure. A subcommand outside the read list is a programming error and throws
+ * a fixed TypeError before anything runs.
+ */
+export function gitRead(
+  root: string,
+  args: readonly string[],
+): { ok: true; bytes: Buffer } | { ok: false } {
+  const [sub] = args;
+  if (
+    sub === undefined ||
+    !READ_SUBCOMMANDS.has(sub) ||
+    (sub === "cat-file" &&
+      args.some((a) => a.startsWith("--textconv") || a.startsWith("--filters")))
+  ) {
+    throw new TypeError("gitRead: git subcommand not allowed");
+  }
+  try {
+    const bytes = execFileSync(
+      "git",
+      [
+        "--literal-pathspecs",
+        `--git-dir=${path.join(root, ".git")}`,
+        `--work-tree=${root}`,
+        ...args,
+      ],
+      {
+        cwd: root,
+        stdio: ["ignore", "pipe", "pipe"],
+        maxBuffer: GIT_READ_MAX_BUFFER,
+      },
+    );
+    return { ok: true, bytes: Buffer.from(bytes) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Whether git can read the repository, and whether HEAD is a commit. Never throws. */
+export function headState(root: string): {
+  state: "failed" | "unborn" | "commit";
+} {
+  if (!gitRead(root, ["rev-parse", "--git-dir"]).ok) return { state: "failed" };
+  // shortcut: a readable repository whose HEAD does not resolve to a commit is
+  // taken as unborn; a HEAD naming a lost object reads the same. Upgrade if
+  // Security asks to tell them apart.
+  return gitRead(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"]).ok
+    ? { state: "commit" }
+    : { state: "unborn" };
+}
+
+export type HeadBlob =
+  | { state: "blob"; bytes: Buffer }
+  | { state: "absent" }
+  | { state: "other" }
+  | { state: "failed" };
+
+/**
+ * The bytes HEAD holds at `rel` (book-relative), by `ls-tree` then `cat-file
+ * blob <id>`. Only the record whose path bytes equal `rel` counts; a tree or a
+ * submodule is "other"; an id that is not hex never reaches cat-file. Never throws.
+ */
+export function headBlob(root: string, rel: string): HeadBlob {
+  const listed = gitRead(root, [
+    "ls-tree",
+    "-z",
+    "--full-tree",
+    "HEAD",
+    "--",
+    rel,
+  ]);
+  if (!listed.ok) return { state: "failed" };
+  const want = Buffer.from(rel);
+  let start = 0;
+  while (start < listed.bytes.length) {
+    let end = listed.bytes.indexOf(0, start);
+    if (end === -1) end = listed.bytes.length;
+    const record = listed.bytes.subarray(start, end);
+    start = end + 1;
+    const tab = record.indexOf(0x09);
+    if (tab === -1 || !record.subarray(tab + 1).equals(want)) continue;
+    const [, type, id, ...more] = record
+      .subarray(0, tab)
+      .toString("latin1")
+      .split(" ");
+    if (more.length > 0 || type === undefined || id === undefined) {
+      return { state: "failed" };
+    }
+    if (type !== "blob") return { state: "other" };
+    if (!BLOB_ID.test(id)) return { state: "failed" };
+    const blob = gitRead(root, ["cat-file", "blob", id]);
+    return blob.ok ? { state: "blob", bytes: blob.bytes } : { state: "failed" };
+  }
+  return { state: "absent" };
+}
