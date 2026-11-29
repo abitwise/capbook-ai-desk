@@ -9,7 +9,13 @@ import { run, type Io } from "../../src/cli/main.js";
 import { fail, succeed } from "../../src/core/result.js";
 
 const BS = String.fromCharCode(92);
-const io: Io = { now: new Date(2026, 10, 27, 12, 0), env: {}, cwd: "/x" };
+const io: Io = {
+  now: new Date(2026, 10, 27, 12, 0),
+  env: {},
+  cwd: "/x",
+  host: "test-host",
+  pid: 1,
+};
 
 // ADR-0002 rule 4, the 11 ranges, independent of escape.ts.
 const ADR_RANGES: [number, number][] = [
@@ -41,6 +47,8 @@ function probe(
     name: "p",
     summary: "probe p",
     takesAsOf: true,
+    opensBook: false,
+    mutates: false,
     options: {},
     positionals: { min: 0, max: 0 },
     run: handler,

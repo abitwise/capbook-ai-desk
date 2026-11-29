@@ -40,6 +40,16 @@ const SEED = [
   "PROPOSAL_NOT_IN_RUN",
 ];
 
+// The 6 guarded-writer codes CAP-007 adds (ADR-0004; plan Q3 names the last four).
+const CAP007 = [
+  "PROFILE_DENIED",
+  "BOOK_LOCKED",
+  "PATH_REFUSED",
+  "FILE_IMMUTABLE",
+  "GIT_FAILED",
+  "LOCK_BROKEN",
+];
+
 // The 3 input-file codes (ADR-0026 gf-arch15, CAP-057), each an exit-2 error.
 const INPUT_FILE = [
   "INPUT_FILE_UNREADABLE",
@@ -87,11 +97,14 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes and the 3 input-file codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes and the 3 input-file codes", () => {
     expect(SEED).toHaveLength(33);
+    expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
-    expect(keys).toHaveLength(36);
-    expect([...keys].sort()).toEqual([...SEED, ...INPUT_FILE].sort());
+    expect(keys).toHaveLength(42);
+    expect([...keys].sort()).toEqual(
+      [...SEED, ...CAP007, ...INPUT_FILE].sort(),
+    );
   });
 
   it("has the 3 input-file codes as exit-2 errors with their ADR-0026 hints documented", () => {
@@ -127,9 +140,9 @@ describe("code registry (criterion 5)", () => {
     const warnings = keys.filter(
       (k) => CODES[k as keyof typeof CODES].kind === "warning",
     );
-    expect(warnings).toEqual(["DISPATCH_FORCED"]);
+    expect(warnings).toEqual(["DISPATCH_FORCED", "LOCK_BROKEN"]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
-    expect(exit1).toEqual(["INTERNAL_ERROR"]);
+    expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);
   });
 
   it("equals the docs/commands.md codes table, 0 differences either way", () => {

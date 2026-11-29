@@ -60,6 +60,16 @@ Missing flags, three codes (ADR-0007 gf-arch10):
 - `FLAG_VALUE_INVALID`: the flag is present with no value or an empty value (`--date` at the end, `--date ""`, `--date=`).
 - `*_REQUIRED` (`RUN_FLAG_REQUIRED`, `DISPATCH_REQUIRED`, `APPROVAL_REQUIRED`): the requirement depends on book state or the gate, so it is checked later, after the book is opened.
 
+## Book checks
+
+After the usage checks and before any handler, the CLI runs the book checks each command's spec asks for, in this order (ADR-0026, ADR-0020 rule 1). A failing check stops the command and reports every fault it found.
+
+1. `NOT_A_BOOK`, for every command that opens a book (every command except `init`, `--version` and `--help`). A directory is a book when `.capdesk/ledger.jsonl` is a regular file; a missing directory is also not a book. No upward search.
+2. `PROFILE_DENIED`, for every command that writes the book, under `--profile readonly`.
+3. For a read: the config check on `.capdesk/config.yaml` (`CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`), with no `data`.
+
+A write then goes through the guarded writer (ADR-0004): the lock (`BOOK_LOCKED`, exit 1; a lock left by a process that no longer runs on this host is removed with `LOCK_BROKEN`, only while the breaker holds the guard `.capdesk/lock.break`; a guard left behind gives `BOOK_LOCKED` until it is removed by hand), the config check, the command's own checks, then the whole change set (`PATH_REFUSED`, `FILE_IMMUTABLE`). `PATH_REFUSED` covers: a path that is not a book-relative POSIX path; `.git` in any segment; the writer's own paths (`.capdesk/ledger.jsonl`, `.capdesk/lock`, `.capdesk/lock.break`, anything under `.capdesk/scratch/`); a symbolic link anywhere on the path below the book root; an existing parent that is not a directory; a target that is a directory; a path whose parent is in the same change set; and a delete of a path that does not exist. Nothing is written before every check passes. A successful write adds exactly one ledger entry and, with `git.autocommit: true`, one commit `capdesk: <command>` with trailer `Capdesk-Ledger-Seq: <seq>`; ledgered paths are staged with `git add -f`, so an ignore rule never keeps one out. A failed commit is `GIT_FAILED` (exit 1): files and ledger stay consistent and the next successful commit includes them.
+
 ## Exit codes
 
 | Exit | Meaning                                                                                             |
@@ -79,48 +89,60 @@ Prints the capdesk version. `data: {"version": "..."}`. Takes no `--as-of`. Requ
 
 Prints usage, the global flags and the commands; also printed with no arguments. `data: {"commands": [{"name", "summary"}]}`, sorted by name. Takes no `--as-of`. Required flags: none.
 
+### `init [--dispatch auto|role-load]`
+
+Creates a book in `--book` (default: the working directory): an empty directory, one holding only an empty git repository, or a path that does not exist yet (it is created). Writes `.capdesk/config.yaml` (schema 1, every key explicit, `dispatch` from the flag, default `auto`), `.capdesk/state.yaml` (`policy: null`, `positions: null`), `.gitignore` (`.capdesk/scratch/`, `.capdesk/lock`), `.gitattributes` (`* -text`), `instruments.yaml` and `unknowns.yaml` (both `[]`), the genesis ledger entry (`seq` 1, `prev` 64 zeros) and one git commit; it creates the empty directories `policy/`, `positions/`, `imports/mappings/`, `prices/`, `reports/`, `runs/` and `.capdesk/scratch/`. `data: {"book": "<abs dir>", "dispatch": "auto|role-load"}`. Takes no `--as-of`. Required flags: none.
+
+Refusals, in this order, each exit 2 with nothing written: `PROFILE_DENIED` (`--profile readonly`), `DISPATCH_SETTING_INVALID` (`field: dispatch`; `spawn` included), `BOOK_EXISTS` (the directory holds `.capdesk/`), `INIT_TARGET_NOT_EMPTY` (any entry other than `.git`; the message names the directory and gives the count, `data.entries[]` holds the names sorted by code unit; without `--json` the names are printed on stderr one per line after the error). A target that is not a directory is `INIT_TARGET_NOT_EMPTY` with an empty `data.entries`. A `.git` that is a repository with history (any ref, or a HEAD that resolves) is also `INIT_TARGET_NOT_EMPTY`; the message then says the git repository already has commits. A `.git` that is not a repository (an empty directory) is made one; when git cannot do that, init exits 1 with `GIT_FAILED` and creates no `.capdesk/`.
+
 ## Codes
 
 One row per registered code, in code-unit order. Exit `none` is a warning.
 
-| Code                       | Kind    | Exit | Commands                                                                   | Source                         |
-| -------------------------- | ------- | ---- | -------------------------------------------------------------------------- | ------------------------------ |
-| `ARGUMENT_MISSING`         | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
-| `ARGUMENT_UNEXPECTED`      | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
-| `ARTIFACT_DUPLICATE`       | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023             |
-| `AS_OF_INVALID`            | error   | 2    | commands that take `--as-of`                                               | ADR-0007 (gf-arch8)            |
-| `BOOK_EXISTS`              | error   | 2    | `init`                                                                     | ADR-0026                       |
-| `COMMAND_UNKNOWN`          | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
-| `CONFIG_INVALID`           | error   | 2    | commands that read `.capdesk/config.yaml`                                  | ADR-0020                       |
-| `CURRENCY_MISMATCH`        | error   | 2    | `positions import`, `prices set`                                           | ADR-0026, ADR-0018             |
-| `DISPATCH_FORCED`          | warning | none | `run start`                                                                | ADR-0020                       |
-| `DISPATCH_REQUIRED`        | error   | 2    | `run start`                                                                | ADR-0020                       |
-| `DISPATCH_SETTING_INVALID` | error   | 2    | `init`, `ledger adopt`, commands that read the config                      | ADR-0020                       |
-| `FLAG_MISSING`             | error   | 2    | every command that declares required flags                                 | ADR-0007 (gf-arch10)           |
-| `FLAG_NOT_APPLICABLE`      | error   | 2    | every command (`--as-of` where not taken); `policy set`, `artifact submit` | ADR-0021, ADR-0007 (gf-arch8)  |
-| `FLAG_UNKNOWN`             | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
-| `FLAG_VALUE_INVALID`       | error   | 2    | every command                                                              | ADR-0007 (gf-arch8, gf-arch10) |
-| `INIT_TARGET_NOT_EMPTY`    | error   | 2    | `init`                                                                     | ADR-0026                       |
-| `INPUT_FILE_NOT_REGULAR`   | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)           |
-| `INPUT_FILE_TOO_LARGE`     | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)           |
-| `INPUT_FILE_UNREADABLE`    | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)           |
-| `INTERNAL_ERROR`           | error   | 1    | every command                                                              | ADR-0007 (gf-arch8)            |
-| `NOTHING_TO_ADOPT`         | error   | 2    | `ledger adopt`                                                             | ADR-0026                       |
-| `NOT_A_BOOK`               | error   | 2    | every command except `init`, `--version`, `--help`                         | ADR-0026                       |
-| `PACK_UNDEFINED`           | error   | 2    | `context`                                                                  | ADR-0026                       |
-| `POLICY_HEAD_NONE`         | error   | 2    | `compute`, `render`, `context`                                             | ADR-0026                       |
-| `POSITIONS_HEAD_NONE`      | error   | 2    | `compute`, `render`, `context`                                             | ADR-0026                       |
-| `PROFILE_INVALID`          | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)            |
-| `PROPOSAL_NOT_IN_RUN`      | error   | 2    | `context`                                                                  | ADR-0026, ADR-0025             |
-| `REF_KIND_UNKNOWN`         | error   | 2    | `verify`                                                                   | ADR-0022                       |
-| `REF_MALFORMED`            | error   | 2    | `verify`                                                                   | ADR-0022                       |
-| `REF_NOT_FOUND`            | error   | 2    | `verify`                                                                   | ADR-0022                       |
-| `ROW_ACCOUNT_MISMATCH`     | error   | 2    | `positions import`                                                         | ADR-0026                       |
-| `ROW_DUPLICATE`            | error   | 2    | `positions import`                                                         | ADR-0026                       |
-| `RUN_FLAG_REQUIRED`        | error   | 2    | gated writes without `--run` while a run is open                           | ADR-0021                       |
-| `SUPERSEDES_REQUIRED`      | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023             |
-| `VERDICT_REQUIRED`         | error   | 2    | gated writes with `--run`                                                  | ADR-0021                       |
-| `VERDICT_SUBJECT_INVALID`  | error   | 2    | `artifact submit` (compliance verdict)                                     | ADR-0021                       |
+| Code                       | Kind    | Exit | Commands                                                                   | Source                                    |
+| -------------------------- | ------- | ---- | -------------------------------------------------------------------------- | ----------------------------------------- |
+| `ARGUMENT_MISSING`         | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)                       |
+| `ARGUMENT_UNEXPECTED`      | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)                       |
+| `ARTIFACT_DUPLICATE`       | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023                        |
+| `AS_OF_INVALID`            | error   | 2    | commands that take `--as-of`                                               | ADR-0007 (gf-arch8)                       |
+| `BOOK_EXISTS`              | error   | 2    | `init`                                                                     | ADR-0026                                  |
+| `BOOK_LOCKED`              | error   | 1    | every writing command                                                      | ADR-0004 step 2                           |
+| `COMMAND_UNKNOWN`          | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)                       |
+| `CONFIG_INVALID`           | error   | 2    | commands that read `.capdesk/config.yaml`                                  | ADR-0020                                  |
+| `CURRENCY_MISMATCH`        | error   | 2    | `positions import`, `prices set`                                           | ADR-0026, ADR-0018                        |
+| `DISPATCH_FORCED`          | warning | none | `run start`                                                                | ADR-0020                                  |
+| `DISPATCH_REQUIRED`        | error   | 2    | `run start`                                                                | ADR-0020                                  |
+| `DISPATCH_SETTING_INVALID` | error   | 2    | `init`, `ledger adopt`, commands that read the config                      | ADR-0020                                  |
+| `FILE_IMMUTABLE`           | error   | 2    | every writing command                                                      | ADR-0004 step 3 (name proposed, CAP-007)  |
+| `FLAG_MISSING`             | error   | 2    | every command that declares required flags                                 | ADR-0007 (gf-arch10)                      |
+| `FLAG_NOT_APPLICABLE`      | error   | 2    | every command (`--as-of` where not taken); `policy set`, `artifact submit` | ADR-0021, ADR-0007 (gf-arch8)             |
+| `FLAG_UNKNOWN`             | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)                       |
+| `FLAG_VALUE_INVALID`       | error   | 2    | every command                                                              | ADR-0007 (gf-arch8, gf-arch10)            |
+| `GIT_FAILED`               | error   | 1    | every writing command, when `git.autocommit` is true                       | ADR-0004 step 5 (name proposed, CAP-007)  |
+| `INIT_TARGET_NOT_EMPTY`    | error   | 2    | `init`                                                                     | ADR-0026                                  |
+| `INPUT_FILE_NOT_REGULAR`   | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)                      |
+| `INPUT_FILE_TOO_LARGE`     | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)                      |
+| `INPUT_FILE_UNREADABLE`    | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)                      |
+| `INTERNAL_ERROR`           | error   | 1    | every command                                                              | ADR-0007 (gf-arch8)                       |
+| `LOCK_BROKEN`              | warning | none | every writing command                                                      | ADR-0004 step 2 (name proposed, CAP-007)  |
+| `NOTHING_TO_ADOPT`         | error   | 2    | `ledger adopt`                                                             | ADR-0026                                  |
+| `NOT_A_BOOK`               | error   | 2    | every command except `init`, `--version`, `--help`                         | ADR-0026                                  |
+| `PACK_UNDEFINED`           | error   | 2    | `context`                                                                  | ADR-0026                                  |
+| `PATH_REFUSED`             | error   | 2    | every writing command                                                      | NFR-14, ADR-0004 (name proposed, CAP-007) |
+| `POLICY_HEAD_NONE`         | error   | 2    | `compute`, `render`, `context`                                             | ADR-0026                                  |
+| `POSITIONS_HEAD_NONE`      | error   | 2    | `compute`, `render`, `context`                                             | ADR-0026                                  |
+| `PROFILE_DENIED`           | error   | 2    | every writing command                                                      | ADR-0004 step 1                           |
+| `PROFILE_INVALID`          | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)                       |
+| `PROPOSAL_NOT_IN_RUN`      | error   | 2    | `context`                                                                  | ADR-0026, ADR-0025                        |
+| `REF_KIND_UNKNOWN`         | error   | 2    | `verify`                                                                   | ADR-0022                                  |
+| `REF_MALFORMED`            | error   | 2    | `verify`                                                                   | ADR-0022                                  |
+| `REF_NOT_FOUND`            | error   | 2    | `verify`                                                                   | ADR-0022                                  |
+| `ROW_ACCOUNT_MISMATCH`     | error   | 2    | `positions import`                                                         | ADR-0026                                  |
+| `ROW_DUPLICATE`            | error   | 2    | `positions import`                                                         | ADR-0026                                  |
+| `RUN_FLAG_REQUIRED`        | error   | 2    | gated writes without `--run` while a run is open                           | ADR-0021                                  |
+| `SUPERSEDES_REQUIRED`      | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023                        |
+| `VERDICT_REQUIRED`         | error   | 2    | gated writes with `--run`                                                  | ADR-0021                                  |
+| `VERDICT_SUBJECT_INVALID`  | error   | 2    | `artifact submit` (compliance verdict)                                     | ADR-0021                                  |
 
 ### Input files
 

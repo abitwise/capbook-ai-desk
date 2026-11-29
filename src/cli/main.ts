@@ -7,6 +7,9 @@
 import path from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { CODES, type ErrorCode, type WarningCode } from "../core/codes.js";
+import { loadConfig } from "../core/book/config.js";
+import { notABook } from "../core/book/open.js";
+import { profileDenied } from "../core/book/writer.js";
 import { canonicalJson } from "../core/model/canonical.js";
 import { isIsoDate } from "../core/model/date.js";
 import { escapeDocument, escapeValue } from "../core/model/escape.js";
@@ -36,6 +39,8 @@ export interface Io {
   now: Date;
   env: Record<string, string | undefined>;
   cwd: string;
+  host: string;
+  pid: number;
 }
 
 const GLOBAL_OPTIONS = {
@@ -153,6 +158,32 @@ function parseFailure(
     code: unknown ? "FLAG_UNKNOWN" : "FLAG_VALUE_INVALID",
     message: err instanceof Error ? err.message : String(err),
   };
+}
+
+/**
+ * The book checks every command passes before its handler, in the ADR-0026
+ * refusal order, driven by the spec so no command can skip or reorder them.
+ */
+function bookGate(
+  spec: CommandSpec,
+  book: string,
+  profile: Profile,
+): Errors | undefined {
+  if (spec.opensBook) {
+    const notBook = notABook(book);
+    if (notBook) return notBook;
+  }
+  if (spec.mutates) {
+    // The writer runs the same check again under the lock (step 1).
+    const denied = profileDenied(profile);
+    if (denied) return denied;
+  }
+  if (spec.opensBook && !spec.mutates) {
+    // CAP-009 inserts the read-side out-of-band scan here, before the config.
+    const loaded = loadConfig(book);
+    if (!loaded.ok) return loaded.errors;
+  }
+  return undefined;
 }
 
 interface Outcome {
@@ -330,22 +361,29 @@ async function evaluate(
   const globalErrors = nonEmpty(globals);
   if (globalErrors) return { spec, result: fail(name, asOf, globalErrors) };
 
-  const book = typeof values.book === "string" ? values.book : ".";
+  const book = path.resolve(
+    io.cwd,
+    typeof values.book === "string" ? values.book : ".",
+  );
   const flags = Object.fromEntries(
     Object.entries(values).filter(
       ([key]) => !Object.hasOwn(GLOBAL_OPTIONS, key),
     ),
   );
 
-  // Stage 5: the handler. A throw is INTERNAL_ERROR, exit 1.
+  // Stage 5: the handler, behind the book gate. A throw is INTERNAL_ERROR, exit 1.
   try {
+    const refused = bookGate(spec, book, profile);
+    if (refused) return { spec, result: fail(name, asOf, refused) };
     const raw: unknown = await spec.run({
-      book: path.resolve(io.cwd, book),
+      book,
       asOf,
       profile,
       now: io.now.toISOString(),
       positionals,
       flags,
+      host: io.host,
+      pid: io.pid,
     });
     return { spec, result: checkResult(raw, name, asOf) };
   } catch (err) {
@@ -537,13 +575,18 @@ export async function run(
     outcome = internal("", localDate(io.now), err);
   }
   let text = "";
-  if (!json && outcome.result.ok && outcome.spec) {
+  let refusal = "";
+  if (!json && outcome.spec) {
+    const { spec } = outcome;
     try {
-      const rendered: unknown = outcome.spec.text(outcome.result);
+      const rendered: unknown = outcome.result.ok
+        ? spec.text(outcome.result)
+        : (spec.refusalText?.(outcome.result) ?? "");
       if (typeof rendered !== "string") {
         throw new InvalidResult("text() did not return a string");
       }
-      text = rendered;
+      if (outcome.result.ok) text = rendered;
+      else refusal = rendered;
     } catch (err) {
       outcome = internal(outcome.result.command, outcome.result.as_of, err);
     }
@@ -570,6 +613,7 @@ export async function run(
     };
   }
   stderr += [...result.errors, ...result.warnings].map(problemLine).join("");
+  stderr += refusal;
   return {
     code: exitCodeFor(result),
     // The document pass: a backstop over the whole text, keeping LF and tab.

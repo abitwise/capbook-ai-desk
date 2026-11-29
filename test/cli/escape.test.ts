@@ -8,7 +8,13 @@ import { run, type Io } from "../../src/cli/main.js";
 import { fail, succeed } from "../../src/core/result.js";
 
 const BS = String.fromCharCode(92);
-const io: Io = { now: new Date(2026, 10, 27, 12, 0), env: {}, cwd: "/x" };
+const io: Io = {
+  now: new Date(2026, 10, 27, 12, 0),
+  env: {},
+  cwd: "/x",
+  host: "test-host",
+  pid: 1,
+};
 
 /** A test command whose handler is `handler`; it takes --as-of. */
 function probe(handler: CommandSpec["run"]): CommandSpec {
@@ -16,6 +22,8 @@ function probe(handler: CommandSpec["run"]): CommandSpec {
     name: "p",
     summary: "probe p",
     takesAsOf: true,
+    opensBook: false,
+    mutates: false,
     options: {},
     positionals: { min: 0, max: 0 },
     run: handler,

@@ -13,12 +13,20 @@ import { isIsoDate } from "../../src/core/model/date.js";
 import { succeed } from "../../src/core/result.js";
 import { assertDeterministic } from "../helpers/determinism.js";
 
-const io: Io = { now: new Date(2026, 10, 27, 23, 59), env: {}, cwd: "/x" };
+const io: Io = {
+  now: new Date(2026, 10, 27, 23, 59),
+  env: {},
+  cwd: "/x",
+  host: "test-host",
+  pid: 1,
+};
 
 const spec = (name: string, extra: Partial<CommandSpec> = {}): CommandSpec => ({
   name,
   summary: `probe ${name}`,
   takesAsOf: true,
+  opensBook: false,
+  mutates: false,
   options: {},
   positionals: { min: 0, max: 0 },
   run: (args) => succeed(name, args.asOf, { as_of: args.asOf }),

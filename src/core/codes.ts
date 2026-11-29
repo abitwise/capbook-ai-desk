@@ -45,6 +45,14 @@ export const CODES = {
   NOTHING_TO_ADOPT: usage,
   PACK_UNDEFINED: usage,
   PROPOSAL_NOT_IN_RUN: usage,
+  // ADR-0004 guarded writer (CAP-007). PATH_REFUSED, FILE_IMMUTABLE, GIT_FAILED
+  // and LOCK_BROKEN are Tech Lead names awaiting the Architect (plan Q3).
+  PROFILE_DENIED: usage,
+  BOOK_LOCKED: { kind: "error", exit: 1 },
+  PATH_REFUSED: usage,
+  FILE_IMMUTABLE: usage,
+  GIT_FAILED: { kind: "error", exit: 1 },
+  LOCK_BROKEN: { kind: "warning", exit: null },
   // ADR-0026 gf-arch15, reading an input file (CAP-057).
   INPUT_FILE_UNREADABLE: usage,
   INPUT_FILE_NOT_REGULAR: usage,

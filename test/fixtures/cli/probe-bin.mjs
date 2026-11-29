@@ -8,6 +8,8 @@ const probe = {
   name: "probe",
   summary: "Test command that echoes as_of",
   takesAsOf: true,
+  opensBook: false,
+  mutates: false,
   options: {},
   positionals: { min: 0, max: 0 },
   run: ({ asOf }) => succeed("probe", asOf, { as_of: asOf }),
@@ -18,6 +20,8 @@ const boom = {
   name: "boom",
   summary: "Test command that throws",
   takesAsOf: false,
+  opensBook: false,
+  mutates: false,
   options: {},
   positionals: { min: 0, max: 0 },
   run: () => {
@@ -28,7 +32,13 @@ const boom = {
 
 const result = await run(
   process.argv.slice(2),
-  { now: new Date(), env: process.env, cwd: process.cwd() },
+  {
+    now: new Date(),
+    env: process.env,
+    cwd: process.cwd(),
+    host: "probe-host",
+    pid: process.pid,
+  },
   [...DEFAULT_COMMANDS, probe, boom],
 );
 process.stdout.write(result.stdout);

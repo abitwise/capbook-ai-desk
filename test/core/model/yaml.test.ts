@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stringifyBook } from "../../../src/core/model/yaml.js";
+import { parseBook, stringifyBook } from "../../../src/core/model/yaml.js";
 
 const long = `${"x".repeat(60)} ${"y".repeat(59)}`; // 120 characters with a space to fold at
 
@@ -61,5 +61,66 @@ describe("stringifyBook", () => {
     expect(() => stringifyBook(undefined)).toThrow(TypeError);
     // yaml 2.9.1 throws its own Error ("Tag not resolved for Function value") for a function.
     expect(() => stringifyBook(() => 1)).toThrow("Tag not resolved");
+  });
+});
+
+describe("parseBook (CAP-007, ADR-0001 parse options)", () => {
+  it.each([
+    ["an unclosed flow sequence", "a: [", 1],
+    ["a duplicate key", "a: 1\na: 2\n", 2],
+    ["a custom tag", "x: !foo 1\n", 1],
+    ["a standard explicit tag", "x: !!binary aGk=\n", 1],
+    ["a merge key", "b: &a {k: 1}\nc:\n  <<: *a\n", 3],
+    ["two documents", "a: 1\n---\nb: 2\n", 2],
+  ])("refuses %s, naming the line", (_, text, line) => {
+    expect(parseBook(text)).toMatchObject({ ok: false, line });
+  });
+
+  it("refuses an alias bomb instead of expanding it", () => {
+    const row = (name: string, of: string) =>
+      `${name}: &${name} [${Array(10).fill(of).join(", ")}]\n`;
+    const text =
+      row("a", "1") + row("b", "*a") + row("c", "*b") + row("d", "*c");
+    expect(parseBook(text)).toMatchObject({ ok: false });
+  });
+
+  it("gives a fixed reason that echoes no file content", () => {
+    const result = parseBook("x: !secret-tag 1\n");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).not.toContain("secret");
+  });
+
+  it("returns the exact object for a 4-key config", () => {
+    const text =
+      "schema: 1\napproval_mode: chat\ndispatch: auto\ngit:\n  autocommit: true\n";
+    expect(parseBook(text)).toEqual({
+      ok: true,
+      value: {
+        schema: 1,
+        approval_mode: "chat",
+        dispatch: "auto",
+        git: { autocommit: true },
+      },
+    });
+  });
+
+  it("round-trips the config stringifyBook writes (the case CAP-055 must keep)", () => {
+    const config = {
+      schema: 1,
+      approval_mode: "chat",
+      dispatch: "role-load",
+      git: { autocommit: true },
+    };
+    expect(parseBook(stringifyBook(config))).toEqual({
+      ok: true,
+      value: config,
+    });
+  });
+
+  it("reads NO as a string, not a boolean (YAML 1.2 core schema)", () => {
+    expect(parseBook("country: NO\n")).toEqual({
+      ok: true,
+      value: { country: "NO" },
+    });
   });
 });

@@ -10,7 +10,13 @@ const pkg = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
-const io: Io = { now: new Date(2026, 10, 27, 23, 59), env: {}, cwd: "/x" };
+const io: Io = {
+  now: new Date(2026, 10, 27, 23, 59),
+  env: {},
+  cwd: "/x",
+  host: "test-host",
+  pid: 1,
+};
 
 interface Envelope {
   ok: boolean;
@@ -39,6 +45,8 @@ function probe(
     name,
     summary: `probe ${name}`,
     takesAsOf: true,
+    opensBook: false,
+    mutates: false,
     options: {},
     positionals: { min: 0, max: 0 },
     run: (args) => {
@@ -61,7 +69,8 @@ describe("capdesk cli (CAP-001 behaviour)", () => {
   });
 
   it("prints usage with no commands for --help", async () => {
-    const result = await run(["--help"], io);
+    // An explicit empty registry: the default one holds init since CAP-007.
+    const result = await run(["--help"], io, []);
     expect(result.code).toBe(0);
     expect(result.stdout).toMatch(/^Usage: capdesk/m);
     expect(result.stdout).toContain("No commands yet.");

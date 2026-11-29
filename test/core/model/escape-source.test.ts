@@ -55,8 +55,17 @@ describe("one enumerated set (criteria 4 and 18)", () => {
       .filter((f) => /\.[cm]?[jt]s$/.test(f))
       .map((f) => `src/${f.replaceAll(BS, "/")}`);
     expect(files).toContain("src/core/model/escape.ts");
-    const holders = files.filter((f) => bounds.test(read(f)));
-    expect(holders).toEqual(["src/core/model/escape.ts"]);
+    const holders = files.filter((f) => bounds.test(read(f))).sort();
+    expect(holders).toEqual([
+      "src/core/book/paths.ts",
+      "src/core/model/escape.ts",
+    ]);
+    // ADR-0002 rule 4 (gf-arch28): paths.ts holds git's fold set, a separate set;
+    // the only bound it may share with the escape set is 0x206f.
+    const inPaths = read("src/core/book/paths.ts").match(
+      new RegExp(bounds.source, "gi"),
+    );
+    expect(inPaths).toEqual(["0x206f"]);
   });
 });
 

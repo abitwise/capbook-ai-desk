@@ -1,0 +1,133 @@
+// The hash-chained ledger (ADR-0004): `.capdesk/ledger.jsonl`, one canonical JSON
+// entry per core write, append-only. Hashes are bare 64 lowercase hex, as in the
+// ADR-0004 example; hash.ts keeps its `sha256:` prefix and the prefix is cut here.
+import {
+  closeSync,
+  constants,
+  fsyncSync,
+  openSync,
+  readFileSync,
+  writeSync,
+} from "node:fs";
+import path from "node:path";
+import { canonicalJson } from "../model/canonical.js";
+import { sha256 } from "../model/hash.js";
+import { byCodeUnit } from "../model/order.js";
+import { LEDGER_FILE } from "./paths.js";
+
+export const GENESIS_PREV = "0".repeat(64);
+
+export interface LedgerFile {
+  op: "write" | "delete";
+  path: string;
+  /** Of the bytes after the write; null for a delete. */
+  sha256: string | null;
+}
+
+export interface LedgerEntry {
+  at: string;
+  command: string;
+  files: LedgerFile[];
+  hash: string;
+  prev: string;
+  profile: string;
+  run: string | null;
+  seq: number;
+}
+
+/** sha256 as bare 64 lowercase hex. */
+export function bareSha256(data: string | Uint8Array): string {
+  return sha256(data).slice("sha256:".length);
+}
+
+/** The next entry after `last` (genesis when undefined); files sorted by path. */
+export function makeEntry(
+  last: LedgerEntry | undefined,
+  fields: Pick<LedgerEntry, "at" | "command" | "profile" | "run" | "files">,
+): LedgerEntry {
+  const body = {
+    at: fields.at,
+    command: fields.command,
+    files: [...fields.files].sort((a, b) => byCodeUnit(a.path, b.path)),
+    prev: last === undefined ? GENESIS_PREV : last.hash,
+    profile: fields.profile,
+    run: fields.run,
+    seq: last === undefined ? 1 : last.seq + 1,
+  };
+  return { ...body, hash: bareSha256(canonicalJson(body)) };
+}
+
+/** The stored line: canonical JSON and LF. */
+export function entryLine(entry: LedgerEntry): string {
+  return `${canonicalJson(entry)}\n`;
+}
+
+const HEX64 = /^[0-9a-f]{64}$/;
+
+/**
+ * Every entry in the ledger text, in order; [] for no ledger. A torn or
+ * malformed line throws (INTERNAL_ERROR): appending after it would corrupt the
+ * chain. Full chain checks are doctor's (CAP-008, CAP-009).
+ */
+export function parseLedger(text: string): LedgerEntry[] {
+  if (text === "") return [];
+  if (!text.endsWith("\n")) {
+    throw new Error("ledger: the last line is not terminated");
+  }
+  return text
+    .slice(0, -1)
+    .split("\n")
+    .map((line, i) => {
+      const entry = JSON.parse(line) as Partial<LedgerEntry> | null;
+      if (
+        typeof entry !== "object" ||
+        entry === null ||
+        !Number.isSafeInteger(entry.seq) ||
+        typeof entry.hash !== "string" ||
+        !HEX64.test(entry.hash) ||
+        !Array.isArray(entry.files)
+      ) {
+        throw new Error(`ledger: line ${String(i + 1)} is not an entry`);
+      }
+      return entry as LedgerEntry;
+    });
+}
+
+// Defence in depth behind the book gate (NFR-14): the ledger is never opened
+// through a symlink. notABook refuses one first; ELOOP here only happens in the
+// race window after that check, and stays a thrown error (INTERNAL_ERROR).
+const READ_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW;
+const APPEND_FLAGS =
+  constants.O_WRONLY |
+  constants.O_APPEND |
+  constants.O_CREAT |
+  constants.O_NOFOLLOW;
+
+/** The ledger's entries; [] when the file does not exist yet. */
+export function readLedger(root: string): LedgerEntry[] {
+  let fd: number;
+  try {
+    fd = openSync(path.join(root, LEDGER_FILE), READ_FLAGS);
+  } catch (err) {
+    if ((err as { code?: unknown }).code === "ENOENT") return [];
+    throw err;
+  }
+  let text: string;
+  try {
+    text = readFileSync(fd, "utf8");
+  } finally {
+    closeSync(fd);
+  }
+  return parseLedger(text);
+}
+
+/** Appends one entry (O_APPEND, never through a symlink) and fsyncs it. */
+export function appendEntry(root: string, entry: LedgerEntry): void {
+  const fd = openSync(path.join(root, LEDGER_FILE), APPEND_FLAGS, 0o666);
+  try {
+    writeSync(fd, entryLine(entry));
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}

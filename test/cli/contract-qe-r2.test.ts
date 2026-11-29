@@ -14,8 +14,20 @@ import { succeed } from "../../src/core/result.js";
 import { assertDeterministic } from "../helpers/determinism.js";
 
 // Two clocks whose local dates differ in every time zone.
-const ioA: Io = { now: new Date(2026, 0, 15, 12), env: {}, cwd: "/x" };
-const ioB: Io = { now: new Date(2028, 0, 15, 12), env: {}, cwd: "/x" };
+const ioA: Io = {
+  now: new Date(2026, 0, 15, 12),
+  env: {},
+  cwd: "/x",
+  host: "test-host",
+  pid: 1,
+};
+const ioB: Io = {
+  now: new Date(2028, 0, 15, 12),
+  env: {},
+  cwd: "/x",
+  host: "test-host",
+  pid: 1,
+};
 const localDate = (d: Date) =>
   `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -38,6 +50,8 @@ const spec = (name: string, extra: Partial<CommandSpec> = {}): CommandSpec => ({
   name,
   summary: `probe ${name}`,
   takesAsOf: true,
+  opensBook: false,
+  mutates: false,
   options: {},
   positionals: { min: 0, max: 0 },
   // Data is empty, so two runs differ only through the envelope as_of.

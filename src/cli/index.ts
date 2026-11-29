@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { hostname } from "node:os";
 import { run } from "./main.js";
 
 // The one place the process state is read (ADR-0002 rule 1).
@@ -6,6 +7,8 @@ const result = await run(process.argv.slice(2), {
   now: new Date(),
   env: process.env,
   cwd: process.cwd(),
+  host: hostname(),
+  pid: process.pid,
 });
 process.stdout.write(result.stdout);
 process.stderr.write(result.stderr);
