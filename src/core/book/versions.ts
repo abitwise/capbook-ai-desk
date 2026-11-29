@@ -10,6 +10,7 @@ import { BOOK_FILE_MAX_BYTES, CHECK_ERRORS_MAX } from "./config.js";
 import {
   listDir,
   readBookFile,
+  readListedFile,
   VERSION_FILE_MAX_BYTES,
   type DirEntry,
 } from "./read.js";
@@ -215,8 +216,21 @@ export function readVersion(
   const id16 = id.slice(7, 23);
   const errors: VersionProblem[] = [];
   let match: { file: string; bytes: Uint8Array } | undefined;
-  for (const entry of candidates(root, kind)) {
-    if (entry.name.slice(-21, -5) !== id16) continue;
+  // ADR-0006 gf-arch41: one listing, read in listing order, stop at the 200th
+  // problem; a later candidate with this id16 adds one count problem.
+  const named = candidates(root, kind).filter(
+    (e) => e.name.slice(-21, -5) === id16,
+  );
+  for (const entry of named) {
+    if (errors.length === CHECK_ERRORS_MAX) {
+      errors.push(
+        fileModified(
+          kind,
+          `the directory holds ${named.length} stored versions named with this id; reading stopped after the first ${CHECK_ERRORS_MAX} faults`,
+        ),
+      );
+      break;
+    }
     const file = `${kind}/${entry.name}`;
     if (entry.kind !== "file") {
       errors.push(
@@ -224,7 +238,7 @@ export function readVersion(
       );
       continue;
     }
-    const read = readBookFile(root, file, VERSION_FILE_MAX_BYTES);
+    const read = readListedFile(root, kind, entry.name, VERSION_FILE_MAX_BYTES);
     if (!read.ok) {
       // Listed, then gone: a concurrent delete, so not a candidate.
       if (read.reason === "missing") continue;

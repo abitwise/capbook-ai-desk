@@ -149,10 +149,33 @@ export function readBookFile(
   const at = locate(root, components(rel, false));
   if (!at.ok) return at;
   if (at.kind !== "file") return { ok: false, reason: "not-regular" };
+  return readPath(at.path, maxBytes);
+}
+
+/**
+ * Reads `<dir>/<name>`, an entry listDir(root, dir) has just listed, without
+ * listing any directory again (ADR-0006 gf-arch41). The name is used byte for byte
+ * from that listing; the open, fstat and bound are readBookFile's. A file gone
+ * since the listing is "missing".
+ */
+export function readListedFile(
+  root: string,
+  dir: string,
+  name: string,
+  maxBytes: number = VERSION_FILE_MAX_BYTES,
+): ReadBookFileResult {
+  if (components(name, false).length !== 1) {
+    throw new TypeError("book read: malformed book-relative path");
+  }
+  return readPath(join(root, ...components(dir, false), name), maxBytes);
+}
+
+/** Opens `path` without following a link, checks it is a regular file, reads it bounded. */
+function readPath(path: string, maxBytes: number): ReadBookFileResult {
   let fd: number;
   try {
     fd = openSync(
-      at.path,
+      path,
       constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
     );
   } catch (err) {
