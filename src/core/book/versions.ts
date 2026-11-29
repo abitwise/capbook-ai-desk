@@ -53,7 +53,8 @@ const FIELD_CUT = 64;
 // ADR-0026 gf-arch22 table hints.
 const HINT_MODIFIED =
   "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted";
-const HINT_MISSING = "restore it from git; capdesk doctor names the path";
+export const HINT_MISSING =
+  "restore it from git; capdesk doctor names the path";
 
 /** FILE_MODIFIED naming a book file (ADR-0026 gf-arch22). Fixed ASCII message. */
 export function fileModified(

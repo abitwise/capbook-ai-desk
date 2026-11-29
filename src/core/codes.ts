@@ -67,6 +67,14 @@ export const CODES = {
   APPROVAL_MODE_UNSUPPORTED: usage,
   APPROVAL_NOT_APPLICABLE: usage,
   APPROVAL_REQUIRED: usage,
+  // The policy check (CAP-010): ADR-0026 gf-arch25, ADR-0018 (YAML_MALFORMED,
+  // VALUE_*), ADR-0014 (INSTRUMENT_UNKNOWN), ADR-0009 (SLEEVE_IN_USE), ADR-0017.
+  YAML_MALFORMED: usage,
+  VALUE_MISSING: usage,
+  VALUE_INVALID: usage,
+  INSTRUMENT_UNKNOWN: usage,
+  SLEEVE_IN_USE: usage,
+  EXCESS_LABELS_UNAVAILABLE: { kind: "warning", exit: null },
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

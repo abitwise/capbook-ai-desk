@@ -1,0 +1,21 @@
+# A synthetic policy (design 9.1 example shape): no real portfolio data.
+schema: 1
+base_currency: EUR
+sleeves:
+  - id: core-etf
+    target: 0.6
+    vehicles:
+      - { instrument: ETF-WORLD, weight: 0.8 }
+      - { instrument: ETF-EM, weight: 0.2 }
+  - { id: stocks, target: 0.2 }
+  - { id: bonds, target: 0.1, vehicles: [{ instrument: ETF-BOND, weight: 1 }] }
+  - { id: cash, target: 0.1 }
+drift_band: { abs_pp: 5, rel_pct: 25 }
+cash: { floor: 0.1, excess_must_be_labelled: false }
+limits:
+  position_max_at_cost: 0.06
+  position_max_at_market: 0.1
+  sector_max: 0.25
+  country_max: 0.2
+  non_base_currency_max: 0.3
+monitoring: { stale_price_days: 7, stale_positions_days: 45 }

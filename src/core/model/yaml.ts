@@ -74,6 +74,24 @@ const REASONS: Record<string, string> = {
  * strings"). The caller decodes the bytes (fatal UTF-8) first.
  */
 export function parseBook(text: string): ParseBookResult {
+  return parse(text, false);
+}
+
+const ALIAS_REASON = "YAML aliases (*name) are not allowed";
+
+/**
+ * parseBook with every alias (`*name`) refused before any value is built, naming
+ * the alias's line (ADR-0001 gf-arch42): the policy file and a stored policy
+ * version (CAP-010), later the trade batch and the `instruments set` file. An
+ * anchor alone is accepted. The alias check shares the surrogate pass, so the
+ * first offending node in document order wins there, and a tag or merge-key
+ * refusal still wins over both.
+ */
+export function parseBookNoAliases(text: string): ParseBookResult {
+  return parse(text, true);
+}
+
+function parse(text: string, refuseAliases: boolean): ParseBookResult {
   const lineCounter = new LineCounter();
   const doc = parseDocument(text, { ...BOOK_PARSE_OPTIONS, lineCounter });
   const first = doc.errors[0] ?? doc.warnings[0];
@@ -112,18 +130,24 @@ export function parseBook(text: string): ParseBookResult {
         };
   }
   // A second pass, so a tag or merge-key refusal wins when both appear.
-  let lone: Node | undefined;
+  let lone: { reason: string; node: Node } | undefined;
   visit(doc, {
     Scalar(_, node) {
       if (typeof node.value === "string" && !node.value.isWellFormed()) {
-        lone = node;
+        lone = { reason: "a string holds an unpaired surrogate escape", node };
+        return visit.BREAK;
+      }
+    },
+    Alias(_, node) {
+      if (refuseAliases) {
+        lone = { reason: ALIAS_REASON, node };
         return visit.BREAK;
       }
     },
   });
   if (lone !== undefined) {
-    const reason = "a string holds an unpaired surrogate escape";
-    const offset = lone.range?.[0];
+    const { reason } = lone;
+    const offset = lone.node.range?.[0];
     return offset === undefined
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
