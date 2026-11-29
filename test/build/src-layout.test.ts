@@ -41,7 +41,8 @@ function checkSrc(
       // CAP-052 B1: a backslash fails wherever it would resolve (tsc reads it as a
       // separator). B2: each yaml/zod subpath segment is non-empty, not . or ..
       // (ADR-0002 rule 2, gf-arch23).
-      const ok = fileName.includes("\\")
+      // B3: % is refused, never decoded (ADR-0002 rule 2, gf-arch26).
+      const ok = /[\\%]/.test(fileName)
         ? false
         : fileName.startsWith(".")
           ? /^src\/core(?:\/|$)/.test(
@@ -329,5 +330,33 @@ describe("import boundary: B1 and B2 edge cases (CAP-052 QE)", () => {
       'import d from "zod/v4/locales/en.js";',
     ].join("\n");
     expect(checkSrc(["src/core/book/x.ts"], reading(text))).toEqual([]);
+  });
+});
+
+// CAP-052 B3 (ADR-0002 rule 2, gf-arch26): a specifier holding the character % is
+// refused, never decoded. None of these hold a backslash, so only B3 refuses them (the
+// ..%5c..%5c case is the B3-only proof). Only src/core files are read, so src/cli passes.
+describe("import boundary: no % in a src/core specifier (CAP-052 B3, gf-arch26)", () => {
+  it.each([
+    ['export * from "../%2e%2e/cli/x.js";', "../%2e%2e/cli/x.js"],
+    ['import { a } from "../%2E%2E/cli/x.js";', "../%2E%2E/cli/x.js"],
+    ['import { a } from "../.%2e/cli/x.js";', "../.%2e/cli/x.js"],
+    ['import { a } from "..%2f..%2fcli/x.js";', "..%2f..%2fcli/x.js"],
+    ['import { a } from "..%5c..%5ccli/x.js";', "..%5c..%5ccli/x.js"],
+    ['import { z } from "zod/%2e%2e/x";', "zod/%2e%2e/x"],
+    ['import { readFile } from "node:fs%2fpromises";', "node:fs%2fpromises"],
+  ])("rejects the specifier in %s", (text, specifier) => {
+    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([
+      `src/core/model/x.ts: import-boundary rule: ${specifier}`,
+    ]);
+  });
+
+  it("reads only src/core files: the same specifier in src/cli gives no failure", () => {
+    expect(
+      checkSrc(
+        ["src/cli/x.ts"],
+        reading('export * from "../%2e%2e/cli/x.js";'),
+      ),
+    ).toEqual([]);
   });
 });
