@@ -168,11 +168,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 2/2)
+## In Security/NFR (WIP 1/2)
 - [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Security/NFR, since: 2026-11-29)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Security/NFR, since: 2026-11-29)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 2/4)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Human owner, since: 2026-11-29)
 - [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Human owner, since: 2026-11-29)
 
 ## In UAT (WIP 2/4)

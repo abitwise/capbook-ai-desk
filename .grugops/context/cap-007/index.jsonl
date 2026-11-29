@@ -43,3 +43,5 @@
 {"id":"20261129T111806Z-orchestrator-decision-3d69978c","kind":"decision","by":"orchestrator","at":"2026-11-29T11:18:06.877Z","verified_by":"","confidence":"high","refs":["CAP-007"],"supersedes":null}
 {"id":"20261129T112224Z-qe-e2e-observation-0ea4ceef","kind":"observation","by":"qe-e2e","at":"2026-11-29T11:22:24.842Z","verified_by":"","confidence":"high","refs":["CAP-007","ADR-0007","test/cli/init-escape-qe5.test.ts"],"supersedes":null}
 {"id":"20261129T112300Z-orchestrator-decision-ba17ec58","kind":"decision","by":"orchestrator","at":"2026-11-29T11:23:00.604Z","verified_by":"","confidence":"high","refs":["CAP-007"],"supersedes":null}
+{"id":"20261129T112757Z-security-nfr-decision-0d856c4a","kind":"decision","by":"security-nfr","at":"2026-11-29T11:27:57.845Z","verified_by":"","confidence":"high","refs":["CAP-007","NFR-14","ADR-0007"],"supersedes":null}
+{"id":"20261129T112835Z-orchestrator-decision-065d6b6f","kind":"decision","by":"orchestrator","at":"2026-11-29T11:28:35.416Z","verified_by":"","confidence":"high","refs":["CAP-007","NFR-14","ADR-0007","CAP-064"],"supersedes":null}
