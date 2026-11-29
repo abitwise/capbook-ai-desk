@@ -8,7 +8,7 @@
 //   intact candidate after the 200th problem is not opened and adds the count;
 // - a candidate gone at the open (a real unlink, not an injected errno);
 // - readListedFile: malformed names, non-regular files, the fd closed on every
-//   path, the bound; the race-only messages (ENXIO for a socket swapped in);
+//   path, the bound; the race-only messages (not a regular file for a socket swapped in);
 // - exactly one listing of <kind>/ per readVersion, for both kinds.
 // Fixtures are written at test time into books made by init and removed after each
 // test by the book helper. Listings and opens are counted, never timed.
@@ -384,8 +384,7 @@ describe("readListedFile (the read seam)", () => {
     }
     expect(readListedFile(root, "positions", "sock")).toEqual({
       ok: false,
-      reason: "unreadable",
-      errno: "ENXIO",
+      reason: "not-regular",
     });
     expect(probe.opened).toHaveLength(6);
     expect(probe.fds).toHaveLength(2); // the FIFO and the directory open; the rest fail
@@ -450,7 +449,7 @@ describe("readListedFile (the read seam)", () => {
 });
 
 describe("the race at the open (engineer note 42816a17, race-only messages)", () => {
-  it("a socket swapped in for a listed file: cannot be read (ENXIO), no path in the message", async () => {
+  it("a socket swapped in for a listed file: not a regular file, no path in the message", async () => {
     const { root, dir } = book("positions");
     bad(dir, 1, 2);
     const target = join(dir, name(1));
@@ -463,7 +462,7 @@ describe("the race at the open (engineer note 42816a17, race-only messages)", ()
     expect(result.errors).toEqual([
       {
         code: "FILE_MODIFIED",
-        message: "the stored version cannot be read (ENXIO)",
+        message: "the stored version is not a regular file",
         file: `positions/${name(1)}`,
         hint: HINT,
       },

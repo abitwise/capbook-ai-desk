@@ -195,7 +195,7 @@ describe("hashBookFile streams a regular file (CAP-008 T1)", () => {
     });
   });
 
-  it("maps an open ENXIO to not-regular, while readBookFile keeps unreadable ENXIO", () => {
+  it("maps an open ENXIO to not-regular, in hashBookFile and readBookFile", () => {
     const root = tempDir();
     write(root, "f.txt", "x");
     rec.fault = {
@@ -209,8 +209,7 @@ describe("hashBookFile streams a regular file (CAP-008 T1)", () => {
     });
     expect(readBookFile(root, "f.txt")).toEqual({
       ok: false,
-      reason: "unreadable",
-      errno: "ENXIO",
+      reason: "not-regular",
     });
   });
 
