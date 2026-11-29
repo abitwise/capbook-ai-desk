@@ -165,13 +165,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 1/2)
-- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Security/NFR, since: 2026-11-29)
+## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 2/4)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Human owner, since: 2026-11-29)
