@@ -10,3 +10,5 @@
 {"id":"20261129T100435Z-orchestrator-decision-a751bbd9","kind":"decision","by":"orchestrator","at":"2026-11-29T10:04:35.256Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002"],"supersedes":null}
 {"id":"20261129T101429Z-orchestrator-decision-d257f879","kind":"decision","by":"orchestrator","at":"2026-11-29T10:14:29.039Z","verified_by":"","confidence":"high","refs":["CAP-052","CAP-008","ADR-0002","ADR-0005","ADR-0026"],"supersedes":null}
 {"id":"20261129T102117Z-orchestrator-decision-cf296259","kind":"decision","by":"orchestrator","at":"2026-11-29T10:21:17.244Z","verified_by":"","confidence":"high","refs":["CAP-052","CAP-063"],"supersedes":null}
+{"id":"20261129T104549Z-tech-lead-decision-30bfe2f1","kind":"decision","by":"tech-lead","at":"2026-11-29T10:45:49.120Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002"],"supersedes":null}
+{"id":"20261129T104708Z-orchestrator-decision-674954bd","kind":"decision","by":"orchestrator","at":"2026-11-29T10:47:08.977Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002","CAP-063"],"supersedes":null}

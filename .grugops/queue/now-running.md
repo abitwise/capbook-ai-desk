@@ -3,5 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-007-sec3 | grugops-security-nfr | grugops-security-nfr |  | 2026-11-29T10:21:17.287Z |
-| cap-052-tl4 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-29T10:21:17.329Z |
+| cap-052-dev2 | grugops-software-engineer-mid | grugops-software-engineer-mid | mid | 2026-11-29T10:48:25.246Z |
+| gf-arch28 | grugops-architect-design | grugops-architect-design |  | 2026-11-29T10:48:25.276Z |
+| gf-plan23 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-29T10:48:25.314Z |
