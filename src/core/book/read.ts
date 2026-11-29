@@ -2,7 +2,8 @@
 // inside the book goes through here: each path component must appear byte for
 // byte in its parent's listing and be a real directory by lstat, never stat; a
 // file is opened with O_RDONLY|O_NONBLOCK|O_NOFOLLOW, checked with fstat and
-// hashed while it is read. A link is never followed. CAP-008 adds its walk here.
+// hashed while it is read. A link is never followed. CAP-008 adds its walk
+// (walkBook) and the streamed hash of a ledgered file (hashBookFile) here.
 // Results carry fixed reasons and an ASCII errno: never a path or err.message.
 // Accepted residual (ADR-0004 gf-arch24): a parent directory swapped for a link
 // between the listing and the open is not detected; O_NOFOLLOW covers the last
@@ -170,8 +171,26 @@ export function readListedFile(
   return readPath(join(root, ...components(dir, false), name), maxBytes);
 }
 
-/** Opens `path` without following a link, checks it is a regular file, reads it bounded. */
-function readPath(path: string, maxBytes: number): ReadBookFileResult {
+type Failure = {
+  ok: false;
+  reason: "missing" | "not-regular" | "unreadable";
+  errno?: string;
+};
+
+function closeQuietly(fd: number): void {
+  try {
+    closeSync(fd);
+  } catch {
+    // shortcut: a failed close after the read is ignored, upgrade if a caller must know.
+  }
+}
+
+/**
+ * The one book-file opener: opens `path` without following a link or blocking
+ * on a FIFO, then fstat checks the descriptor is a regular file. On failure the
+ * descriptor is closed and a fixed reason is returned.
+ */
+function openRegular(path: string): { ok: true; fd: number } | Failure {
   let fd: number;
   try {
     fd = openSync(
@@ -186,7 +205,23 @@ function readPath(path: string, maxBytes: number): ReadBookFileResult {
     return { ok: false, reason: "unreadable", errno };
   }
   try {
-    if (!fstatSync(fd).isFile()) return { ok: false, reason: "not-regular" };
+    if (!fstatSync(fd).isFile()) {
+      closeQuietly(fd);
+      return { ok: false, reason: "not-regular" };
+    }
+  } catch (err) {
+    closeQuietly(fd);
+    return { ok: false, reason: "unreadable", errno: errnoOf(err) };
+  }
+  return { ok: true, fd };
+}
+
+/** Opens `path` without following a link, checks it is a regular file, reads it bounded. */
+function readPath(path: string, maxBytes: number): ReadBookFileResult {
+  const opened = openRegular(path);
+  if (!opened.ok) return opened;
+  const { fd } = opened;
+  try {
     const limit = maxBytes + 1;
     const chunks: Buffer[] = [];
     let total = 0;
@@ -207,10 +242,130 @@ function readPath(path: string, maxBytes: number): ReadBookFileResult {
   } catch (err) {
     return { ok: false, reason: "unreadable", errno: errnoOf(err) };
   } finally {
-    try {
-      closeSync(fd);
-    } catch {
-      // shortcut: a failed close after the read is ignored, upgrade if a caller must know.
-    }
+    closeQuietly(fd);
   }
+}
+
+export type HashBookFileResult = { ok: true; sha256: string } | Failure;
+
+/**
+ * The SHA-256 of a regular book file, read by streaming with no bound and never
+ * held whole (ADR-0004 gf-arch24 item 2). Located and opened as readBookFile
+ * does. An open that fails with ENXIO or EOPNOTSUPP (a socket swapped in after
+ * the lstat) is "not-regular": a swapped entry is not regular.
+ */
+export function hashBookFile(root: string, rel: string): HashBookFileResult {
+  const at = locate(root, components(rel, false));
+  if (!at.ok) return at;
+  if (at.kind !== "file") return { ok: false, reason: "not-regular" };
+  const opened = openRegular(at.path);
+  if (!opened.ok) {
+    if (opened.errno === "ENXIO" || opened.errno === "EOPNOTSUPP") {
+      return { ok: false, reason: "not-regular" };
+    }
+    return opened;
+  }
+  const { fd } = opened;
+  try {
+    const hash = createHash("sha256");
+    const buf = Buffer.allocUnsafe(CHUNK);
+    for (;;) {
+      const n = readSync(fd, buf, 0, CHUNK, null);
+      if (n === 0) break;
+      hash.update(buf.subarray(0, n));
+    }
+    return { ok: true, sha256: `sha256:${hash.digest("hex")}` };
+  } catch (err) {
+    return { ok: false, reason: "unreadable", errno: errnoOf(err) };
+  } finally {
+    closeQuietly(fd);
+  }
+}
+
+/** One entry of the walk: its name as listed (raw) and as shown (path). */
+export interface WalkEntry {
+  /** Book-relative, POSIX; each invalid UTF-8 sequence shown as U+FFFD. */
+  path: string;
+  /** The book-relative name, byte for byte from the listings. */
+  raw: Buffer;
+  /** Whether `raw` is valid UTF-8, so `path` names it exactly. */
+  utf8: boolean;
+  kind: EntryKind;
+  /** Set on a directory that could not be listed. */
+  errno?: string;
+}
+
+export interface WalkOptions {
+  /** Book-relative paths neither yielded nor descended (exact bytes). */
+  skip: readonly string[];
+  /** Book-relative paths yielded with their lstat kind and never descended. */
+  listOnly: readonly string[];
+}
+
+const SLASH = Buffer.from("/");
+// ignoreBOM: a name starting with EF BB BF keeps its U+FEFF.
+const SHOWN = new TextDecoder("utf-8", { ignoreBOM: true });
+const STRICT = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+function isUtf8(raw: Buffer): boolean {
+  try {
+    STRICT.decode(raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** `.git` in any letter case, compared on the raw bytes. */
+function isDotGit(name: Buffer): boolean {
+  return name.length === 4 && name.toString("latin1").toLowerCase() === ".git";
+}
+
+/**
+ * Every entry below `root` (ADR-0004 gf-arch24 item 2): listed with raw names,
+ * each inspected with lstat, never stat. Only real directories are descended. A
+ * `.git` in any letter case below the root (and a root `.git` in another case)
+ * is yielded and not descended. A directory that cannot be listed is yielded
+ * with its errno; an entry gone by its lstat is dropped. Nothing is opened, and
+ * nothing throws. Sorted by `path` with byCodeUnit, ties on the raw bytes.
+ */
+export function walkBook(root: string, opts: WalkOptions): WalkEntry[] {
+  const skip = opts.skip.map((p) => Buffer.from(p));
+  const listOnly = opts.listOnly.map((p) => Buffer.from(p));
+  const out: WalkEntry[] = [];
+  const visit = (abs: Buffer, rel: Buffer | null): string | undefined => {
+    let names: Buffer[];
+    try {
+      names = readdirSync(abs, { encoding: "buffer" });
+    } catch (err) {
+      return errnoOf(err);
+    }
+    for (const name of names) {
+      const raw = rel === null ? name : Buffer.concat([rel, SLASH, name]);
+      if (skip.some((s) => s.equals(raw))) continue;
+      const childAbs = Buffer.concat([abs, SLASH, name]);
+      let kind: EntryKind;
+      try {
+        kind = kindOf(lstatSync(childAbs));
+      } catch {
+        continue; // listed but gone by the lstat: a concurrent delete
+      }
+      const entry: WalkEntry = {
+        path: SHOWN.decode(raw),
+        raw,
+        utf8: isUtf8(raw),
+        kind,
+      };
+      out.push(entry);
+      if (kind !== "dir" || isDotGit(name)) continue;
+      if (listOnly.some((s) => s.equals(raw))) continue;
+      const errno = visit(childAbs, raw);
+      if (errno !== undefined) entry.errno = errno;
+    }
+    return undefined;
+  };
+  visit(Buffer.from(root), null);
+  return out.sort(
+    (a, b) => byCodeUnit(a.path, b.path) || Buffer.compare(a.raw, b.raw),
+  );
 }
