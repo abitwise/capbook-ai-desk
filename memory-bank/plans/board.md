@@ -146,13 +146,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
-## Ready (WIP 6/8)
+## Ready (WIP 5/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
-- [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
@@ -162,9 +161,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Tech Lead, since: 2026-11-29)
 - [CAP-062] positions diff command  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 2/3)
+## In Development (WIP 3/3)
 - [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Software Engineer, since: 2026-11-29)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Software Engineer, since: 2026-11-29)
+- [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 2/3)
 - [CAP-008] doctor reports changes made around the core  (owner: QE/E2E, since: 2026-11-29)
