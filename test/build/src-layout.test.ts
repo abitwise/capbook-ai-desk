@@ -275,12 +275,18 @@ describe("import boundary: backslashes and yaml/zod subpaths (CAP-052 B1, B2)", 
       'import b from "zod/v4/core";',
       'import c from "yaml";',
       'import d from "zod";',
-      'import e from "node:fs/promises";',
       'import f from "../../core/model/y.js";',
       'import g from "../../cli/../core/y.js";',
       'import h from "../../../src/core/y.js";',
     ].join("\n");
-    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([]);
+    // CAP-063, gf-arch27: node:fs/promises is a tier (a) built-in, so it lives in a book file.
+    const read = (file: string) =>
+      file === "src/core/book/x.ts"
+        ? 'import e from "node:fs/promises";'
+        : text;
+    expect(
+      checkSrc(["src/core/model/x.ts", "src/core/book/x.ts"], read),
+    ).toEqual([]);
   });
 });
 
