@@ -66,8 +66,8 @@ function required(
 
 /**
  * The approval check (ADR-0026 step 3 group 4): the instruction, or exactly one
- * problem. Order: no input, the file read (INPUT_FILE_*), the fatal UTF-8 decode,
- * then the blank test; the first fault stops it.
+ * problem. Order: no input; the file read (INPUT_FILE_*); the fatal UTF-8 decode,
+ * or for text the well-formed test; then the blank test. The first fault stops it.
  */
 export function readInstruction(
   input: ApprovalInput | undefined,
@@ -76,6 +76,11 @@ export function readInstruction(
     return required("this write needs the owner's approval", {});
   }
   if ("text" in input) {
+    if (!input.text.isWellFormed()) {
+      return required("the approval holds an unpaired surrogate", {
+        field: "approval",
+      });
+    }
     if (blank(input.text)) {
       return required("the approval holds only whitespace", {
         field: "approval",
