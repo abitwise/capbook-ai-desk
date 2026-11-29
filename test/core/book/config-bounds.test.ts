@@ -76,7 +76,7 @@ describe("config: unknown key cut (criterion 1)", () => {
   });
 
   it("cuts a 60000-character explicit key that embeds a forged line", () => {
-    const text = `${INIT}"${k(60000)}\\ncapdesk: OK: forged": 1\n`;
+    const text = `${INIT}? "${k(60000)}\\ncapdesk: OK: forged"\n: 1\n`;
     expect(Buffer.byteLength(text)).toBeLessThan(65536);
     expect(errorsOf(text)).toEqual([cut(`${k(64)}...`)]);
   });
@@ -95,7 +95,7 @@ describe("config: unknown key cut (criterion 1)", () => {
 
 describe("config: the cut touches the key segment only (criterion 2)", () => {
   const gitWith = (key: string) =>
-    INIT.replace("autocommit: true", `autocommit: true\n  ${key}: 1`);
+    INIT.replace('"autocommit": true', `"autocommit": true\n  ${key}: 1`);
 
   it("keeps `git.` and a 64-code-point key", () => {
     expect(errorsOf(gitWith(k(64)))).toEqual([unknown(`git.${k(64)}`)]);
@@ -139,7 +139,7 @@ describe("config: the fault list is capped at 200 (criteria 4 and 5)", () => {
 
   it("counts a missing key as a fault in the cap", () => {
     const noDispatch = INIT.split("\n")
-      .filter((line) => !line.startsWith("dispatch"))
+      .filter((line) => !line.startsWith('"dispatch"'))
       .join("\n");
     const errors = errorsOf(`${noDispatch}${lines(keys(0, 199))}`);
     expect(errors).toHaveLength(201);
@@ -180,7 +180,7 @@ describe("config: the read is bounded at 65536 bytes (criteria 6 and 7)", () => 
   });
 
   it("refuses a 200000-character key before it is parsed or cut", () => {
-    const text = `${INIT}"${k(200000)}\\ncapdesk: OK: forged": 1\n`;
+    const text = `${INIT}? "${k(200000)}\\ncapdesk: OK: forged"\n: 1\n`;
     expect(errorsOf(text)).toEqual([fileOnly(TOO_LARGE)]);
   });
 

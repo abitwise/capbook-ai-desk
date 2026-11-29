@@ -69,7 +69,7 @@ const capdeskLines = (text: string) =>
   text.split("\n").filter((line) => line.startsWith("capdesk:"));
 
 describe("CLI: a cut key cannot forge a line (criterion 3)", () => {
-  const forged = `${INIT}"${k(60000)}\\ncapdesk: OK: forged": 1\n`;
+  const forged = `${INIT}? "${k(60000)}\\ncapdesk: OK: forged"\n: 1\n`;
 
   it("--json carries the library problem and an empty data", async () => {
     const { book, expected } = bookWith(forged);
@@ -138,7 +138,7 @@ describe("CLI: an oversized config is one problem (criterion 6)", () => {
     ["20000 unknown keys", () => `${INIT}${keys(20000, 5).join("")}`],
     [
       "a 200000-character key",
-      () => `${INIT}"${k(200000)}\\ncapdesk: OK: forged": 1\n`,
+      () => `${INIT}? "${k(200000)}\\ncapdesk: OK: forged"\n: 1\n`,
     ],
   ];
   it.each(cases)("%s", async (_name, make) => {
