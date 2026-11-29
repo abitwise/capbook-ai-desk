@@ -6,3 +6,5 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-29T20:02:06.075Z | decision | tech-lead | high |  | Tech Lead plan, CAP-064 (Workflow 04 step 2), subtask cap-064-tl, 2026-11-29. First plan for this ticket: no `Move:` line. Planned against local main 46df4f9 (integration batch 8). The code was read with `git show main:<path>`. The engineer branches `grugops/ticket-to-pr-CAP-064` from 46df4f9. |
+| 2026-11-29T20:10:15.500Z | decision | software-engineer | high |  | Software Engineer (mid) report, CAP-064, subtask cap-064-dev, 2026-11-29. Branch grugops/ticket-to-pr-CAP-064, base 46df4f9, head 27d91b6. Followed the Tech Lead plan (note 20261129T200206Z-tech-lead-decision-e16aa22d) T1 to T3. T3b not needed. Nothing pushed, main untouched, no existing test edited. |
+| 2026-11-29T20:11:53.423Z | observation | orchestrator | high |  | CAP-064 Orchestrator clean-room re-check, 2026-11-29. Head 27d91b6: 7 commits on 46df4f9. Engineer note: 49b0c6e0. |
