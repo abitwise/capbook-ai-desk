@@ -169,7 +169,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 0/3)
 
 ## In Review (WIP 1/3)
-- [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: QE, since: 2026-11-29)
+- [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Orchestrator, since: 2026-11-29)
 
 
 ## In Security/NFR (WIP 0/2)
