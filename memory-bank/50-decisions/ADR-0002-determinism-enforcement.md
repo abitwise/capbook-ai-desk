@@ -74,6 +74,11 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch40). This answers three CAP
 - Rule 2, gap 3: a data-only file imports only data-only files and the two ADR-0007 contract modules. The contract modules import only each other. "Data-only" then holds through imports, not only per file.
 - Rule 2, S1: host globals in `src/core` are an allow-list of four names, enforced with `no-undef`. `File`, `Event` and `URL` also join `coreGlobals`.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch46). This answers two CAP-073 follow-ups that were accepted in note 20261129T204724Z-orchestrator-decision-3147a79a (context `cap-073`): Security/NFR R1 and R2 (note 20261129T204628Z-security-nfr-decision-0bf1ea80), and QE G1 and G8 (note 20261129T203947Z-qe-e2e-observation-954e1b19). It also rules three optional items for the same ticket: G6, G7 and the contract modules' `process` global. The edited text is marked "(gf-arch46)". Each rule adds a check and relaxes nothing. None refuses a tracked `src` file on any of the 101 local branches. One existing test fixture changes as a planned change, as with gf-arch27 and gf-arch40. So this is not a `Fundamental:` change.
+- Rule 2, R1: no ambient declarations (`declare …`) in `src/core`. An ambient declaration binds a name in module scope with no code behind it, so every name-based global ban stops reporting while the runtime reads the host global.
+- Rule 2, R2: in tier (a), the properties of `process` are an allow-list with one name, `kill`. This is the property twin of the gf-arch26 `node:process` import allow-list.
+- Rule 1 and rule 2, optional: `new WeakRef`, `new FinalizationRegistry`, `Atomics.wait` and `Atomics.waitAsync`; all of `import.meta`; and the two contract modules join the tier (b) lint block.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -165,7 +170,7 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
   - **Not closed by lint, and left to review and the rule 6 test:**
     - accepted risk A1 (aliases, `Reflect`, the constructor cast);
     - `node:child_process` in tier (a), because `src/core/book` runs git, and a child process can reach the network;
-    - other `process` reads in tier (a), such as `process.pid` or `process.cpuUsage()`.
+    - ~~other `process` reads in tier (a), such as `process.pid` or `process.cpuUsage()`.~~ (gf-arch46) Closed by the tier (a) `process` property allow-list in the bullet "(gf-arch46) Ambient declarations and the tier (a) `process` properties". An alias of `process` stays under A1.
 - (gf-arch15) **The `src` layout, file types and the `src/core` import boundary (CAP-052).** Each rule adds a check and relaxes nothing.
   - **Layout.** The tracked files under `src/` are exactly `src/index.ts` and the files under `src/cli/` and `src/core/`, with that exact case. A new top-level folder under `src/` needs an amendment here, because it would sit outside every rule 2 tier.
   - (gf-arch40) **Folder names are lower-case ASCII (CAP-063 QE gap 2).** Dated 2026-11-29.
@@ -294,7 +299,8 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
     - `Blob`, `CustomEvent`, `MessageChannel` and `BroadcastChannel`;
     - every host global a later Node adds.
     - Type references to `@types/node` global types, such as `NodeJS.*` and `BufferEncoding`, also fail. None is used in `src/core`.
-  - **Accepted residual.** The list does not catch a new ECMAScript built-in that reads the clock, the locale or randomness, as `Temporal` does. That needs a named ban. ECMAScript adds globals rarely and through TC39, and they reach the lint only through an ESLint upgrade, which review reads.
+  - **Accepted residual.** The list does not catch a new ECMAScript built-in that reads the clock, the locale or randomness, as `Temporal` does. That needs a named ban. ECMAScript adds globals rarely and through TC39, and they reach the lint only through an ESLint upgrade, which review reads. (gf-arch46) `WeakRef`, `FinalizationRegistry` and `Atomics` are such built-ins. Their named bans are the optional G7 item in the bullet "(gf-arch46) Ambient declarations and the tier (a) `process` properties".
+  - (gf-arch46) **An ambient declaration silences the allow-list.** `declare const File: …` binds `File` in module scope, so `no-undef` does not fire. The gf-arch46 ambient-declaration ban closes this.
   - **M2.** The price-provider exception block lifts the deny entry it needs (gf-arch14). It also adds the host names it needs, for example `fetch`, to its own `languageOptions.globals`.
   - **Measured 2026-11-29**, with ESLint 10.16.0, typescript-eslint 8.74.0 and Node v26.12.1, in scratch copies outside the repository.
     - Main 58227f0, with the bb0d9cc `eslint.config.js` plus the block: type-aware lint of `src` gives 29 files and 0 errors.
@@ -307,6 +313,49 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
     - The three S1 forms give `no-restricted-globals` with the gf-arch40 tag in each core file, and nothing in `src/cli`.
     - `structuredClone({})`, `setTimeout(…)` and `console.log(…)` give `no-undef` in each core file, and nothing in `src/cli`.
     - `TextEncoder`, `TextDecoder` and `Buffer.from` give nothing in `src/core/book/x.ts`.
+- (gf-arch46) **Ambient declarations and the tier (a) `process` properties (CAP-073 Security/NFR R1 and R2).** Dated 2026-11-29. Each rule adds a check and relaxes nothing. The two required entries carry the tag `ADR-0002 rule 2, gf-arch46` in their lint messages. The optional named bans carry `ADR-0002 rule 1, gf-arch46`, as the gf-arch40 named entries do.
+  - **No ambient declarations in `src/core` (R1, QE G1).**
+    - **Why.** `declare const`, `let`, `var`, `function`, `class`, `enum`, `module` and `global`, and `export declare …`, bind a name in module scope and emit no code. The ESLint scope analyser then resolves the name to that binding. So `no-undef` (gf-arch40) and every `no-restricted-globals` entry stop reporting, tsc emits nothing, and at run time the name reads the host global. QE ran `declare const File` in `src/core/model`, and `File.lastModified` equalled `Date.now()` (note 954e1b19). This is a route around the linter, the same class as the inline directive that gf-arch15 closed. It defeats rule 1 and the gf-arch40 allow-list.
+    - **The entry.** One `no-restricted-syntax` selector in `coreSyntax`, so every tier inherits it (`modelSyntax` spreads `coreSyntax`): `:matches(VariableDeclaration, TSDeclareFunction, ClassDeclaration, TSEnumDeclaration, TSModuleDeclaration)[declare=true]`.
+    - **Not refused:** function overload signatures (a `TSDeclareFunction` with `declare` false), class `declare x: T` fields (a `PropertyDefinition`, which is not in the list), interfaces, type aliases, and plain and `const` enums. `declare namespace` is refused here too, and `@typescript-eslint/no-namespace` also reports it.
+    - **No core code needs one.** Host values reach core as arguments (rule 1), and types come from imports. A later need, for example a module augmentation for a dependency, needs an amendment line here.
+  - **Tier (a) `process` properties: an allow-list, `kill` only (R2, QE G8).**
+    - **Why.** In tier (a), the `process` global (gf-arch40) and the default `node:process` import (gf-arch26) are fenced by banned property names: `env`, `argv`, `cwd`, `hrtime`, `uptime`, `getBuiltinModule`, `binding` and `dlopen`. That list already fell behind. All of these pass lint on CAP-073 (Security/NFR note 0bf1ea80, R2):
+      - `process.report.getReport()`, which returns `environmentVariables` and a timestamp: an env read and a clock read;
+      - `process.stdin`, though rule 1 says only `src/cli` reads stdin;
+      - `process.cpuUsage()` and `process.resourceUsage()`, clock-like reads like the banned `hrtime`;
+      - `loadEnvFile`, `execve`, `chdir`, `exit`, `pid`, `nextTick`, and the write `process.exitCode = 1`.
+    - gf-arch26 made the named imports of `node:process` an allow-list because "a named import is a twin of a property". This is the property side of that twin. `exit` and `exitCode` also break the ADR-0007 split: the core returns results, and `src/cli` decides the exit. The gf-arch40 `readonly` blocks only rebinding the name, so property writes were open until now.
+    - **Allowed:** `process.kill`, non-computed. It is the only `process` property that any `src/core` file uses on the 101 local branches: `process.kill(pid, 0)` in `src/core/book/lock.ts` (2026-11-29). A new property needs an amendment line here.
+    - **The entries.** There are two `no-restricted-syntax` selectors in a list for tier (a) only. The tier (a) `tier()` call passes `syntax: [...coreSyntax, ...processSyntax]`:
+      - `MemberExpression[object.type='Identifier'][object.name='process']:not([computed=false][property.name='kill'])` refuses every member of `process` except `.kill`. That includes `process?.x`, writes, nested reads such as `process.report.getReport()`, and computed keys: `process["pid"]`, `process[k]`, and also `process["kill"]`.
+      - `:matches(VariableDeclarator[init.type='Identifier'][init.name='process'] > ObjectPattern.id, AssignmentExpression[right.type='Identifier'][right.name='process'] > ObjectPattern.left, AssignmentPattern[right.type='Identifier'][right.name='process'] > ObjectPattern.left)` refuses destructuring of `process`, `{ kill }` included.
+    - **Tier (a) only, not `coreSyntax`.** Tiers (b) and (c) already refuse the name `process` (gf-arch14). In `coreSyntax`, every `process` form there would be reported twice. The later tier (b) and (c) blocks replace `no-restricted-syntax` with `coreSyntax` and `modelSyntax`, so they do not inherit `processSyntax`.
+    - The named `process` entries in `coreProperties` stay, because of their messages. `process.env` then gives both reports in tier (a).
+    - The computed-key part of A1 closes for `process`. An alias (`const p = process; p.pid`) and `Reflect.get(process, …)` stay accepted risk A1. The selectors match by name, so a local binding named `process` is refused as well. No `src/core` file has one.
+  - **Optional, in the same ticket (Security/NFR G6 and G7, and the contract-module gap).** Each is within the rules: it adds a check, relaxes nothing and refuses no tracked `src` file. BA/PM decides whether to include them. The Architect recommends all three: each costs one or two entries, and the ticket already adds lint cases.
+    - **G7.** `no-restricted-syntax` `NewExpression:matches([callee.name='WeakRef'], [callee.name='FinalizationRegistry'])` in `coreSyntax`, and two `coreProperties` entries, `Atomics.wait` and `Atomics.waitAsync`.
+      - Why: WeakRef and FinalizationRegistry make garbage-collection timing observable. Both Atomics calls take a timeout, so they are timers, like the `setTimeout` that gf-arch40 refuses.
+      - Only construction is banned, not the names. `src/core/model/canonical.ts` reads `WeakRef.prototype` and `FinalizationRegistry.prototype` for its rule 4 brand checks.
+      - `SharedArrayBuffer` is not banned. With `node:worker_threads` banned (gf-arch14), there is no second thread.
+    - **G6.** `no-restricted-syntax` `MetaProperty[meta.name='import']` in `coreSyntax`, which bans all of `import.meta`.
+      - Why: `import.meta.dirname`, `filename` and `url` read the install location. That is an environment value like `process.cwd()`, and rule 1 passes the book root in.
+      - It bans the whole object, not a list of properties. Node adds properties, for example `import.meta.main`, so a list would fall behind. `import.meta.resolve` goes with it. `new.target` is also a `MetaProperty` and is not refused.
+      - A `.cts` file has no `import.meta`. Its `__dirname` and `__filename` already give `no-undef`.
+    - **Contract modules.** `src/core/codes.ts` and `src/core/result.ts` join the `files` of the tier (b) block (`src/core/{context,artifacts}/**`).
+      - They then get `dataOnlyGlobals`, which bans `process`, and `dataOnlyImports`. The checker already holds their `node:` specifiers to the data-only list (gf-arch40). So "data-only holds through imports" also covers the `process` global.
+      - Neither file uses `process` or imports a tier (a) module on any branch.
+  - **Measured 2026-11-29 (gf-arch46).** ESLint 10.16.0, typescript-eslint 8.74.0, Node v26.12.1. Trees were extracted to scratch folders outside the repository, with the `node_modules` of this checkout and the CAP-073 `eslint.config.js` at 5dec026 plus every entry above. Nothing was written to the repository.
+    - **Lint-test harness** (`disableTypeChecked`, `lintText`):
+      - Refused with the gf-arch46 tag: 14 ambient forms (`declare const`, `let`, `var`, `function`, `class`, `abstract class`, `enum`, `const enum`, `module "node:http"`, `global`, `namespace`, and `export declare const`, `function` and `class`). They were refused in `book`, `model`, `context` (`.mts`), `artifacts` (`.cts`), the `src/core` root and a deep tier (a) path. In `src/cli`, nothing.
+      - Clean: overload signatures, a class `declare` field, an interface, an enum and a `const` enum.
+      - Refused with the gf-arch46 tag in `src/core/book` and `src/core/positions`: every R2 form above, plus `process?.pid`, `process["pid"]`, `process["kill"](…)`, `process[k]`, `const { pid } = process`, `const { kill } = process`, `({ pid } = process)`, a parameter default `{ pid } = process`, nested destructuring, and `process.pid` through the default `node:process` import.
+      - Clean: `process.kill(1, 0)` and `const k = process.kill` in `src/core/book` and at the `src/core` root. `const p = process; p.pid` gives no report (A1). In `src/cli`, nothing.
+      - Optional: `new WeakRef`, `new FinalizationRegistry`, `Atomics.wait`, `Atomics.waitAsync`, `import.meta.dirname`, `filename`, `url` and `resolve`, and `const m = import.meta`, are each refused in `book` and `model`. `Reflect.get(WeakRef.prototype, …)` and `new.target` are clean. In `codes.ts` and `result.ts`, `process.platform` gives `no-restricted-globals` and `node:fs` gives `no-restricted-imports`, while `import … from "./codes.js"` in `result.ts` is clean.
+      - Red first: on the 5dec026 config without these entries, every refused form above gives no report from these rules.
+    - **Type-aware `npx eslint src`** exits 0 on main 8b499be (which holds CAP-074), CAP-073 5dec026, CAP-008 eab746e, CAP-010 dddab88 and CAP-075 54d18ea, each with that config.
+    - **`test/lint` and `test/build`** were run on each tree, in git-initialised copies. With the R1 and optional entries only, all pass: 1106 tests on 5dec026 and 874 on main. With the R2 entries as well, exactly one case fails on every tree. With the planned change below, 5dec026 passes 1106 of 1106.
+  - **One planned test change.** The failing case is the CAP-001 case "src/core/book: allows node:process" in `test/lint/determinism-breadth.test.ts`. Its fixture is `import process from "node:process";\nexport const a = process.exitCode;`, and the allow-list refuses the read. The same `dataOnly` row also drives "src/core/artifacts: flags node:process", which checks only the import. The fixture's second line becomes `export const a = process.kill;`. The import stays, so both cases still test what gf-arch26 cites them for. No other existing test changes.
 - The price provider (M2) will live in `src/core/prices/providers/` with its own lint exception for network imports, recorded in that milestone's ADR.
   - (gf-arch14) **How it interacts with the CAP-052 bans.**
     - The exception covers that directory only, with the `{ts,mts,cts}` set (gf-arch11). It lifts only the network bans the provider needs: named network modules and/or `fetch`.
@@ -314,7 +363,8 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
       - the L1 module routes: `node:module`, `require`, `module`, `process.getBuiltinModule`, `process.binding`, `process.dlopen`, `node:vm`, `node:worker_threads`;
       - the L3 clock reads;
       - L4;
-      - (gf-arch26) the `node:process` and `node:crypto` allow-lists and the `node:perf_hooks` ban.
+      - (gf-arch26) the `node:process` and `node:crypto` allow-lists and the `node:perf_hooks` ban;
+      - (gf-arch46) the ambient-declaration ban, the tier (a) `process` property allow-list, and the optional G6 and G7 entries if they land. The provider directory is tier (a). So if its block sets `no-restricted-syntax`, for example to lift `ImportExpression`, it re-lists all of `coreSyntax` except that entry, plus `processSyntax`. The CAP-020 `decimal.ts` block builds its list from `coreSyntax`, so it inherits the gf-arch46 selectors.
     - If the provider needs a dynamic `import()`, the M2 ADR states why and lifts the `ImportExpression` selector for that directory only.
     - Flat config replaces a rule's options. So the exception block re-lists every other entry of each rule it touches: all of `coreGlobals` except `fetch`, and every other banned module. This is the same pattern as the CAP-020 `decimal.ts` exception. A lint test proves that the other entries still fire in that directory.
     - CAP-052 lands before the M2 exception (Security/NFR), so the exception is drawn against the full list.
@@ -657,6 +707,13 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch40) For S1, ban only `File`, `Event` and `URL`. Rejected as the whole answer. It is the deny-list pattern that fell behind for `node:` modules and for import names (gf-arch26). The three named entries stay, for their message.
 - (gf-arch40) For S1, generate a deny list from the globals that `@types/node` declares. Rejected. It is a copy that drifts with `@types/node`, and `@types/node` is on 24 while the runtime is 26.
 - (gf-arch40) For S1, walk each `src/core` file with the TypeScript type checker in the checker. Rejected. It needs a `Program` in the test, which is more code for the same result as `no-undef`.
+- (gf-arch46) For R1, list only the `declare` forms QE tried (`VariableDeclaration`, `TSDeclareFunction` and `ClassDeclaration`, the QE candidate). Rejected. `declare enum`, `declare module` and `declare global` would stay open. The `[declare=true]` attribute on the five node types covers all 14 measured forms.
+- (gf-arch46) For R1, tag the entry gf-arch40. Rejected. The gf-arch40 text does not name ambient declarations, so the tag would cite a ruling for something it did not say (Security/NFR R1).
+- (gf-arch46) For R2, add the extra properties to the `process` deny list in `coreProperties`. Rejected. It is the deny-list pattern that fell behind for `node:` modules, import names and host globals (gf-arch26, gf-arch40). Node adds `process` properties from release to release, as `loadEnvFile` and `execve` show.
+- (gf-arch46) For R2, ban the `process` global in tier (a) too, and have `src/cli` pass a `kill` function in. Rejected. It refuses tracked code (`src/core/book/lock.ts`) and changes code for no gain: the allow-list leaves only `kill` reachable already.
+- (gf-arch46) For R2, put the selectors in `coreSyntax`. Rejected. Tiers (b) and (c) already ban the name, so each form would be reported twice there.
+- (gf-arch46) For G7, ban the names `WeakRef` and `FinalizationRegistry` in `coreGlobals`. Rejected. That refuses the `.prototype` brand checks in `src/core/model/canonical.ts`.
+- (gf-arch46) For G6, ban only `import.meta.dirname`, `filename` and `url`. Rejected. That is a list of property names, and it falls behind as Node adds more.
 
 ## Consequences
 
@@ -763,6 +820,12 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
   - Its rules build on the CAP-063 checker (`dataOnlyTier` and the `ok` expression), so it branches from local `main` after CAP-063 merges.
   - It needs no order against the other waiting branches. With the rules applied, every local branch gives 0 checker failures and 0 `no-undef` reports (measured above).
   - Security/NFR reviews it. It closes CAP-063 gap 2, gap 3 and S1.
+- (gf-arch46) **One follow-up ticket carries R1 and R2, and BA/PM decides on the optional G6, G7 and contract-module items.** BA/PM cuts and numbers it. This ADR edits no ticket.
+  - It touches `eslint.config.js`: one `coreSyntax` entry (R1), a `processSyntax` list passed by the tier (a) `tier()` call (R2), and, if included, the G7 and G6 entries and two `files` entries in the tier (b) block.
+  - It adds new lint cases under `test/lint/`, and it makes the one planned fixture change in `test/lint/determinism-breadth.test.ts`. No other existing test changes, and no `src` file changes.
+  - It builds on the CAP-073 config (the tier (a) `no-undef` block, `coreHostGlobals` and the `tier()` call it edits), so it branches from local `main` after CAP-073 merges.
+  - Deadline: before EPIC-001 closes, before the M2 provider exception lands, or before the first `declare` in `src/core`, whichever comes first. Until it merges, each `src/core` review greps the diff for `declare`, for `process.` other than `process.kill`, and for `import.meta`.
+  - Security/NFR reviews it. It closes CAP-073 R1 and R2 (QE G1 and G8), and G6 and G7 if they are included.
 
 ## Rollback
 
@@ -779,6 +842,7 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 - (gf-arch23) To undo the `.claude/` ignore, remove the entry and its scope-test cases, and amend rule 2. To undo the subpath rule, remove the segment check from the CAP-056 checker with its cases, and amend rule 2. No code or data depends on either.
 - (gf-arch26) To undo an allow-list, put the `importNames` entry back, together with its lint cases, and amend rule 2. To undo the `node:perf_hooks` ban or the `%` check, remove the entry or the condition with its cases, and amend rule 2. No code or data depends on them.
 - (gf-arch40) To undo the folder-case rule or the data-only import rule, remove its checker condition and its cases, and amend rule 2. To undo the host-global allow-list, remove the `no-undef` and `globals` block and its cases, and amend rules 1 and 2. The three named entries can stay or go on their own. No code or data depends on any of them.
+- (gf-arch46) To undo the ambient-declaration ban, the `process` allow-list, or an optional entry, remove the selector, the `processSyntax` list, the property entries or the two `files` entries, together with their cases, and amend rule 2. The planned fixture can stay as `process.kill`. No code or data depends on them.
 - (gf-arch11) To undo the global-object ban or the wider globs, edit `coreGlobals` or the four `files` values in `eslint.config.js`, and the `tsconfig.json` include, then amend rule 2. No code or data depends on them.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.
