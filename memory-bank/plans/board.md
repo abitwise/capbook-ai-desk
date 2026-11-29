@@ -15,7 +15,7 @@ _Updated: 2026-11-29 by Orchestrator
 
   HEADINGS. A column heading is an H2 whose suffix is one of exactly THREE forms:
 
-    ## In Development (WIP 0/3)         limited   — live count left, config limit right
+    ## In Development (WIP -1/3)         limited   — live count left, config limit right
     ## Backlog (WIP unlimited)          unlimited
     ## Blocked (visible, time-tracked)  blocked   — this exact name, and no WIP limit
 
@@ -166,9 +166,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
 ## In Development (WIP 1/3)
-- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Software Engineer, since: 2026-11-29)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: QE/E2E, since: 2026-11-29)
 
 
 ## In Security/NFR (WIP 0/2)
