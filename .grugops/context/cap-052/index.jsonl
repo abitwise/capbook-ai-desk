@@ -15,3 +15,4 @@
 {"id":"20261129T105135Z-software-engineer-observation-a48f5d37","kind":"observation","by":"software-engineer","at":"2026-11-29T10:51:35.325Z","verified_by":"","confidence":"high","refs":["CAP-052","eslint.config.js","test/lint/core-imports-allow.test.ts","test/build/src-layout.test.ts"],"supersedes":null}
 {"id":"20261129T105232Z-orchestrator-observation-25ec8a80","kind":"observation","by":"orchestrator","at":"2026-11-29T10:52:32.424Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002"],"supersedes":null}
 {"id":"20261129T110109Z-qe-e2e-observation-abe16bd3","kind":"observation","by":"qe-e2e","at":"2026-11-29T11:01:09.720Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002"],"supersedes":null}
+{"id":"20261129T110207Z-orchestrator-observation-05e06623","kind":"observation","by":"orchestrator","at":"2026-11-29T11:02:07.143Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002","CAP-063"],"supersedes":null}
