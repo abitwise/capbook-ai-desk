@@ -111,10 +111,10 @@ describe("config schema 1 (ADR-0020 decision 1)", () => {
     });
   });
 
-  it("refuses an approval_mode other than chat as CONFIG_INVALID (plan Q7, until CAP-012)", () => {
+  it("refuses an approval_mode other than chat as APPROVAL_MODE_UNSUPPORTED (CAP-012)", () => {
     const root = withConfig(stringifyBook({ ...valid, approval_mode: "tty" }));
     expect(fields(root)).toEqual([
-      { code: "CONFIG_INVALID", field: "approval_mode" },
+      { code: "APPROVAL_MODE_UNSUPPORTED", field: "approval_mode" },
     ]);
   });
 
