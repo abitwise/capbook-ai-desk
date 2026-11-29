@@ -24,6 +24,8 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch34). Answers CAP-069 P1 to 
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch45). Answers CAP-008 QE gap 7 (engineer D1; context `cap-008`, note 20261129T201517Z-qe-e2e-observation-0beb91ac) and the Tech Lead's proposed line (note 20261129T202635Z-tech-lead-decision-78ba28ac). gf-arch24 item 2 gains two bullets for an absent listed install path and a changed one, and the doctor paragraph now says only unchanged listed paths are ignored, as item 2 already did. The edits are marked "(gf-arch45)". A clarification of what doctor reports: no new code, and no command refuses anything it did not already refuse under item 2.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch48). Gives the fix direction for CAP-008 Security/NFR S-1 and S-2 (context `cap-008`, note 20261129T211226Z-security-nfr-decision-316927bd), ruled FIX by the Orchestrator (note 20261129T211341Z-orchestrator-decision-5db0f63f). gf-arch24 item 5 gains two bullets, "No lazy fetch" and "A time limit". Alternatives, Consequences and Rollback each gain lines. The edits are marked "(gf-arch48)". No new error code, no new hint, and no git version floor. A git version floor is an owner proposal in context `gf-arch48`, not part of this ADR.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -218,6 +220,13 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
      - Allowed: `rev-parse` to find HEAD, `cat-file` for the blob at `HEAD:<path>` (no `--textconv` or `--filters`), and `ls-tree`.
      - Not allowed: any command that writes `.git` or refreshes the index, such as `status`, `add`, `update-index` or a diff against the work tree.
      - Whether any allowed command reads `core.fsmonitor` is `UNKNOWN - verify` (Security/NFR).
+     - (gf-arch48) **No lazy fetch** (CAP-008 Security/NFR S-1). In a repository whose config names a promisor remote (`extensions.partialClone` or `remote.<n>.promisor`), a read of a missing object makes git fetch it. That fetch runs `remote.<n>.uploadpack` through the shell, can reach the network, and writes into `.git` (measured: it wrote `remote.<n>.partialclonefilter` into `.git/config`). That breaks item 1 and the product's no-network rule.
+       - The CLI entry `src/cli/index.ts` sets `GIT_NO_LAZY_FETCH=1` in its own process environment once, before `run`. Every git child the process starts inherits it: doctor's reads, step 5's reads and commit, and step 2a's scan (CAP-009).
+       - It is a fixed value. The CLI reads nothing to set it, and `src/core` still reads no `process.env` (ADR-0002 rule 1 unchanged). An owner's own value is overwritten.
+       - It blocks only the on-demand fetch. An explicit `git fetch` in an owner's hook still runs (measured). Hooks that capdesk's commit runs inherit the variable, the same as under git's own `--no-lazy-fetch`.
+       - A book whose HEAD objects are missing (a partial clone that never fetched them) then gives `GIT_FAILED` under "another git failure" below, and the git checks are skipped. Before, doctor fetched them. That fetch was the breach, so this is not a new refusal.
+       - git honors the variable from upstream 2.45.0, and in the April 2024 security maintenance releases (verified in `promisor-remote.c` at v2.39.4, v2.40.2, v2.41.1, v2.42.2, v2.43.4 and v2.44.1, and absent at v2.43.0 and v2.44.0; measured on Debian 12's 2.39.5 and on 2.53.0). An older git without that backport ignores it, and S-1 stays open there as it is today. Nothing is refused on any git version.
+     - (gf-arch48) **A time limit** (CAP-008 Security/NFR S-2). Each `gitRead` call passes `timeout: 10000` (milliseconds) and `killSignal: "SIGKILL"` to `execFileSync`. A call that does not finish in time is a failed call. A failed call also reports whether it timed out: a boolean, true when the thrown error's `code` is `ETIMEDOUT` (measured on Node v26.12.1: `code` `ETIMEDOUT`, `signal` `SIGKILL`). Nothing else of the throw is kept. A timed-out `rev-parse --verify -q HEAD` reads as `failed`, never as unborn. So a hang gives `GIT_FAILED` (exit 1), and every failed call ends the git checks, so a run waits at most one limit. Step 5's commit keeps no limit, because the owner's hooks and signing prompts are never cut short.
    - **Three states.**
      - A repository with a HEAD commit: both git checks run.
      - A repository with no HEAD commit, for example after `init`'s genesis commit failed: the HEAD prefix rule passes. With `git.autocommit: true`, every ledgered path is `UNCOMMITTED`.
@@ -333,6 +342,10 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch34) **Read `process.umask()` and chmod each entry to an exact mode.** Rejected. It is a process read in the core (ADR-0002 rule 1), and a call after every create. Passing a fixed mode gives the same result under every normal umask.
 - (gf-arch34) **Change an existing book on the next write, or report it in doctor.** Rejected. No user book exists before M0. A write that chmods the root acts outside its change set. A doctor finding needs a new code for something that is not content.
 - (gf-arch34) **Leave an existing empty directory's mode alone.** This is the fallback if the owner declines ruling 4. It was not chosen, because the common path (`mkdir`, `git init`, `capdesk init`) would then give no protection and say nothing.
+- (gf-arch48) **`--no-lazy-fetch` in `gitRead`'s fixed flags.** Rejected. The flag exists only from git 2.45.0 (not in v2.44.0's `git.c`). Older git exits 129 ("unknown option"), measured on 2.39.5, so every doctor run would give `GIT_FAILED` on git that runs doctor today. That is a version floor, which is the owner's call.
+- (gf-arch48) **A fixed, complete `env` on `gitRead`'s `execFileSync`** (for example only `GIT_NO_LAZY_FETCH=1`). Rejected. With an `env` option, Node looks `git` up on that env's `PATH`, never the parent's, and with no `PATH` on a default list (measured on Node v26.12.1: `/usr/bin/git` was found; a git only in a directory on the parent's `PATH` gave ENOENT). A Homebrew, Nix or `/usr/local` git would fail, or doctor and the commit would run different gits. With no `HOME`, git also skips the owner's global config, so doctor and the commit would read different configs. Adding `PATH` or `HOME` means reading the host, which the core may not do. `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM` and `GIT_TERMINAL_PROMPT=0` do not touch S-1, whose source is the repository config.
+- (gf-arch48) **`-c` options per call.** Rejected. No config key turns off lazy fetch for all remotes. `-c remote.<n>.promisor=false` does not undo `extensions.partialClone` (measured: the marker was still written). `-c protocol.allow=never` stops the transport, but a repository's own `protocol.file.allow=always` overrides it (measured: marker written), and the fetch child still wrote `.git/config`.
+- (gf-arch48) **The CLI passes an explicit env into the core,** down to `gitRead`. Not chosen. It works the same on every git, but it threads a parameter through doctor, `headState`, `headBlob` and their tests, and it covers only doctor's reads. Step 5's own reads (`git show HEAD:<ledger>`, `ls-tree HEAD`) have the same trigger.
 
 ## Consequences
 
@@ -385,6 +398,14 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - Size stays S.
   - After CAP-069 is Done, the Tech Lead step 2 grep in CAP-069 applies: a new create call in `src/core/book` passes M_f or M_d.
 - (gf-arch34) The CAP-007 and CAP-015 tests are expected to pass unedited, because no test at a2211f7 or 28371f6 is known to assert a mode. `UNKNOWN - verify`: CAP-069 criterion 5 proves it.
+- (gf-arch48) CAP-008 integration round (cap-008-dev3). The engineer's tasks and the red-first tests are in note `gf-arch48`. This ADR edits no ticket.
+  - Whether Ubuntu 24.04's patched 2.43.0 and Apple's 2.39.5-based git carry the April 2024 backport is `UNKNOWN - verify`. Without it, S-1 stays open on that git.
+  - `GIT_FAILED`'s fixed hint does not name a partial clone. The hint is unchanged.
+  - With an explicit `--git-dir`, git skips its `safe.directory` ownership check (measured on 2.53). This is how CAP-007 already calls git, and lazy fetch was the one route to running code that the CAP-008 review found, so nothing changes. Security/NFR is told.
+  - `SIGKILL` stops git itself. A process git started is not killed and can outlive the run (measured with a shell child: `execFileSync` returned at the limit while the shell's own child kept running). Under the variable, the read calls start no process; on a git that ignores the variable, a lazy-fetch shell is such a process.
+  - Step 5's git calls and `init`'s keep S-2's hang, reads included (`show`, `ls-files`, `ls-tree`, `config`): a FIFO in the config hangs a write as it hung doctor. Security/NFR named this exposure, and it is not ruled here.
+- (gf-arch48) CAP-009 inherits both bullets through step 2a. A lock held during a hung read is held for at most one limit.
+- (gf-arch48) NFR-01: doctor's output depends on timing only when one git read takes more than 10 s. A 60 MiB blob read through `execFileSync` took 43 to 55 ms with a warm cache (three runs, 2.53.0). A cold-cache time was not measured (`UNKNOWN - verify`).
 
 ## Rollback
 
@@ -397,3 +418,5 @@ The ledger is append-only JSONL with a format carried by its fields; a new forma
 (gf-arch29) To undo the lock finding, put `.capdesk/lock` back in the skip set, drop the lock hint, amend items 2 and 6, and remove CAP-008 criterion 28. No stored data depends on it.
 
 (gf-arch34) The modes are arguments on 7 create calls plus one chmod in `init`, with no stored format. To undo, drop them and the CAP-069 mode tests. A book made in the meantime keeps its modes, and the owner can widen them with `chmod`.
+
+(gf-arch48) The variable is one line in `src/cli/index.ts`, and the limit is two options plus the timed-out flag in `gitRead`, with no stored format. To undo either, drop it and its CAP-008 tests. S-1 or S-2 then reopens.
