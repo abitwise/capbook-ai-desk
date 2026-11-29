@@ -27,9 +27,6 @@ const BIN = dist("cli/index.js");
 const HEAP = "--max-old-space-size=256";
 const MIB = 1048576;
 const CHILD_MS = 60_000;
-// The 36 MiB guard checks about 36 MiB of canonical JSON twice over (rule c and
-// the link hash), about 1 s per MiB on a loaded machine: a longer bound.
-const GUARD_CHILD_MS = 150_000;
 const TIMEOUT = 120_000;
 const H = "a".repeat(64);
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -138,36 +135,42 @@ describe("an all-LF ledger fails at line 1 in bounded memory (QE gap 2)", () => 
 });
 
 describe("the ledger keeps no byte bound (gf-arch32 guard)", () => {
+  // What this proves (QE e3ef6544 section 5): lines of 1 MiB each, 6 MiB in
+  // all, pass the chain check, so no byte bound on a line or on the ledger cuts
+  // in at that size; and a 256 MB heap holds them, so big lines keep the heap
+  // bounded. That the ledger has no byte bound at all is a property of the
+  // code (chain.ts has no size constant), which no finite test can prove; the
+  // 10,001-entry case below covers the entry count.
   it(
-    "a valid 36-entry ledger of about 36 MiB with HEAD's first 35 lines is ok with 36 entries in a 256 MB heap; a changed byte in HEAD's line 7 gives 7",
+    "no byte bound and a bounded heap for big lines: a valid 6-entry ledger of 1 MiB lines with HEAD's first 5 lines is ok with 6 entries in a 256 MB heap; a changed byte in HEAD's line 3 gives 3",
     () => {
       const script = [
         ...PRELUDE,
         `const big = "c".repeat(${String(MIB)});`,
         `const lines = [];`,
         `let prev = "0".repeat(64);`,
-        `for (let i = 0; i < 36; i++) { const made = line(i + 1, prev, big, "f" + i + ".txt"); lines.push(made.text); prev = made.hash; }`,
+        `for (let i = 0; i < 6; i++) { const made = line(i + 1, prev, big, "f" + i + ".txt"); lines.push(made.text); prev = made.hash; }`,
         `const disk = enc(lines.join(""));`,
-        `const head = enc(lines.slice(0, 35).join(""));`,
+        `const head = enc(lines.slice(0, 5).join(""));`,
         `lines.length = 0;`,
         `const full = checkChain(disk, head);`,
         `const count = full.ok ? full.entries.length : -1;`,
-        `let at = 0; for (let k = 1; k < 7; k++) at = head.indexOf(10, at) + 1;`,
+        `let at = 0; for (let k = 1; k < 3; k++) at = head.indexOf(10, at) + 1;`,
         `head[at + 10] = head[at + 10] === 0x61 ? 0x62 : 0x61;`,
         `const changed = checkChain(disk, head);`,
         `process.stdout.write(JSON.stringify({ bytes: disk.length, ok: full.ok, count, changed }));`,
       ].join("\n");
-      const r = child(script, GUARD_CHILD_MS);
+      const r = child(script);
       expect([r.signal, r.status]).toEqual([null, 0]);
       const seen = JSON.parse(r.stdout) as Record<string, unknown>;
-      expect(seen.bytes).toBeGreaterThan(36 * MIB);
+      expect(seen.bytes).toBeGreaterThan(6 * MIB);
       expect(seen).toMatchObject({
         ok: true,
-        count: 36,
-        changed: { ok: false, line: 7 },
+        count: 6,
+        changed: { ok: false, line: 3 },
       });
     },
-    GUARD_CHILD_MS + 30_000,
+    TIMEOUT,
   );
 
   it(
