@@ -245,12 +245,16 @@ export function headState(root: string): {
   state: "failed" | "unborn" | "commit";
 } {
   if (!gitRead(root, ["rev-parse", "--git-dir"]).ok) return { state: "failed" };
-  // shortcut: a readable repository whose HEAD does not resolve to a commit is
-  // taken as unborn; a HEAD naming a lost object reads the same. Upgrade if
-  // Security asks to tell them apart.
+  // A HEAD that does not resolve is unborn. Residual (accepted, Orchestrator
+  // 7702dfdf): a branch ref holding garbage reads the same, because telling
+  // them apart needs a git subcommand outside the read list.
+  if (!gitRead(root, ["rev-parse", "--verify", "-q", "HEAD"]).ok) {
+    return { state: "unborn" };
+  }
+  // HEAD resolves to an id: a lost object, all zeros or a tree is failed.
   return gitRead(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"]).ok
     ? { state: "commit" }
-    : { state: "unborn" };
+    : { state: "failed" };
 }
 
 export type HeadBlob =
