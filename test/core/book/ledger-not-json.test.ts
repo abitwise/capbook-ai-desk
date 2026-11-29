@@ -1,7 +1,7 @@
 // CAP-078: a ledger line that is not JSON gives the fixed text
 // `ledger: line <n> is not an entry`, with no ledger byte in the thrown value
 // (R-076-2, NFR-14, ADR-0007 gf-arch15). Every fixture is built at run time.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -102,11 +102,9 @@ describe("CAP-078 C1: parseLedger on a line that is not JSON", () => {
 describe("CAP-078 C2: readLedger on a book whose line 2 is not JSON", () => {
   it("throws the fixed text with no marker in message or stack", () => {
     const root = makeBook();
-    const genesis = entryLine(readLedger(root)[0]);
-    writeFileSync(
-      path.join(root, ".capdesk/ledger.jsonl"),
-      `${genesis}${CASES[0].line(chain(1)[0])}\n`,
-    );
+    const file = path.join(root, ".capdesk/ledger.jsonl");
+    const genesis = readFileSync(file, "utf8");
+    writeFileSync(file, `${genesis}QQSECRET-A-more\n`);
     const err = thrown(() => readLedger(root));
     expect(err.message).toBe("ledger: line 2 is not an entry");
     expect(err.message).not.toContain("QQSECRET-A");
@@ -125,8 +123,8 @@ describe("CAP-078 C4: the guards that do not change", () => {
   });
 
   it("still refuses a last line with no LF, with its own text", () => {
-    const [entry] = chain(1);
-    expect(thrown(() => parseLedger(validLine(entry))).message).toBe(
+    const line = chain(1).map(validLine).join("");
+    expect(thrown(() => parseLedger(line)).message).toBe(
       "ledger: the last line is not terminated",
     );
   });

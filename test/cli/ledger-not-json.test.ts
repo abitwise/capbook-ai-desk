@@ -7,7 +7,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COMMANDS, type CommandSpec } from "../../src/cli/commands.js";
 import { run, type Io } from "../../src/cli/main.js";
-import { entryLine, readLedger } from "../../src/core/book/ledger.js";
 import {
   applyChanges,
   type Build,
@@ -70,7 +69,7 @@ type Snap = ReturnType<typeof snapshot>;
 /** A book whose ledger line 2 is the case (a) line, written with writeFileSync. */
 function badBook(): { root: string; bytes: Buffer; before: Snap } {
   const root = makeBook();
-  const genesis = entryLine(readLedger(root)[0]);
+  const genesis = readFileSync(path.join(root, LEDGER), "utf8");
   writeFileSync(path.join(root, LEDGER), `${genesis}${MARKER}-more\n`);
   return {
     root,
