@@ -156,7 +156,15 @@ const tier = ({
 export default defineConfig(
   // tools/grugops is installed by the grugops kit, not part of capdesk; any other
   // script under tools/ is capdesk code and is linted (ADR-0002 rule 2, gf-arch6).
-  { ignores: ["dist/", "coverage/", "test/fixtures/", "tools/grugops/"] },
+  {
+    ignores: [
+      "dist/",
+      "coverage/",
+      "test/fixtures/",
+      "tools/grugops/",
+      ".claude/",
+    ],
+  },
   js.configs.recommended,
   {
     files: ["**/*.{ts,mts,cts}"],
