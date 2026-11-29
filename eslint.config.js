@@ -100,16 +100,23 @@ const coreImportsBase = [
     ["util"],
     "Only node:util/types is allowed in src/core (ADR-0002 rule 2, gf-arch16).",
   ),
+  ...banModules(
+    ["perf_hooks"],
+    "Clock read; pass the time in (ADR-0002 rule 2, gf-arch26).",
+  ),
+  // An allow-list, not a ban-list: a name Node adds later stays refused.
   ...nodeAndBare(["crypto"]).map((name) => ({
     name,
-    importNames: ["randomUUID", "randomBytes", "randomInt"],
-    message: "Randomness is produced only in src/cli (ADR-0002).",
+    allowImportNames: ["createHash"],
+    message:
+      "src/core imports only createHash from node:crypto; randomness is produced in src/cli (ADR-0002 rule 2, gf-arch26).",
   })),
 ];
 const processNamedImports = nodeAndBare(["process"]).map((name) => ({
   name,
-  importNames: ["env", "argv", "cwd"],
-  message: "env, argv and cwd are read only in src/cli (ADR-0002).",
+  allowImportNames: ["default"],
+  message:
+    "src/core imports only the default export of node:process (ADR-0002 rule 2, gf-arch26).",
 }));
 
 // Tier (b): src/core/{model,context,artifacts} receive data, not paths.
