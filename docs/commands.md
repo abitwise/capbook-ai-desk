@@ -69,9 +69,9 @@ Missing flags, three codes (ADR-0007 gf-arch10):
 
 After the usage checks and before any handler, the CLI runs the book checks each command's spec asks for, in this order (ADR-0026, ADR-0020 rule 1). A failing check stops the command and reports every fault it found.
 
-1. `NOT_A_BOOK`, for every command that opens a book (every command except `init`, `--version` and `--help`). A directory is a book when `.capdesk/ledger.jsonl` is a regular file; a missing directory is also not a book. No upward search.
+1. `NOT_A_BOOK`, for every command that opens a book (every command except `init`, `--version` and `--help`). A directory is a book when `.capdesk/ledger.jsonl` is a regular file; a missing directory is also not a book. No upward search. `doctor` checks only that `.capdesk/ledger.jsonl` exists, whatever its type, and reports a ledger that is not a regular file itself.
 2. `PROFILE_DENIED`, for every command that writes the book, under `--profile readonly`.
-3. For a read: the config check on `.capdesk/config.yaml` (`CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`, `APPROVAL_MODE_UNSUPPORTED` for an `approval_mode` other than `chat`), with no `data`.
+3. For a read: the config check on `.capdesk/config.yaml` (`CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`, `APPROVAL_MODE_UNSUPPORTED` for an `approval_mode` other than `chat`), with no `data`. `doctor` does not stop here: it reports the config faults among its findings. The config is read without following a link at any component; a config that cannot be read gives `CONFIG_INVALID` `the config file cannot be read (<ERRNO>)`.
 
 A write then goes through the guarded writer (ADR-0004): the lock (`BOOK_LOCKED`, exit 1; a lock left by a process that no longer runs on this host is removed with `LOCK_BROKEN`, only while the breaker holds the guard `.capdesk/lock.break`; a guard left behind gives `BOOK_LOCKED` until it is removed by hand), the config check, the approval check on a gated apply, the command's own checks, then the whole change set (`PATH_REFUSED`, `FILE_IMMUTABLE`). `PATH_REFUSED` covers: a path that is not a book-relative POSIX path; `.git` in any segment; the writer's own paths (`.capdesk/ledger.jsonl`, `.capdesk/lock`, `.capdesk/lock.break`, anything under `.capdesk/scratch/`); a symbolic link anywhere on the path below the book root; an existing parent that is not a directory; a target that is a directory; a path whose parent is in the same change set; and a delete of a path that does not exist. Nothing is written before every check passes. The ledger entry is built and read back before the first file is written. If the ledger read would refuse it (a string holding an unpaired surrogate, which only a caller inside the process can build), the write stops with `INTERNAL_ERROR` (exit 1) and the book is unchanged. A successful write adds exactly one ledger entry and, with `git.autocommit: true`, one commit `capdesk: <command>` with trailer `Capdesk-Ledger-Seq: <seq>`; ledgered paths are staged with `git add -f`, so an ignore rule never keeps one out. A failed commit is `GIT_FAILED` (exit 1): files and ledger stay consistent and the next successful commit includes them.
 
@@ -101,6 +101,35 @@ Prints the capdesk version. `data: {"version": "..."}`. Takes no `--as-of`. Requ
 ### `--help`
 
 Prints usage, the global flags and the commands; also printed with no arguments. `data: {"commands": [{"name", "summary"}]}`, sorted by name. Takes no `--as-of`. Required flags: none.
+
+### `doctor`
+
+Reports every change made to the book outside the core, each with a stable code (ADR-0004). It takes no lock, writes nothing (no file, ledger entry, commit, git index or ref) and runs only the read-only git calls `rev-parse`, `cat-file` and `ls-tree`. Takes no `--as-of`, no flags of its own and no arguments; `--profile readonly` does not stop it. Before acting on a finding, run `capdesk doctor` again when no capdesk command is running: a write in progress can give findings that are gone a moment later.
+
+Exit `0` when there is no finding, `1` when `GIT_FAILED` is present, otherwise `2`. On a clean book the text output is `no findings (<entries> ledger entries, <paths> ledgered paths)`. Every finding is an entry of `errors[]` as `{code, message, file, line?, field?, hint}`; `warnings[]` is empty; `data` is `{"entries": <n>, "paths": <n>}`, both `null` when the chain is broken. There is no cap and no `data.errors_total`: every finding is listed. `file` holds the book-relative path and is never part of `message` or `hint`; a name that is not valid UTF-8 shows each invalid sequence as U+FFFD.
+
+Order: `GIT_FAILED`, then `CHAIN_BROKEN`, then the config findings in the config check's own order, then every other finding by `file` and then `code`, by UTF-16 code unit; two names that show the same text are ordered by their raw bytes.
+
+What it reads: every directory is listed and every entry inspected with `lstat`; a symbolic link is never followed or descended into. The root's `.git` and `.capdesk/scratch/` are not walked. Only regular files at ledgered paths, at paths listed in `.capdesk/install.json` and the core files are opened, without following a link or blocking on a FIFO. A broken chain gives exactly one `CHAIN_BROKEN` and nothing derived from the ledger; the config, `INSTALL_DRIFT` and `GIT_FAILED` findings are still listed.
+
+Messages and hints, by code (each is fixed text; `<ERRNO>` is the system error code):
+
+- `CHAIN_BROKEN` (`file: .capdesk/ledger.jsonl`), hint `restore .capdesk/ledger.jsonl from git, then run capdesk doctor again`:
+  - `the ledger chain is broken at this line`, with `line` the first failing line (a cut tail gives the lines on disk plus 1);
+  - `the ledger is not a regular file in a real .capdesk directory`, with no `line`;
+  - `the ledger cannot be read (<ERRNO>)`, with no `line`.
+- `FILE_MODIFIED`, hint `restore it from git, or record it with capdesk ledger adopt`: `the file differs from its ledger entry`; `the ledgered path is not a regular file` (a symbolic link, FIFO, socket, device or directory, never opened); `the ledgered file cannot be read (<ERRNO>)`.
+- `OWNER_EDIT` (`strategy.md`, a regular file only), hint `record the edit with capdesk ledger adopt`: `strategy.md was edited outside the core`.
+- `FILE_MISSING`, hint `restore it from git, or record the removal with capdesk ledger adopt`: `a ledgered file is missing`. A ledgered path below a symbolic link, a file or a directory that cannot be listed is missing; the entry in the way is reported at its own path.
+- `FILE_UNTRACKED`: `the entry is not in the ledger`; `the entry is not in the ledger; its name is not valid UTF-8`; `the directory cannot be listed (<ERRNO>)`. A directory is never a finding otherwise; a `.git` in any letter case below the root is one finding and is not descended into. Its four hints:
+  - under a core-managed location (the ADR-0006 layout): `the core manages this location: record it with capdesk ledger adopt, or remove it`;
+  - at `.capdesk/lock.break`: `if no capdesk process is running, remove .capdesk/lock.break and run the command again`;
+  - at `.capdesk/lock` when it is not a regular file (a regular lock, live or stale, is ignored): `.capdesk/lock is not a regular file: if no capdesk process is running, remove it`;
+  - anywhere else: `the core never reads this path: move it out of the book, or leave it`.
+- `UNCOMMITTED` (only under `git.autocommit: true`, or when its value is not a boolean; never for the ledger), hint `the next write that commits includes it, or commit it with git`: `the ledgered state of this path is not in git HEAD`. With no HEAD commit, every ledgered path is listed.
+- `INSTALL_DRIFT`, hint `restore the file from git, or generate the harness adapter again`. Naming `.capdesk/install.json`: `the install file is larger than 65536 bytes` (nothing of it is read as a list); `the install file is not a regular file`; `the install file cannot be read (<ERRNO>)`; `the install file is not a valid install list`; `the install file lists a path the core refuses` (that path is never read). Naming a listed path: `the installed file differs from the install list`; `the installed file is missing`; `the installed file is not a regular file`; `the installed file cannot be read (<ERRNO>)`. An unchanged listed path is ignored; a changed one is also `FILE_UNTRACKED`.
+- `GIT_FAILED` (no `file`), hint `check that git is installed and that .git is a git repository; the git checks were skipped`: `git could not read the book's repository`. No git output is shown, both git checks are skipped and every other finding is listed.
+- The config findings (`CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`, `APPROVAL_MODE_UNSUPPORTED`) as the config check gives them (see Book checks).
 
 ### `init [--dispatch auto|role-load]`
 
