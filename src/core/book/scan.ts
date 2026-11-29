@@ -1,0 +1,273 @@
+// The doctor scan, shared with CAP-009 step 2a (ADR-0004 gf-arch24 items 2 and
+// 3; ADR-0011 gf-arch24). It checks the chain, replays the ledger, walks the book
+// and compares by the item 2 table. Only regular files at ledgered paths are
+// opened (to hash them); untracked entries, the lock and the guard are listed and
+// never opened. Messages and hints are fixed text; `file` is a data slot
+// (ADR-0007 gf-arch24).
+import type { ErrorCode } from "../codes.js";
+import { byCodeUnit } from "../model/order.js";
+import type { Problem } from "../result.js";
+import { checkChain, replay } from "./chain.js";
+import type { LedgerEntry } from "./ledger.js";
+import { BREAK_FILE, LEDGER_FILE, LOCK_FILE, SCRATCH_DIR } from "./paths.js";
+import {
+  hashBookFile,
+  walkBook,
+  type ReadBookFileResult,
+  type WalkEntry,
+} from "./read.js";
+
+/** A doctor finding; `blocking` per ADR-0011, `raw` only for a name that is not UTF-8. */
+export interface Finding extends Problem<ErrorCode> {
+  blocking: boolean;
+  raw?: Buffer;
+}
+
+export interface ScanInput {
+  /** The ledger as the book read returned it (no bound: ADR-0004 gf-arch32). */
+  ledger: ReadBookFileResult;
+  /** HEAD's ledger blob, or null (rule f passes). */
+  headBytes: Uint8Array | null;
+  /** Paths listed in .capdesk/install.json whose bytes are unchanged. */
+  installIgnored: ReadonlySet<string>;
+}
+
+export interface ScanResult {
+  findings: Finding[];
+  /** The intact chain's entries, or null when CHAIN_BROKEN was found. */
+  chain: { entries: LedgerEntry[] } | null;
+}
+
+const CHAIN_HINT =
+  "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again";
+const MODIFIED_HINT =
+  "restore it from git, or record it with capdesk ledger adopt";
+const MISSING_HINT =
+  "restore it from git, or record the removal with capdesk ledger adopt";
+const OWNER_EDIT_HINT = "record the edit with capdesk ledger adopt";
+const UNTRACKED_CORE_HINT =
+  "the core manages this location: record it with capdesk ledger adopt, or remove it";
+const UNTRACKED_OTHER_HINT =
+  "the core never reads this path: move it out of the book, or leave it";
+// The BOOK_LOCKED guard hint, word for word (lock.ts, ADR-0004 gf-arch21 item 4).
+const UNTRACKED_GUARD_HINT =
+  "if no capdesk process is running, remove .capdesk/lock.break and run the command again";
+const UNTRACKED_LOCK_HINT =
+  ".capdesk/lock is not a regular file: if no capdesk process is running, remove it";
+
+const NOT_REGULAR = "the ledgered path is not a regular file";
+const UNTRACKED = "the entry is not in the ledger";
+const STRATEGY = "strategy.md";
+
+/** The ADR-0006 layout: named root files and core directories (ADR-0011 blocking set). */
+const CORE_FILES = new Set([
+  STRATEGY,
+  "policy.yaml",
+  "instruments.yaml",
+  "unknowns.yaml",
+  ".gitignore",
+  ".gitattributes",
+]);
+const CORE_DIRS = [
+  "policy",
+  "positions",
+  "imports",
+  "prices",
+  "reports",
+  "runs",
+  ".capdesk",
+];
+
+/** Whether a FILE_UNTRACKED at `file` blocks writes (ADR-0011, gf-arch24). */
+function blocks(file: string): boolean {
+  if (file === BREAK_FILE) return false;
+  return (
+    CORE_FILES.has(file) ||
+    CORE_DIRS.some((d) => file === d || file.startsWith(`${d}/`))
+  );
+}
+
+function untrackedHint(file: string): string {
+  if (file === LOCK_FILE) return UNTRACKED_LOCK_HINT;
+  if (file === BREAK_FILE) return UNTRACKED_GUARD_HINT;
+  return blocks(file) ? UNTRACKED_CORE_HINT : UNTRACKED_OTHER_HINT;
+}
+
+function chainBroken(message: string, line?: number): Finding {
+  return {
+    code: "CHAIN_BROKEN",
+    message,
+    file: LEDGER_FILE,
+    ...(line === undefined ? {} : { line }),
+    hint: CHAIN_HINT,
+    blocking: true,
+  };
+}
+
+function finding(
+  code: ErrorCode,
+  message: string,
+  file: string,
+  hint: string,
+): Finding {
+  return { code, message, file, hint, blocking: true };
+}
+
+/** `.git` in any letter case as the last component. */
+function isDotGit(file: string): boolean {
+  return file.slice(file.lastIndexOf("/") + 1).toLowerCase() === ".git";
+}
+
+/** A finding for an entry that is not at a ledgered path, or undefined for none. */
+function untracked(
+  entry: WalkEntry,
+  installIgnored: ReadonlySet<string>,
+): Finding | undefined {
+  const file = entry.path;
+  const lock = entry.utf8 && file === LOCK_FILE;
+  if (lock && entry.kind === "file") {
+    return undefined; // a live or stale lock; doctor does not judge it
+  }
+  if (entry.utf8 && installIgnored.has(file)) return undefined;
+  let message: string;
+  if (lock) {
+    message = UNTRACKED; // any other type, a directory included (gf-arch29)
+  } else if (entry.errno !== undefined) {
+    message = `the directory cannot be listed (${entry.errno})`;
+  } else if (entry.kind === "dir" && !isDotGit(file)) {
+    return undefined; // a directory is never a finding in itself
+  } else {
+    message = entry.utf8
+      ? UNTRACKED
+      : "the entry is not in the ledger; its name is not valid UTF-8";
+  }
+  return {
+    code: "FILE_UNTRACKED",
+    message,
+    file,
+    hint: untrackedHint(file),
+    blocking: blocks(file),
+    ...(entry.utf8 ? {} : { raw: entry.raw }),
+  };
+}
+
+/** The item 2 table for one ledgered write path. */
+function atLedgered(
+  root: string,
+  file: string,
+  expected: string,
+  entry: WalkEntry | undefined,
+): Finding | undefined {
+  if (entry === undefined) {
+    return finding(
+      "FILE_MISSING",
+      "a ledgered file is missing",
+      file,
+      MISSING_HINT,
+    );
+  }
+  if (entry.kind !== "file") {
+    return finding("FILE_MODIFIED", NOT_REGULAR, file, MODIFIED_HINT);
+  }
+  const hashed = hashBookFile(root, file);
+  if (hashed.ok) {
+    if (hashed.sha256 === `sha256:${expected}`) return undefined;
+    return file === STRATEGY
+      ? finding(
+          "OWNER_EDIT",
+          "strategy.md was edited outside the core",
+          file,
+          OWNER_EDIT_HINT,
+        )
+      : finding(
+          "FILE_MODIFIED",
+          "the file differs from its ledger entry",
+          file,
+          MODIFIED_HINT,
+        );
+  }
+  if (hashed.reason === "missing") {
+    return finding(
+      "FILE_MISSING",
+      "a ledgered file is missing",
+      file,
+      MISSING_HINT,
+    );
+  }
+  if (hashed.reason === "not-regular") {
+    return finding("FILE_MODIFIED", NOT_REGULAR, file, MODIFIED_HINT);
+  }
+  return finding(
+    "FILE_MODIFIED",
+    `the ledgered file cannot be read (${hashed.errno ?? "UNKNOWN"})`,
+    file,
+    MODIFIED_HINT,
+  );
+}
+
+/**
+ * The scan (ADR-0004 gf-arch24 items 2 and 3). A ledger the book read could not
+ * return, or a broken chain, gives exactly one CHAIN_BROKEN and nothing derived
+ * from the ledger. Otherwise every out-of-band change on disk, unordered.
+ */
+export function scanBook(root: string, input: ScanInput): ScanResult {
+  const { ledger } = input;
+  if (!ledger.ok) {
+    const message =
+      ledger.reason === "unreadable"
+        ? `the ledger cannot be read (${ledger.errno ?? "UNKNOWN"})`
+        : "the ledger is not a regular file in a real .capdesk directory";
+    return { findings: [chainBroken(message)], chain: null };
+  }
+  const chain = checkChain(ledger.bytes, input.headBytes);
+  if (!chain.ok) {
+    return {
+      findings: [
+        chainBroken("the ledger chain is broken at this line", chain.line),
+      ],
+      chain: null,
+    };
+  }
+  const writes = new Map<string, string>();
+  for (const [file, state] of replay(chain.entries)) {
+    if (state.op === "write" && state.sha256 !== null)
+      writes.set(file, state.sha256);
+  }
+  const walked = walkBook(root, {
+    skip: [".git", SCRATCH_DIR],
+    listOnly: [LOCK_FILE],
+  });
+  const byPath = new Map<string, WalkEntry>();
+  for (const entry of walked) if (entry.utf8) byPath.set(entry.path, entry);
+  const findings: Finding[] = [];
+  for (const [file, expected] of writes) {
+    const found = atLedgered(root, file, expected, byPath.get(file));
+    if (found !== undefined) findings.push(found);
+  }
+  for (const entry of walked) {
+    // The ledger is the core file the chain check above has read; it is in no entry.
+    if (entry.utf8 && (writes.has(entry.path) || entry.path === LEDGER_FILE)) {
+      continue;
+    }
+    const found = untracked(entry, input.installIgnored);
+    if (found !== undefined) findings.push(found);
+  }
+  return { findings, chain: { entries: chain.entries } };
+}
+
+/**
+ * Orders findings after the GIT_FAILED, CHAIN_BROKEN and config groups
+ * (ADR-0004 gf-arch24 item 6): by `file`, then `code`, with byCodeUnit; ties on
+ * the raw name bytes (two names that decode to the same text).
+ */
+export function orderFindings<F extends Problem<ErrorCode> & { raw?: Buffer }>(
+  list: readonly F[],
+): F[] {
+  const rawOf = (f: F) => f.raw ?? Buffer.from(f.file ?? "");
+  return [...list].sort(
+    (a, b) =>
+      byCodeUnit(a.file ?? "", b.file ?? "") ||
+      byCodeUnit(a.code, b.code) ||
+      Buffer.compare(rawOf(a), rawOf(b)),
+  );
+}
