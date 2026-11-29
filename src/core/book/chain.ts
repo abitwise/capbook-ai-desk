@@ -1,6 +1,6 @@
 // The chain check doctor and step 2a share (ADR-0004 gf-arch24 item 3, rules a
-// to f). The ledger is read as bytes and split at LF; the first line that fails
-// any rule is the one CHAIN_BROKEN. Nothing here throws: every step of a line
+// to f). The ledger is read as bytes and walked line by line at LF; the first
+// line that fails any rule is the one CHAIN_BROKEN. Nothing here throws: every step of a line
 // check is caught as that line's failure. A string or key that is not
 // well-formed makes its line "not an entry" (ADR-0001 gf-arch37), checked before
 // any canonicalJson or hash call, because sha256 throws on a lone surrogate.
@@ -139,83 +139,57 @@ function lineEntry(
   return v as unknown as LedgerEntry;
 }
 
-/** The LF-terminated lines of `bytes`, each without its LF, and a final unterminated tail. */
-function splitLines(bytes: Uint8Array): { lines: Uint8Array[]; tail: boolean } {
-  const lines: Uint8Array[] = [];
-  let start = 0;
-  for (let i = 0; i < bytes.length; i++) {
-    if (bytes[i] === LF) {
-      lines.push(bytes.subarray(start, i));
-      start = i + 1;
-    }
-  }
-  const tail = start < bytes.length;
-  if (tail) lines.push(bytes.subarray(start));
-  return { lines, tail };
-}
-
-function sameBytes(a: Uint8Array | undefined, b: Uint8Array): boolean {
-  return a !== undefined && Buffer.compare(a, b) === 0;
-}
-
-/** Rule f: the first HEAD line the disk lacks or holds differently, or undefined. */
-function headFault(
-  disk: Uint8Array[],
-  diskTail: boolean,
-  head: Uint8Array,
-): number | undefined {
-  const { lines } = splitLines(head);
-  // Only HEAD's LF-terminated lines count; a final unterminated HEAD tail is ignored.
-  const count =
-    head.length > 0 && head[head.length - 1] !== LF
-      ? lines.length - 1
-      : lines.length;
-  for (let i = 0; i < count; i++) {
-    const torn = diskTail && i === disk.length - 1;
-    if (torn || !sameBytes(disk[i], lines[i] as Uint8Array)) return i + 1;
-  }
-  return undefined;
-}
-
 /**
  * Checks the ledger bytes against rules a to f (ADR-0004 gf-arch24 item 3).
  * `headBytes` is HEAD's ledger blob, or null when HEAD holds none or git could
  * not read it. The failure is the smallest failing line; a cut tail gives the
- * number of lines on disk plus 1. Never throws.
+ * number of lines on disk plus 1. One cursor walks the disk and HEAD line by
+ * line and stops at the first failing line, so no line is split ahead (QE gap
+ * 2). Never throws.
  */
 export function checkChain(
   bytes: Uint8Array,
   headBytes: Uint8Array | null,
 ): ChainResult {
-  const { lines, tail } = splitLines(bytes);
-  let failed: number | undefined = bytes.length === 0 ? 1 : undefined;
   const entries: LedgerEntry[] = [];
   let prev = GENESIS_PREV;
-  for (let i = 0; i < lines.length && failed === undefined; i++) {
-    const line = i + 1;
+  let start = 0;
+  // HEAD's cursor; -1 once HEAD has no LF-terminated line left (a final
+  // unterminated HEAD tail is ignored).
+  let headStart = headBytes === null ? -1 : 0;
+  for (let line = 1; ; line++) {
+    let head: Uint8Array | undefined;
+    if (headBytes !== null && headStart !== -1) {
+      const end = headBytes.indexOf(LF, headStart);
+      head = end === -1 ? undefined : headBytes.subarray(headStart, end);
+      headStart = end === -1 ? -1 : end + 1;
+    }
+    if (start >= bytes.length) {
+      // Rule a: 0 bytes fail at line 1. Rule f: a HEAD line the disk lacks.
+      return line === 1 || head !== undefined
+        ? { ok: false, line }
+        : { ok: true, entries };
+    }
+    const end = bytes.indexOf(LF, start);
+    if (end === -1) return { ok: false, line }; // a torn tail
+    const disk = bytes.subarray(start, end);
+    start = end + 1;
     let entry: LedgerEntry | undefined;
-    if (!(tail && i === lines.length - 1)) {
-      try {
-        entry = lineEntry(lines[i] as Uint8Array, line, prev);
-      } catch {
-        entry = undefined;
-      }
+    try {
+      entry = lineEntry(disk, line, prev);
+    } catch {
+      entry = undefined;
     }
-    if (entry === undefined) failed = line;
-    else {
-      entries.push(entry);
-      prev = entry.hash;
+    // Rule f: HEAD's line held differently.
+    if (
+      entry === undefined ||
+      (head !== undefined && Buffer.compare(head, disk) !== 0)
+    ) {
+      return { ok: false, line };
     }
+    entries.push(entry);
+    prev = entry.hash;
   }
-  if (headBytes !== null) {
-    const head = headFault(lines, tail, headBytes);
-    if (head !== undefined && (failed === undefined || head < failed)) {
-      failed = head;
-    }
-  }
-  return failed === undefined
-    ? { ok: true, entries }
-    : { ok: false, line: failed };
 }
 
 /** Each ledgered path's last state, by replaying the entries in order. */
