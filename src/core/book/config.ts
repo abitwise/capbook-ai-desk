@@ -1,6 +1,6 @@
 // Book config schema 1 (ADR-0020 decision 1): exactly 4 keys, every one stored.
 // Messages are fixed text: no value read from the file is echoed (ADR-0007).
-import { lstatSync, readFileSync } from "node:fs";
+import { closeSync, lstatSync, openSync, readSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import type { ErrorCode } from "../codes.js";
@@ -9,6 +9,13 @@ import { parseBook, stringifyBook } from "../model/yaml.js";
 import type { Errors, Problem } from "../result.js";
 
 export const CONFIG_FILE = ".capdesk/config.yaml";
+
+/** Largest book file read, shared with the state.yaml read (ADR-0020 rule 1). */
+export const BOOK_FILE_MAX_BYTES = 65536;
+/** Most faults listed before the count problem (ADR-0004 gf-arch17, ADR-0020 rule 1). */
+export const CHECK_ERRORS_MAX = 200;
+/** Code points of an unknown key kept in a problem (ADR-0007 Output). */
+const KEY_CUT = 64;
 
 export const DISPATCH_VALUES = ["auto", "role-load"] as const;
 export type Dispatch = (typeof DISPATCH_VALUES)[number];
@@ -61,6 +68,19 @@ function has(value: unknown, keys: readonly PropertyKey[]): boolean {
   return true;
 }
 
+/** `key` cut to its first KEY_CUT code points plus `...`; never splits a surrogate pair. */
+function cutKey(key: string): { text: string; cut: boolean } {
+  let count = 0;
+  let end = 0;
+  for (const ch of key) {
+    if (count === KEY_CUT)
+      return { text: `${key.slice(0, end)}...`, cut: true };
+    count += 1;
+    end += ch.length;
+  }
+  return { text: key, cut: false };
+}
+
 /** Checks a parsed config; lists every fault, sorted by field. */
 function checkConfig(value: unknown): ConfigResult {
   const parsed = ConfigSchema.safeParse(value);
@@ -72,11 +92,14 @@ function checkConfig(value: unknown): ConfigResult {
     }
     if (issue.code === "unrecognized_keys") {
       for (const key of issue.keys) {
+        const shown = cutKey(key);
         problems.push({
           code: "CONFIG_INVALID",
-          message: "unknown key",
+          message: shown.cut
+            ? `unknown key (key cut to ${KEY_CUT} code points)`
+            : "unknown key",
           file: CONFIG_FILE,
-          field: [...issue.path, key].join("."),
+          field: [...issue.path, shown.text].join("."),
         });
       }
       continue;
@@ -101,6 +124,15 @@ function checkConfig(value: unknown): ConfigResult {
     });
   }
   problems.sort((a, b) => byCodeUnit(a.field ?? "", b.field ?? ""));
+  const total = problems.length;
+  if (total > CHECK_ERRORS_MAX) {
+    problems.length = CHECK_ERRORS_MAX;
+    problems.push({
+      code: "CONFIG_INVALID",
+      message: `the config file has ${total} faults; only the first ${CHECK_ERRORS_MAX} are listed`,
+      file: CONFIG_FILE,
+    });
+  }
   const [first, ...rest] = problems;
   // shortcut: zod reported only issues this mapping skips; treat as unreadable. Upgrade if one shows up.
   if (first === undefined) return fileFault("the config file is not valid");
@@ -117,7 +149,27 @@ export function loadConfig(root: string): ConfigResult {
     if (!lstatSync(file).isFile()) {
       return fileFault("the config file is not a regular file");
     }
-    bytes = readFileSync(file);
+    // Read at most one byte past the bound, so an oversized file is refused
+    // before any decode or parse and never held whole (ADR-0020 rule 1).
+    const limit = BOOK_FILE_MAX_BYTES + 1;
+    const buf = Buffer.allocUnsafe(limit);
+    let total = 0;
+    const fd = openSync(file, "r");
+    try {
+      while (total < limit) {
+        const n = readSync(fd, buf, total, limit - total, null);
+        if (n === 0) break;
+        total += n;
+      }
+    } finally {
+      closeSync(fd);
+    }
+    if (total > BOOK_FILE_MAX_BYTES) {
+      return fileFault(
+        `the config file is larger than ${BOOK_FILE_MAX_BYTES} bytes`,
+      );
+    }
+    bytes = buf.subarray(0, total);
   } catch (err) {
     if ((err as { code?: unknown }).code === "ENOENT") {
       return fileFault("the config file is missing");
