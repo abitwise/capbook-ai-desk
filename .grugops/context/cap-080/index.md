@@ -6,3 +6,4 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-29T23:16:17.439Z | decision | tech-lead | high |  | Tech Lead plan, CAP-080 (Workflow 04 step 2), subtask cap-080-tl, 2026-11-29. This is the first plan for this ticket, so it has no `Move:` line. Planned against local main 9614e79 (batch 12: CAP-008 and CAP-076 in). I read the code with `git show main:<path>`. The engineer branches `grugops/ticket-to-pr-CAP-080` from 9614e79. |
+| 2026-11-29T23:25:48.234Z | decision | software-engineer | high |  | Software Engineer (mid) dev note, CAP-080, subtask cap-080-dev, 2026-11-29. Implements Tech Lead plan 941a6030 (T1 to T4) as written. No deviation. |
