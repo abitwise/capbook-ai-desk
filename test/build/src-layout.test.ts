@@ -34,6 +34,50 @@ const coreBuiltins = [
 const dataOnlyBuiltins = ["node:crypto", "node:util/types"];
 const dataOnlyTier = /^src\/core\/(?:model|context|artifacts)\//;
 
+// CAP-063 QE gap 1 (ADR-0002 rule 2, gf-arch15 and gf-arch30): ts.preProcessFile is a token
+// scan, not a parser. It skips `export * as ns from "<spec>"`, and a regex literal holding
+// a quote or a backtick makes it read a string, so every import after it is hidden. The
+// specifiers are therefore also read from the syntax tree. The scan's result is kept
+// as it is; the tree adds only the literals the scan missed, keyed by the position of the
+// opening quote (the scan's pos), so two imports of one specifier still give two lines.
+function moduleSpecifiers(file: string, text: string): string[] {
+  const found = ts.preProcessFile(text, true, true).importedFiles;
+  const seen = new Set(found.map(({ pos }) => pos));
+  const names = found.map(({ fileName }) => fileName);
+  const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+  const visit = (node: ts.Node): void => {
+    let literal: ts.Node | undefined;
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      literal = node.moduleSpecifier;
+    } else if (ts.isExternalModuleReference(node)) {
+      literal = node.expression;
+    } else if (
+      ts.isImportTypeNode(node) &&
+      ts.isLiteralTypeNode(node.argument)
+    ) {
+      literal = node.argument.literal;
+    } else if (
+      ts.isCallExpression(node) &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) &&
+          node.expression.text === "require"))
+    ) {
+      literal = node.arguments[0];
+    }
+    if (
+      literal !== undefined &&
+      ts.isStringLiteralLike(literal) &&
+      !seen.has(literal.getStart(tree))
+    ) {
+      seen.add(literal.getStart(tree));
+      names.push(literal.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return names;
+}
+
 function checkSrc(
   files: readonly string[],
   read: (file: string) => string,
@@ -51,8 +95,7 @@ function checkSrc(
       failures.push(`${file}: file-type rule`);
     }
     if (!file.startsWith("src/core/")) continue;
-    for (const { fileName } of ts.preProcessFile(read(file), true, true)
-      .importedFiles) {
+    for (const fileName of moduleSpecifiers(file, read(file))) {
       // CAP-052 B1: a backslash fails wherever it would resolve (tsc reads it as a
       // separator). B2: each yaml/zod subpath segment is non-empty, not . or ..
       // (ADR-0002 rule 2, gf-arch23).
@@ -521,4 +564,91 @@ describe("import boundary: one line per specifier (CAP-063, gf-arch30)", () => {
       ).toEqual([`${file}: import-boundary rule: node:crypto?x`]);
     },
   );
+});
+
+// CAP-063 QE gap 1 (ADR-0002 rule 2, gf-arch15, gf-arch26, gf-arch30): ts.preProcessFile
+// is a token scan. It skips `export * as ns from`, and a regex literal holding a quote or
+// a backtick hides every import after it. Each specifier tsc would emit must still reach
+// the checker, once per occurrence.
+describe("import boundary: specifiers the token scan misses (CAP-063 QE gap 1)", () => {
+  it.each([
+    ['export * as sq from "node:sqlite";', "node:sqlite"],
+    ['export * as sq from "node:sqlite" with { type: "json" };', "node:sqlite"],
+    ['export * as "sq" from "node:sqlite";', "node:sqlite"],
+    ['export * as fsp from "node:fs/promises";', "node:fs/promises"],
+    [
+      'export * as cli from "../../cli/zzq_target.js";',
+      "../../cli/zzq_target.js",
+    ],
+    [
+      'export * as w from "../../cli/zzq_target.js?/../../core/model/zzq_decoy.js";',
+      "../../cli/zzq_target.js?/../../core/model/zzq_decoy.js",
+    ],
+  ])("refuses the namespace export %s in src/core/model", (text, specifier) => {
+    expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([
+      `src/core/model/x.ts: import-boundary rule: ${specifier}`,
+    ]);
+  });
+
+  it("refuses both namespace exports of the QE proof file, in source order", () => {
+    expect(
+      checkSrc(
+        ["src/core/model/x.ts"],
+        reading(
+          'export * as sq from "node:sqlite";\nexport * as cli from "../../cli/zzq_target.js";\n',
+        ),
+      ),
+    ).toEqual([
+      "src/core/model/x.ts: import-boundary rule: node:sqlite",
+      "src/core/model/x.ts: import-boundary rule: ../../cli/zzq_target.js",
+    ]);
+  });
+
+  it.each([
+    ["src/core/model/x.ts", 'export * as h from "../model/hash.js";'],
+    ["src/core/book/x.ts", 'export * as fsp from "node:fs/promises";'],
+    ["src/core/model/x.ts", 'export * as y from "yaml";'],
+  ])("accepts the control in %s: %s", (file, text) => {
+    expect(checkSrc([file], reading(text))).toEqual([]);
+  });
+
+  it("still reads the imports after a regex literal holding a backtick", () => {
+    expect(
+      checkSrc(
+        ["src/core/model/x.ts"],
+        reading(
+          'export const tick = /`/;\nimport { DatabaseSync } from "node:sqlite";\nimport { z } from "../../cli/zzq_target.js";\nexport { DatabaseSync, z };\n',
+        ),
+      ),
+    ).toEqual([
+      "src/core/model/x.ts: import-boundary rule: node:sqlite",
+      "src/core/model/x.ts: import-boundary rule: ../../cli/zzq_target.js",
+    ]);
+  });
+
+  it.each([
+    ['export const q = /"/; import a from "node:sqlite"; export { a };'],
+    ['export const q = /\'/; export * from "node:sqlite";'],
+  ])(
+    "still reads the import after a regex literal holding a quote: %s",
+    (text) => {
+      expect(checkSrc(["src/core/model/x.ts"], reading(text))).toEqual([
+        "src/core/model/x.ts: import-boundary rule: node:sqlite",
+      ]);
+    },
+  );
+
+  it("gives one line per occurrence, keyed by position and not by text", () => {
+    expect(
+      checkSrc(
+        ["src/core/model/x.ts"],
+        reading(
+          'import a from "node:sqlite";\nimport b from "node:sqlite";\nexport { a, b };\n',
+        ),
+      ),
+    ).toEqual([
+      "src/core/model/x.ts: import-boundary rule: node:sqlite",
+      "src/core/model/x.ts: import-boundary rule: node:sqlite",
+    ]);
+  });
 });
