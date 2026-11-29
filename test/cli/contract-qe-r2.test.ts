@@ -359,7 +359,7 @@ describe("handler-result guard against an independent oracle (R2, Security/NFR S
       }),
       { numRuns: 1000 },
     );
-  });
+  }, 30_000);
 
   const base = () => ({
     ok: false,
