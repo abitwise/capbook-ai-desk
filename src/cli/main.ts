@@ -7,6 +7,7 @@
 import path from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { CODES, type ErrorCode, type WarningCode } from "../core/codes.js";
+import type { ApprovalInput } from "../core/book/approval.js";
 import { loadConfig } from "../core/book/config.js";
 import { notABook } from "../core/book/open.js";
 import { profileDenied } from "../core/book/writer.js";
@@ -48,6 +49,8 @@ const GLOBAL_OPTIONS = {
   json: { type: "boolean" },
   "as-of": { type: "string" },
   profile: { type: "string" },
+  approval: { type: "string" },
+  "approval-file": { type: "string" },
 } as const satisfies ParseArgsOptionsConfig;
 
 // Ordered from least to most restrictive; a repeated --profile resolves to the
@@ -319,6 +322,13 @@ async function evaluate(
   const usageErrors = nonEmpty(usage);
   if (usageErrors) return { spec, result: fail(name, asOf, usageErrors) };
 
+  // The command's own flags (globals removed): stage 4's gated predicate reads them.
+  const flags = Object.fromEntries(
+    Object.entries(values).filter(
+      ([key]) => !Object.hasOwn(GLOBAL_OPTIONS, key),
+    ),
+  );
+
   // Stage 4: the globals.
   const globals: Problem<ErrorCode>[] = [];
   const asOfFlag = values["as-of"];
@@ -358,17 +368,45 @@ async function evaluate(
       field: "profile",
     });
   }
+  // The approval (ADR-0026 gf-arch20, ADR-0007 gf-arch20): from the tokens, since
+  // parseArgs keeps only the last value of a repeated flag. Exactly one error
+  // however many tokens; the file is never opened here.
+  const approvals = parsed.tokens.filter(
+    (t) =>
+      t.kind === "option" &&
+      (t.name === "approval" || t.name === "approval-file"),
+  );
+  const [firstApproval, secondApproval] = approvals;
+  let approval: ApprovalInput | undefined;
+  if (firstApproval?.kind === "option") {
+    if (spec.gated?.(flags) !== true) {
+      globals.push({
+        code: "APPROVAL_NOT_APPLICABLE",
+        message: "this command takes no approval here",
+        field: firstApproval.name,
+        hint: "run it without the approval; on a dry run, pass the approval on the apply",
+      });
+    } else if (secondApproval?.kind === "option") {
+      globals.push({
+        code: "FLAG_NOT_APPLICABLE",
+        message: "only one approval can be given",
+        field: secondApproval.name,
+        hint: "pass the approval once",
+      });
+    } else {
+      const value = firstApproval.value ?? "";
+      approval =
+        firstApproval.name === "approval"
+          ? { text: value }
+          : { file: value, path: path.resolve(io.cwd, value) };
+    }
+  }
   const globalErrors = nonEmpty(globals);
   if (globalErrors) return { spec, result: fail(name, asOf, globalErrors) };
 
   const book = path.resolve(
     io.cwd,
     typeof values.book === "string" ? values.book : ".",
-  );
-  const flags = Object.fromEntries(
-    Object.entries(values).filter(
-      ([key]) => !Object.hasOwn(GLOBAL_OPTIONS, key),
-    ),
   );
 
   // Stage 5: the handler, behind the book gate. A throw is INTERNAL_ERROR, exit 1.
@@ -384,6 +422,7 @@ async function evaluate(
       flags,
       host: io.host,
       pid: io.pid,
+      ...(approval === undefined ? {} : { approval }),
     });
     return { spec, result: checkResult(raw, name, asOf) };
   } catch (err) {
@@ -614,13 +653,17 @@ export async function run(
     try {
       stdout = `${canonicalJson(result)}\n`;
     } catch (err) {
-      // Never half a document: a fixed envelope with empty data.
-      const message = `result could not be serialised: ${readThrown(err).message}`;
+      // Never half a document: a fixed envelope with empty data. The JSON copy
+      // is escaped by canonicalJson; the stderr line gets the value escape.
+      const thrown = readThrown(err).message;
       result = fail(result.command, result.as_of, [
-        { code: "INTERNAL_ERROR", message },
+        {
+          code: "INTERNAL_ERROR",
+          message: `result could not be serialised: ${thrown}`,
+        },
       ]);
       stdout = `${canonicalJson(result)}\n`;
-      stderr += `  error: ${escapeValue(message)}\n`;
+      stderr += `  error: result could not be serialised: ${escapeValue(thrown)}\n`;
     }
     return {
       code: exitCodeFor(result),

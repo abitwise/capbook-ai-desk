@@ -5,6 +5,7 @@ import type { ParseArgsOptionsConfig } from "node:util";
 import { fail, succeed, type CliResult } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
 import { escapeValue } from "../core/model/escape.js";
+import type { ApprovalInput } from "../core/book/approval.js";
 import { initBook } from "../core/book/init.js";
 import type { Profile } from "../core/book/writer.js";
 
@@ -25,6 +26,12 @@ export interface CommandArgs {
   /** Host name and process id, for the book lock (ADR-0004 step 2). */
   host: string;
   pid: number;
+  /**
+   * The one approval from argv (ADR-0012), set only when `gated` is true. Pass it
+   * to the writer as WriteContext.approval.input, even when undefined, so the
+   * writer refuses a missing approval with APPROVAL_REQUIRED.
+   */
+  approval?: ApprovalInput;
 }
 
 export interface CommandSpec {
@@ -45,6 +52,14 @@ export interface CommandSpec {
   positionals: { min: number; max: number };
   /** Unconditionally required flags, names without dashes (ADR-0007 gf-arch10). */
   requiredFlags?: readonly string[];
+  /**
+   * The gf-arch20 predicate on the command's own parsed flags: true when this run
+   * is a gated apply that needs the owner's approval (ADR-0012). Absent means not
+   * gated, so --approval and --approval-file give APPROVAL_NOT_APPLICABLE in
+   * step 1. Contract (Security/NFR R-a): when this returns true, the handler
+   * passes WriteContext.approval to the writer, or the approval is dropped.
+   */
+  gated?(flags: Record<string, string | boolean | undefined>): boolean;
   run(args: CommandArgs): CliResult | Promise<CliResult>;
   text(result: CliResult): string;
   /**
@@ -130,6 +145,8 @@ const GLOBAL_FLAGS = `Global flags:
   --json               Print one JSON document on stdout
   --as-of <YYYY-MM-DD> As-of date for commands that take it (default: today, local)
   --profile <p>        interactive (default) or readonly
+  --approval <text>    The owner's approval, on a gated apply
+  --approval-file <f>  The owner's approval from a UTF-8 file, on a gated apply
   --version            Print the capdesk version
   --help               Print this help
 `;
