@@ -9,3 +9,4 @@
 | 2026-11-29T19:23:54.982Z | decision | orchestrator | high |  | CAP-075 plan accepted, and the order with CAP-010 ruled, 2026-11-29. Tech Lead note: 20261129T192318Z-tech-lead-decision-38d5c3a4. Sum 6, mid, T1-T5. Removing the "too many aliases" catch is accepted. |
 | 2026-11-29T19:27:56.417Z | decision | software-engineer | high |  | # CAP-075 dev result (cap-075-dev, mid) |
 | 2026-11-29T19:29:36.399Z | observation | orchestrator | high |  | CAP-075 Orchestrator clean-room re-check, 2026-11-29. Head 3cbbcb9 on a5ee32c: 3f6dce6 the failing tests, acecd74 the declared yaml.test.ts tightening (line 84 only), 3cbbcb9 the fix in yaml.ts. Engineer note: f3fc88ed. |
+| 2026-11-29T19:41:02.037Z | observation | qe-e2e | high |  | # CAP-075 QE result (cap-075-qe): FAIL, BLOCKED_NEEDS_FIX |
