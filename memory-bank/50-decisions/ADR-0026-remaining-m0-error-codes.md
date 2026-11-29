@@ -55,6 +55,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch25). Answers the two Tech L
 
 The `FILE_MODIFIED` and `FILE_MISSING` rows of the table gain `instruments.yaml`. The edits are marked "(gf-arch25)". No new code: every code named here is already defined (ADR-0004, ADR-0009, ADR-0014, ADR-0017, ADR-0018, this ADR).
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch26). Confirms CAP-008 reading R1 (context `cap-008`, note 20261129T000235Z-tech-lead-decision-6bcd448b): the book check has two forms, doctor's and every other command's. The line is step 2 of "Where `NOT_A_BOOK` sits in the refusal order", marked "(gf-arch26)". No new code, and the table is unchanged.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -92,6 +94,7 @@ Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into 
 **Where `NOT_A_BOOK` sits in the refusal order (gf-arch8, SA-Q40).** The full order for any command is:
 1. CLI usage checks in `src/cli`, before any handler runs: the CAP-006 usage codes (`COMMAND_UNKNOWN`, `FLAG_UNKNOWN`, `FLAG_VALUE_INVALID`, `ARGUMENT_UNEXPECTED`, `ARGUMENT_MISSING`, `FLAG_MISSING` (gf-arch10), `AS_OF_INVALID`, `PROFILE_INVALID`, `FLAG_NOT_APPLICABLE`, ADR-0007 gf-arch8; `APPROVAL_NOT_APPLICABLE`, ADR-0012, placed here by gf-arch20). These read only argv, so they need no book.
 2. `NOT_A_BOOK`, for every command except `init`, `--version` and `--help`.
+   - (gf-arch26) **Two forms of the book check (CAP-008 R1, confirmed).** `doctor` uses the table's existence form: `lstat` of `<dir>/.capdesk/ledger.jsonl` succeeds, whatever the type, a dangling link included. ADR-0004 (gf-arch24, item 2) then reports a ledger that is not a regular file in a real `.capdesk` directory as `CHAIN_BROKEN` with `file` and no `line`. Every other command uses the CAP-007 H1 form: by `lstat`, `<dir>/.capdesk` is a real directory and the ledger is a regular file. In both forms the book root itself may be a symlink, and a failure is `NOT_A_BOOK` with the same message and hint. doctor's `lstat` passes through a symlinked `.capdesk` as a path component and reads only metadata there, never bytes.
 3. Then the ADR-0024 rule 2 order for a write: `PROFILE_DENIED`, `BOOK_LOCKED`, `OUT_OF_BAND_PENDING`, then the ADR-0004 step 3 codes. A read runs its own checks after step 2.
 
 **(gf-arch10) Where the config check sits (SA-Q44).** Loading and validating `.capdesk/config.yaml` (ADR-0020 rule 1) is the **first check of step 3** for a write, and the **first refusal after the scan** for a read. It gives `CONFIG_INVALID`, or the field's own code (`DISPATCH_SETTING_INVALID`, `APPROVAL_MODE_UNSUPPORTED`), exit 2, `file: .capdesk/config.yaml`, nothing written. The full order is:

@@ -8,3 +8,4 @@
 {"id":"20261129T100240Z-orchestrator-decision-79f7afc1","kind":"decision","by":"orchestrator","at":"2026-11-29T10:02:40.232Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002"],"supersedes":null}
 {"id":"20261129T100347Z-tech-lead-decision-5fee972b","kind":"decision","by":"tech-lead","at":"2026-11-29T10:03:47.070Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002","20261128T234840Z-tech-lead-decision-7a9a0879","20261129T100240Z-orchestrator-decision-79f7afc1"],"supersedes":null}
 {"id":"20261129T100435Z-orchestrator-decision-a751bbd9","kind":"decision","by":"orchestrator","at":"2026-11-29T10:04:35.256Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002"],"supersedes":null}
+{"id":"20261129T101429Z-orchestrator-decision-d257f879","kind":"decision","by":"orchestrator","at":"2026-11-29T10:14:29.039Z","verified_by":"","confidence":"high","refs":["CAP-052","CAP-008","ADR-0002","ADR-0005","ADR-0026"],"supersedes":null}
