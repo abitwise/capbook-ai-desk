@@ -168,26 +168,26 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Security/NFR, since: 2026-11-29)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 4/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Human owner, since: 2026-11-29)
+
+## In UAT (WIP 4/4)
 - [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: Human owner, since: 2026-11-29)
 - [CAP-012] Owner approval records on gated writes  (owner: Human owner, since: 2026-11-29)
-- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Human owner, since: 2026-11-29)
 - [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Human owner, since: 2026-11-29)
-
-## In UAT (WIP 6/4)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Human owner, since: 2026-11-29)
-- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Human owner, since: 2026-11-29)
-- [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: Human owner, since: 2026-11-29)
-- [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Human owner, since: 2026-11-29)
-- [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Human owner, since: 2026-11-29)
-- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Human owner, since: 2026-11-29)
+- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Human owner, since: 2026-11-29)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Orchestrator, since: 2026-11-28)
