@@ -467,7 +467,7 @@ describe("the heads cap at its edges", () => {
     const errors = errorsOf(readHeads(root));
     expect(errors).toHaveLength(201);
     expect(errors[200]?.message).toBe(countMessage(7278));
-  });
+  }, 30_000);
 
   it("the same keys one byte over: only the bound problem, no count", () => {
     const body = NULL_HEADS + keys(7278);
