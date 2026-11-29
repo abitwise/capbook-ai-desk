@@ -67,6 +67,8 @@ describe("init text output escapes copied values", () => {
     writeFileSync(path.join(dir, "a.csv"), "a");
     const text = await run(["init", "--book", dir], io);
     expect(text.code).toBe(2);
-    expect(text.stderr.endsWith("a.csv\nnotes.txt\n")).toBe(true);
+    expect(text.stderr.endsWith("  entry: a.csv\n  entry: notes.txt\n")).toBe(
+      true,
+    );
   });
 });

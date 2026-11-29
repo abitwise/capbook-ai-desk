@@ -127,7 +127,7 @@ describe("the document pass on a stack trace (criterion 8)", () => {
     expect(result.stderr).toContain(`Error: boom ${BS}x1b[31m ${BS}u{202e}`);
     expect(result.stderr).not.toContain("\x1b");
     expect(result.stderr).not.toContain("\u{202e}");
-    expect(result.stderr).toMatch(/\n {4}at /); // the stack keeps its lines
+    expect(result.stderr).toMatch(/\n {2}stack: {5}at /); // the stack keeps its lines
     expect(capdeskLines(result.stderr)).toEqual([
       `capdesk: INTERNAL_ERROR: boom ${BS}x1b[31m ${BS}u{202e}`,
     ]);
