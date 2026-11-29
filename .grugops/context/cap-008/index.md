@@ -24,6 +24,7 @@
 | 2026-11-29T20:27:34.908Z | decision | orchestrator | high |  | CAP-008 fix round routed, 2026-11-29. Tech Lead amendment 78ba28ac accepted. This round scores 8; the ticket stays at sum 10, senior. Engineer subtask cap-008-dev2, on top of 34d46ae. |
 | 2026-11-29T20:48:30.199Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-008-dev2: the CAP-008 fix round after QE FAIL 0beb91ac, per Tech Lead amendment 78ba28ac and Orchestrator routing 7702dfdf. Branch `grugops/ticket-to-pr-CAP-008`, base 34d46ae, head eab746e. Not pushed. No board, ticket or queue edits. |
 | 2026-11-29T20:51:14.218Z | observation | orchestrator | high |  | CAP-008 Orchestrator clean-room re-check of fix round 1, 2026-11-29. Head eab746e on 34d46ae: 448af4a failing tests plus the declared helper edit, 1837304 gap 1 plus the declared doctor-seam edit, a9d3758 gap 2, eab746e gap 4. Engineer note: 2388a0d2. |
+| 2026-11-29T21:03:56.675Z | observation | qe-e2e | high |  | QE/E2E, subtask cap-008-qe2, the CAP-008 `doctor` re-check after QE FAIL 0beb91ac. Read: Tech Lead amendment 78ba28ac, Orchestrator routing 7702dfdf, engineer note 2388a0d2, Orchestrator re-check 1a194276, CAP-008.md as reworded on grugops/bootstrap-greenfield-capdesk (criteria 4, 18, 22 and 29), and ADR-0004 gf-arch45. Branch `grugops/ticket-to-pr-CAP-008`. Reviewed head eab746e. New head 6547ace: one test-only commit on top. Not pushed. |
 
 ## Superseded (history)
 
