@@ -1,4 +1,4 @@
-// CAP-073 criteria 7 and 9 (ADR-0002 rule 1 and rule 2, gf-arch40): File, Event and URL are
+// CAP-073 criteria 7 to 9 (ADR-0002 rule 1 and rule 2, gf-arch40): File, Event and URL are
 // banned in every src/core tier (they read the clock or make random values), and the
 // process ban of tiers (b) and (c) stays. src/cli is untouched. Lints source text under
 // virtual paths against the real eslint.config.js, with the type-aware layer off (as
@@ -68,5 +68,55 @@ describe("the process ban stays (CAP-073 criterion 9, gf-arch14)", () => {
     );
     expect(found.length).toBeGreaterThan(0);
     expect(found.some((m) => m.message.includes("gf-arch14"))).toBe(true);
+  });
+});
+
+// CAP-073 criteria 8 and 9 (ADR-0002 rule 2, gf-arch40): src/core host globals are an
+// allow-list. no-undef is on for src/core, and only Buffer, TextEncoder, TextDecoder and
+// process are declared. This block and its config go together (owner veto point).
+const undeclared = [
+  "structuredClone({});",
+  "setTimeout(() => {}, 0);",
+  'console.log("x");',
+];
+
+describe("src/core host globals are an allow-list (CAP-073 criterion 8, gf-arch40)", () => {
+  for (const file of CORE_TIERS) {
+    it.each(undeclared)(`refuses %s in ${file}`, async (code) => {
+      const messages = await lint(code, file);
+      expect(messages.some((m) => m.ruleId === "no-undef")).toBe(true);
+    });
+  }
+
+  it.each(undeclared)("gives no no-undef for %s in src/cli", async (code) => {
+    const messages = await lint(code, CLI);
+    expect(messages.filter((m) => m.ruleId === "no-undef")).toEqual([]);
+  });
+});
+
+describe("the allow-list keeps the four host globals (CAP-073 criterion 9, gf-arch40)", () => {
+  it.each([
+    'export const a = new TextEncoder().encode("a");',
+    "export const b = new TextDecoder().decode(new Uint8Array());",
+    'export const c = Buffer.from("a");',
+  ])("accepts %s in src/core/book", async (code) => {
+    const messages = await lint(code, BOOK);
+    expect(
+      messages.filter(
+        (m) => m.ruleId === "no-undef" || m.ruleId === GLOBALS_RULE,
+      ),
+    ).toEqual([]);
+  });
+
+  it("accepts a local File in src/core/model", async () => {
+    const messages = await lint(
+      "const File = 1; export const f = File;",
+      MODEL,
+    );
+    expect(
+      messages.filter(
+        (m) => m.ruleId === "no-undef" || m.ruleId === GLOBALS_RULE,
+      ),
+    ).toEqual([]);
   });
 });
