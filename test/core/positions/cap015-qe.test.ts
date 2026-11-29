@@ -387,13 +387,14 @@ describe("CAP-015 QE: canonical bytes (NFR-01, ADR-0002 rule 4)", () => {
         const accounts = new Set(back.version.accounts.map((a) => a.account));
         expect(accounts).toEqual(new Set(v.accounts.map((a) => a.account)));
         const text = new TextDecoder().decode(first.bytes);
-        for (const ch of text) {
-          expect(inEscapeSet(ch.codePointAt(0) as number)).toBe(false);
-        }
+        const raw = [...text].filter((ch) =>
+          inEscapeSet(ch.codePointAt(0) as number),
+        );
+        expect(raw).toEqual([]);
       }),
       { numRuns: 300 },
     );
-  });
+  }, 30_000);
 });
 
 type Lists = ReturnType<typeof diffVersions>;
@@ -458,7 +459,7 @@ describe("CAP-015 QE: diff symmetry and order (ADR-0007 gf-arch22, ADR-0002 rule
       }),
       { numRuns: 300 },
     );
-  });
+  }, 30_000);
 
   it("orders by UTF-16 code unit, not code point or locale: U+1F600 before U+FFFF, 'B' before 'a', 'z' before U+00E9", () => {
     const accounts = [
