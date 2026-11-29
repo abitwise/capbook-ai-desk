@@ -68,7 +68,7 @@ const SHAPES: [string, string][] = [
   ["a 1-character C1 account (U+0080, escape set)", "\u0080"],
   ["a 1-character tag account (U+E0001, escape set)", "\u{E0001}"],
   ["a 50-character C1 account", "\u0080".repeat(50)],
-  ["a 50-character zero-width account (U+200B)", "​".repeat(50)],
+  ["a 50-character zero-width account (U+200B)", "\u200b".repeat(50)],
   ["a 50-character C0 account", "\u0001".repeat(50)],
 ];
 
