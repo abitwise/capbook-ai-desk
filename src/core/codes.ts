@@ -63,6 +63,10 @@ export const CODES = {
   FILE_MISSING: usage,
   NO_CHANGE: { kind: "warning", exit: null },
   AS_OF_BEFORE_HEAD: usage,
+  // ADR-0012 (CAP-012), owner approval records on gated writes.
+  APPROVAL_MODE_UNSUPPORTED: usage,
+  APPROVAL_NOT_APPLICABLE: usage,
+  APPROVAL_REQUIRED: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;
