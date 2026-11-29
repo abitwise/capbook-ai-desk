@@ -360,14 +360,12 @@ export function policyVersion(p: Policy): {
 /**
  * Parses stored policy bytes (aliases refused, ADR-0001 gf-arch42). Bytes that do
  * not decode, parse or fit schema 1 give one FILE_MODIFIED naming `file` (ADR-0026
- * gf-arch25 R1); no figure is returned. `text` is the re-serialised policy (A2).
+ * gf-arch25 R1); no figure is returned.
  */
 export function readStoredPolicy(
   bytes: Uint8Array,
   file: string,
-):
-  | { ok: true; policy: Policy; text: string }
-  | { ok: false; error: VersionProblem } {
+): { ok: true; policy: Policy } | { ok: false; error: VersionProblem } {
   const refuse = () => ({
     ok: false as const,
     error: fileModified(
@@ -381,9 +379,5 @@ export function readStoredPolicy(
   if (!parsed.ok) return refuse();
   const shaped = checkShape(parsed.value);
   if (!shaped.ok) return refuse();
-  return {
-    ok: true,
-    policy: shaped.policy,
-    text: policyVersion(shaped.policy).text,
-  };
+  return { ok: true, policy: shaped.policy };
 }

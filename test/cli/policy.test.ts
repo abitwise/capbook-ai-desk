@@ -378,7 +378,8 @@ describe("criteria 3, 4, 11, 21: policy set stores a version", () => {
     });
     const { hash, ...rest } = entry;
     expect(hash).toBe(bareSha256(canonicalJson(rest)));
-    const { approval: _a, ...withoutApproval } = rest;
+    const { approval: dropped, ...withoutApproval } = rest;
+    expect(dropped).toEqual(entry.approval);
     expect(bareSha256(canonicalJson(withoutApproval))).not.toBe(hash);
     expect(unapprovedEntries(entries)).toEqual([]);
   });
@@ -933,7 +934,10 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
       "one changed byte in the head file",
       (root, file) => {
         const bytes = read(root, file);
-        bytes[bytes.length - 2] ^= 1;
+        bytes.writeUInt8(
+          bytes.readUInt8(bytes.length - 2) ^ 1,
+          bytes.length - 2,
+        );
         writeFileSync(path.join(root, file), bytes);
       },
       (_, file) => ({ code: "FILE_MODIFIED", file, field: undefined }),

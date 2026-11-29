@@ -1,0 +1,12 @@
+{
+  "as_of": "2026-11-28",
+  "command": "policy show",
+  "data": {
+    "file": "policy/0001-a46bdc401c6ceabe.yaml",
+    "head": "sha256:a46bdc401c6ceabe62d2bb6f0dca4110384046f7f239a2f948ce0589af13ede9",
+    "policy": "\"schema\": 1\n\"base_currency\": \"EUR\"\n\"sleeves\":\n  - \"id\": \"core-etf\"\n    \"target\": 0.6\n    \"vehicles\":\n      - \"instrument\": \"ETF-WORLD\"\n        \"weight\": 0.8\n      - \"instrument\": \"ETF-EM\"\n        \"weight\": 0.2\n  - \"id\": \"stocks\"\n    \"target\": 0.2\n  - \"id\": \"bonds\"\n    \"target\": 0.1\n    \"vehicles\":\n      - \"instrument\": \"ETF-BOND\"\n        \"weight\": 1\n  - \"id\": \"cash\"\n    \"target\": 0.1\n\"drift_band\":\n  \"abs_pp\": 5\n  \"rel_pct\": 25\n\"cash\":\n  \"floor\": 0.1\n  \"excess_must_be_labelled\": false\n\"limits\":\n  \"position_max_at_cost\": 0.06\n  \"position_max_at_market\": 0.1\n  \"sector_max\": 0.25\n  \"country_max\": 0.2\n  \"non_base_currency_max\": 0.3\n\"monitoring\":\n  \"stale_price_days\": 7\n  \"stale_positions_days\": 45\n"
+  },
+  "errors": [],
+  "ok": true,
+  "warnings": []
+}

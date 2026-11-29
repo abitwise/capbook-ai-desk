@@ -44,7 +44,7 @@ function checkData(f: CheckFailure): Record<string, unknown> {
 }
 
 type Head =
-  | { ok: true; id: string; file: string; policy: Policy; text: string }
+  | { ok: true; id: string; file: string; policy: Policy }
   | { ok: false; errors: Errors; data: Record<string, unknown> };
 
 /** The head check, the version read and R1 (`policy show`, `policy validate` without a file). */
@@ -69,13 +69,8 @@ function readHead(root: string): Head {
     return { ok: false, errors: read.errors, data: read.data ?? {} };
   const stored = readStoredPolicy(read.bytes, read.file);
   if (!stored.ok) return { ok: false, errors: [stored.error], data: {} };
-  return {
-    ok: true,
-    id: read.id,
-    file: read.file,
-    policy: stored.policy,
-    text: stored.text,
-  };
+  // NFR-15: the bytes are not kept; only the parsed policy leaves here.
+  return { ok: true, id: read.id, file: read.file, policy: stored.policy };
 }
 
 /** `policy validate [<file>]`: the named file (no head read), or the head version. */
@@ -117,7 +112,7 @@ export function showPolicy(root: string, asOf: string): CliResult {
   return succeed("policy show", asOf, {
     head: head.id,
     file: head.file,
-    policy: head.text,
+    policy: policyVersion(head.policy).text,
   });
 }
 
@@ -148,7 +143,7 @@ function plan(root: string, given: string, absPath: string): Plan {
   // The core never writes what its own read refuses: the built bytes must read
   // back as schema 1 and rebuild themselves. Fixed text (store.ts precedent).
   const self = readStoredPolicy(bytes, "policy");
-  if (!self.ok || self.text !== text) {
+  if (!self.ok || policyVersion(self.policy).text !== text) {
     throw new TypeError(
       "setPolicy: the built version does not read back as policy schema 1",
     );

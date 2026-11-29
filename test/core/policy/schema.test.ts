@@ -356,7 +356,6 @@ describe("readStoredPolicy (ADR-0026 gf-arch25 R1)", () => {
     expect(readStoredPolicy(v.bytes, file)).toEqual({
       ok: true,
       policy: r.policy,
-      text: v.text,
     });
   });
 
