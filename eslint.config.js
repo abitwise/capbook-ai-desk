@@ -46,6 +46,14 @@ const coreGlobals = [
     message:
       "Web Crypto global; hash with createHash from node:crypto (ADR-0002 rule 2, gf-arch26).",
   },
+  ...[
+    ["File", "File.lastModified reads the clock"],
+    ["Event", "Event.timeStamp reads the clock"],
+    ["URL", "URL.createObjectURL makes a random value"],
+  ].map(([name, why]) => ({
+    name,
+    message: `${why}; banned in src/core (ADR-0002 rule 1, gf-arch40).`,
+  })),
 ];
 const coreProperties = [
   ...[
