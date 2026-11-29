@@ -75,6 +75,9 @@ export const CODES = {
   INSTRUMENT_UNKNOWN: usage,
   SLEEVE_IN_USE: usage,
   EXCESS_LABELS_UNAVAILABLE: { kind: "warning", exit: null },
+  // The version write cap: ADR-0006 "The write cap", ADR-0026 gf-arch39
+  // (owner-approved 2026-11-29). CAP-010 lands first, so it registers it.
+  VERSION_TOO_LARGE: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

@@ -101,3 +101,75 @@ describe("setPolicy: the approval item (R-a)", () => {
     expect(snapshot(root)).toEqual(before);
   });
 });
+
+// Criterion 23 (ADR-0006 "The write cap", ADR-0026 gf-arch39, owner-approved
+// 2026-11-29). No policy file of at most 1048576 bytes builds a version over
+// 16777216 bytes (criterion 24), so the test passes a smaller bound into setPolicy;
+// its default is VERSION_FILE_MAX_BYTES imported from read.ts (review item).
+describe("criterion 23: VERSION_TOO_LARGE on policy set", () => {
+  const size = built().bytes.length;
+  for (const dryRun of [true, false]) {
+    it(`${dryRun ? "dry run" : "apply"}: a version one byte over the bound is exactly VERSION_TOO_LARGE, no data, book byte-identical`, () => {
+      const root = makeBook();
+      const file = input(root);
+      const before = snapshot(root);
+      const r = setPolicy(root, AS_OF, ctx, { text: "x" }, "p.yaml", file, {
+        dryRun,
+        maxVersionBytes: size - 1,
+      });
+      expect(r.ok).toBe(false);
+      expect(r.errors).toEqual([
+        {
+          code: "VERSION_TOO_LARGE",
+          message: "the new version would be larger than 16777216 bytes",
+          hint: "a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)",
+        },
+      ]);
+      expect(r.data).toEqual({});
+      expect(snapshot(root)).toEqual(before);
+    });
+
+    it(`${dryRun ? "dry run" : "apply"}: a version of exactly the bound is accepted`, () => {
+      const root = makeBook();
+      const r = setPolicy(
+        root,
+        AS_OF,
+        ctx,
+        { text: "x" },
+        "p.yaml",
+        input(root),
+        {
+          dryRun,
+          maxVersionBytes: size,
+        },
+      );
+      expect(r.ok).toBe(true);
+    });
+  }
+
+  it("comes after S4 and before the same-id16 lookup and NO_CHANGE", () => {
+    const root = makeBook();
+    const file = input(root);
+    // An S4 fault wins: the check runs first.
+    writeFileSync(
+      file,
+      policyText({ ...basePolicy(), sleeves: [{ id: "a", target: 0.5 }] }),
+    );
+    const s4 = setPolicy(root, AS_OF, ctx, { text: "x" }, "p.yaml", file, {
+      dryRun: true,
+      maxVersionBytes: 1,
+    });
+    expect(s4.errors.map((e) => e.code)).toEqual(["VALUE_INVALID"]);
+    // A broken same-id16 file loses to the cap.
+    writeFileSync(file, policyText());
+    writeFileSync(
+      path.join(root, `policy/0001-${built().id.slice(7, 23)}.yaml`),
+      "broken\n",
+    );
+    const cap = setPolicy(root, AS_OF, ctx, { text: "x" }, "p.yaml", file, {
+      dryRun: true,
+      maxVersionBytes: size - 1,
+    });
+    expect(cap.errors.map((e) => e.code)).toEqual(["VERSION_TOO_LARGE"]);
+  });
+});

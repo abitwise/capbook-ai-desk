@@ -3,10 +3,12 @@
 // `.capdesk/state.yaml` and the version only through readVersion (ADR-0006
 // gf-arch22 item 4); `policy.yaml` is never read. `policy set` builds its change
 // set under the writer lock: group 4 (the approval) runs in the writer before the
-// build, then the check, the heads, the version, the self-read, the same-id16
-// lookup and NO_CHANGE last (ADR-0026 gf-arch22 item 4, gf-arch25).
+// build, then the check, the heads, the version, the write cap, the self-read, the
+// same-id16 lookup and NO_CHANGE last (ADR-0026 gf-arch22 item 4, gf-arch25,
+// gf-arch39).
 import type { ApprovalInput } from "../book/approval.js";
 import { bareSha256 } from "../book/ledger.js";
+import { VERSION_FILE_MAX_BYTES } from "../book/read.js";
 import {
   nextNumber,
   readHeads,
@@ -128,7 +130,12 @@ type Plan =
     };
 
 /** Group 5 of `policy set`, shared by the apply (under the lock) and the dry run. */
-function plan(root: string, given: string, absPath: string): Plan {
+function plan(
+  root: string,
+  given: string,
+  absPath: string,
+  maxVersionBytes: number,
+): Plan {
   const checked = checkPolicyFile(root, given, absPath);
   if (!checked.ok) {
     return {
@@ -140,6 +147,21 @@ function plan(root: string, given: string, absPath: string): Plan {
   const heads = readHeads(root);
   if (!heads.ok) return { kind: "refused", errors: heads.errors, data: {} };
   const { bytes, id, text } = policyVersion(checked.policy);
+  // The write cap (ADR-0006, ADR-0026 gf-arch39): on the built bytes, before the
+  // self-parse, the lookup and NO_CHANGE. The message names the real constant.
+  if (bytes.length > maxVersionBytes) {
+    return {
+      kind: "refused",
+      errors: [
+        {
+          code: "VERSION_TOO_LARGE",
+          message: `the new version would be larger than ${VERSION_FILE_MAX_BYTES} bytes`,
+          hint: `a version holds every account's rows, or the whole policy; the limit is ${VERSION_FILE_MAX_BYTES} bytes (16 MiB)`,
+        },
+      ],
+      data: {},
+    };
+  }
   // The core never writes what its own read refuses: the built bytes must read
   // back as schema 1 and rebuild themselves. Fixed text (store.ts precedent).
   const self = readStoredPolicy(bytes, "policy");
@@ -183,11 +205,13 @@ export function setPolicy(
   approval: ApprovalInput | undefined,
   given: string,
   absPath: string,
-  opts: { dryRun: boolean },
+  /** `maxVersionBytes` is for tests only; its default is the read bound (criterion 23). */
+  opts: { dryRun: boolean; maxVersionBytes?: number },
 ): CliResult {
   const command = "policy set";
+  const max = opts.maxVersionBytes ?? VERSION_FILE_MAX_BYTES;
   if (opts.dryRun) {
-    const p = plan(root, given, absPath);
+    const p = plan(root, given, absPath, max);
     if (p.kind === "refused") return fail(command, asOf, p.errors, p.data);
     return succeed(
       command,
@@ -213,7 +237,7 @@ export function setPolicy(
       },
     },
     () => {
-      last = plan(root, given, absPath);
+      last = plan(root, given, absPath, max);
       if (last.kind === "refused") return { errors: last.errors };
       // A fresh object per result: the exported NO_CHANGE stays untouched.
       if (last.kind === "unchanged") return { unchanged: { ...NO_CHANGE } };

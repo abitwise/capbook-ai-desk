@@ -81,8 +81,9 @@ const APPROVAL = [
   "APPROVAL_REQUIRED",
 ];
 
-// The 6 policy-check codes CAP-010 adds (ADR-0026 gf-arch25): five exit-2 errors
-// and one warning.
+// The 7 codes CAP-010 adds: the policy check's (ADR-0026 gf-arch25), five exit-2
+// errors and one warning, and the version write cap (ADR-0026 gf-arch39,
+// owner-approved 2026-11-29), an exit-2 error.
 const CAP010 = [
   "YAML_MALFORMED",
   "VALUE_MISSING",
@@ -90,6 +91,7 @@ const CAP010 = [
   "INSTRUMENT_UNKNOWN",
   "SLEEVE_IN_USE",
   "EXCESS_LABELS_UNAVAILABLE",
+  "VERSION_TOO_LARGE",
 ];
 
 interface Row {
@@ -124,14 +126,14 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes and the 6 CAP-010 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes and the 7 CAP-010 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
     expect(CAP015).toHaveLength(4);
     expect(APPROVAL).toHaveLength(3);
-    expect(CAP010).toHaveLength(6);
-    expect(keys).toHaveLength(55);
+    expect(CAP010).toHaveLength(7);
+    expect(keys).toHaveLength(56);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -144,7 +146,7 @@ describe("code registry (criterion 5)", () => {
     );
   });
 
-  it("has the 6 CAP-010 codes with their ADR kinds and exits, each documented once", () => {
+  it("has the 7 CAP-010 codes with their ADR kinds and exits, each documented once", () => {
     for (const code of CAP010) {
       const warning = code === "EXCESS_LABELS_UNAVAILABLE";
       expect(CODES[code as keyof typeof CODES]).toEqual(
