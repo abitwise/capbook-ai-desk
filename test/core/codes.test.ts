@@ -74,6 +74,13 @@ const INPUT_FILE_HINTS: Record<string, string> = {
     "the limit is 1048576 bytes (1 MiB); split the file, for example one import per account",
 };
 
+// The 3 approval codes (ADR-0012, CAP-012), each an exit-2 error.
+const APPROVAL = [
+  "APPROVAL_MODE_UNSUPPORTED",
+  "APPROVAL_NOT_APPLICABLE",
+  "APPROVAL_REQUIRED",
+];
+
 interface Row {
   code: string;
   kind: string;
@@ -106,14 +113,15 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes and the 4 CAP-015 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes and the 3 approval codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
     expect(CAP015).toHaveLength(4);
-    expect(keys).toHaveLength(46);
+    expect(APPROVAL).toHaveLength(3);
+    expect(keys).toHaveLength(49);
     expect([...keys].sort()).toEqual(
-      [...SEED, ...CAP007, ...INPUT_FILE, ...CAP015].sort(),
+      [...SEED, ...CAP007, ...INPUT_FILE, ...CAP015, ...APPROVAL].sort(),
     );
   });
 
@@ -132,6 +140,18 @@ describe("code registry (criterion 5)", () => {
         kind: want?.kind,
         exit: want?.exit === null ? "none" : "2",
       });
+    }
+  });
+
+  it("has the 3 approval codes as exit-2 errors, each documented once", () => {
+    for (const code of APPROVAL) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        { code, kind: "error", exit: "2" },
+      ]);
     }
   });
 
