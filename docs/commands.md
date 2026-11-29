@@ -104,6 +104,7 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `ARGUMENT_MISSING`         | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)                       |
 | `ARGUMENT_UNEXPECTED`      | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)                       |
 | `ARTIFACT_DUPLICATE`       | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023                        |
+| `AS_OF_BEFORE_HEAD`        | error   | 2    | `positions import`, `positions add`                                        | ADR-0014                                  |
 | `AS_OF_INVALID`            | error   | 2    | commands that take `--as-of`                                               | ADR-0007 (gf-arch8)                       |
 | `BOOK_EXISTS`              | error   | 2    | `init`                                                                     | ADR-0026                                  |
 | `BOOK_LOCKED`              | error   | 1    | every writing command                                                      | ADR-0004 step 2                           |
@@ -114,6 +115,8 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `DISPATCH_REQUIRED`        | error   | 2    | `run start`                                                                | ADR-0020                                  |
 | `DISPATCH_SETTING_INVALID` | error   | 2    | `init`, `ledger adopt`, commands that read the config                      | ADR-0020                                  |
 | `FILE_IMMUTABLE`           | error   | 2    | every writing command                                                      | ADR-0004 step 3 (name proposed, CAP-007)  |
+| `FILE_MISSING`             | error   | 2    | `doctor`; every command that reads a head or a stored version              | ADR-0026 (gf-arch22), ADR-0006            |
+| `FILE_MODIFIED`            | error   | 2    | `doctor`; every command that reads a head or a stored version              | ADR-0026 (gf-arch22), ADR-0004            |
 | `FLAG_MISSING`             | error   | 2    | every command that declares required flags                                 | ADR-0007 (gf-arch10)                      |
 | `FLAG_NOT_APPLICABLE`      | error   | 2    | every command (`--as-of` where not taken); `policy set`, `artifact submit` | ADR-0021, ADR-0007 (gf-arch8)             |
 | `FLAG_UNKNOWN`             | error   | 2    | every command                                                              | ADR-0007 (gf-arch8)                       |
@@ -127,6 +130,7 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `LOCK_BROKEN`              | warning | none | every writing command                                                      | ADR-0004 step 2 (name proposed, CAP-007)  |
 | `NOTHING_TO_ADOPT`         | error   | 2    | `ledger adopt`                                                             | ADR-0026                                  |
 | `NOT_A_BOOK`               | error   | 2    | every command except `init`, `--version`, `--help`                         | ADR-0026                                  |
+| `NO_CHANGE`                | warning | none | `policy set`, `instruments set`, `positions import`                        | ADR-0026 (gf-arch22), ADR-0014            |
 | `PACK_UNDEFINED`           | error   | 2    | `context`                                                                  | ADR-0026                                  |
 | `PATH_REFUSED`             | error   | 2    | every writing command                                                      | NFR-14, ADR-0004 (name proposed, CAP-007) |
 | `POLICY_HEAD_NONE`         | error   | 2    | `compute`, `render`, `context`                                             | ADR-0026                                  |
