@@ -162,11 +162,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
+## In Development (WIP 1/3)
 - [CAP-062] positions diff command  (owner: Software Engineer, since: 2026-11-29)
-- [CAP-078] parseLedger gives fixed text for a non-JSON ledger line - no ledger bytes in the message (R-076-2)  (owner: Software Engineer, since: 2026-11-29)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-078] parseLedger gives fixed text for a non-JSON ledger line - no ledger bytes in the message (R-076-2)  (owner: QE/E2E, since: 2026-11-29)
 
 ## In Security/NFR (WIP 2/2)
 - [CAP-008] doctor reports changes made around the core  (owner: Security/NFR, since: 2026-11-29)
