@@ -220,7 +220,7 @@ describe("an fs error echoes nothing (S1 trigger 4)", () => {
     });
   }
 
-  it("lstat throwing drops the entry: FILE_MISSING with no errno, exit 2, nothing echoed", async () => {
+  it("lstat throwing is reported: FILE_MODIFIED with the errno, exit 2, nothing echoed", async () => {
     const root = makeBook();
     rec.fsFault = {
       op: "lstat",
@@ -229,8 +229,12 @@ describe("an fs error echoes nothing (S1 trigger 4)", () => {
     };
     const { text, json, body } = await both(root);
     expect([text.code, json.code]).toEqual([2, 2]);
-    expect(body.errors.map((e) => [e.code, e.file])).toEqual([
-      ["FILE_MISSING", "instruments.yaml"],
+    expect(body.errors.map((e) => [e.code, e.file, e.message])).toEqual([
+      [
+        "FILE_MODIFIED",
+        "instruments.yaml",
+        "the ledgered file cannot be read (EACCES)",
+      ],
     ]);
     expect(json.stdout + text.stderr).not.toContain("forged");
   });

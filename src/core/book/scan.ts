@@ -130,10 +130,13 @@ function untracked(
   }
   if (entry.utf8 && installIgnored.has(file)) return undefined;
   let message: string;
-  if (lock) {
+  if (entry.errno !== undefined) {
+    message =
+      entry.kind === "dir"
+        ? `the directory cannot be listed (${entry.errno})`
+        : `the entry cannot be inspected (${entry.errno})`;
+  } else if (lock) {
     message = UNTRACKED; // any other type, a directory included (gf-arch29)
-  } else if (entry.errno !== undefined) {
-    message = `the directory cannot be listed (${entry.errno})`;
   } else if (entry.kind === "dir" && !isDotGit(file)) {
     return undefined; // a directory is never a finding in itself
   } else {
@@ -151,19 +154,35 @@ function untracked(
   };
 }
 
-/** The item 2 table for one ledgered write path. */
+/**
+ * The item 2 table for one ledgered write path. An entry whose lstat failed is
+ * listed, so present: FILE_MODIFIED with its errno. A path below an entry that
+ * carries an errno (never descended) is FILE_MISSING naming that errno.
+ */
 function atLedgered(
   root: string,
   file: string,
   expected: string,
-  entry: WalkEntry | undefined,
+  byPath: ReadonlyMap<string, WalkEntry>,
 ): Finding | undefined {
+  const entry = byPath.get(file);
   if (entry === undefined) {
+    let message = "a ledgered file is missing";
+    for (let i = file.indexOf("/"); i !== -1; i = file.indexOf("/", i + 1)) {
+      const errno = byPath.get(file.slice(0, i))?.errno;
+      if (errno !== undefined) {
+        message = `the ledgered file cannot be reached (${errno})`;
+        break;
+      }
+    }
+    return finding("FILE_MISSING", message, file, MISSING_HINT);
+  }
+  if (entry.errno !== undefined) {
     return finding(
-      "FILE_MISSING",
-      "a ledgered file is missing",
+      "FILE_MODIFIED",
+      `the ledgered file cannot be read (${entry.errno})`,
       file,
-      MISSING_HINT,
+      MODIFIED_HINT,
     );
   }
   if (entry.kind !== "file") {
@@ -241,7 +260,7 @@ export function scanBook(root: string, input: ScanInput): ScanResult {
   for (const entry of walked) if (entry.utf8) byPath.set(entry.path, entry);
   const findings: Finding[] = [];
   for (const [file, expected] of writes) {
-    const found = atLedgered(root, file, expected, byPath.get(file));
+    const found = atLedgered(root, file, expected, byPath);
     if (found !== undefined) findings.push(found);
   }
   for (const entry of walked) {

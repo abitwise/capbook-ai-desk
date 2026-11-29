@@ -104,9 +104,11 @@ function locate(root: string, parts: string[]): Located {
     let kind: EntryKind;
     try {
       kind = kindOf(lstatSync(path));
-    } catch {
-      // Listed but gone by the lstat: a concurrent delete.
-      return { ok: false, reason: "missing" };
+    } catch (err) {
+      // ENOENT: listed but gone by the lstat, a concurrent delete.
+      const errno = errnoOf(err);
+      if (errno === "ENOENT") return { ok: false, reason: "missing" };
+      return { ok: false, reason: "unreadable", errno };
     }
     if (i === parts.length - 1) return { ok: true, path, kind };
     if (kind !== "dir") return { ok: false, reason: "missing" };
@@ -291,7 +293,7 @@ export interface WalkEntry {
   /** Whether `raw` is valid UTF-8, so `path` names it exactly. */
   utf8: boolean;
   kind: EntryKind;
-  /** Set on a directory that could not be listed. */
+  /** A directory that could not be listed, or (kind other) an entry whose lstat failed. */
   errno?: string;
 }
 
@@ -326,7 +328,8 @@ function isDotGit(name: Buffer): boolean {
  * each inspected with lstat, never stat. Only real directories are descended. A
  * `.git` in any letter case below the root (and a root `.git` in another case)
  * is yielded and not descended. A directory that cannot be listed is yielded
- * with its errno; an entry gone by its lstat is dropped. Nothing is opened, and
+ * with its errno; an entry whose lstat fails is yielded as kind other with its
+ * errno, and dropped only on ENOENT (gone by its lstat). Nothing is opened, and
  * nothing throws. Sorted by `path` with byCodeUnit, ties on the raw bytes.
  */
 export function walkBook(root: string, opts: WalkOptions): WalkEntry[] {
@@ -347,8 +350,17 @@ export function walkBook(root: string, opts: WalkOptions): WalkEntry[] {
       let kind: EntryKind;
       try {
         kind = kindOf(lstatSync(childAbs));
-      } catch {
-        continue; // listed but gone by the lstat: a concurrent delete
+      } catch (err) {
+        const errno = errnoOf(err);
+        if (errno === "ENOENT") continue; // listed but gone: a concurrent delete
+        out.push({
+          path: SHOWN.decode(raw),
+          raw,
+          utf8: isUtf8(raw),
+          kind: "other",
+          errno,
+        });
+        continue;
       }
       const entry: WalkEntry = {
         path: SHOWN.decode(raw),

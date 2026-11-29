@@ -110,7 +110,7 @@ Exit `0` when there is no finding, `1` when `GIT_FAILED` is present, otherwise `
 
 Order: `GIT_FAILED`, then `CHAIN_BROKEN`, then the config findings in the config check's own order, then every other finding by `file` and then `code`, by UTF-16 code unit; two names that show the same text are ordered by their raw bytes.
 
-What it reads: every directory is listed and every entry inspected with `lstat`; a symbolic link is never followed or descended into. The root's `.git` and `.capdesk/scratch/` are not walked. Only regular files at ledgered paths, at paths listed in `.capdesk/install.json` and the core files are opened, without following a link or blocking on a FIFO. A broken chain gives exactly one `CHAIN_BROKEN` and nothing derived from the ledger; the config, `INSTALL_DRIFT` and `GIT_FAILED` findings are still listed.
+What it reads: every directory is listed and every entry inspected with `lstat`; a symbolic link is never followed or descended into. An entry whose `lstat` fails with an error other than `ENOENT` is reported at its own path with that code. The root's `.git` and `.capdesk/scratch/` are not walked. Only regular files at ledgered paths, at paths listed in `.capdesk/install.json` and the core files are opened, without following a link or blocking on a FIFO. A broken chain gives exactly one `CHAIN_BROKEN` and nothing derived from the ledger; the config, `INSTALL_DRIFT` and `GIT_FAILED` findings are still listed.
 
 Messages and hints, by code (each is fixed text; `<ERRNO>` is the system error code):
 
@@ -120,8 +120,8 @@ Messages and hints, by code (each is fixed text; `<ERRNO>` is the system error c
   - `the ledger cannot be read (<ERRNO>)`, with no `line`.
 - `FILE_MODIFIED`, hint `restore it from git, or record it with capdesk ledger adopt`: `the file differs from its ledger entry`; `the ledgered path is not a regular file` (a symbolic link, FIFO, socket, device or directory, never opened); `the ledgered file cannot be read (<ERRNO>)`.
 - `OWNER_EDIT` (`strategy.md`, a regular file only), hint `record the edit with capdesk ledger adopt`: `strategy.md was edited outside the core`.
-- `FILE_MISSING`, hint `restore it from git, or record the removal with capdesk ledger adopt`: `a ledgered file is missing`. A ledgered path below a symbolic link, a file or a directory that cannot be listed is missing; the entry in the way is reported at its own path.
-- `FILE_UNTRACKED`: `the entry is not in the ledger`; `the entry is not in the ledger; its name is not valid UTF-8`; `the directory cannot be listed (<ERRNO>)`. A directory is never a finding otherwise; a `.git` in any letter case below the root is one finding and is not descended into. Its four hints:
+- `FILE_MISSING`, hint `restore it from git, or record the removal with capdesk ledger adopt`: `a ledgered file is missing`; `the ledgered file cannot be reached (<ERRNO>)`. A ledgered path below a symbolic link, a file or a directory that cannot be listed is missing; the entry in the way is reported at its own path. Below an entry that cannot be listed or inspected, the message names that entry's code.
+- `FILE_UNTRACKED`: `the entry is not in the ledger`; `the entry is not in the ledger; its name is not valid UTF-8`; `the directory cannot be listed (<ERRNO>)`; `the entry cannot be inspected (<ERRNO>)`. A directory is never a finding otherwise; a `.git` in any letter case below the root is one finding and is not descended into. Its four hints:
   - under a core-managed location (the ADR-0006 layout): `the core manages this location: record it with capdesk ledger adopt, or remove it`;
   - at `.capdesk/lock.break`: `if no capdesk process is running, remove .capdesk/lock.break and run the command again`;
   - at `.capdesk/lock` when it is not a regular file (a regular lock, live or stale, is ignored): `.capdesk/lock is not a regular file: if no capdesk process is running, remove it`;
