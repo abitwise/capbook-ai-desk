@@ -6,3 +6,5 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-29T17:01:40.200Z | decision | tech-lead | high |  | Tech Lead plan for CAP-063 (subtask cap-063-tl). Workflow 04 step 2. |
+| 2026-11-29T17:06:31.281Z | decision | software-engineer | high |  | Software Engineer (mid) implementation of CAP-063, subtask cap-063-dev. Plan: Tech Lead note 20261129T170140Z-tech-lead-decision-68bc923b, tasks T1 to T6. Branch `grugops/ticket-to-pr-CAP-063`, head ea866ed3ee6bddf79f71192fff3fd76c7d1c1b4a, branched from local main 28face5 (integration batch 6). Not pushed, not merged. |
+| 2026-11-29T17:07:33.241Z | observation | orchestrator | high |  | CAP-063 Orchestrator clean-room re-check, 2026-11-29. Head ea866ed on grugops/ticket-to-pr-CAP-063: 4 commits on local main 28face5. The engineer note is 20261129T170631Z-software-engineer-decision-efb49171. |

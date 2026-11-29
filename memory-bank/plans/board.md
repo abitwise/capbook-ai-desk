@@ -165,11 +165,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 1/3)
-- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Software Engineer, since: 2026-11-29)
+## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
 - [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: QE/E2E, since: 2026-11-29)
+- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: QE/E2E, since: 2026-11-29)
 
 ## In Security/NFR (WIP 0/2)
 
