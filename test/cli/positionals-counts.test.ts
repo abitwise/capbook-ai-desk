@@ -98,7 +98,10 @@ describe("positionals.counts (CAP-062 T1, ADR-0007 gf-arch22)", () => {
     const root = makeBook();
     const none = await runJson(["q", "--book", root]);
     expect(none.body.errors).toEqual([
-      { code: "ARGUMENT_MISSING", message: "q needs at least 1 argument(s), got 0" },
+      {
+        code: "ARGUMENT_MISSING",
+        message: "q needs at least 1 argument(s), got 0",
+      },
     ]);
     const three = await runJson(["q", "a", "b", "c", "--book", root]);
     expect(three.body.errors).toEqual([
