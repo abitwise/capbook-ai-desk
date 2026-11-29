@@ -166,10 +166,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-062] positions diff command  (owner: Security/NFR, since: 2026-11-29)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 2/4)
+- [CAP-062] positions diff command  (owner: Human owner, since: 2026-11-29)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
 
 ## In UAT (WIP 4/4)
