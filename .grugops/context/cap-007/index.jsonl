@@ -39,3 +39,4 @@
 {"id":"20261129T111157Z-orchestrator-decision-8afd88ed","kind":"decision","by":"orchestrator","at":"2026-11-29T11:11:57.735Z","verified_by":"","confidence":"high","refs":["CAP-007"],"supersedes":null}
 {"id":"20261129T111514Z-software-engineer-decision-1221a056","kind":"decision","by":"software-engineer","at":"2026-11-29T11:15:14.458Z","verified_by":"","confidence":"high","refs":["CAP-007","ADR-0007","src/cli/commands.ts","test/cli/init-escape.test.ts"],"supersedes":null}
 {"id":"20261129T111627Z-orchestrator-observation-4af994a8","kind":"observation","by":"orchestrator","at":"2026-11-29T11:16:27.109Z","verified_by":"","confidence":"high","refs":["CAP-007"],"supersedes":null}
+{"id":"20261129T111731Z-tech-lead-decision-def1367e","kind":"decision","by":"tech-lead","at":"2026-11-29T11:17:31.402Z","verified_by":"","confidence":"high","refs":["CAP-007","ADR-0007"],"supersedes":null}
