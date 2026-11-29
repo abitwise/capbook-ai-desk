@@ -59,6 +59,10 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch26). Confirms CAP-008 readi
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch42). In the policy check codes table, the `YAML_MALFORMED` row adds an alias to its faults, marked "(gf-arch42)", after ADR-0001 (gf-arch42). No new code, and no input accepted today is refused, because no policy reader exists at main 58227f0.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch43). The owner approved P1 and P2 (owner decisions, fifteenth set, items 2 and 3; context `owner-decisions`, note 20261129T190127Z-orchestrator-decision-2552680b). Both are owner-made rule changes.
+- P1 (gf-arch39): one new code, `VERSION_TOO_LARGE`. It gets a row in the table and a section, "(gf-arch39) `VERSION_TOO_LARGE`, the version write cap". The rule is in ADR-0006 ("The write cap"). These lines are marked "(gf-arch39, owner-approved 2026-11-29)".
+- P2 (gf-arch42): an alias in any book YAML file is a parse failure (ADR-0001). The `FILE_MODIFIED` row, the config parse line of gf-arch10, the policy check codes table and R1 name it, each with the code the file already has. These lines are marked "(gf-arch42, owner-approved 2026-11-29)". No new code for P2.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -86,8 +90,9 @@ Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into 
 | (gf-arch22) A caller's version reference in no accepted form (ADR-0006, gf-arch22, item 3) | `REF_MALFORMED` (reused, ADR-0022) | `positions diff` (two-argument form); `render changes --since` (CAP-046) | `field` names the argument (`a`, `b` or `since`). Hint: pass `sha256:<64 hex>` or its first 16 hex, in lower case. Shape in the gf-arch22 section. |
 | (gf-arch22) A caller's version reference in an accepted form that names no stored version of the kind | `REF_NOT_FOUND` (reused, ADR-0022) | the same | `field` as above. Hint: pass a version id the book printed. Only the kind's own directory is searched, so a policy id passed to `positions diff` is not found. |
 | (gf-arch22) A caller's `<id16>` that matches intact stored files holding two or more different full ids | `REF_AMBIGUOUS` (new) | the same | `field` as above. The candidates' full ids go in `data`, sorted with `byCodeUnit`. Hint: give the full id. |
-| (gf-arch22) A file the core reads holds what the core did not write there: a stored version whose bytes do not hash to its name's id16, or a `.capdesk/state.yaml` that is not a map of exactly `policy` and `positions`, each `null` or a full id | `FILE_MODIFIED` (reused, ADR-0004) | every command that reads a head or a stored version (ADR-0006, gf-arch22, item 4). (gf-arch25) Also every command that reads `instruments.yaml` for a check: `policy validate`, `policy set`, and later readers of the master | `file` names the path. For `state.yaml`, `field` names the key when one key's value is the fault. Hint: restore the file from git; `positions/*`, `policy/*` and `state.yaml` cannot be adopted (ADR-0011). (gf-arch25) The same for an `instruments.yaml` that is not a regular file, cannot be read, does not parse or fails the ADR-0006 instruments schema: one error, `file: instruments.yaml`, no `field` or `line`. It cannot be adopted either (ADR-0011). |
+| (gf-arch22) A file the core reads holds what the core did not write there: a stored version whose bytes do not hash to its name's id16, or a `.capdesk/state.yaml` that is not a map of exactly `policy` and `positions`, each `null` or a full id | `FILE_MODIFIED` (reused, ADR-0004) | every command that reads a head or a stored version (ADR-0006, gf-arch22, item 4). (gf-arch25) Also every command that reads `instruments.yaml` for a check: `policy validate`, `policy set`, and later readers of the master | `file` names the path. For `state.yaml`, `field` names the key when one key's value is the fault. Hint: restore the file from git; `positions/*`, `policy/*` and `state.yaml` cannot be adopted (ADR-0011). (gf-arch25) The same for an `instruments.yaml` that is not a regular file, cannot be read, does not parse or fails the ADR-0006 instruments schema: one error, `file: instruments.yaml`, no `field` or `line`. It cannot be adopted either (ADR-0011). (gf-arch42, owner-approved 2026-11-29) A `state.yaml`, a stored version of any kind or an `instruments.yaml` holding a YAML alias does not parse (ADR-0001), so it gets this one error, with no `field` and no `line`. |
 | (gf-arch22) A file the core needs is absent: `.capdesk/state.yaml`, or the stored version that a head or a version's `parent` names | `FILE_MISSING` (reused, ADR-0004) | the same | For `state.yaml`, `file` names it. For a version, no `file`, because the `<NNNN>` of a missing file is unknown. `field` names the key that holds the id (`policy`, `positions` or `parent`), and the id goes in `data`. Hint: restore it from git; `capdesk doctor` names the path. (gf-arch25) A missing `instruments.yaml` gives `file: instruments.yaml` and no `field`. |
+| (gf-arch39, owner-approved 2026-11-29) A version writer built a version of more than 16777216 bytes (`VERSION_FILE_MAX_BYTES`, ADR-0006 "The write cap") | `VERSION_TOO_LARGE` (new) | every command that writes a stored version: `positions import` (CAP-017) and `positions add` (CAP-020) through `storeScopedVersion`, and `policy set` (CAP-010); the apply and the dry run. Never `policy validate`, which writes nothing | Exactly one error. `message: the new version would be larger than 16777216 bytes`, built from the constant. No `file`, `line` or `field`, no `data` key and no `data.errors_total`. Hint: `a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)`. Shape and order in the gf-arch39 section. |
 
 **What these do not change.**
 - `run start` with no heads, as at setup, is not refused. The manifest records `null` for the missing version ids (ADR-0013).
@@ -103,7 +108,7 @@ Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into 
 - write: usage checks, `NOT_A_BOOK`, `PROFILE_DENIED`, `BOOK_LOCKED` (exit 1), `OUT_OF_BAND_PENDING`, **config**, then the other step 3 codes (`APPROVAL_REQUIRED`, `RUN_FLAG_REQUIRED`, `VERDICT_REQUIRED`, `DISPATCH_REQUIRED`, `RUN_OPEN`, schema codes and the rest). (gf-arch13) That list is not an order. The order of the step 3 groups is in the section "One failing check stops the command". `ledger adopt` skips step 2a but keeps its `CHAIN_BROKEN` refusal (ADR-0011) at that place, before the config check. `adapter generate` skips step 2a and runs the config check at the same place. (gf-arch13) Its target check (`ADAPTER_TARGET_REFUSED`, ADR-0005 rule 2) comes right after the config check, as its first command check. A non-book target never reaches it (`NOT_A_BOOK`), and a book with a missing config stops at the config check (`CONFIG_INVALID`). ADR-0005's Consequences hold the outcome table.
 - read: usage checks, `NOT_A_BOOK`, the scan (blocking findings go to `warnings[]` as `OUT_OF_BAND_PENDING`, ADR-0011), **config**, then the read's own checks (`POSITIONS_HEAD_NONE`, `PACK_UNDEFINED`, …). A config refusal on a read keeps the scan warnings in `warnings[]`.
 - `doctor` never refuses on config: it reports the fault as a finding (ADR-0020 rule 1).
-- A config file that is missing or is not parseable YAML is `CONFIG_INVALID` with `file` and no `field`. (A deleted config is also the blocking finding `FILE_MISSING`, so a write stops at `OUT_OF_BAND_PENDING` first.)
+- A config file that is missing or is not parseable YAML is `CONFIG_INVALID` with `file` and no `field`. (gf-arch42, owner-approved 2026-11-29) A config holding a YAML alias is not parseable YAML (ADR-0001): `CONFIG_INVALID` with `file`, the alias's `line` and no `field`. (A deleted config is also the blocking finding `FILE_MISSING`, so a write stops at `OUT_OF_BAND_PENDING` first.)
 
 Reasons:
 - Nothing before step 3 reads the config. The profile check reads the open run's pinned profile, the lock is a file, and the scan reads the ledger. The first readers are step 3 (the approval check reads `approval_mode`; `run start` reads `dispatch`) and step 5 (`git.autocommit`). So the config check comes before every other step 3 code that needs it.
@@ -441,7 +446,7 @@ The policy check is the group 5 check of `policy validate <file>` and `policy se
    | Fault | Code | `file` | `field`, `line` |
    |---|---|---|---|
    | the policy file cannot be read | `INPUT_FILE_*` (gf-arch15) | the argument as given | none |
-   | not one YAML 1.2 document under the ADR-0001 options: invalid UTF-8, a syntax error, a duplicate key, a tag, a merge key, more than one document, or the alias limit; (gf-arch42) any alias at all (ADR-0001 gf-arch42), at the alias's line | `YAML_MALFORMED` (reused, ADR-0018) | the argument | `line` when the parser gives one; no `field` |
+   | not one YAML 1.2 document under the ADR-0001 options: invalid UTF-8, a syntax error, a duplicate key, a tag, a merge key, more than one document, or the alias limit; (gf-arch42) any alias at all (ADR-0001 gf-arch42), at the alias's line. (gf-arch42, owner-approved 2026-11-29) The alias limit can no longer be reached, because every alias is refused first | `YAML_MALFORMED` (reused, ADR-0018) | the argument | `line` when the parser gives one; no `field` |
    | (C1) the document is not a mapping. An empty file parses as `null`, so it is included | `VALUE_INVALID` | the argument | no `field` |
    | a required key is missing, `null` or an empty string (C1) | `VALUE_MISSING` | the argument | the key's path |
    | a wrong type, a value out of range or pattern, `schema` not 1, an entry of `sleeves` or `vehicles` that is not a mapping, or an unknown key at any level | `VALUE_INVALID` | the argument | the path. For an unknown key, the key's own path. The message lists the allowed keys (ADR-0018, gf-arch14) |
@@ -451,7 +456,7 @@ The policy check is the group 5 check of `policy validate <file>` and `policy se
    | a vehicle instrument is not in `instruments.yaml` | `INSTRUMENT_UNKNOWN` (reused, ADR-0014) | the argument | `sleeves[i].vehicles[j].instrument` |
    | an instrument's `sleeve` is not a sleeve of this policy | `SLEEVE_IN_USE` (reused, ADR-0009) | `instruments.yaml` | `[i].sleeve` (C4) |
    | the book's `instruments.yaml` is missing | `FILE_MISSING` (reused) | `instruments.yaml` | none |
-   | the book's `instruments.yaml` is not a regular file, cannot be read, does not parse, or fails the ADR-0006 instruments schema | `FILE_MODIFIED` (reused) | `instruments.yaml` | none |
+   | the book's `instruments.yaml` is not a regular file, cannot be read, does not parse, or fails the ADR-0006 instruments schema. (gf-arch42, owner-approved 2026-11-29) An alias in it is a parse failure (ADR-0001) | `FILE_MODIFIED` (reused) | `instruments.yaml` | none |
    | `cash.excess_must_be_labelled: true` given explicitly | `EXCESS_LABELS_UNAVAILABLE` (warning, ADR-0017) | | |
 
    - `field` is a path in the file that `file` names: keys joined by `.`, indices in `[]`, and `[]` alone for "every entry". A top-level list has no key, so its paths start with `[i]`.
@@ -522,6 +527,7 @@ Reasons:
 - **R1, confirmed for every version kind and every reader.** A stored version that is intact but does not parse, or fails its kind's schema, gives one `FILE_MODIFIED` naming its path. There is no `field`, no `line`, and no `YAML_MALFORMED` or `VALUE_*` list. This covers `compute`, `render`, `context`, `policy show`, `policy validate` with no `<file>` (item 8 above), `positions diff` and the parent read.
   - The table row reads "holds what the core did not write there", and the remedy is the same: restore from git (`NOT_ADOPTABLE`, ADR-0011).
   - In M0 only a hand-placed file named by its own hash gets here.
+  - (gf-arch42, owner-approved 2026-11-29) A YAML alias in a stored version of any kind is such a parse failure (ADR-0001). The core never writes one, so only a hand-made file gets this.
   - A version written by a later capdesk under a newer schema is not an M0 case. The ADR that adds that schema states what an older core does with it.
 - **R2, confirmed.** Item 1.2 of the gf-arch22 section reads so for every reference the book holds:
   - first, `FILE_MODIFIED` for each candidate that is not intact;
@@ -533,6 +539,26 @@ Reasons:
   - `REF_NOT_FOUND` in the read check is for a full id whose candidates are all intact and none matches. As item 2 says, only a 64-bit prefix collision gets there.
   - So with V1 changed, `positions diff <V1 id16> <V1 full id>` gives exactly 1 error: `FILE_MODIFIED` at `a`, and nothing for `b`.
   - The plan's reading gave 2 errors (`REF_NOT_FOUND` for `b`). Under it, a full-id reference always added an error while an id16 reference did not, so the count depended on the form of the argument. It would also tell the caller to fix an argument that was right.
+
+**(gf-arch39, owner-approved 2026-11-29) `VERSION_TOO_LARGE`, the version write cap.** The rule is ADR-0006 "The write cap". This section gives the code.
+- **Registry.** `error`, exit 2. The first ticket that emits it registers it in the CAP-006 registry and `docs/commands.md`: the positions writer-cap ticket or CAP-010 (criterion 23). The other reuses the entry.
+- **Shape.** Exactly one error and nothing else in `errors[]`:
+  - `code: VERSION_TOO_LARGE`;
+  - `message: the new version would be larger than 16777216 bytes`, fixed ASCII, built from `VERSION_FILE_MAX_BYTES`, with no row, account, sleeve, instrument or path text;
+  - `hint: a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)`;
+  - no `file` (the version's name is never shown, because it is never written), no `line`, no `field`;
+  - no `data` key. It is not part of a capped check, so there is no `data.errors_total` (ADR-0007, gf-arch18).
+- **Order.** Group 5, after every input check of the command (the row check for an import, the batch check for `positions add`, S1 to S4 for `policy set`), on the built bytes, before the self-parse. For `policy set`, it also comes before the lookup of the built id16 (ADR-0006 gf-arch22 item 2, gf-arch42) and before `NO_CHANGE`. It and `NO_CHANGE` never both apply (ADR-0006).
+- **The dry run** runs the same check and gives the same one error, with no bytes, no id and no proposal. With `--run`, it records nothing.
+- **Exit 2, not 1.** The book is sound and the input is refused, so it is a validation refusal (NFR-10). Exit 1 is for I/O, git and internal faults (ADR-0007).
+- **Why a new code.** No existing code fits. `INPUT_FILE_TOO_LARGE` is about the caller's file, and the file here may be small. A version grows with the accounts it carries forward and with instrument id length. `FILE_MODIFIED` says the book holds something the core did not write, which is false here.
+
+| Case | Outcome | Exit |
+|---|---|---|
+| a change whose built position version is 16777217 bytes or more, apply or dry run | `VERSION_TOO_LARGE` only; no version file, `state.yaml` unchanged, no ledger entry, no commit | 2 |
+| a change whose built position version is exactly 16777216 bytes | stored as usual | 0 |
+| `policy set` whose built version is larger than 16777216 bytes, apply or dry run (CAP-010 criterion 23) | `VERSION_TOO_LARGE` only; book byte-identical | 2 |
+| `policy validate <file>` of the same file | not checked; the policy check's result | 0 or 2 |
 
 ## Alternatives
 
@@ -648,6 +674,8 @@ Reasons:
   - **CAP-015:** R1 and R2 stand as planned.
   - **CAP-062:** criterion 12's open count is 1 (R3).
   - **FEAT-002** (System Analyst): setup step 7 names `INSTRUMENT_UNKNOWN` and `SLEEVE_IN_USE` for `policy set`, not `SLEEVE_UNKNOWN`.
+- (gf-arch39, owner-approved 2026-11-29) Tickets. BA/PM adds the criteria; this ADR edits no ticket. The positions writer-cap ticket registers `VERSION_TOO_LARGE` unless CAP-010 lands first. CAP-010 criterion 23 holds without its condition. CAP-017 and CAP-020 reach the cap through `storeScopedVersion` and run it on their dry run.
+- (gf-arch42, owner-approved 2026-11-29) Tickets. The alias ticket adds no code. CAP-007's config tests, CAP-015's heads and version tests and the first `instruments.yaml` reader (CAP-010) keep their codes. Each file gains one alias case.
 
 ## Rollback
 
@@ -662,3 +690,5 @@ Codes are additive until M7. Renaming one before M7 means updating the registry,
 (gf-arch22) Each code choice changes by an amendment here, plus the registry, `docs/commands.md` and golden files. A refusal writes nothing. Moving `NO_CHANGE` after the gate, or recording its proposal, changes only what a run records in the future. Proposals and ledger entries already written stay valid.
 
 (gf-arch25) The policy check's codes, paths and stage order change by an amendment here, plus the CAP-010 tests and golden files. A refusal writes nothing. The `null` rule is the one change that reaches stored data: a policy accepted with `monitoring: null` is stored with its defaults explicit. A stricter rule later refuses such an input but leaves every stored version valid.
+
+(gf-arch39, owner-approved 2026-11-29) Removing `VERSION_TOO_LARGE` goes with removing the write cap (ADR-0006 Rollback) and needs the owner. The refusal writes nothing, so no book data changes.
