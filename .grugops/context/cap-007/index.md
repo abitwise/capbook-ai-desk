@@ -40,6 +40,7 @@
 | 2026-11-29T11:06:04.683Z | observation | qe-e2e | high |  | cap-007-qe4, QE delta check of CAP-007's main catch-up, 2026-11-29. Linux, Node 26. Scope: only what merge acfd594 changes (parents 2aa9217, the reviewed CAP-007, and afbe11c, local main; merge base 7b2a5d2). It does not re-review CAP-007. Inputs: engineer note 20261129T105731Z-software-engineer-observation-4e11fa86, Orchestrator re-check 20261129T105839Z-orchestrator-observation-8071a379, Architect ruling gf-arch28 20261129T105221Z-architect-design-decision-bb3bbb72, ADR-0007 Output (gf-arch15, gf-arch21), CAP-007 criterion 2, and the Tech Lead plan 20261128T213939Z-tech-lead-decision-0ac65d46. |
 | 2026-11-29T11:06:55.621Z | failed-attempt | orchestrator | high |  | Cause: gate. QE delta check cap-007-qe4 of the main catch-up merge acfd594 ended BLOCKED_NEEDS_FIX (QE note 20261129T110604Z-qe-e2e-observation-846b8780), 2026-11-29. The merge resolutions are sound (true unions, gf-arch28 change exact, R2 files byte-identical). Missing merge duty: CAP-007's init text renderers never got CAP-055's value escape, which Tech Lead plan 0ac65d46 l.239-241, CAP-007 criterion 2 and ADR-0007 gf-arch21 assign to whichever of CAP-007 and CAP-055 lands second. |
 | 2026-11-29T11:09:35.933Z | decision | tech-lead | high |  | Move: hand-off |
+| 2026-11-29T11:10:16.293Z | decision | orchestrator | high |  | Human answer under the owner's standing delegation (Workflow 04 step 15, gate-failure stop, exhaust_self_fix_budget default block): **yes**. |
 
 ## Superseded (history)
 
