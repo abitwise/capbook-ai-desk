@@ -97,39 +97,53 @@ describe("CLI: a cut key cannot forge a line (criterion 3)", () => {
 });
 
 describe("CLI: 5000 faults give 201 problems (criterion 4)", () => {
+  // 5000 keys parse in about half a second; leave room for a loaded coverage run.
+  const SLOW = 30_000;
   const many = () => bookWith(`${INIT}${keys(5000, 4).join("")}`);
 
-  it("--json lists the library's 201 errors, empty data, no errors_total", async () => {
-    const { book, expected } = many();
-    const { code, body } = await asJson(book);
-    expect(code).toBe(2);
-    expect(body.errors).toHaveLength(201);
-    expect(body.errors).toEqual(expected);
-    expect(body.data).toEqual({});
-    expect(body).not.toHaveProperty("errors_total");
-    expect(body).not.toHaveProperty("data.errors_total");
-  });
+  it(
+    "--json lists the library's 201 errors, empty data, no errors_total",
+    async () => {
+      const { book, expected } = many();
+      const { code, body } = await asJson(book);
+      expect(code).toBe(2);
+      expect(body.errors).toHaveLength(201);
+      expect(body.errors).toEqual(expected);
+      expect(body.data).toEqual({});
+      expect(body).not.toHaveProperty("errors_total");
+      expect(body).not.toHaveProperty("data.errors_total");
+    },
+    SLOW,
+  );
 
-  it("text mode writes 201 capdesk lines, no hint, the last of 117 bytes", async () => {
-    const { book } = many();
-    const result = await run(argv(book), io, REGISTRY);
-    expect(result.code).toBe(2);
-    const lines = capdeskLines(result.stderr);
-    expect(lines).toHaveLength(201);
-    expect(result.stderr).not.toContain("  hint:");
-    // Last line counted with its LF, as the renderer writes it.
-    expect(Buffer.byteLength(`${lines[200]}\n`)).toBe(117);
-    expect(lines[200]).toContain("the config file has 5000 faults");
-  });
+  it(
+    "text mode writes 201 capdesk lines, no hint, the last of 117 bytes",
+    async () => {
+      const { book } = many();
+      const result = await run(argv(book), io, REGISTRY);
+      expect(result.code).toBe(2);
+      const lines = capdeskLines(result.stderr);
+      expect(lines).toHaveLength(201);
+      expect(result.stderr).not.toContain("  hint:");
+      // Last line counted with its LF, as the renderer writes it.
+      expect(Buffer.byteLength(`${lines[200]}\n`)).toBe(117);
+      expect(lines[200]).toContain("the config file has 5000 faults");
+    },
+    SLOW,
+  );
 
-  it("gives byte-identical output on two runs in each mode (NFR-01)", async () => {
-    const { book } = many();
-    for (const extra of [[], ["--json"]]) {
-      const a = await run([...argv(book), ...extra], io, REGISTRY);
-      const b = await run([...argv(book), ...extra], io, REGISTRY);
-      expect(b).toEqual(a);
-    }
-  });
+  it(
+    "gives byte-identical output on two runs in each mode (NFR-01)",
+    async () => {
+      const { book } = many();
+      for (const extra of [[], ["--json"]]) {
+        const a = await run([...argv(book), ...extra], io, REGISTRY);
+        const b = await run([...argv(book), ...extra], io, REGISTRY);
+        expect(b).toEqual(a);
+      }
+    },
+    SLOW,
+  );
 });
 
 describe("CLI: an oversized config is one problem (criterion 6)", () => {
