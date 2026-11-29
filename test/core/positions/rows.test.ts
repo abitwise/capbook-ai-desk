@@ -388,7 +388,7 @@ describe("validateRows untrusted content (NFR-14, QE N1/N2)", () => {
   });
 
   it("keeps control and bidi characters in a row value, exactly", () => {
-    const symbol = "\u001b\u009b‮ x";
+    const symbol = "\u001b\u009b\u202e\u2028x";
     const table: CsvTable = {
       header: [
         "account",
@@ -407,7 +407,7 @@ describe("validateRows untrusted content (NFR-14, QE N1/N2)", () => {
   });
 
   it("echoes an unknown header name exactly, with printable ASCII text around it", () => {
-    const name = "\u009b31m‮evil\u0000";
+    const name = "\u009b31m\u202eevil\u0000";
     const result = validateRows(
       { header: ["account", "type", "currency", name], records: [] },
       "A",

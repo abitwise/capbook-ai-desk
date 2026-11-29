@@ -33,7 +33,18 @@ With `--json`, stdout holds exactly one JSON document and a newline, in canonica
 - A handler throw or data with no canonical JSON form (a non-integer number, for example) gives `INTERNAL_ERROR` with `data: {}`; never half a document. The stack goes to stderr.
 - A handler result that breaks this shape (an unregistered code or one of the wrong kind, an extra key, `data` that is not a plain object, another `command` or `as_of`, `ok` that does not match `errors`, a text renderer that returns no string) gives `INTERNAL_ERROR` with `data: {}`; the message names the broken rule and path, never the value.
 
-Without `--json`, the result is plain text on stdout and every error and warning goes to stderr as `capdesk: <CODE>: <message> (file: ..., line: ..., field: ...)`, with the hint on its own line. No colour, and no control byte other than tab and newline, is ever written; others are printed as `\xNN`.
+Without `--json`, the result is plain text on stdout and every error and warning goes to stderr as `capdesk: <CODE>: <message> (file: ..., line: ..., field: ...)`, with the hint on its own line. No colour is ever written.
+
+### Escaping
+
+capdesk never writes a raw member of the **output escape set**: DEL and the C1 controls (U+007F to U+009F), and the invisible, bidi, line-separator and tag characters that can hide or reorder text (195 code points, ADR-0002 rule 4). The set is a fixed list of code-point ranges in `src/core/model/escape.ts`, the one source of the set; JSON, YAML and text output all import it.
+
+- **With `--json`** (and in every hashed JSON: the ledger, manifests): each string is written as `JSON.stringify` writes it, then each member of the set becomes a lowercase `\uXXXX` escape, two surrogate escapes above U+FFFF. So U+202E is written as the 6 ASCII characters `\u202e`, and U+E0041 as `\udb40\udc41`. Keys are escaped too. `JSON.parse` returns the exact values: only the bytes change.
+- **Without `--json`**, two levels, both from `src/core/model/escape.ts`:
+  - **The value escape** applies to every value placed into a line of text that capdesk did not write itself: an error's or warning's `message`, `hint`, `file` and `field`, and any text a command copies from argv, an input file, the book or a directory listing. U+0000 to U+001F and U+007F to U+009F are printed as `\xNN` (two lowercase hex digits; tab, LF and CR included, as `\x09`, `\x0a` and `\x0d`). Every other member of the set is printed as `\u{...}`, in lowercase hex with at least 4 digits (`\u{202e}`, `\u{e0041}`).
+  - **The document pass** applies to the whole stdout text and the whole stderr text, with the same escapes, but keeps LF and tab, which are structural there. A stack trace goes through this pass only.
+  - **Line structure.** A problem is exactly one `capdesk: <CODE>: ...` line plus at most one hint line. capdesk writes the line breaks; a value never supplies one, so text in a cell, a header or a file name cannot start a forged `capdesk:` line.
+- **Text output is not reversible.** A backslash is not escaped, so text output cannot be parsed back; use `--json` for that. An exact command (`add_command`, `map_command`, `retry_command`) that holds a member of the set is shown escaped in text mode, so it is not copy-paste exact there; its JSON value stays exact.
 
 ## Usage checks
 
@@ -109,6 +120,9 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `FLAG_VALUE_INVALID`       | error   | 2    | every command                                                              | ADR-0007 (gf-arch8, gf-arch10)            |
 | `GIT_FAILED`               | error   | 1    | every writing command, when `git.autocommit` is true                       | ADR-0004 step 5 (name proposed, CAP-007)  |
 | `INIT_TARGET_NOT_EMPTY`    | error   | 2    | `init`                                                                     | ADR-0026                                  |
+| `INPUT_FILE_NOT_REGULAR`   | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)                      |
+| `INPUT_FILE_TOO_LARGE`     | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)                      |
+| `INPUT_FILE_UNREADABLE`    | error   | 2    | commands that read a caller-named input file                               | ADR-0026 (gf-arch15)                      |
 | `INTERNAL_ERROR`           | error   | 1    | every command                                                              | ADR-0007 (gf-arch8)                       |
 | `LOCK_BROKEN`              | warning | none | every writing command                                                      | ADR-0004 step 2 (name proposed, CAP-007)  |
 | `NOTHING_TO_ADOPT`         | error   | 2    | `ledger adopt`                                                             | ADR-0026                                  |
@@ -129,3 +143,11 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `SUPERSEDES_REQUIRED`      | error   | 2    | `artifact submit`                                                          | ADR-0026, ADR-0023                        |
 | `VERDICT_REQUIRED`         | error   | 2    | gated writes with `--run`                                                  | ADR-0021                                  |
 | `VERDICT_SUBJECT_INVALID`  | error   | 2    | `artifact submit` (compliance verdict)                                     | ADR-0021                                  |
+
+### Input files
+
+Each of these is exit 2, carries `file` as the caller gave it and no `line` or `field`. The limit is 1048576 bytes; stdin is not supported (ADR-0026, gf-arch15).
+
+- `INPUT_FILE_UNREADABLE`: check the path and its permissions
+- `INPUT_FILE_NOT_REGULAR`: pass a regular file
+- `INPUT_FILE_TOO_LARGE`: the limit is 1048576 bytes (1 MiB); split the file, for example one import per account

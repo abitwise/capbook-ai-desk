@@ -12,6 +12,7 @@ import { notABook } from "../core/book/open.js";
 import { profileDenied } from "../core/book/writer.js";
 import { canonicalJson } from "../core/model/canonical.js";
 import { isIsoDate } from "../core/model/date.js";
+import { escapeDocument, escapeValue } from "../core/model/escape.js";
 import {
   exitCodeFor,
   fail,
@@ -546,28 +547,18 @@ function internal(command: string, asOf: string, err: unknown): Outcome {
   };
 }
 
-// Text output never carries a C0 or C1 control character other than tab and
-// newline, so no ESC (no colour, no terminal escape from echoed input) is written.
-function clean(s: string): string {
-  let out = "";
-  for (const c of s) {
-    const n = c.charCodeAt(0);
-    const control =
-      (n < 0x20 && n !== 0x09 && n !== 0x0a) || (n >= 0x7f && n <= 0x9f);
-    out += control ? `\\x${n.toString(16).padStart(2, "0")}` : c;
-  }
-  return out;
-}
-
+// One `capdesk:` line plus at most one hint line per problem. Every value goes
+// through the value escape, so the line breaks are only the ones written here
+// (ADR-0007 Output, gf-arch15). `code` is a registry literal; `line` a number.
 function problemLine(p: Problem<string>): string {
   const where = [
-    p.file === undefined ? "" : `file: ${p.file}`,
+    p.file === undefined ? "" : `file: ${escapeValue(p.file)}`,
     p.line === undefined ? "" : `line: ${p.line}`,
-    p.field === undefined ? "" : `field: ${p.field}`,
+    p.field === undefined ? "" : `field: ${escapeValue(p.field)}`,
   ].filter((s) => s !== "");
   const details = where.length === 0 ? "" : ` (${where.join(", ")})`;
-  const hint = p.hint === undefined ? "" : `  hint: ${p.hint}\n`;
-  return `capdesk: ${p.code}: ${p.message}${details}\n${hint}`;
+  const hint = p.hint === undefined ? "" : `  hint: ${escapeValue(p.hint)}\n`;
+  return `capdesk: ${p.code}: ${escapeValue(p.message)}${details}\n${hint}`;
 }
 
 export async function run(
@@ -615,13 +606,18 @@ export async function run(
       stdout = `${canonicalJson(result)}\n`;
       stderr += `${message}\n`;
     }
-    return { code: exitCodeFor(result), stdout, stderr: clean(stderr) };
+    return {
+      code: exitCodeFor(result),
+      stdout,
+      stderr: escapeDocument(stderr),
+    };
   }
   stderr += [...result.errors, ...result.warnings].map(problemLine).join("");
   stderr += refusal;
   return {
     code: exitCodeFor(result),
-    stdout: clean(text),
-    stderr: clean(stderr),
+    // The document pass: a backstop over the whole text, keeping LF and tab.
+    stdout: escapeDocument(text),
+    stderr: escapeDocument(stderr),
   };
 }

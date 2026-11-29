@@ -28,6 +28,14 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch15). The edits are marked "
 
 Pointer (Architect/Design, subtask gf-arch17, 2026-11-28). `errors[]` from the import's row check and from the `positions add` batch check is now capped at 200, with the count in `data.errors_total` (ADR-0007, Output, "The error list is capped at 200", gf-arch17). Where this ADR says "every failing row is listed", or "no count cap on `errors[]`" (in "Why 1 MiB" and Rollback), read it under that cap. The 1 MiB input cap is unchanged (owner fifth decision set, item 5). The text below is not edited.
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch20). Answers open point 1 of the CAP-012 Tech Lead plan (context `cap-012`, note 20261128T213416Z-tech-lead-decision-159ffbaa): `APPROVAL_NOT_APPLICABLE` (ADR-0012) is placed in step 1 of the refusal order, in the globals stage. A new section, "Where `APPROVAL_NOT_APPLICABLE` sits", holds the rule. Step 1's code list gains it. The edits are marked "(gf-arch20)". No new code. Points 2 and 3 of the same plan are ruled in ADR-0012 (gf-arch20) and ADR-0007 (gf-arch20).
+
+Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Answers three CAP-007 points:
+- Q4 and Q5 of the Tech Lead plan (context `cap-007`, note 20261128T213939Z-tech-lead-decision-0ac65d46), as the engineer built them (note 20261128T215952Z-software-engineer-observation-cf09e24a);
+- QE gap 7 (note 20261128T221424Z-qe-e2e-observation-1490b1b5), routed by the Tech Lead re-plan (note 20261128T222004Z-tech-lead-decision-82060276).
+
+A new section, "(gf-arch21) `init`'s refusal order and target check", holds the rules. The `INIT_TARGET_NOT_EMPTY` row of the table is read under it. The edits are marked "(gf-arch21)". No new code. BA/PM confirms separately that the ticket scope reads "refuse a repository with history". If it does not, the history bullet goes and nothing else moves.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -58,7 +66,7 @@ Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into 
 - ~~Refusing `compute` with no policy head is an Architect default, because `compute`'s inputs include the policy head (FEAT-004 behaviour). The System Analyst left that behaviour to BA/PM. If BA/PM decides `compute` should answer without a policy, the code goes unused and nothing else moves.~~ (gf-arch13) `compute` with no policy head is refused with `POLICY_HEAD_NONE`. This was an Architect default, and BA/PM kept it (context `gf-plan4`, note 20261127T231311Z-ba-pm-decision-68e443b0, decision 1): drift, the cash buckets, the cap at market and the stale thresholds all read the policy. `render` of a block whose inputs include `policy` refuses the same way. Tickets: CAP-022 criterion 7, CAP-030 criterion 6, CAP-046 criterion 7.
 
 **Where `NOT_A_BOOK` sits in the refusal order (gf-arch8, SA-Q40).** The full order for any command is:
-1. CLI usage checks in `src/cli`, before any handler runs: the CAP-006 usage codes (`COMMAND_UNKNOWN`, `FLAG_UNKNOWN`, `FLAG_VALUE_INVALID`, `ARGUMENT_UNEXPECTED`, `ARGUMENT_MISSING`, `FLAG_MISSING` (gf-arch10), `AS_OF_INVALID`, `PROFILE_INVALID`, `FLAG_NOT_APPLICABLE`, ADR-0007 gf-arch8). These read only argv, so they need no book.
+1. CLI usage checks in `src/cli`, before any handler runs: the CAP-006 usage codes (`COMMAND_UNKNOWN`, `FLAG_UNKNOWN`, `FLAG_VALUE_INVALID`, `ARGUMENT_UNEXPECTED`, `ARGUMENT_MISSING`, `FLAG_MISSING` (gf-arch10), `AS_OF_INVALID`, `PROFILE_INVALID`, `FLAG_NOT_APPLICABLE`, ADR-0007 gf-arch8; `APPROVAL_NOT_APPLICABLE`, ADR-0012, placed here by gf-arch20). These read only argv, so they need no book.
 2. `NOT_A_BOOK`, for every command except `init`, `--version` and `--help`.
 3. Then the ADR-0024 rule 2 order for a write: `PROFILE_DENIED`, `BOOK_LOCKED`, `OUT_OF_BAND_PENDING`, then the ADR-0004 step 3 codes. A read runs its own checks after step 2.
 
@@ -146,6 +154,31 @@ Reasons:
 - `HEAD_MOVED` comes before the gate because a moved head means the confirmed diff is stale. That root cause is more useful than the verdict it invalidates.
 - In practice the kit hands back to the owner after the third `FAIL` (ADR-0021 rule 7). So a fourth recording with an unfixed file is a kit fault, and reporting its rows first costs the owner nothing.
 - Step 1 already works this way: one failing stage reports only its own errors (the CAP-006 plan).
+
+**(gf-arch20) Where `APPROVAL_NOT_APPLICABLE` sits (CAP-012 Tech Lead open point 1).**
+- **The rule.** `APPROVAL_NOT_APPLICABLE` (ADR-0012) is a usage check in step 1. It sits in the globals stage, the stage that already holds `FLAG_NOT_APPLICABLE` for `--as-of`, `AS_OF_INVALID` and `PROFILE_INVALID` (`docs/commands.md`, "Usage checks", item 3). It is not a step 3 check. `APPROVAL_REQUIRED` stays in step 3 group 4.
+- **Why argv decides it.** Whether a command takes an approval depends only on the command and its flags: the command name, `--dry-run`, and for `artifact submit` the `--kind` value (ADR-0012, ADR-0021). No M0 rule makes a command gated or ungated by book state. Each command spec declares the condition as a function of its parsed flags. CAP-012 builds that marker, and each gated command's ticket states its condition, as gf-arch10 asks for a flag requirement that depends on other flags (ADR-0007).
+- **What it covers.** Any `--approval` or `--approval-file` token, on a command that is not gated (`--version` and `--help` included) or on a gated command's `--dry-run`, with or without `--run` (ADR-0012 and its ADR-0021 amendment).
+- **Shape.** Exactly one `APPROVAL_NOT_APPLICABLE` error, however many approval tokens argv holds. `field` names the flag of the first approval token in argv, without dashes: `approval` or `approval-file`. No `file` and no `line`. The message and the hint are fixed text. The hint says to run the command without the approval, and for a dry run, to pass it on the apply.
+- **What follows in the order.**
+  - The file that `--approval-file` names is never opened here. A missing path, a folder or a FIFO gives `APPROVAL_NOT_APPLICABLE`, not an `INPUT_FILE_*` code. "Reading an input file" below is unchanged: the approval file is read at the head of group 4, which only a gated apply reaches.
+  - Earlier stages still win. `--approval ""` is `FLAG_VALUE_INVALID` (stage 2, the CAP-006 empty-value rule), and an unknown flag, an arity fault or a missing required flag also stops the command first.
+  - The globals stage lists all of its faults together (gf-arch13). Their order in `errors[]` is `--as-of`, then `--profile`, then the approval error. The approval part of the stage gives at most one error. It is `APPROVAL_NOT_APPLICABLE` when the command takes no approval. Otherwise, when argv holds more than one approval token, it is `FLAG_NOT_APPLICABLE` (ADR-0007, gf-arch20).
+  - `NOT_A_BOOK`, `PROFILE_DENIED`, the lock, the scan and the config check all come after it. So an approval on an ungated command against a directory that is not a book gives `APPROVAL_NOT_APPLICABLE`, not `NOT_A_BOOK`.
+  - Not ruled here: where a command's own flag-combination check sits in step 1. An example is `FLAG_NOT_APPLICABLE` for `--dry-run` with an ungated kind of `artifact submit` (ADR-0007, CAP-033). So is whether an invalid `--kind` value is refused before the approval check. CAP-033 states both. `UNKNOWN - verify`.
+
+| Case | Outcome | Exit |
+|---|---|---|
+| an ungated command with `--approval x`, in a directory that is not a book | `APPROVAL_NOT_APPLICABLE` only, `field: approval` | 2 |
+| a gated command's `--dry-run` with `--approval-file` naming a missing path | `APPROVAL_NOT_APPLICABLE` only, `field: approval-file`; the path is not opened | 2 |
+| an ungated command that takes no `--as-of`, with `--as-of 2026-01-01 --approval x` | `FLAG_NOT_APPLICABLE` (`field: as-of`), then `APPROVAL_NOT_APPLICABLE` (`field: approval`) | 2 |
+| an ungated command with `--approval ""` | `FLAG_VALUE_INVALID` only (stage 2) | 2 |
+| a gated apply with `--approval x`, while a run is open and no `--run` is given | unchanged: `RUN_FLAG_REQUIRED` (step 3 group 2) | 2 |
+
+Reasons:
+- gf-arch10 already splits the codes by when they can be known: `*_MISSING` codes are argv checks, and `*_REQUIRED` codes depend on the book. A `*_NOT_APPLICABLE` code is an argv check by the same rule, like `FLAG_NOT_APPLICABLE`.
+- The agent learns before any book work, and no file is read for an approval that would only be refused.
+- A read command has no group 4. A step 3 placement would need a second place for reads.
 
 **Which M0 pack builders refuse on a missing head (gf-arch8, SA-Q41).** The rule: a builder is refused with `POSITIONS_HEAD_NONE` or `POLICY_HEAD_NONE` only when one of its **required** sections (ADR-0008 fill step 2) needs that head. A non-required section that needs a missing head is not refused and not omitted. It renders one fixed line, "Not available: no position version yet." or "Not available: no policy version yet.", so the pack stays byte-deterministic and says why the section is empty. In M0 that gives:
 
@@ -254,6 +287,42 @@ It does not cover a book file the core has already ledgered and reads itself. Th
 - **One number, no flag.** The cap is a constant in code. Changing it needs an amendment here.
 - **Not decided:** reading input from stdin (`-`). No M0 command takes it.
 
+**(gf-arch21) `init`'s refusal order and target check (CAP-007 plan Q4, Q5, QE gap 7).**
+- **Order (Q4, ratified).**
+  1. The usage checks (step 1 of the order above).
+  2. `PROFILE_DENIED`.
+  3. `DISPATCH_SETTING_INVALID` with `field: dispatch`. This is `init`'s counterpart of the config check.
+  4. `BOOK_EXISTS`.
+  5. `INIT_TARGET_NOT_EMPTY`.
+
+  Notes on the order:
+  - `init` has no `NOT_A_BOOK`.
+  - `init` takes the lock only after it creates `.capdesk/`. A racing `init` that loses the non-recursive `.capdesk/` mkdir gets `BOOK_EXISTS`.
+  - This follows the general order: the profile before the config, and the config before the command's own target check, as for `adapter generate` (gf-arch13).
+  - Nothing is written, and no directory is created, until every check passes.
+- **The target check** gives at most one error, `INIT_TARGET_NOT_EMPTY`, exit 2:
+  - **The target exists but is not a directory (Q5, ratified).** The message is fixed text naming the target, which is the caller's own argument. `data.entries` is `[]`.
+  - **A directory with entries other than `.git`.** As in the table: the entries go in `data.entries[]`, sorted with `byCodeUnit`, and the message gives the count (ADR-0007, gf-arch15).
+  - **(QE gap 7) A directory whose `.git` is a repository with history.**
+    - History means that `git for-each-ref` lists at least one ref, or that HEAD resolves to a commit (`git rev-parse --verify -q HEAD`). An orphan branch or a stash still counts as history, because each leaves a ref.
+    - Both are read-only git calls through the helper with the explicit `--git-dir` and `--work-tree`.
+    - A `.git` that is not a repository has no history for this check. Examples: an empty directory, or a file of garbage. The git call exits 128 there, and that exit is neither a refusal nor `INTERNAL_ERROR`. CAP-007 re-plan F5 then prepares that `.git`, or fails with `GIT_FAILED`.
+  - **When there are entries, history, or both:** one error. `data.entries` lists the entries, which may be `[]`. The message gives the count when there are entries. When there is history, it also says, as fixed text, that the git repository already has commits. The hint is unchanged.
+  - **Accepted targets:** no entry other than `.git`, where `.git` is one of these:
+    - absent;
+    - a repository with no ref and no commit at HEAD;
+    - not a repository (re-plan F5).
+  - **Not decided here:** QE gap 8, a `.git` that is a symlink or a gitfile pointing outside the target. Security/NFR rules on it at the CAP-007 review.
+- **A missing target (Q5, ratified).**
+  - Once every check has passed, `init` creates the target and any missing parent directories, as `git init <dir>` does.
+  - The path is the caller's own argument, and `data.book` returns its absolute form.
+  - Creating the book root is not a write outside the book: NFR-14 governs paths inside it.
+  - If the directories cannot be created, that is an I/O failure: exit 1 `INTERNAL_ERROR` (ADR-0007 Exit codes), with nothing else written.
+- **Why gap 7 uses this code.**
+  - The ticket scope and this ADR's table row already say "neither empty nor only an empty git repository".
+  - The remedy is the same as for a directory that is not empty: choose another directory. So the existing code serves.
+  - A book whose genesis entry is not its first commit would mix the owner's earlier history into the book's.
+
 ## Alternatives
 
 - **One generic `INPUT_INVALID` code for all of these.** Rejected. Agents branch on `errors[].code` (ADR-0007), and the hint differs per case.
@@ -285,6 +354,12 @@ It does not cover a book file the core has already ledgered and reads itself. Th
 - (gf-arch15) **A `--max-bytes` flag, or a cap in the book config.** Rejected: the cap is a safety bound, not a preference, and a larger cap needs the error-count cap first.
 - (gf-arch15) **A cap per format.** Rejected for M0: every M0 input is small, and one number is easier to document and test.
 - (gf-arch15) **Read the file in `src/cli` and pass bytes to the library.** Rejected: the library entry would then lack the checks, which breaks library parity (ADR-0007). `src/core/book` is already the disk tier.
+- (gf-arch20) **`APPROVAL_NOT_APPLICABLE` at the head of the approval check (step 3 group 4), next to `APPROVAL_REQUIRED`.** Rejected. It would need a book, the lock and a config load to refuse what argv already shows. A directory that is not a book would give `NOT_A_BOOK` first and hide the fix that needs no book. A read has no group 4.
+- (gf-arch20) **A stage of its own after the globals stage.** Rejected: one more stage for one code, when the globals stage already lists a misapplied global flag.
+- (gf-arch21) **A new code for a repository with history (such as `INIT_TARGET_HAS_HISTORY`).** Rejected. The remedy is the same as for a directory that is not empty, and the table row already covers the case. An existing code is preferred.
+- (gf-arch21) **`BOOK_EXISTS` for a repository with history.** Rejected. There is no book there.
+- (gf-arch21) **`NOT_A_BOOK` for a target that is not a directory.** Rejected. `init` is exempt from `NOT_A_BOOK`, and the remedy differs.
+- (gf-arch21) **Refuse a missing target.** Rejected. `git init <dir>` creates the path, and the owner named it.
 
 ## Consequences
 
@@ -332,9 +407,15 @@ It does not cover a book file the core has already ledgered and reads itself. Th
   - **CAP-010 (`policy validate`, `policy set`, `--instruments`), CAP-011 (`instruments set`), CAP-012 (`--approval-file`), CAP-020 (`positions add`) and CAP-033 (`artifact submit`):** each reads its `<file>` through the same reader, with no new code. BA/PM adds one criterion to each when it is next refined, for example: given a file of 1048577 bytes, the command exits 2 with `INPUT_FILE_TOO_LARGE`. Whichever of these lands before CAP-017 creates the reader instead, and CAP-017 reuses it. Security/NFR's gate condition binds only CAP-017.
   - **CAP-016:** unchanged. The reader takes bytes and keeps `COLUMN_UNKNOWN`'s name whole.
 - Tests: each code with the NFR-10 byte compare. For `ROW_DUPLICATE`, also two identifiers resolving to one instrument, and a file that has both duplicate and unmapped rows, where every failing row is listed.
+- (gf-arch20) CAP-012: the cases of "Where `APPROVAL_NOT_APPLICABLE` sits", on its test commands. BA/PM adds the criteria; this ADR edits no ticket. `docs/commands.md` "Usage checks" item 3 gains the approval check when CAP-012 lands.
+- (gf-arch21) CAP-007: the cases of "`init`'s refusal order and target check": a repository with one commit, an orphan branch, a missing target, a target that is a file, and the order. BA/PM adds the criteria; this ADR edits no ticket.
 
 ## Rollback
 
 Codes are additive until M7. Renaming one before M7 means updating the registry, `docs/commands.md`, the kit files and the golden files in the same change. Supersede this ADR.
 
 (gf-arch15) The cap is one constant. Raising it to at most 2 MiB needs only an amendment here and new test sizes. Going above 2 MiB needs a count cap on `errors[]` first (ADR-0007, gf-arch15). Removing the non-regular-file refusal is not a rollback option, because it reopens the `/dev/zero` hang.
+
+(gf-arch20) Moving `APPROVAL_NOT_APPLICABLE` to step 3 needs an amendment here, new CAP-012 criteria and new golden files. No book data changes, because the refusal writes nothing.
+
+(gf-arch21) Accepting a repository with history later needs an amendment here and new CAP-007 criteria. No book data changes, because the refusal writes nothing.

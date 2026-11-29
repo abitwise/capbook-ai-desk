@@ -10,6 +10,8 @@ Amended 2026-11-27 (subtask gf-arch3) by owner decisions recorded in context `ow
 
 Amended 2026-11-27 (subtask gf-arch4). ADR-0020 defines `.capdesk/config.yaml` schema 1 and adds the manifest field `dispatch_forced`. ADR-0021 adds `runs/<id>/proposals/`, the manifest's `proposals[]`, the verdict entry fields, and the `compliance-verdict` front matter `items` and `gate`. The edited sentences are marked "(gf-arch4)".
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q1 and Q2 of the CAP-007 Tech Lead plan (context `cap-007`, note 20261128T213939Z-tech-lead-decision-0ac65d46), as the engineer built them (note 20261128T215952Z-software-engineer-observation-cf09e24a). The tree below is the M0 layout of a book. It is not the list of files `init` creates. A new paragraph, "(gf-arch21) What `init` writes", gives that list and the shape of `.capdesk/state.yaml`. No file format changes.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.
@@ -45,6 +47,26 @@ book/
 ```
 
 Directories for later milestones (`dossiers/`, `journal/`, `signals/`, `pipeline/`, `valuations/`, `drafts/`, …) are created by the milestone that first writes them.
+
+**(gf-arch21) What `init` writes (CAP-007 plan Q1 and Q2).**
+- **Ledgered in the genesis entry** (`seq: 1`), next to the ledger itself:
+  - `.capdesk/config.yaml` (ADR-0020);
+  - `.capdesk/state.yaml`;
+  - `.gitattributes`;
+  - `.gitignore`;
+  - `instruments.yaml`, holding the empty list `[]`;
+  - `unknowns.yaml`, holding the empty list `[]`.
+- **Created empty and not ledgered:** `policy/`, `positions/`, `imports/mappings/`, `prices/`, `reports/`, `runs/` and `.capdesk/scratch/`. Git does not track empty directories. Every writer creates missing parent directories, so a clone that lacks them still works.
+- **Not written by `init`.** Each of these either has no valid empty form or belongs to another command:
+  - `strategy.md`, `strategy-digest.md` and `profile.md` (`artifact submit`);
+  - `policy.yaml` and `policy/<NNNN>-<id16>.yaml` (`policy set`; `policy.yaml` must equal a stored version);
+  - every file under `positions/`, `imports/`, `prices/`, `reports/` and `runs/` (their own commands);
+  - `.capdesk/install.json` and `.capdesk/kit/` (`adapter generate`, ADR-0005).
+- **`.capdesk/state.yaml`** holds exactly two keys, `policy` and `positions`.
+  - Each value is a full `sha256:<64hex>` version id, or `null`. `init` writes both as `null`.
+  - The names match the manifest's `policy` and `positions` fields, which also record `null` for a missing version (ADR-0013).
+  - CAP-010 and CAP-015 move the heads.
+- **Not layout files:** `.capdesk/lock` and the break guard `.capdesk/lock.break` (ADR-0004, gf-arch21). Both exist only while a command holds them.
 
 **Identity.** A version id is `sha256:<64hex>` of the file bytes as the core wrote them. `<id16>` in a filename is its first 16 hex characters; `<NNNN>` is a zero-padded sequence giving the order (it widens past 9999). Readers resolve a full id by prefix and then check the full hash. Rewriting an existing content-addressed file with different bytes is refused (ADR-0004 step 3).
 
@@ -89,7 +111,10 @@ A full snapshot. An import is scoped to one account: it replaces that account's 
 - Every block input is retrievable from the book alone.
 - How the owner's confirmation of the first policy and profile is recorded in M0, before the decision journal exists in M1, is a behaviour question for the System Analyst (`UNKNOWN - verify`).
 - The book format becomes costly to change after the first public release (M7). Until then it may change freely; afterwards each change needs a versioned migration (its command is decided then) and a new ADR.
+- (gf-arch21) CAP-007 criterion 1's "every ADR-0006 M0 path" means the gf-arch21 list of what `init` writes. BA/PM names the paths in the criterion; this ADR edits no ticket.
 
 ## Rollback
 
 Before M7: change the format, regenerate the example book and golden files, supersede this ADR. After M7: a versioned migration that writes new files and ledgers the change, never rewriting immutable inputs in place.
+
+(gf-arch21) Before M7, adding a file to `init`'s genesis list means editing one list and regenerating the golden files. Books made earlier lack the file, so the command that owns it must create it when it is missing. That already holds for every file `init` does not write.

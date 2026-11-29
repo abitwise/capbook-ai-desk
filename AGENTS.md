@@ -61,7 +61,7 @@ Clear voice — this is a resolution and safety rule, not a joke.
 <!-- claim: C-28-017 -->
 Real commands only, with flags, preferring fast single-file variants. If a command is unknown, ship `UNKNOWN - verify` — never fabricate. Do not enforce here what a linter or CI already enforces.
 
-**Proven on CAP-001 branch, lands when merged.** The filled slots come from the toolchain scaffold (ADR-0001) on branch `grugops/ticket-to-pr-CAP-001`, head `8b99e6a`. Engineer, QE and Security/NFR each ran the gate commands from a clean install; the engineer proved the single-file, format, dev and clean commands (context `cap-001`). That branch is not merged to main. Until a human merges it, there is no `package.json` here and these commands fail. Runs used Node 26.12.1 on Linux. Node 24.11 and macOS are not checked yet (CAP-004). Run from the repository root.
+**On main, verified on Node 26 and Linux only.** The toolchain scaffold (ADR-0001) and the CI workflow `.github/workflows/ci.yml` (CAP-004) are on `main`. CAP-001, 004, 005, 006 and 016 merged to `origin/main` at `7b2a5d2`. Local `main` `1943397` adds CAP-055 and CAP-056; the owner pushes it. On 2026-11-28 the scribe (context `gf-agentsmd3`) re-ran the gate commands with Node 26.12.1 and npm 11.20.0 on Linux. The checkout's code matched `7b2a5d2`, without CAP-055/056. `npm ci`, typecheck, `npm test` (862 tests, 0 skipped), build, the licence check and the skip registry check all exited 0. `npm run lint` ran out of heap; see Lint. Still unverified: local `main` `1943397`, Node 24.11 and macOS. The CI matrix covers them once it runs. Run from the repository root.
 
 ### Install
 
@@ -83,12 +83,12 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 ### Test integrity
 
 - Skip-count capture: `npx vitest run --reporter=json --outputFile=<file>`, then N = `numPendingTests + numTodoTests` from that file (without `--outputFile` the JSON goes to stdout)
-- Skip registry check: `node tools/grugops/skip-integrity.js .grugops/test-skips.md --skip-count <N>` (a factory tool, works on this branch now)
+- Skip registry check: `node tools/grugops/skip-integrity.js .grugops/test-skips.md --skip-count <N>` (a factory tool)
 <!-- the host runner's reported skipped-test COUNT (an integer) for the gate's test-integrity step. Examples by runner — verify against yours, never fabricate: vitest `vitest run --reporter=json | jq '.numPendingTests + .numTodoTests'`; jest `jest --json | jq '.numPendingTests'`; pytest `pytest --json-report --json-report-file=- | jq '.summary.skipped'`; go `go test -json ./... | jq -s '[.[]|select(.Action=="skip")]|length'` — examples only, never a hard command. If the count cannot be determined, record `UNKNOWN - verify`, never a silent 0. -->
 
 ### Lint
 
-- Lint (all): `npm run lint` (runs `eslint .`)
+- Lint (all): `npm run lint` (runs `eslint .`). ESLint does not read `.gitignore`. In a checkout with agent worktrees under `.claude/worktrees/`, `eslint .` lints them too and runs out of heap. Use `npx eslint . --ignore-pattern '.claude/'` there (exit 0 on 2026-11-28).
 - Lint (single file, autofix): `npx eslint <file> --fix`
 - Format (single file): `npx prettier --write <file>`; check only: `npx prettier --check <file>`
 - Format (all): `UNKNOWN - verify`. `npx prettier --check .` fails on 500+ kit and memory-bank files because there is no `.prettierignore` (CAP-004 decides).
@@ -121,7 +121,7 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 <!-- claim: C-28-018 -->
 - Do not read or expose secrets.
 - Do not run destructive commands.
-- Never merge a protected branch. Never deploy prod without human confirmation.
+- Never merge a protected branch, with one owner-approved exception: while `checkpoints.protected_branch_merge` is `notify` (owner decision 2026-11-28, context `owner-decisions`), the Orchestrator may merge a branch into the LOCAL `main` when the ticket passed its gates and the owner accepted it, and it records each merge in a note. Agents never push, never force-push and never rewrite `main` history; the owner pushes. Never deploy prod without human confirmation.
 - Do not change dependencies without reason. No unrelated refactors. No fake results.
 - Enforcement: the git host (branch protection, deployment environments when every production deploy runs as a job that references them and the deploy credentials live solely in them: a stored deploy secret lives only in their secrets and an OIDC trust policy accepts only tokens whose subject names this repository and the environment) is the hard floor; the installer's Claude Code ask rules are a speed bump; see `install/README.md` §5.
 

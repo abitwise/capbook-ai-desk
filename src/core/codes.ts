@@ -53,6 +53,10 @@ export const CODES = {
   FILE_IMMUTABLE: usage,
   GIT_FAILED: { kind: "error", exit: 1 },
   LOCK_BROKEN: { kind: "warning", exit: null },
+  // ADR-0026 gf-arch15, reading an input file (CAP-057).
+  INPUT_FILE_UNREADABLE: usage,
+  INPUT_FILE_NOT_REGULAR: usage,
+  INPUT_FILE_TOO_LARGE: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

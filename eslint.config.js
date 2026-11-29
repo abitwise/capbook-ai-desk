@@ -59,6 +59,11 @@ const coreImportsBase = [
     ["os", "http", "https", "net", "dns", "tls", "dgram"],
     "No OS or network modules in src/core (ADR-0002, NFR-08).",
   ),
+  // Exact specifiers: node:util/types stays allowed for the rule 4 brand checks.
+  ...banModules(
+    ["util"],
+    "Only node:util/types is allowed in src/core (ADR-0002 rule 2, gf-arch16).",
+  ),
   ...nodeAndBare(["crypto"]).map((name) => ({
     name,
     importNames: ["randomUUID", "randomBytes", "randomInt"],
@@ -151,7 +156,15 @@ const tier = ({
 export default defineConfig(
   // tools/grugops is installed by the grugops kit, not part of capdesk; any other
   // script under tools/ is capdesk code and is linted (ADR-0002 rule 2, gf-arch6).
-  { ignores: ["dist/", "coverage/", "test/fixtures/", "tools/grugops/"] },
+  {
+    ignores: [
+      "dist/",
+      "coverage/",
+      "test/fixtures/",
+      "tools/grugops/",
+      ".claude/",
+    ],
+  },
   js.configs.recommended,
   {
     files: ["**/*.{ts,mts,cts}"],
@@ -179,6 +192,10 @@ export default defineConfig(
       ],
     },
   },
+  // No inline lint config in src/core (ADR-0002 rule 2, gf-arch15): a directive
+  // there has no effect. Rule 2 exceptions live in this file (for example the
+  // CAP-020 decimal.ts exception). src/cli keeps inline config.
+  { files: ["src/core/**"], linterOptions: { noInlineConfig: true } },
   tier({
     files: ["src/core/**/*.{ts,mts,cts}"],
     imports: [...coreImportsBase, ...processNamedImports],

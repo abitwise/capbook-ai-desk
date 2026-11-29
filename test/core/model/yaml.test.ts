@@ -16,24 +16,23 @@ describe("stringifyBook", () => {
         { id: "B", w: "0.50" },
       ],
     };
+    // ADR-0002 rule 4 (gf-arch18): every string double-quoted, LF as \n on one line.
     const expected = [
-      'price: "1.00"',
-      "count: 3",
-      `note: ${long}`,
-      "two: |-",
-      "  line one",
-      "  line two",
-      "nested:",
-      "  b:",
-      "    c: d",
-      "  a:",
-      "    - p",
-      "    - q",
-      "rows:",
-      "  - id: A",
-      '    w: "0.50"',
-      "  - id: B",
-      '    w: "0.50"',
+      '"price": "1.00"',
+      '"count": 3',
+      `"note": "${long}"`,
+      '"two": "line one\\nline two"',
+      '"nested":',
+      '  "b":',
+      '    "c": "d"',
+      '  "a":',
+      '    - "p"',
+      '    - "q"',
+      '"rows":',
+      '  - "id": "A"',
+      '    "w": "0.50"',
+      '  - "id": "B"',
+      '    "w": "0.50"',
       "",
     ].join("\n");
     expect(long).toHaveLength(120);
@@ -43,12 +42,12 @@ describe("stringifyBook", () => {
   it("writes a repeated object in full, with no anchor or alias", () => {
     const shared = { k: "v" };
     const out = stringifyBook({ first: shared, second: shared });
-    expect(out).toBe("first:\n  k: v\nsecond:\n  k: v\n");
+    expect(out).toBe('"first":\n  "k": "v"\n"second":\n  "k": "v"\n');
     expect(out).not.toMatch(/[&*]/);
   });
 
   it("keeps the caller's key order", () => {
-    expect(stringifyBook({ b: 1, a: 2 })).toBe("b: 1\na: 2\n");
+    expect(stringifyBook({ b: 1, a: 2 })).toBe('"b": 1\n"a": 2\n');
   });
 
   it("ends with exactly one LF and has no CR", () => {

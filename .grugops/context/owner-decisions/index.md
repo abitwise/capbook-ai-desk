@@ -14,6 +14,10 @@
 | 2026-11-28T17:30:44.178Z | observation | uat-planner | high |  | UAT Planner, subtask uat-e001-1, 2026-11-28: owner decision 20261128T172823Z-orchestrator-decision-33ae85e0, item 2, carried out. |
 | 2026-11-28T19:56:28.580Z | decision | orchestrator | high |  | Owner decisions (sixth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "accept CAP-006; UAT option A; rebase CAP-004" |
 | 2026-11-28T21:18:24.297Z | decision | orchestrator | high |  | Owner decisions (seventh set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "option two, merge locally and we will update main by pushing directly, this increases development speed. Later when all epics are done and we will start new features we cn switch over to more established PR-based development." |
+| 2026-11-28T21:27:54.478Z | decision | orchestrator | high |  | Owner decisions (eighth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "change current rules so you can merge directly to main in local". Earlier in the same exchange he asked "how can i allow you to merge to main?", then merged and pushed integration batch 1 himself (origin/main 7b2a5d2). |
+| 2026-11-28T22:30:48.342Z | decision | orchestrator | high |  | Owner decisions (ninth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "CAP-007 yes, fix ; CAP-056 and CAP-055: accept both" |
+| 2026-11-28T22:40:32.414Z | decision | orchestrator | high |  | Owner decisions (tenth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim (a /loop instruction): "Continue work, for questions with medium or low impact select your recommended option. For high and critical questions, let them remain. If you can't continue work then stop." |
+| 2026-11-28T22:46:56.513Z | decision | orchestrator | high |  | Owner decisions (eleventh set), 2026-11-28. Human: Olger Oeselg (owner). Owner's words, verbatim: "Accept CAP-054 ("private": true) and CAP-057 (file reader, with three low risks)". |
 
 ## Superseded (history)
 
