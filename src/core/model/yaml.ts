@@ -145,5 +145,12 @@ export function parseBook(text: string): ParseBookResult {
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
-  return { ok: true, value: doc.toJS() };
+  try {
+    return { ok: true, value: doc.toJS() };
+  } catch (err) {
+    // A deeply nested map used as a key overflows the stack here though compose
+    // did not (yaml turns the key into text); refuse it like a compose overflow.
+    if (!(err instanceof RangeError)) throw err;
+    return { ok: false, reason: "the file is not valid YAML" };
+  }
 }
