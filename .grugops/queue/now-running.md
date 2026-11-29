@@ -3,5 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| gf-arch33 | grugops-architect-design | grugops-architect-design |  | 2026-11-29T11:50:05.143Z |
 | cap-015-sec2 | grugops-security-nfr | grugops-security-nfr |  | 2026-11-29T11:50:39.240Z |
+| gf-sec1 | grugops-security-nfr | grugops-security-nfr |  | 2026-11-29T11:54:57.697Z |
+| gf-arch34 | grugops-architect-design | grugops-architect-design |  | 2026-11-29T11:54:57.728Z |
