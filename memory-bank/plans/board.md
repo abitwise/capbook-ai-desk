@@ -165,11 +165,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: QE/E2E, since: 2026-11-29)
+## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 1/2)
+## In Security/NFR (WIP 2/2)
+- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Security/NFR, since: 2026-11-29)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 1/4)
