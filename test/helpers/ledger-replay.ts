@@ -4,11 +4,9 @@
 // runs it after a scripted setup.
 import type { LedgerEntry, LedgerFile } from "../../src/core/book/ledger.js";
 
-// UNKNOWN - verify (Architect gf-arch37): ADR-0006 lines 36-37 store
-// strategy-digest.md and profile.md at the book root, line 162 stores the
-// non-strategy kinds under reports/<kind>/. Both readings are matched here.
-const ARTIFACT =
-  /^(strategy\.md|strategy-digest\.md|profile\.md|reports\/(strategy|strategy-digest|profile)\/[^/]+)$/;
+// ADR-0006 (gf-arch37): only `strategy` is a root file; a strategy-digest or
+// profile artifact is stored as reports/<kind>/<as-of>-<NNNN>.md.
+const ARTIFACT = /^(strategy\.md|reports\/(strategy-digest|profile)\/[^/]+)$/;
 const MAPPING = /^imports\/mappings\/[^/]+\.yaml$/;
 
 /** The item id that names this file, or undefined when it needs no approval. */
