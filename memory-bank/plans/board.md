@@ -161,11 +161,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
-- [CAP-062] positions diff command  (owner: Software Engineer, since: 2026-11-29)
+## In Development (WIP 1/3)
 - [CAP-080] Book read hardening: listDir drops only ENOENT; ENXIO and EOPNOTSUPP opens are not-regular  (owner: Software Engineer, since: 2026-11-29)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-062] positions diff command  (owner: QE/E2E, since: 2026-11-29)
 
 ## In Security/NFR (WIP 1/2)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Security/NFR, since: 2026-11-29)
