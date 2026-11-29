@@ -4,4 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | gf-sec1 | grugops-security-nfr | grugops-security-nfr |  | 2026-11-29T11:54:57.697Z |
-| gf-arch34 | grugops-architect-design | grugops-architect-design |  | 2026-11-29T11:54:57.728Z |
+| gf-plan30 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-29T11:59:14.135Z |

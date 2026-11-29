@@ -20,6 +20,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch25). Confirms readings R1 a
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers CAP-015 Security/NFR N4 (context `cap-015`, note 20261129T113332Z-security-nfr-decision-de1895b0) with the rule that ADR-0020 (gf-arch32) gives the config file for CAP-066. Item 4 of the gf-arch22 paragraph gains one bullet, marked "(gf-arch32)": `state.yaml` gets the cut, the 200 cap with a count problem, and the 65536-byte bound, and a stored version gets a 16 MiB read bound. No new code, and no file format changes.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch34). The "What `init` writes" paragraph gains one bullet, marked "(gf-arch34)", pointing to the file and directory modes in ADR-0004 (gf-arch34). No new code, and no file format changes.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.
@@ -75,6 +77,7 @@ Directories for later milestones (`dossiers/`, `journal/`, `signals/`, `pipeline
   - The names match the manifest's `policy` and `positions` fields, which also record `null` for a missing version (ADR-0013).
   - CAP-010 and CAP-015 move the heads.
 - **Not layout files:** `.capdesk/lock` and the break guard `.capdesk/lock.break` (ADR-0004, gf-arch21). Both exist only while a command holds them.
+- (gf-arch34) **Modes.** `init` sets the book root to 0700, also when the root is an existing empty directory (pending owner approval). Every file and directory capdesk creates is 0600 or 0700. `.git/` is left to git. The rules are in ADR-0004 (gf-arch34).
 
 **Identity.** A version id is `sha256:<64hex>` of the file bytes as the core wrote them. `<id16>` in a filename is its first 16 hex characters; `<NNNN>` is a zero-padded sequence giving the order (it widens past 9999). Readers resolve a full id by prefix and then check the full hash. Rewriting an existing content-addressed file with different bytes is refused (ADR-0004 step 3).
 

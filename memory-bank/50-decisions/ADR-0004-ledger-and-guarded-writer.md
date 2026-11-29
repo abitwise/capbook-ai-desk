@@ -20,6 +20,8 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch29). Answers the BA/PM ques
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers CAP-066 Q2, the part about doctor (context `gf-plan26`, note 20261129T113710Z-ba-pm-decision-c71852b6), and gives the book read its bounds for CAP-015 Security/NFR N4 (context `cap-015`, note 20261129T113332Z-security-nfr-decision-de1895b0). gf-arch24 items 2 and 6 each gain one bullet, and Consequences gains one, all marked "(gf-arch32)". No new code. doctor's own findings stay uncapped.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch34). Answers CAP-069 P1 to P4 (context `gf-plan27`, note 20261129T115340Z-ba-pm-decision-39b0c2ee), the file-mode gap C4 of the CAP-015 Compliance check (context `cap-015`, note 20261129T113703Z-compliance-officer-decision-0c8593ba). A new section, "(gf-arch34) File and directory modes", holds the rules. Alternatives, Consequences and Rollback each gain lines marked "(gf-arch34)". No new code, and no file format changes. Ruling 4 waits for the owner's approval.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -260,6 +262,31 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
    - `CONFIG_INVALID` and `GIT_FAILED` (exit 1) are already registered (CAP-007). doctor's `GIT_FAILED` carries its own fixed message and hint.
    - `FILE_MODIFIED` and `FILE_MISSING` agree with the gf-arch22 version-read rule. A version file that is not a regular file is not intact (ADR-0006, gf-arch24 bullet).
 
+**(gf-arch34) File and directory modes (CAP-069).**
+
+1. **Code and docs (P1).** The code closes the book to other local users. The docs say what the code does not cover. A docs answer alone would leave the default open, and a single-owner desk should be private without a step the owner must remember.
+2. **The modes (P2).**
+   - **The book root is 0700.** This is the control. Other users cannot enter the root, so nothing under it can be read by them, `.git/` included. `init` sets it with one `chmodSync(book, 0o700)` after the target checks pass and before `git init` (re-plan F5 order). The chmod gives the exact mode under any umask.
+   - **`.git/` is left to git.** capdesk does not pass `--shared` to `git init`, and it does not set `core.sharedRepository` or change the mode of anything under `.git/`. git creates its files from the umask (measured below). The 0700 root covers them.
+   - **Each file capdesk creates in the book is 0600: M_f.** The mode goes to `openSync` as its third argument: the writer's temp file (`writer.ts`; the rename keeps it), the ledger (`ledger.ts`; `0o666` becomes `0o600`), and the lock and the break guard (`lock.ts`).
+   - **Each directory capdesk creates in the book is 0700: M_d.** The mode goes to `mkdirSync`: `.capdesk/`, the empty directories `init` makes, and the parent directories the writer makes. With `recursive: true`, Node gives the mode to every directory it creates, and leaves existing ones alone (measured below). A missing ancestor of the `--book` path that `init` creates is 0700 too.
+   - **Why these modes as well as the root.** One argument on each of the 7 create calls. A copy that keeps modes (`cp -a`, `rsync -a`, `tar`) then stays private outside the root. git records only the executable bit, so 0600 and 0644 give the same blob, tree and commit ids. The book's bytes and the ledger do not change.
+   - **No umask read (ADR-0002 rule 1).** The core never calls `process.umask()`, to read it or to set it. It passes fixed modes. The kernel removes umask bits, so a created entry is never wider than 0600 or 0700. Under any umask that leaves the owner's bits alone (022, 002, 077, 000) it is exactly 0600 or 0700. A umask that removes owner bits is the owner's own setting and out of scope. Apart from the root chmod, the core does not chmod after creating. A `process.umask` call in `src/core` is in the "other `process` reads" class that ADR-0002 (gf-arch14) leaves to review. No lint ban is added.
+   - **Platforms (ADR-0016).** Linux and macOS apply the modes the same way. On native Windows (FEAT-040), Node ignores the mode on create, and `chmodSync(…, 0o700)` only sets the read-only flag, which 0700 leaves off, so it does nothing and does no harm. A WSL book on `/mnt/c` is `UNKNOWN - verify` and not promised, as ADR-0016 already says.
+3. **Existing books (P3): not changed and not reported.** A write never chmods the root or an existing directory. The ledger is appended in place and keeps its mode. A file the writer replaces goes through the temp file and the rename, so it becomes 0600. That follows from rule 2 and is not a migration. doctor adds no mode finding, because the mode is not content, it has no meaning on native Windows, and a new code would be needed. No user book exists before the M0 release, which is CAP-069's deadline, so only development and test books are older. The docs give the one command for them.
+4. **`init` on an existing empty directory (P4): set to 0700.** This covers an empty directory, and one that holds only an empty git repository (the accepted targets at a2211f7 and 28371f6). `init` gives it the same chmod as a directory it creates, and leaves an existing `.git/` inside it as git made it. A chmod that fails (the owner does not own the directory, `EPERM`) is thrown and becomes `INTERNAL_ERROR`, as other fs errors already do (CAP-007 class, Compliance C2). It happens before `git init`, so nothing else has been created. No new code. **Owner approval needed:** this changes the mode of a directory that capdesk did not create, which the owner can see (for example, a group member loses access). If the owner declines, `init` leaves an existing directory's mode as it found it, and the docs command covers it. Rules 1 to 3 hold either way.
+5. **The docs (CAP-068's page).** `docs/privacy.md` gains `## File permissions` after `## Removing data`. It states:
+   - the root 0700, files 0600 and directories 0700 that capdesk creates;
+   - that `.git/` follows git and the umask, under the root;
+   - that a clone, a copy that does not keep modes, or a push to a host is not covered;
+   - the one command for a book made before this change: `chmod 700 <book>`.
+6. **Measured** 2026-11-29 (gf-arch34), Node v26.12.1 and git 2.53.0 on Linux, in a scratch directory outside the product repository. Under umask 022, 000 and 077:
+   - `mkdirSync(a/book, { recursive: true, mode: 0o700 })` with `a` missing gives 0700 for both `a` and `book`, and `x/y` below gives 0700 for both;
+   - `openSync(t, "wx", 0o600)` gives 0600, and the mode stays 0600 after `renameSync`;
+   - an `O_APPEND | O_CREAT` open with `0o600` gives 0600;
+   - `git init -q` in the 0700 root leaves the root at 0700. `.git/` is 0755, 0777 and 0700, and an object file is 0444, 0444 and 0400, in that umask order.
+   - macOS: `UNKNOWN - verify`. CAP-069 criterion 1 measures it on the CI macOS leg.
+
 ## Alternatives
 
 - One ledger entry per file: more lines, and loses the grouping of one command's writes, which is what git commits and `doctor` reports need.
@@ -294,6 +321,12 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch29) **Open the lock with `O_NOFOLLOW` and `fstat` it.** Rejected. The `lstat` type decides, and an open adds a read path for nothing.
 - (gf-arch29) **Descend a directory lock and report what it holds,** as the walk does below a directory guard. Rejected. It is one wrong entry with one remedy, as for `.git` below the root. Its contents were never core files.
 - (gf-arch29) **Report the lock beside `CHAIN_BROKEN`.** Rejected. It would add an exception to item 3, and the remedy there (restore the ledger, run doctor again) shows it on the next run.
+- (gf-arch34) **Docs only.** Rejected. The default stays readable by others, and the owner must remember a step.
+- (gf-arch34) **The root only, with default file and directory modes.** Rejected. It costs one call less. But a copy that keeps modes would leave readable files outside the root.
+- (gf-arch34) **`git init --shared=0600` or `core.sharedRepository`.** Rejected. It writes the book's git config. It does nothing for a `.git/` that the owner made before `init`. The root already covers `.git/`.
+- (gf-arch34) **Read `process.umask()` and chmod each entry to an exact mode.** Rejected. It is a process read in the core (ADR-0002 rule 1), and a call after every create. Passing a fixed mode gives the same result under every normal umask.
+- (gf-arch34) **Change an existing book on the next write, or report it in doctor.** Rejected. No user book exists before M0. A write that chmods the root acts outside its change set. A doctor finding needs a new code for something that is not content.
+- (gf-arch34) **Leave an existing empty directory's mode alone.** This is the fallback if the owner declines ruling 4. It was not chosen, because the common path (`mkdir`, `git init`, `capdesk init`) would then give no protection and say nothing.
 
 ## Consequences
 
@@ -338,6 +371,14 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch29) CAP-009 inherits the lock finding through step 2a: a read command warns `OUT_OF_BAND_PENDING` on it. Its owner may add the read-warning case.
 - (gf-arch32) CAP-008 and CAP-010 keep their criteria. CAP-066 lands first (its hard prerequisite), and the config read that doctor and the read commands use then carries the bounds. A config with more than 200 faults gives doctor 200 config findings plus the count problem, beside its other findings. BA/PM may add that case to CAP-008. This ADR edits no ticket.
 - (gf-arch29) CAP-064 is unchanged. Its writer still gives `BOOK_LOCKED` with the existing hint for a lock that is not a regular file. Whether that hint should point to doctor is for CAP-064's Tech Lead plan.
+- (gf-arch34) CAP-069. BA/PM keeps criteria 1, 2, 3, 4 and 5, with M_f = 0600, M_d = 0700 and the root at 0700. This ADR edits no ticket.
+  - Criterion 2's check: under umask 022 and 000, the root is exactly 0700, and no entry under it outside `.git/` has a group or other bit. Entries under `.git/` are not asserted. The root covers them.
+  - Criterion 4 asserts: in a book with a 0755 root and 0644 files, one store leaves the root, the existing directories and the ledger at their old modes. Each file the store writes or replaces is 0600.
+  - A P4 case: an existing empty directory at 0755, and one that holds only an empty git repository, are both 0700 after `init`.
+  - CAP-068 must merge first, for the docs section.
+  - Size stays S.
+  - After CAP-069 is Done, the Tech Lead step 2 grep in CAP-069 applies: a new create call in `src/core/book` passes M_f or M_d.
+- (gf-arch34) The CAP-007 and CAP-015 tests are expected to pass unedited, because no test at a2211f7 or 28371f6 is known to assert a mode. `UNKNOWN - verify`: CAP-069 criterion 5 proves it.
 
 ## Rollback
 
@@ -348,3 +389,5 @@ The ledger is append-only JSONL with a format carried by its fields; a new forma
 (gf-arch24) The doctor rules are code in `src/core/book`, with no stored format. Dropping the HEAD prefix rule, or loosening the line rules, needs an amendment here and new CAP-008 and CAP-009 tests. The canonical-bytes rule (item 3c) ties every stored line to ADR-0002's canonical form. A change to that form after the first real book is a migration with a `ledger migrate` entry, as ADR-0002 already says.
 
 (gf-arch29) To undo the lock finding, put `.capdesk/lock` back in the skip set, drop the lock hint, amend items 2 and 6, and remove CAP-008 criterion 28. No stored data depends on it.
+
+(gf-arch34) The modes are arguments on 7 create calls plus one chmod in `init`, with no stored format. To undo, drop them and the CAP-069 mode tests. A book made in the meantime keeps its modes, and the owner can widen them with `chmod`.
