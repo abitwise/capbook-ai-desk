@@ -4,3 +4,5 @@
 {"id":"20261129T144112Z-orchestrator-observation-a46b60fa","kind":"observation","by":"orchestrator","at":"2026-11-29T14:41:12.540Z","verified_by":"","confidence":"high","refs":["CAP-065"],"supersedes":null}
 {"id":"20261129T144853Z-qe-e2e-observation-ca79b384","kind":"observation","by":"qe-e2e","at":"2026-11-29T14:48:53.097Z","verified_by":"","confidence":"high","refs":["CAP-065"],"supersedes":null}
 {"id":"20261129T145017Z-orchestrator-decision-b5dc9874","kind":"decision","by":"orchestrator","at":"2026-11-29T14:50:17.151Z","verified_by":"","confidence":"high","refs":["CAP-065"],"supersedes":null}
+{"id":"20261129T145534Z-security-nfr-decision-7b7e82ee","kind":"decision","by":"security-nfr","at":"2026-11-29T14:55:34.853Z","verified_by":"","confidence":"high","refs":["CAP-065","ADR-0007"],"supersedes":null}
+{"id":"20261129T145626Z-orchestrator-decision-c5796498","kind":"decision","by":"orchestrator","at":"2026-11-29T14:56:26.791Z","verified_by":"","confidence":"high","refs":["CAP-065","CAP-012"],"supersedes":null}
