@@ -29,3 +29,25 @@ export function notABook(dir: string): Errors | undefined {
     },
   ];
 }
+
+/**
+ * doctor's form of the book check (ADR-0026 gf-arch26, CAP-008 R1): NOT_A_BOOK
+ * unless lstat of `<dir>/.capdesk/ledger.jsonl` succeeds, whatever its type, a
+ * dangling link included. doctor then reports a ledger that is not a regular
+ * file in a real `.capdesk` as CHAIN_BROKEN. Only metadata is read.
+ */
+export function notABookEntry(dir: string): Errors | undefined {
+  try {
+    lstatSync(path.join(dir, LEDGER_FILE));
+    return undefined;
+  } catch {
+    // Same message and hint as notABook.
+    return [
+      {
+        code: "NOT_A_BOOK",
+        message: `not a book: ${dir}`,
+        hint: "run capdesk init there, or pass --book <dir>",
+      },
+    ];
+  }
+}

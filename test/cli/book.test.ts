@@ -153,6 +153,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       DEFAULT_COMMANDS.map((s) => [s.name, s.opensBook, s.mutates]),
     ).toEqual([
       ["init", false, true],
+      ["doctor", true, false],
       ["positions diff", true, false],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");

@@ -6,6 +6,7 @@ import { fail, succeed, type CliResult } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
 import { escapeValue } from "../core/model/escape.js";
 import type { ApprovalInput } from "../core/book/approval.js";
+import { doctor } from "../core/book/doctor.js";
 import { initBook } from "../core/book/init.js";
 import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
 import type { Profile } from "../core/book/writer.js";
@@ -58,6 +59,12 @@ export interface CommandSpec {
   positionals: { min: number; max: number; counts?: readonly number[] };
   /** Unconditionally required flags, names without dashes (ADR-0007 gf-arch10). */
   requiredFlags?: readonly string[];
+  /**
+   * The command diagnoses the book (doctor, ADR-0026 gf-arch26): the book gate
+   * runs only the existence form of the book check, so no profile, scan or config
+   * check stops it; the command reports those faults itself.
+   */
+  diagnoses?: boolean;
   /**
    * The gf-arch20 predicate on the command's own parsed flags: true when this run
    * is a gated apply that needs the owner's approval (ADR-0012). Absent means not
@@ -178,8 +185,33 @@ export const positionsDiffCommand: CommandSpec = {
   },
 };
 
+/** `capdesk doctor` (CAP-008): every change made around the core, with its code. */
+export const doctorCommand: CommandSpec = {
+  name: "doctor",
+  summary: "Report changes made to the book outside the core",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  diagnoses: true,
+  options: {},
+  positionals: { min: 0, max: 0 },
+  run: (args) => {
+    const { errors, data } = doctor(args.book);
+    const [first, ...rest] = errors;
+    return first === undefined
+      ? succeed("doctor", args.asOf, { ...data })
+      : fail("doctor", args.asOf, [first, ...rest], { ...data });
+  },
+  text: (result) =>
+    `no findings (${String(result.data.entries)} ledger entries, ${String(result.data.paths)} ledgered paths)\n`,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
-export const DEFAULT_COMMANDS: Registry = [initCommand, positionsDiffCommand];
+export const DEFAULT_COMMANDS: Registry = [
+  initCommand,
+  doctorCommand,
+  positionsDiffCommand,
+];
 
 function readVersion(): string {
   // Same relative path from src/cli and dist/cli.

@@ -81,6 +81,16 @@ const APPROVAL = [
   "APPROVAL_REQUIRED",
 ];
 
+// The 5 doctor codes CAP-008 adds (ADR-0004 gf-arch24 item 7), each an exit-2
+// error. FILE_MODIFIED and FILE_MISSING are CAP-015's, reused.
+const CAP008 = [
+  "CHAIN_BROKEN",
+  "FILE_UNTRACKED",
+  "INSTALL_DRIFT",
+  "OWNER_EDIT",
+  "UNCOMMITTED",
+];
+
 // The version write cap (ADR-0006 "The write cap", ADR-0026 gf-arch39, CAP-074):
 // one exit-2 error.
 const WRITE_CAP = ["VERSION_TOO_LARGE"];
@@ -120,15 +130,16 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the write-cap code and the CAP-062 code", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code and the CAP-062 code", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
     expect(CAP015).toHaveLength(4);
     expect(APPROVAL).toHaveLength(3);
+    expect(CAP008).toHaveLength(5);
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
-    expect(keys).toHaveLength(51);
+    expect(keys).toHaveLength(56);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -136,10 +147,24 @@ describe("code registry (criterion 5)", () => {
         ...INPUT_FILE,
         ...CAP015,
         ...APPROVAL,
+        ...CAP008,
         ...WRITE_CAP,
         ...CAP062,
       ].sort(),
     );
+  });
+
+  it("criterion 27: has the 7 doctor codes as exit-2 errors, each documented once, and GIT_FAILED keeps exit 1", () => {
+    for (const code of [...CAP008, "FILE_MODIFIED", "FILE_MISSING"]) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        { code, kind: "error", exit: "2" },
+      ]);
+    }
+    expect(CODES.GIT_FAILED).toEqual({ kind: "error", exit: 1 });
   });
 
   it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {

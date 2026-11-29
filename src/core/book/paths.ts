@@ -11,7 +11,7 @@ export const LEDGER_FILE = ".capdesk/ledger.jsonl";
 export const LOCK_FILE = ".capdesk/lock";
 /** The stale-lock break guard (ADR-0004 gf-arch21 item 4). */
 export const BREAK_FILE = ".capdesk/lock.break";
-const SCRATCH_DIR = ".capdesk/scratch";
+export const SCRATCH_DIR = ".capdesk/scratch";
 
 // The path itself and everything under it is the writer's (rule c, item 4).
 const RESERVED = [LEDGER_FILE, LOCK_FILE, BREAK_FILE, SCRATCH_DIR];
@@ -50,7 +50,7 @@ function ntfsName(folded: string): string {
 }
 
 /** Why the path's spelling is refused, or undefined when it is a plain relative POSIX path. */
-function spellingFault(p: string): string | undefined {
+export function spellingFault(p: string): string | undefined {
   if (p === "") return "empty path";
   if (p.startsWith("/")) return "absolute path";
   if (p.includes("\\") || p.includes(String.fromCodePoint(0)))
