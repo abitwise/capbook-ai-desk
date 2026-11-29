@@ -19,6 +19,21 @@ import { describe, expect, it, vi } from "vitest";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
+// ADR-0002 rule 2, gf-arch26 (and gf-arch27 for node:fs/promises): a node: specifier in a
+// src/core file must be on its tier's list, matched as the whole specifier. dataOnlyTier
+// mirrors the eslint.config.js globs src/core/{context,artifacts}/** and src/core/model/**.
+const coreBuiltins = [
+  "node:fs",
+  "node:fs/promises",
+  "node:path",
+  "node:child_process",
+  "node:crypto",
+  "node:process",
+  "node:util/types",
+];
+const dataOnlyBuiltins = ["node:crypto", "node:util/types"];
+const dataOnlyTier = /^src\/core\/(?:model|context|artifacts)\//;
+
 function checkSrc(
   files: readonly string[],
   read: (file: string) => string,
@@ -42,15 +57,23 @@ function checkSrc(
       // separator). B2: each yaml/zod subpath segment is non-empty, not . or ..
       // (ADR-0002 rule 2, gf-arch23).
       // B3: % is refused, never decoded (ADR-0002 rule 2, gf-arch26).
-      const ok = /[\\%]/.test(fileName)
+      // gf-arch30 (CAP-052 QE N1): the whole specifier is ASCII letters, digits, . _ - and
+      // /, plus one leading node:. Anything else is refused, never decoded; backslash (B1)
+      // and % (B3) are named cases of it. It is the first branch, so a specifier it refuses
+      // gets no second line from the tier list.
+      // gf-arch26: a node: specifier must be on its tier's list.
+      const ok = !/^(?:node:)?[A-Za-z0-9._/-]+$/.test(fileName)
         ? false
         : fileName.startsWith(".")
           ? /^src\/core(?:\/|$)/.test(
               path.normalize(path.join(path.dirname(file), fileName)),
             )
-          : /^(?:node:.+|(?:yaml|zod)(?:\/(?!\.\.?(?:\/|$))[^/]+)*)$/.test(
-              fileName,
-            );
+          : fileName.startsWith("node:")
+            ? (dataOnlyTier.test(file)
+                ? dataOnlyBuiltins
+                : coreBuiltins
+              ).includes(fileName)
+            : /^(?:yaml|zod)(?:\/(?!\.\.?(?:\/|$))[^/]+)*$/.test(fileName);
       if (!ok) failures.push(`${file}: import-boundary rule: ${fileName}`);
     }
   }
