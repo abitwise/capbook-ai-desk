@@ -1,1 +1,3 @@
 {"id":"20261129T170001Z-tech-lead-decision-e6862c54","kind":"decision","by":"tech-lead","at":"2026-11-29T17:00:01.658Z","verified_by":"","confidence":"high","refs":["CAP-070","CAP-066"],"supersedes":null}
+{"id":"20261129T170421Z-software-engineer-decision-a1b934a7","kind":"decision","by":"software-engineer","at":"2026-11-29T17:04:21.536Z","verified_by":"","confidence":"high","refs":["CAP-070"],"supersedes":null}
+{"id":"20261129T170534Z-orchestrator-observation-a62192f9","kind":"observation","by":"orchestrator","at":"2026-11-29T17:05:34.837Z","verified_by":"","confidence":"high","refs":["CAP-070","a35af3c"],"supersedes":null}
