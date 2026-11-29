@@ -104,6 +104,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: BA/PM, since: 2026-11-29)
 - [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and removal  (owner: BA/PM, since: 2026-11-29)
 - [CAP-069] Book file and directory permissions on a shared machine  (owner: BA/PM, since: 2026-11-29)
+- [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: BA/PM, since: 2026-11-29)
 
 - [EPIC-001] M0 Walking skeleton  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-002] M1 Allocations, journal and dossiers  (owner: BA/PM, since: 2026-11-27)
@@ -148,7 +149,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
-## Ready (WIP 7/8)
+## Ready (WIP 8/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
@@ -156,6 +157,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-062] positions diff command  (owner: BA/PM, since: 2026-11-28)
 - [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: BA/PM, since: 2026-11-29)
+- [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
