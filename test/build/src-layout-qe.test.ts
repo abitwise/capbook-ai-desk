@@ -168,3 +168,90 @@ describe("CAP-063 QE: every syntax form that ts.preProcessFile reports is checke
     ]);
   });
 });
+
+// CAP-063 QE re-check (QE gap 1 fix, ADR-0002 rule 2, gf-arch15 and gf-arch30): the
+// syntax-tree supplement reads a JS string escape the way ts.preProcessFile and tsc do.
+// tsc emits `"node:sqlite"` as "node:sqlite", so the checker judges the decoded
+// specifier, the one Node loads. "Never decoded" is about % and URL forms, not JS escapes.
+describe("CAP-063 QE: specifiers the token scan misses, re-check of the fix", () => {
+  it.each([
+    [
+      "src/core/book/x.ts",
+      'export * as s from "node:\\u0073qlite";',
+      "node:sqlite",
+    ],
+    [
+      "src/core/book/x.ts",
+      'export * as c from "..\\u002f..\\u002fcli/x.js";',
+      "../../cli/x.js",
+    ],
+    ["src/core/model/x.ts", 'export * as f from "node:\\u0066s";', "node:fs"],
+    [
+      "src/core/book/x.ts",
+      'export const q = /"/; import a from "node:\\u0073qlite"; export { a };',
+      "node:sqlite",
+    ],
+    [
+      "src/core/model/x.ts",
+      "export const q = /`/;\nexport const p = import(`node:sqlite`);",
+      "node:sqlite",
+    ],
+    [
+      "src/core/model/x.ts",
+      'export const q = /["\'`]/; import a from "node:sqlite"; export { a };',
+      "node:sqlite",
+    ],
+    [
+      "src/core/model/x.ts",
+      'export * as /* "x" */ a from /* ` */ "node:sqlite";',
+      "node:sqlite",
+    ],
+    [
+      "src/core/model/x.ts",
+      'export type * as t from "node:sqlite";',
+      "node:sqlite",
+    ],
+    [
+      "src/core/model/x.ts",
+      'export const r = require?.("node:sqlite");',
+      "node:sqlite",
+    ],
+  ])("in %s refuses %j with one line", (file, text, specifier) => {
+    expect(one(file, text)).toEqual([line(file, specifier)]);
+  });
+
+  it("gives two namespace exports of one specifier two lines", () => {
+    expect(
+      one(
+        "src/core/model/x.ts",
+        'export * as a from "node:sqlite"; export * as b from "node:sqlite";',
+      ),
+    ).toEqual([
+      line("src/core/model/x.ts", "node:sqlite"),
+      line("src/core/model/x.ts", "node:sqlite"),
+    ]);
+  });
+
+  it.each([
+    ["src/core/book/x.ts", 'export * as f from "node:\\u0066s";'],
+    ["src/core/book/x.ts", 'export * as f from "node:f\\x73";'],
+    [
+      "src/core/model/x.ts",
+      'declare module "node:sqlite" { export const x: number; }',
+    ],
+    [
+      "src/core/model/x.ts",
+      'export const q = /"/; declare module "../../cli/x.js" { export const x: number; }',
+    ],
+    [
+      "src/core/model/x.ts",
+      'export * as d from "../model/d.js" with { type: "node:sqlite" };',
+    ],
+    [
+      "src/core/model/x.ts",
+      'export const q = /"/; export * as d from "../model/d.js" with { type: "node:sqlite" };',
+    ],
+  ])("in %s accepts %j", (file, text) => {
+    expect(one(file, text)).toEqual([]);
+  });
+});
