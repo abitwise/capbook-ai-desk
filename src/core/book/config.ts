@@ -1,6 +1,13 @@
 // Book config schema 1 (ADR-0020 decision 1): exactly 4 keys, every one stored.
 // Messages are fixed text: no value read from the file is echoed (ADR-0007).
-import { closeSync, lstatSync, openSync, readSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readSync,
+} from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import type { ErrorCode } from "../codes.js";
@@ -154,8 +161,25 @@ export function loadConfig(root: string): ConfigResult {
     const limit = BOOK_FILE_MAX_BYTES + 1;
     const buf = Buffer.allocUnsafe(limit);
     let total = 0;
-    const fd = openSync(file, "r");
+    // A swap after the lstat (R-066-2, NFR-14): O_NOFOLLOW refuses a link
+    // (ELOOP), O_NONBLOCK keeps a FIFO from blocking the open, and fstat on the
+    // descriptor refuses anything that is not a regular file.
+    let fd: number;
     try {
+      fd = openSync(
+        file,
+        constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
+      );
+    } catch (err) {
+      if ((err as { code?: unknown }).code === "ELOOP") {
+        return fileFault("the config file is not a regular file");
+      }
+      throw err;
+    }
+    try {
+      if (!fstatSync(fd).isFile()) {
+        return fileFault("the config file is not a regular file");
+      }
       while (total < limit) {
         const n = readSync(fd, buf, total, limit - total, null);
         if (n === 0) break;
