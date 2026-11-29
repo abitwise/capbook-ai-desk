@@ -169,10 +169,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 1/2)
-- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Security/NFR, since: 2026-11-29)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Human owner, since: 2026-11-29)
 
 ## In UAT (WIP 2/4)
 - [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Human owner, since: 2026-11-29)
