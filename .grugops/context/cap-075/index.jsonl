@@ -12,3 +12,4 @@
 {"id":"20261129T210941Z-orchestrator-decision-3306dc66","kind":"decision","by":"orchestrator","at":"2026-11-29T21:09:41.128Z","verified_by":"","confidence":"high","refs":["CAP-075","ADR-0001"],"supersedes":null}
 {"id":"20261129T211410Z-software-engineer-decision-9fb393d2","kind":"decision","by":"software-engineer","at":"2026-11-29T21:14:10.230Z","verified_by":"","confidence":"high","refs":["CAP-075","ADR-0001"],"supersedes":null}
 {"id":"20261129T211546Z-orchestrator-observation-84c6d416","kind":"observation","by":"orchestrator","at":"2026-11-29T21:15:46.431Z","verified_by":"","confidence":"high","refs":["CAP-075","4843ed0"],"supersedes":null}
+{"id":"20261129T212341Z-qe-e2e-observation-df94841e","kind":"observation","by":"qe-e2e","at":"2026-11-29T21:23:41.714Z","verified_by":"","confidence":"high","refs":["CAP-075"],"supersedes":null}

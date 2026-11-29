@@ -19,3 +19,4 @@
 | 2026-11-29T21:09:41.128Z | decision | orchestrator | high |  | CAP-075 fix round 2 routed, 2026-11-29. Tech Lead amendment ee180d2d accepted. Sum 7, mid. Same branch, on top of 54d18ea. |
 | 2026-11-29T21:14:10.230Z | decision | software-engineer | high |  | # CAP-075 fix round 2 (cap-075-dev3): T8-T10 done, gaps 5 and 6 closed |
 | 2026-11-29T21:15:46.431Z | observation | orchestrator | high |  | CAP-075 Orchestrator clean-room re-check of fix round 2, 2026-11-29. Head 4843ed0 on 54d18ea: 2a9ca01 the failing tests (E1-E6, F1-F4; E3, E4 and F2 declared guards), 4843ed0 the fix in yaml.ts only. Engineer note: 9fb393d2. The fuzz: 200k texts, 0 throws, 0 over-refusals. |
+| 2026-11-29T21:23:41.714Z | observation | qe-e2e | high |  | # CAP-075 QE re-check 3 (cap-075-qe3): PASS |
