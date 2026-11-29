@@ -38,13 +38,21 @@ export type ReadBookFileResult =
       ok: false;
       reason: "missing" | "not-regular" | "unreadable";
       errno?: string;
-    };
+    }
+  /** Larger than the caller's bound: nothing of it was hashed or kept. */
+  | { ok: false; reason: "too-large" };
 
 type Located =
   | { ok: true; path: string; kind: EntryKind }
   | { ok: false; reason: "missing" | "unreadable"; errno?: string };
 
 const CHUNK = 65536;
+
+/**
+ * A stored version's read bound (ADR-0006 gf-arch32): the largest book read bound,
+ * and readBookFile's default, so no book read is ever unbounded.
+ */
+export const VERSION_FILE_MAX_BYTES = 16777216;
 
 function kindOf(st: Stats): EntryKind {
   if (st.isSymbolicLink()) return "symlink";
@@ -129,15 +137,45 @@ export function listDir(root: string, rel: string): ListDirResult {
   return { ok: true, entries };
 }
 
-/** Reads a regular book file, never through a link, and hashes it as it reads. */
-export function readBookFile(root: string, rel: string): ReadBookFileResult {
+/**
+ * Reads a regular book file, never through a link. At most `maxBytes` plus 1
+ * bytes are read: a larger file is "too-large" and nothing of it is hashed.
+ */
+export function readBookFile(
+  root: string,
+  rel: string,
+  maxBytes: number = VERSION_FILE_MAX_BYTES,
+): ReadBookFileResult {
   const at = locate(root, components(rel, false));
   if (!at.ok) return at;
   if (at.kind !== "file") return { ok: false, reason: "not-regular" };
+  return readPath(at.path, maxBytes);
+}
+
+/**
+ * Reads `<dir>/<name>`, an entry listDir(root, dir) has just listed, without
+ * listing any directory again (ADR-0006 gf-arch41). The name is used byte for byte
+ * from that listing; the open, fstat and bound are readBookFile's. A file gone
+ * since the listing is "missing".
+ */
+export function readListedFile(
+  root: string,
+  dir: string,
+  name: string,
+  maxBytes: number = VERSION_FILE_MAX_BYTES,
+): ReadBookFileResult {
+  if (components(name, false).length !== 1) {
+    throw new TypeError("book read: malformed book-relative path");
+  }
+  return readPath(join(root, ...components(dir, false), name), maxBytes);
+}
+
+/** Opens `path` without following a link, checks it is a regular file, reads it bounded. */
+function readPath(path: string, maxBytes: number): ReadBookFileResult {
   let fd: number;
   try {
     fd = openSync(
-      at.path,
+      path,
       constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
     );
   } catch (err) {
@@ -149,16 +187,20 @@ export function readBookFile(root: string, rel: string): ReadBookFileResult {
   }
   try {
     if (!fstatSync(fd).isFile()) return { ok: false, reason: "not-regular" };
-    const hash = createHash("sha256");
+    const limit = maxBytes + 1;
     const chunks: Buffer[] = [];
-    for (;;) {
-      const buf = Buffer.allocUnsafe(CHUNK);
-      const n = readSync(fd, buf, 0, CHUNK, null);
+    let total = 0;
+    while (total < limit) {
+      const want = Math.min(CHUNK, limit - total);
+      const buf = Buffer.allocUnsafe(want);
+      const n = readSync(fd, buf, 0, want, null);
       if (n === 0) break;
-      const chunk = buf.subarray(0, n);
-      hash.update(chunk);
-      chunks.push(chunk);
+      chunks.push(buf.subarray(0, n));
+      total += n;
     }
+    if (total > maxBytes) return { ok: false, reason: "too-large" };
+    const hash = createHash("sha256");
+    for (const chunk of chunks) hash.update(chunk);
     // An exact-size copy, so no pooled scratch memory is reachable through .buffer.
     const bytes = new Uint8Array(Buffer.concat(chunks));
     return { ok: true, bytes, sha256: `sha256:${hash.digest("hex")}` };
