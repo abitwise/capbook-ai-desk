@@ -20,7 +20,7 @@ import {
   type ScopedChange,
 } from "../../../src/core/positions/version.js";
 import { git, HOST, makeBook, NOW, snapshot } from "../../helpers/book.js";
-import { importOrigin } from "../../helpers/versions.js";
+import { IMPORT_FILE, importOrigin } from "../../helpers/versions.js";
 
 const LIMIT = 16777216;
 const MARK = "ZZMARK";
@@ -61,7 +61,13 @@ function changeOf(
     asOf,
     positions: rows(account, n),
     cash: [],
-    origin: { ...importOrigin(account), source },
+    origin: {
+      kind: "import",
+      account,
+      file: IMPORT_FILE,
+      format: "csv",
+      source,
+    },
   };
 }
 

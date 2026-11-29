@@ -163,6 +163,7 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `SUPERSEDES_REQUIRED`       | error   | 2    | `artifact submit`                                                                                                                                                                | ADR-0026, ADR-0023                        |
 | `VERDICT_REQUIRED`          | error   | 2    | gated writes with `--run`                                                                                                                                                        | ADR-0021                                  |
 | `VERDICT_SUBJECT_INVALID`   | error   | 2    | `artifact submit` (compliance verdict)                                                                                                                                           | ADR-0021                                  |
+| `VERSION_TOO_LARGE`         | error   | 2    | every command that writes a stored version (`positions import`, `positions add`, `policy set`; apply and dry run)                                                                | ADR-0026 (gf-arch39), ADR-0006            |
 
 ### Input files
 
@@ -171,3 +172,9 @@ Each of these is exit 2, carries `file` as the caller gave it and no `line` or `
 - `INPUT_FILE_UNREADABLE`: check the path and its permissions
 - `INPUT_FILE_NOT_REGULAR`: pass a regular file
 - `INPUT_FILE_TOO_LARGE`: the limit is 1048576 bytes (1 MiB); split the file, for example one import per account
+
+### Version write cap
+
+A version larger than 16777216 bytes is refused with exit 2, exactly one error with no `file`, `line`, `field` or `data`, and nothing written; a version of exactly 16777216 bytes is accepted (ADR-0006 "The write cap").
+
+- `VERSION_TOO_LARGE`: a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)
