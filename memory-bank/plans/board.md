@@ -166,11 +166,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: QE/E2E, since: 2026-11-29)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
+## In Security/NFR (WIP 2/2)
 - [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Security/NFR, since: 2026-11-29)
+- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 2/4)
 - [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: Human owner, since: 2026-11-29)
