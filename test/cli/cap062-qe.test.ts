@@ -28,7 +28,7 @@ import {
   storeLedgered,
   type Stored,
 } from "../helpers/positions-book.js";
-import { importOrigin, put } from "../helpers/versions.js";
+import { IMPORT_FILE, importOrigin, put } from "../helpers/versions.js";
 
 const io: Io = {
   now: new Date(NOW),
@@ -598,7 +598,13 @@ describe("the diff: add, remove and change per account", () => {
     const s2 = storeLedgered(root, {
       ...v1,
       parent: s1.id,
-      origin: { ...importOrigin("A"), source: "other" },
+      origin: {
+        kind: "import",
+        account: "A",
+        file: IMPORT_FILE,
+        format: "csv",
+        source: "other",
+      },
     });
     expect(s2.id).not.toBe(s1.id);
     const before = snapshot(root);
