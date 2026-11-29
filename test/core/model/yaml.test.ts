@@ -81,7 +81,11 @@ describe("parseBook (CAP-007, ADR-0001 parse options)", () => {
       `${name}: &${name} [${Array(10).fill(of).join(", ")}]\n`;
     const text =
       row("a", "1") + row("b", "*a") + row("c", "*b") + row("d", "*c");
-    expect(parseBook(text)).toMatchObject({ ok: false });
+    expect(parseBook(text)).toEqual({
+      ok: false,
+      reason: "YAML aliases (*name) are not allowed",
+      line: 2,
+    });
   });
 
   it("gives a fixed reason that echoes no file content", () => {
