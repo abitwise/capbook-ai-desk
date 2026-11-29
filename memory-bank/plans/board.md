@@ -100,6 +100,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-060] Writer and init recovery hardening  (owner: BA/PM, since: 2026-11-28)
 - [CAP-061] git runs with an environment built in src/cli, without inherited GIT_* variables  (owner: BA/PM, since: 2026-11-28)
+- [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: BA/PM, since: 2026-11-29)
 
 - [EPIC-001] M0 Walking skeleton  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-002] M1 Allocations, journal and dossiers  (owner: BA/PM, since: 2026-11-27)
