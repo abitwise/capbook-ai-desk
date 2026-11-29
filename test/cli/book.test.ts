@@ -149,9 +149,21 @@ function holdLock(root: string): void {
 
 describe("book gate (ADR-0026 refusal order)", () => {
   it("registers init as mutating and not opening a book, and lists it in --help", async () => {
+    // CAP-010: policy set's mutates is a predicate, true without --dry-run.
     expect(
-      DEFAULT_COMMANDS.map((s) => [s.name, s.opensBook, s.mutates]),
-    ).toEqual([["init", false, true]]);
+      DEFAULT_COMMANDS.map((s) => [
+        s.name,
+        s.opensBook,
+        typeof s.mutates === "function"
+          ? [s.mutates({}), s.mutates({ "dry-run": true })]
+          : s.mutates,
+      ]),
+    ).toEqual([
+      ["init", false, true],
+      ["policy validate", true, false],
+      ["policy show", true, false],
+      ["policy set", true, [true, false]],
+    ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
 
@@ -193,7 +205,11 @@ describe("book gate (ADR-0026 refusal order)", () => {
   });
 
   it("criterion 5: every mutating command with --profile readonly on a book gives PROFILE_DENIED, book unchanged", async () => {
-    expect(mutates.map((s) => s.name)).toEqual(["init", "test write"]);
+    expect(mutates.map((s) => s.name)).toEqual([
+      "init",
+      "policy set",
+      "test write",
+    ]);
     for (const spec of mutates) {
       const root = makeBook();
       const before = snapshot(root);

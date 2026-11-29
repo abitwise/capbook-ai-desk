@@ -1,0 +1,240 @@
+// `policy validate`, `policy show` and `policy set` as library functions returning
+// the CLI result (CAP-010 T4, ADR-0007 parity). The head is read only from
+// `.capdesk/state.yaml` and the version only through readVersion (ADR-0006
+// gf-arch22 item 4); `policy.yaml` is never read. `policy set` builds its change
+// set under the writer lock: group 4 (the approval) runs in the writer before the
+// build, then the check, the heads, the version, the self-read, the same-id16
+// lookup and NO_CHANGE last (ADR-0026 gf-arch22 item 4, gf-arch25).
+import type { ApprovalInput } from "../book/approval.js";
+import { bareSha256 } from "../book/ledger.js";
+import {
+  nextNumber,
+  readHeads,
+  readVersion,
+  STATE_YAML,
+  stateYaml,
+} from "../book/versions.js";
+import {
+  applyChangesOrUnchanged,
+  NO_CHANGE,
+  type ChangeSet,
+  type WriteContext,
+} from "../book/writer.js";
+import type { WarningCode } from "../codes.js";
+import {
+  fail,
+  succeed,
+  type CliResult,
+  type Errors,
+  type Problem,
+} from "../result.js";
+import {
+  checkPolicyFile,
+  checkRules,
+  excessWarnings,
+  type CheckFailure,
+} from "./check.js";
+import { policyVersion, readStoredPolicy, type Policy } from "./schema.js";
+
+/** The failure data of the capped policy check (ADR-0007 gf-arch18, gf-arch25 C4). */
+function checkData(f: CheckFailure): Record<string, unknown> {
+  return f.sleevesInUse.length === 0
+    ? { errors_total: f.total }
+    : { errors_total: f.total, sleeves_in_use: f.sleevesInUse };
+}
+
+type Head =
+  | { ok: true; id: string; file: string; policy: Policy; text: string }
+  | { ok: false; errors: Errors; data: Record<string, unknown> };
+
+/** The head check, the version read and R1 (`policy show`, `policy validate` without a file). */
+function readHead(root: string): Head {
+  const heads = readHeads(root);
+  if (!heads.ok) return { ok: false, errors: heads.errors, data: {} };
+  if (heads.policy === null) {
+    return {
+      ok: false,
+      errors: [
+        {
+          code: "POLICY_HEAD_NONE",
+          message: "the book has no policy head",
+          hint: "set a policy with capdesk policy set <file> --approval <text>",
+        },
+      ],
+      data: {},
+    };
+  }
+  const read = readVersion(root, "policy", heads.policy, "policy");
+  if (!read.ok)
+    return { ok: false, errors: read.errors, data: read.data ?? {} };
+  const stored = readStoredPolicy(read.bytes, read.file);
+  if (!stored.ok) return { ok: false, errors: [stored.error], data: {} };
+  return {
+    ok: true,
+    id: read.id,
+    file: read.file,
+    policy: stored.policy,
+    text: stored.text,
+  };
+}
+
+/** `policy validate [<file>]`: the named file (no head read), or the head version. */
+export function validatePolicy(
+  root: string,
+  asOf: string,
+  input?: { given: string; absPath: string },
+): CliResult {
+  const command = "policy validate";
+  if (input !== undefined) {
+    const checked = checkPolicyFile(root, input.given, input.absPath);
+    if (!checked.ok)
+      return fail(command, asOf, checked.errors, checkData(checked));
+    return succeed(
+      command,
+      asOf,
+      { defaults_applied: checked.defaultsApplied },
+      checked.warnings,
+    );
+  }
+  const head = readHead(root);
+  if (!head.ok) return fail(command, asOf, head.errors, head.data);
+  const refused = checkRules(root, head.policy, head.file);
+  if (refused !== undefined) {
+    return fail(command, asOf, refused.errors, checkData(refused));
+  }
+  return succeed(
+    command,
+    asOf,
+    { defaults_applied: [] },
+    excessWarnings(head.policy, head.file),
+  );
+}
+
+/** `policy show`: the head version, re-serialised (A2), never `policy.yaml`. */
+export function showPolicy(root: string, asOf: string): CliResult {
+  const head = readHead(root);
+  if (!head.ok) return fail("policy show", asOf, head.errors, head.data);
+  return succeed("policy show", asOf, {
+    head: head.id,
+    file: head.file,
+    policy: head.text,
+  });
+}
+
+type Plan =
+  | { kind: "refused"; errors: Errors; data: Record<string, unknown> }
+  | { kind: "unchanged"; id: string; file: string; text: string }
+  | {
+      kind: "write";
+      id: string;
+      file: string;
+      text: string;
+      changes: ChangeSet;
+    };
+
+/** Group 5 of `policy set`, shared by the apply (under the lock) and the dry run. */
+function plan(root: string, given: string, absPath: string): Plan {
+  const checked = checkPolicyFile(root, given, absPath);
+  if (!checked.ok) {
+    return {
+      kind: "refused",
+      errors: checked.errors,
+      data: checkData(checked),
+    };
+  }
+  const heads = readHeads(root);
+  if (!heads.ok) return { kind: "refused", errors: heads.errors, data: {} };
+  const { bytes, id, text } = policyVersion(checked.policy);
+  // The core never writes what its own read refuses: the built bytes must read
+  // back as schema 1 and rebuild themselves. Fixed text (store.ts precedent).
+  const self = readStoredPolicy(bytes, "policy");
+  if (!self.ok || self.text !== text) {
+    throw new TypeError(
+      "setPolicy: the built version does not read back as policy schema 1",
+    );
+  }
+  const stored = readVersion(root, "policy", id, "policy");
+  if (!stored.ok && stored.errors[0].code !== "FILE_MISSING") {
+    // A candidate with this id16 is not intact (ADR-0006 gf-arch42, item 2).
+    return { kind: "refused", errors: stored.errors, data: {} };
+  }
+  const file = stored.ok
+    ? stored.file
+    : `policy/${nextNumber(root, "policy")}-${id.slice(7, 23)}.yaml`;
+  if (heads.policy === id) return { kind: "unchanged", id, file, text };
+  const changes: ChangeSet = new Map([
+    ["policy.yaml", bytes],
+    [
+      STATE_YAML,
+      new TextEncoder().encode(
+        stateYaml({ policy: id, positions: heads.positions }),
+      ),
+    ],
+  ]);
+  // A stored id moves the head back: no second file (ADR-0006 gf-arch22 item 2).
+  if (!stored.ok) changes.set(file, bytes);
+  return { kind: "write", id, file, text, changes };
+}
+
+/**
+ * `policy set <file>`. The dry run builds and checks with no lock and no writer.
+ * The apply passes the approval to the writer on every call, also when none was
+ * given, so the writer refuses with APPROVAL_REQUIRED (Security/NFR R-a).
+ */
+export function setPolicy(
+  root: string,
+  asOf: string,
+  ctx: Omit<WriteContext, "approval">,
+  approval: ApprovalInput | undefined,
+  given: string,
+  absPath: string,
+  opts: { dryRun: boolean },
+): CliResult {
+  const command = "policy set";
+  if (opts.dryRun) {
+    const p = plan(root, given, absPath);
+    if (p.kind === "refused") return fail(command, asOf, p.errors, p.data);
+    return succeed(
+      command,
+      asOf,
+      { id: p.id, file: p.file, version: p.text },
+      p.kind === "unchanged" ? [{ ...NO_CHANGE }] : [],
+    );
+  }
+  let last: Plan | undefined;
+  const result = applyChangesOrUnchanged(
+    root,
+    {
+      ...ctx,
+      approval: {
+        input: approval,
+        // One item, from the change set the writer stores (ADR-0012).
+        items: (changes) => [
+          {
+            kind: "policy",
+            id: `sha256:${bareSha256(changes.get("policy.yaml") ?? new Uint8Array())}`,
+          },
+        ],
+      },
+    },
+    () => {
+      last = plan(root, given, absPath);
+      if (last.kind === "refused") return { errors: last.errors };
+      // A fresh object per result: the exported NO_CHANGE stays untouched.
+      if (last.kind === "unchanged") return { unchanged: { ...NO_CHANGE } };
+      return last.changes;
+    },
+  );
+  const warnings: Problem<WarningCode>[] = result.warnings;
+  if (!result.ok) {
+    const data = last?.kind === "refused" ? last.data : {};
+    return {
+      ...fail(command, asOf, result.errors, data),
+      warnings,
+    };
+  }
+  if (last === undefined || last.kind === "refused") {
+    throw new TypeError("setPolicy: the writer succeeded without a plan");
+  }
+  return succeed(command, asOf, { id: last.id, file: last.file }, warnings);
+}

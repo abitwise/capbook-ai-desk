@@ -171,17 +171,20 @@ function bookGate(
   spec: CommandSpec,
   book: string,
   profile: Profile,
+  flags: Record<string, string | boolean | undefined>,
 ): Errors | undefined {
+  const mutates =
+    typeof spec.mutates === "function" ? spec.mutates(flags) : spec.mutates;
   if (spec.opensBook) {
     const notBook = notABook(book);
     if (notBook) return notBook;
   }
-  if (spec.mutates) {
+  if (mutates) {
     // The writer runs the same check again under the lock (step 1).
     const denied = profileDenied(profile);
     if (denied) return denied;
   }
-  if (spec.opensBook && !spec.mutates) {
+  if (spec.opensBook && !mutates) {
     // CAP-009 inserts the read-side out-of-band scan here, before the config.
     const loaded = loadConfig(book);
     if (!loaded.ok) return loaded.errors;
@@ -411,10 +414,11 @@ async function evaluate(
 
   // Stage 5: the handler, behind the book gate. A throw is INTERNAL_ERROR, exit 1.
   try {
-    const refused = bookGate(spec, book, profile);
+    const refused = bookGate(spec, book, profile, flags);
     if (refused) return { spec, result: fail(name, asOf, refused) };
     const raw: unknown = await spec.run({
       book,
+      cwd: io.cwd,
       asOf,
       profile,
       now: io.now.toISOString(),

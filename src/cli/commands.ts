@@ -1,19 +1,28 @@
 // The command registry (ADR-0007). A later command keeps its logic in src/core and
 // registers a thin spec here; src/cli only parses, injects and prints.
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { ParseArgsOptionsConfig } from "node:util";
 import { fail, succeed, type CliResult } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
 import { escapeValue } from "../core/model/escape.js";
 import type { ApprovalInput } from "../core/book/approval.js";
+import { CHECK_ERRORS_MAX } from "../core/book/config.js";
 import { initBook } from "../core/book/init.js";
 import type { Profile } from "../core/book/writer.js";
+import {
+  setPolicy,
+  showPolicy,
+  validatePolicy,
+} from "../core/policy/commands.js";
 
 export type { Profile };
 
 export interface CommandArgs {
   /** Absolute book root: --book resolved against the working directory. */
   book: string;
+  /** The working directory, to resolve a caller's input file path. */
+  cwd: string;
   /** YYYY-MM-DD, a real calendar date. */
   asOf: string;
   profile: Profile;
@@ -45,8 +54,14 @@ export interface CommandSpec {
    * config for a read (ADR-0026 refusal order).
    */
   opensBook: boolean;
-  /** The command writes the book; `--profile readonly` refuses it (NFR-04). */
-  mutates: boolean;
+  /**
+   * The command writes the book; `--profile readonly` refuses it (NFR-04). A
+   * predicate on the command's own parsed flags when only some forms write
+   * (`policy set` without `--dry-run`).
+   */
+  mutates:
+    | boolean
+    | ((flags: Record<string, string | boolean | undefined>) => boolean);
   /** The command's own flags; the globals are added by the CLI. */
   options: ParseArgsOptionsConfig;
   positionals: { min: number; max: number };
@@ -110,8 +125,125 @@ export const initCommand: CommandSpec = {
   },
 };
 
+/**
+ * Refusal data of the capped policy check (ADR-0007 gf-arch42): the cut line
+ * directly after the last error line, then each kept SLEEVE_IN_USE pair.
+ */
+function policyRefusalText(result: CliResult): string {
+  const { errors_total: total, sleeves_in_use: pairs } = result.data;
+  const cut =
+    typeof total === "number" && total > CHECK_ERRORS_MAX
+      ? `  shown: ${CHECK_ERRORS_MAX} of ${total} errors; fix these and run the command again to see the rest.\n`
+      : "";
+  const lines = Array.isArray(pairs)
+    ? pairs
+        .map(
+          (p: { instrument?: unknown; sleeve?: unknown }) =>
+            `  instrument: ${escapeValue(String(p.instrument))}, sleeve: ${escapeValue(String(p.sleeve))}\n`,
+        )
+        .join("")
+    : "";
+  return cut + lines;
+}
+
+/** The `<file>` positional, as given and resolved against the working directory. */
+function inputFile(args: CommandArgs): { given: string; absPath: string } {
+  const given = args.positionals[0] ?? "";
+  return { given, absPath: path.resolve(args.cwd, given) };
+}
+
+const headLines = (data: Record<string, unknown>, id: unknown) =>
+  `head: ${escapeValue(String(id))}\nfile: ${escapeValue(String(data.file))}\n`;
+
+/** `capdesk policy validate [<file>]` (CAP-010). */
+export const policyValidateCommand: CommandSpec = {
+  name: "policy validate",
+  summary: "Check a policy file, or the book's policy head",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  options: {},
+  positionals: { min: 0, max: 1 },
+  run: (args) =>
+    validatePolicy(
+      args.book,
+      args.asOf,
+      args.positionals.length === 0 ? undefined : inputFile(args),
+    ),
+  text: (result) => {
+    const applied = result.data.defaults_applied;
+    return `the policy is valid\n${
+      Array.isArray(applied)
+        ? applied
+            .map((p) => `  default applied: ${escapeValue(String(p))}\n`)
+            .join("")
+        : ""
+    }`;
+  },
+  refusalText: policyRefusalText,
+};
+
+/** `capdesk policy show` (CAP-010). */
+export const policyShowCommand: CommandSpec = {
+  name: "policy show",
+  summary: "Print the book's policy head",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  options: {},
+  positionals: { min: 0, max: 0 },
+  run: (args) => showPolicy(args.book, args.asOf),
+  text: (result) =>
+    `${headLines(result.data, result.data.head)}\n${String(result.data.policy)}`,
+};
+
+const applies = (flags: Record<string, string | boolean | undefined>) =>
+  flags["dry-run"] !== true;
+
+/** `capdesk policy set <file> [--dry-run]`; gated when applying (CAP-010, ADR-0012). */
+export const policySetCommand: CommandSpec = {
+  name: "policy set",
+  summary: "Store a policy file as the book's new policy version",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: applies,
+  gated: applies,
+  options: { "dry-run": { type: "boolean" } },
+  positionals: { min: 1, max: 1 },
+  run: (args) => {
+    const { given, absPath } = inputFile(args);
+    return setPolicy(
+      args.book,
+      args.asOf,
+      {
+        command: "policy set",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+      },
+      // R-a: the approval goes to the writer on every apply, even when undefined.
+      args.approval,
+      given,
+      absPath,
+      { dryRun: !applies(args.flags) },
+    );
+  },
+  text: (result) =>
+    typeof result.data.version === "string"
+      ? `${headLines(result.data, result.data.id)}\n${result.data.version}`
+      : headLines(result.data, result.data.id),
+  refusalText: policyRefusalText,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
-export const DEFAULT_COMMANDS: Registry = [initCommand];
+export const DEFAULT_COMMANDS: Registry = [
+  initCommand,
+  policyValidateCommand,
+  policyShowCommand,
+  policySetCommand,
+];
 
 function readVersion(): string {
   // Same relative path from src/cli and dist/cli.
