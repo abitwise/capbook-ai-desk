@@ -166,10 +166,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: QE/E2E, since: 2026-11-29)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 4/4)
 - [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: Human owner, since: 2026-11-29)
