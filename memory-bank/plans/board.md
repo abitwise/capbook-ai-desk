@@ -166,8 +166,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 1/3)
 - [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Software Engineer, since: 2026-11-29)
 
-## In Review (WIP 1/3)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: QE/E2E, since: 2026-11-29)
+## In Review (WIP 0/3)
 
 
 ## In Security/NFR (WIP 1/2)
@@ -193,6 +192,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Tech Lead, since: 2026-11-29)
 
 ## Conventions
 
