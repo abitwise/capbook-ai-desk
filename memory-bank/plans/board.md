@@ -160,12 +160,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-062] positions diff command  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 3/3)
-- [CAP-008] doctor reports changes made around the core  (owner: Software Engineer, since: 2026-11-29)
+## In Development (WIP 2/3)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Software Engineer, since: 2026-11-29)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Software Engineer, since: 2026-11-29)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-008] doctor reports changes made around the core  (owner: QE/E2E, since: 2026-11-29)
 
 ## In Security/NFR (WIP 1/2)
 - [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: Security/NFR, since: 2026-11-29)
