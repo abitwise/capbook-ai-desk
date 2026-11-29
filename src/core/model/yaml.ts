@@ -1,4 +1,5 @@
 import {
+  isPair,
   isScalar,
   LineCounter,
   parseDocument,
@@ -73,9 +74,31 @@ const REASONS: Record<string, string> = {
  * surrogate escape such as `"\uD83D"`) fails, naming its line (ADR-0001 "YAML
  * strings"). Then any alias (`*name`) fails, naming its line, before `toJS`, so
  * nothing is expanded (ADR-0001 "YAML aliases", gf-arch42 and gf-arch43). The
- * caller decodes the bytes (fatal UTF-8) first.
+ * caller decodes the bytes (fatal UTF-8) first. An anchor whose name yaml's
+ * writer rejects, inside a map key that is a list or map, fails, naming its
+ * line, after the alias check. A stack overflow anywhere in the parse is
+ * refused with `the file is not valid YAML` and no line; any other error
+ * propagates.
  */
 export function parseBook(text: string): ParseBookResult {
+  try {
+    return parseBookPasses(text);
+  } catch (err) {
+    // A file nested too deep can overflow the stack in yaml's parser, in a
+    // visit pass or while building values (a deep map used as a key); refuse
+    // it like a compose overflow. Any other error is a bug and propagates.
+    if (!(err instanceof RangeError)) throw err;
+    return { ok: false, reason: "the file is not valid YAML" };
+  }
+}
+
+// yaml's own anchor-name rule, /[\x00-\x19\s,[\]{}]/ in `anchorIsValid`
+// (yaml/dist/doc/anchors.js): a character below U+001A, or one of these. The
+// control range is a code-unit test below because lint forbids control
+// characters in a regex.
+const ANCHOR_NAME_REJECTED = /[\s,[\]{}]/;
+
+function parseBookPasses(text: string): ParseBookResult {
   const lineCounter = new LineCounter();
   const doc = parseDocument(text, { ...BOOK_PARSE_OPTIONS, lineCounter });
   const first = doc.errors[0] ?? doc.warnings[0];
@@ -145,12 +168,29 @@ export function parseBook(text: string): ParseBookResult {
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
-  try {
-    return { ok: true, value: doc.toJS() };
-  } catch (err) {
-    // A deeply nested map used as a key overflows the stack here though compose
-    // did not (yaml turns the key into text); refuse it like a compose overflow.
-    if (!(err instanceof RangeError)) throw err;
-    return { ok: false, reason: "the file is not valid YAML" };
+  // A fourth pass: toJS turns a map key that is a list or map into text, and
+  // yaml throws on an anchor name inside it that its writer rejects.
+  let badAnchor: Node | undefined;
+  visit(doc, {
+    Node(_, node, path) {
+      if (
+        node.anchor !== undefined &&
+        (ANCHOR_NAME_REJECTED.test(node.anchor) ||
+          [...node.anchor].some((c) => c < "\u001a")) &&
+        path.some((p, i) => isPair(p) && path[i + 1] === p.key)
+      ) {
+        badAnchor = node;
+        return visit.BREAK;
+      }
+    },
+  });
+  if (badAnchor !== undefined) {
+    const reason =
+      "an anchor name in a map key holds whitespace or a control character";
+    const offset = badAnchor.range?.[0];
+    return offset === undefined
+      ? { ok: false, reason }
+      : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
+  return { ok: true, value: doc.toJS() };
 }
