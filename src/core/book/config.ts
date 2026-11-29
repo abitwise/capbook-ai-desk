@@ -21,8 +21,7 @@ export const DISPATCH_VALUES = ["auto", "role-load"] as const;
 export type Dispatch = (typeof DISPATCH_VALUES)[number];
 export const DISPATCH_HINT = `allowed: ${DISPATCH_VALUES.join(", ")}`;
 
-// Keys in schema order. approval_mode accepts only `chat`; until CAP-012 adds
-// APPROVAL_MODE_UNSUPPORTED any other value is CONFIG_INVALID (plan Q7).
+// Keys in schema order. approval_mode accepts only `chat` in M0 (ADR-0012).
 const ConfigSchema = z.strictObject({
   schema: z.literal(1),
   approval_mode: z.literal("chat"),
@@ -113,6 +112,16 @@ function checkConfig(value: unknown): ConfigResult {
         file: CONFIG_FILE,
         field,
         hint: DISPATCH_HINT,
+      });
+      continue;
+    }
+    if (field === "approval_mode" && present) {
+      problems.push({
+        code: "APPROVAL_MODE_UNSUPPORTED",
+        message: "approval_mode is not a supported value",
+        file: CONFIG_FILE,
+        field,
+        hint: "allowed: chat",
       });
       continue;
     }
