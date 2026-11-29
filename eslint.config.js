@@ -18,6 +18,20 @@ const coreGlobals = [
     message:
       "No access to the global object in src/core; values are passed in (ADR-0002, NFR-08).",
   })),
+  ...["require", "module"].map((name) => ({
+    name,
+    message:
+      "No module loaders in src/core; they reach a network module (ADR-0002 rule 2, gf-arch14, NFR-08).",
+  })),
+  {
+    name: "performance",
+    message: "Clock read; pass the time in (ADR-0002 rule 1, gf-arch14).",
+  },
+  {
+    name: "Temporal",
+    message:
+      "Temporal.Now reads the clock; pass the time in (ADR-0002 rule 1, gf-arch13).",
+  },
 ];
 const coreProperties = [
   ...[
@@ -43,6 +57,19 @@ const coreProperties = [
         "Locale-dependent; use byCodeUnit or explicit formatting (ADR-0002).",
     }),
   ),
+  ...[
+    ["process", "getBuiltinModule"],
+    ["process", "binding"],
+    ["process", "dlopen"],
+    ["process", "hrtime"],
+    ["process", "uptime"],
+    ["crypto", "getRandomValues"],
+  ].map(([object, property]) => ({
+    object,
+    property,
+    message:
+      "Module routes, raw bindings, clock and randomness reads are banned in src/core (ADR-0002 rule 2, gf-arch14).",
+  })),
 ];
 const coreSyntax = [
   {
@@ -53,27 +80,43 @@ const coreSyntax = [
     selector: "CallExpression[callee.name='Date']",
     message: "Date() reads the clock; pass the as-of date in (ADR-0002).",
   },
+  {
+    selector: "ImportExpression",
+    message:
+      "No dynamic import() in src/core; it reaches any module (ADR-0002 rule 2, gf-arch14, NFR-08).",
+  },
 ];
 const coreImportsBase = [
   ...banModules(
     ["os", "http", "https", "net", "dns", "tls", "dgram"],
     "No OS or network modules in src/core (ADR-0002, NFR-08).",
   ),
+  ...banModules(
+    ["module", "http2", "inspector", "vm", "worker_threads"],
+    "No module loaders, network, inspector or run-time code modules in src/core (ADR-0002 rule 2, gf-arch14, NFR-08).",
+  ),
   // Exact specifiers: node:util/types stays allowed for the rule 4 brand checks.
   ...banModules(
     ["util"],
     "Only node:util/types is allowed in src/core (ADR-0002 rule 2, gf-arch16).",
   ),
+  ...banModules(
+    ["perf_hooks"],
+    "Clock read; pass the time in (ADR-0002 rule 2, gf-arch26).",
+  ),
+  // An allow-list, not a ban-list: a name Node adds later stays refused.
   ...nodeAndBare(["crypto"]).map((name) => ({
     name,
-    importNames: ["randomUUID", "randomBytes", "randomInt"],
-    message: "Randomness is produced only in src/cli (ADR-0002).",
+    allowImportNames: ["createHash"],
+    message:
+      "src/core imports only createHash from node:crypto; randomness is produced in src/cli (ADR-0002 rule 2, gf-arch26).",
   })),
 ];
 const processNamedImports = nodeAndBare(["process"]).map((name) => ({
   name,
-  importNames: ["env", "argv", "cwd"],
-  message: "env, argv and cwd are read only in src/cli (ADR-0002).",
+  allowImportNames: ["default"],
+  message:
+    "src/core imports only the default export of node:process (ADR-0002 rule 2, gf-arch26).",
 }));
 
 // Tier (b): src/core/{model,context,artifacts} receive data, not paths.
@@ -83,6 +126,17 @@ const dataOnlyImports = [
     ["fs", "fs/promises", "child_process", "process"],
     "Only src/core/book touches disk, git and the process (ADR-0002).",
   ),
+];
+
+// Tiers (b) and (c) also ban the process global, as they ban node:process (gf-arch14).
+// The list holds all of coreGlobals because flat config replaces a rule's options.
+const dataOnlyGlobals = [
+  ...coreGlobals,
+  {
+    name: "process",
+    message:
+      "src/core/{model,context,artifacts} receive data, not the process (ADR-0002 rule 2, gf-arch14).",
+  },
 ];
 
 // Tier (c): src/core/model bans Math functions whose results the spec does not fix.
@@ -141,12 +195,13 @@ const modelSyntax = [
 const tier = ({
   files,
   imports,
+  globals = coreGlobals,
   properties = coreProperties,
   syntax = coreSyntax,
 }) => ({
   files,
   rules: {
-    "no-restricted-globals": ["error", ...coreGlobals],
+    "no-restricted-globals": ["error", ...globals],
     "no-restricted-properties": ["error", ...properties],
     "no-restricted-syntax": ["error", ...syntax],
     "no-restricted-imports": ["error", { paths: imports }],
@@ -203,11 +258,16 @@ export default defineConfig(
   tier({
     files: ["src/core/{context,artifacts}/**/*.{ts,mts,cts}"],
     imports: dataOnlyImports,
+    globals: dataOnlyGlobals,
   }),
   tier({
     files: ["src/core/model/**/*.{ts,mts,cts}"],
     imports: dataOnlyImports,
+    globals: dataOnlyGlobals,
     properties: modelProperties,
     syntax: modelSyntax,
   }),
+  // eval and new Function are banned in all of src, src/cli included (ADR-0002 rule 2,
+  // gf-arch14, L4; ASVS V1.3.2).
+  { files: ["src/**"], rules: { "no-eval": "error", "no-new-func": "error" } },
 );

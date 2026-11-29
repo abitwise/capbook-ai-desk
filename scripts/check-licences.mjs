@@ -126,7 +126,9 @@ export function check(lockfilePath) {
   const versionProblems =
     version === 2 || version === 3
       ? []
-      : [`lockfile not supported: lockfileVersion ${version}, need 2 or 3`];
+      : [
+          `lockfile not supported: lockfileVersion ${JSON.stringify(version)}, need 2 or 3`,
+        ];
   return [
     ...versionProblems,
     ...licenceProblems(isMap(lock) ? lock : {}),
