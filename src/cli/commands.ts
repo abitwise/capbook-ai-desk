@@ -49,7 +49,12 @@ export interface CommandSpec {
   mutates: boolean;
   /** The command's own flags; the globals are added by the CLI. */
   options: ParseArgsOptionsConfig;
-  positionals: { min: number; max: number };
+  /**
+   * The positional count: `min..max`, and when `counts` is given, only those
+   * counts (ADR-0007 gf-arch22). A count inside `min..max` that is not in
+   * `counts` is ARGUMENT_MISSING, checked in usage stage 3 from argv alone.
+   */
+  positionals: { min: number; max: number; counts?: readonly number[] };
   /** Unconditionally required flags, names without dashes (ADR-0007 gf-arch10). */
   requiredFlags?: readonly string[];
   /**
