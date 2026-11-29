@@ -538,3 +538,59 @@ it("a stored version under the bound still reads through the wrapped read", () =
   expect(probe.readBytes).toBe(s.bytes.length);
   expectAllClosed();
 });
+
+describe("the other refusals keep their fixed messages through both callers", () => {
+  it("readVersion: fstat says not regular after the listing", () => {
+    const s = storeVersion(root, v1(), "0001");
+    probe.reset();
+    probe.fakeFstat = true;
+    expect(readVersion(root, "positions", s.id, "positions")).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: "FILE_MODIFIED",
+          message: "the stored version is not a regular file",
+          file: s.file,
+          hint: HINT,
+        },
+      ],
+    });
+    expectAllClosed();
+  });
+
+  it("readVersion: a read that throws names only the errno", () => {
+    const s = storeVersion(root, v1(), "0001");
+    probe.reset();
+    probe.failRead = true;
+    expect(readVersion(root, "positions", s.id, "positions")).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: "FILE_MODIFIED",
+          message: "the stored version cannot be read (EIO)",
+          file: s.file,
+          hint: HINT,
+        },
+      ],
+    });
+    expectAllClosed();
+  });
+
+  it("readHeads: a read that throws names only the errno", () => {
+    writeState(root, { policy: null, positions: null });
+    probe.reset();
+    probe.failRead = true;
+    expect(readHeads(root)).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: "FILE_MODIFIED",
+          message: "the heads file cannot be read (EIO)",
+          file: STATE_YAML,
+          hint: HINT,
+        },
+      ],
+    });
+    expectAllClosed();
+  });
+});
