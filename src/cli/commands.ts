@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { ParseArgsOptionsConfig } from "node:util";
 import { fail, succeed, type CliResult } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
+import { escapeValue } from "../core/model/escape.js";
 import { initBook } from "../core/book/init.js";
 import type { Profile } from "../core/book/writer.js";
 
@@ -81,11 +82,12 @@ export const initCommand: CommandSpec = {
           warnings: result.warnings,
         };
   },
-  text: (result) => `initialised a book in ${String(result.data.book)}\n`,
+  text: (result) =>
+    `initialised a book in ${escapeValue(String(result.data.book))}\n`,
   refusalText: (result) => {
     const { entries } = result.data;
     return Array.isArray(entries)
-      ? entries.map((name) => `${String(name)}\n`).join("")
+      ? entries.map((name) => `${escapeValue(String(name))}\n`).join("")
       : "";
   },
 };
