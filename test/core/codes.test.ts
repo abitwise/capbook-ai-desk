@@ -57,6 +57,15 @@ const INPUT_FILE = [
   "INPUT_FILE_TOO_LARGE",
 ];
 
+// The 4 stored-version and position-store codes CAP-015 adds (ADR-0004, ADR-0014,
+// ADR-0026 gf-arch22 items 3 and 4): three exit-2 errors and one warning.
+const CAP015 = [
+  "FILE_MODIFIED",
+  "FILE_MISSING",
+  "NO_CHANGE",
+  "AS_OF_BEFORE_HEAD",
+];
+
 // The ADR-0026 hints, as docs/commands.md lists them under `### Input files`.
 const INPUT_FILE_HINTS: Record<string, string> = {
   INPUT_FILE_UNREADABLE: "check the path and its permissions",
@@ -97,14 +106,33 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes and the 3 input-file codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes and the 4 CAP-015 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
-    expect(keys).toHaveLength(42);
+    expect(CAP015).toHaveLength(4);
+    expect(keys).toHaveLength(46);
     expect([...keys].sort()).toEqual(
-      [...SEED, ...CAP007, ...INPUT_FILE].sort(),
+      [...SEED, ...CAP007, ...INPUT_FILE, ...CAP015].sort(),
     );
+  });
+
+  it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
+    const expected: Record<string, { kind: string; exit: 2 | null }> = {
+      FILE_MODIFIED: { kind: "error", exit: 2 },
+      FILE_MISSING: { kind: "error", exit: 2 },
+      NO_CHANGE: { kind: "warning", exit: null },
+      AS_OF_BEFORE_HEAD: { kind: "error", exit: 2 },
+    };
+    for (const code of CAP015) {
+      const want = expected[code];
+      expect(CODES[code as keyof typeof CODES]).toEqual(want);
+      expect(docRows()).toContainEqual({
+        code,
+        kind: want?.kind,
+        exit: want?.exit === null ? "none" : "2",
+      });
+    }
   });
 
   it("has the 3 input-file codes as exit-2 errors with their ADR-0026 hints documented", () => {
@@ -140,7 +168,7 @@ describe("code registry (criterion 5)", () => {
     const warnings = keys.filter(
       (k) => CODES[k as keyof typeof CODES].kind === "warning",
     );
-    expect(warnings).toEqual(["DISPATCH_FORCED", "LOCK_BROKEN"]);
+    expect(warnings).toEqual(["DISPATCH_FORCED", "LOCK_BROKEN", "NO_CHANGE"]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
     expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);
   });
