@@ -148,22 +148,22 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
-## Ready (WIP 7/8)
+## Ready (WIP 6/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-062] positions diff command  (owner: BA/PM, since: 2026-11-28)
-- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 2/6)
+## Ready for Dev (WIP 3/6)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
+- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Tech Lead, since: 2026-11-29)
 
 ## In Development (WIP 0/3)
 
