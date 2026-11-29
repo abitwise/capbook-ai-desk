@@ -173,14 +173,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 1/4)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
 
-## In UAT (WIP 3/4)
-- [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: Human owner, since: 2026-11-29)
-- [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Human owner, since: 2026-11-29)
-- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Human owner, since: 2026-11-29)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-29)
@@ -198,9 +198,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-005] Determinism primitives for canonical output and hashing  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-004] CI pipeline on the Node and OS matrix  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-054] Interim private flag in package.json  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Orchestrator, since: 2026-11-29)
