@@ -1,0 +1,8 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-080
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-29T23:16:17.439Z | decision | tech-lead | high |  | Tech Lead plan, CAP-080 (Workflow 04 step 2), subtask cap-080-tl, 2026-11-29. This is the first plan for this ticket, so it has no `Move:` line. Planned against local main 9614e79 (batch 12: CAP-008 and CAP-076 in). I read the code with `git show main:<path>`. The engineer branches `grugops/ticket-to-pr-CAP-080` from 9614e79. |
