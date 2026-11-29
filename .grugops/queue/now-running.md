@@ -3,3 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
+| gf-plan33 | claude-code | claude-code |  | 2026-11-29T14:18:21.662Z |
+| gf-arch35 | claude-code | claude-code |  | 2026-11-29T14:18:21.707Z |

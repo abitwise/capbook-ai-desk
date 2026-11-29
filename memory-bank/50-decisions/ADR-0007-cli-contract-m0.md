@@ -66,6 +66,10 @@ The text below is not edited.
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers Q1 to Q3 of CAP-066 (context `gf-plan26`, note 20261129T113710Z-ba-pm-decision-c71852b6). The inputs are CAP-007 Security/NFR S2 (context `cap-007`, note 20261129T112757Z-security-nfr-decision-0d856c4a) and CAP-015 Security/NFR N4 (context `cap-015`, note 20261129T113332Z-security-nfr-decision-de1895b0). One rule covers both, for the two fixed-schema core files `.capdesk/config.yaml` and `.capdesk/state.yaml`. The 64-code-point cut covers a key read from them. Their check lists at most 200 problems plus one count problem. Each is read with a 64 KiB bound. Stored versions get a 16 MiB read bound. The Output section gains two bullets, marked "(gf-arch32)". The full rules are in ADR-0020 rule 1 (the config file), ADR-0006 gf-arch22 item 4 (`state.yaml` and versions) and ADR-0004 gf-arch24 items 2 and 6 (the book read and doctor). No new code. No owner decision changes, and the owner is not needed.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch31): refusal-data lines start with a fixed label (CAP-007 QE G3). Option (b) of the Tech Lead's note 20261129T110935Z-tech-lead-decision-5cc3955f; (a) and (c) rejected. The backslash residual stays accepted under Not reversible. Approved by the owner on 2026-11-29 as an owner-made rule change (context `owner-decisions`, note 20261129T141506Z-orchestrator-decision-06e86e8b, item 3). The edits are marked "(gf-arch31, owner-approved 2026-11-29)".
+
+Amended 2026-11-29 (Architect/Design, subtask gf-arch33), with the owner's yes on gf-arch31 option (b) and on this text. Every stderr line starts with fixed text written in code, with and without `--json`. A thrown error's stack is written as `  stack: ` lines after the problem lines, each part value-escaped, and the `--json` serialisation fallback line becomes `  error: …` (CAP-007 Security/NFR S1, context `cap-007`, note 20261129T112757Z-security-nfr-decision-0d856c4a). Compliance C2 (absolute paths in raw Node errors) is accepted as a residual. The edits are marked "(gf-arch33, owner-approved 2026-11-29)".
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -92,7 +96,7 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers Q1 to Q3 of CA
      - any text a command's text renderer copies from argv, an input file, the book or a directory listing.
 
      It escapes U+0000 to U+001F and U+007F to U+009F as `\xNN`, with two lowercase hex digits. That includes tab (`\x09`), LF (`\x0a`) and CR (`\x0d`). Every other member of the set is escaped as `\u{…}`, in lowercase hex with at least 4 digits (`\u{202e}`, `\u{e0041}`).
-  2. **The document pass.** It replaces CAP-006's `clean()` and applies to the whole stdout text and the whole stderr. It uses the same escapes, except that LF and tab are kept, because they are structural there. It is a backstop. A stack trace on stderr goes through this pass only.
+  2. **The document pass.** It replaces CAP-006's `clean()` and applies to the whole stdout text and the whole stderr. It uses the same escapes, except that LF and tab are kept, because they are structural there. It is a backstop. ~~A stack trace on stderr goes through this pass only.~~ (gf-arch33, owner-approved 2026-11-29) A stack trace does not rely on it: it is written as stack lines (the gf-arch33 bullet below).
   - **Line structure.** A problem renders as exactly one `capdesk: <CODE>: …` line, plus at most one hint line. The renderer writes the line breaks; they are never taken from a value. So text in a cell, a header or a file name cannot start a forged `capdesk:` line (Security/NFR L4).
   - **Not reversible.** A literal backslash is not escaped, so text output cannot be parsed back. That is accepted, because nothing parses it. The JSON value is the exact one.
   - **Display only.** An exact command (`add_command`, `map_command`, `retry_command`) that holds a member of the set is shown escaped in text mode, so it is not a copy-paste-exact command there. The JSON value stays exact. POSIX shell quoting per argument is still CAP-017's (Security/NFR).
@@ -117,10 +121,18 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers Q1 to Q3 of CA
   - A command may give a text renderer for its refusal: the optional `CommandSpec.refusalText`.
   - Without `--json`, when `ok` is false, its lines go to stderr after the problem lines. With `--json` it is not called, and `data` carries the same values.
   - It is a text renderer, so each value it copies from argv, an input file, the book or a directory listing goes through the value escape. The whole of stderr goes through the document pass (gf-arch15).
-  - It never writes a `capdesk: <CODE>:` problem line.
+  - It never writes a `capdesk: <CODE>:` problem line. (gf-arch31, owner-approved 2026-11-29) Each line it writes starts with fixed literal text written in code: two spaces, a lowercase label and `: `, as the hint line does. So no copied value starts a stderr line, and no value can make a line that reads as a problem line or a hint line (the gf-arch22 Text form rule, on stderr).
   - A non-string return is `INTERNAL_ERROR`, exit 1, as for the success renderer.
   - When the gf-arch17 cut line is present, it stays directly after the last error line, and the refusal text follows it.
-  - In M0, `init` uses it to print `INIT_TARGET_NOT_EMPTY`'s `data.entries[]`, one per line. CAP-017 may use it for the refused-import list.
+  - In M0, `init` uses it to print `INIT_TARGET_NOT_EMPTY`'s `data.entries[]`, one per line. (gf-arch31, owner-approved 2026-11-29) Each line is `  entry: <name>`. CAP-017 may use it for the refused-import list.
+- (gf-arch33, owner-approved 2026-11-29) **Every stderr line starts with fixed text written in code** (CAP-007 Security/NFR S1; the gf-arch31 rule, made general). This holds with and without `--json`.
+  - A stderr line is a problem line `capdesk: <CODE>: …`, a hint line `  hint: …`, a refusal-data line `  <label>: …` (gf-arch21, gf-arch31), a stack line `  stack: …`, or, with `--json` only, the serialisation fallback line `  error: …`.
+  - The renderer writes every line break. After its fixed start, a line holds only values that went through the value escape. No line break is taken from a value, a thrown message or a stack.
+  - **Stack lines.** On `INTERNAL_ERROR` from a throw, `run()` takes the stack text (a thrown non-Error, or a stack that cannot be read, gives the message), splits it at each LF, and writes each part as `  stack: <part>`, value-escaped, one line per part, in order, empty parts included. A frame `    at f (file:1:2)` prints as `  stack:     at f (file:1:2)`.
+  - **Order.** Stack lines come last on stderr, after every problem, hint and refusal-data line. In text mode the first stderr line is the `capdesk: INTERNAL_ERROR:` line.
+  - **With `--json`.** stdout does not change. stderr holds only the stack lines and, when serialisation fails, one line `  error: result could not be serialised: <thrown message>`, value-escaped. No `capdesk:` line goes to stderr.
+  - **The `INTERNAL_ERROR` message copies the thrown message.** It is the one problem whose `message` is not fixed text (an exception to the gf-arch15 data-slot rule, for a bug path). Text mode writes it through the value escape; `--json` carries it exact (ADR-0002 rule 4). It is not cut. Code that throws on purpose uses a fixed message. In M0 a Node fs error can name only the caller's `--book` path or working directory.
+  - **Accepted residuals.** The text after `  stack: ` is untrusted data: a message holding LF can make a line that looks like a frame, never a problem, hint or refusal-data line. Stack frames and fs error messages can hold absolute paths that name the home directory (CAP-015 Compliance C2). They reach only the caller's own stderr and `--json`, never the book. No redaction.
 - (gf-arch15) **Echoed input text in `field` is capped** (Security/NFR L2 second option, and AR3).
   - When a command copies text from an input file into an error's or warning's `field`, it keeps at most the first 64 code points and appends `...`. The message then says that the text was cut, as fixed text.
   - A code point is never split. Decoded input holds no lone surrogate (ADR-0026, CAP-016).
@@ -303,6 +315,9 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers Q1 to Q3 of CA
 - (gf-arch22) One argument means `<a>` against the head. Not chosen. It is in neither the design nor this ADR. The count set is the seam if BA/PM wants it later: the set becomes {0, 1, 2}.
 - (gf-arch22) Compare diff figures as numbers. Rejected (Equality, above).
 - (gf-arch22) Leave `accounts[].as_of` out of the diff. Rejected. Two different versions would diff as empty.
+- (gf-arch33, owner-approved 2026-11-29) Value-escape the message part of the stack, or print the escaped message plus bare frames. Rejected. Both need to find the message inside the stack, which a custom name, a cause chain, `Error.prepareStackTrace` or an overwritten `stack` breaks. Not by construction.
+- (gf-arch33, owner-approved 2026-11-29) Drop the stack unless a debug flag is set. Rejected for M0. It adds a contract surface for a bug path, removes the only diagnostic of a first failure, and leaves the absolute book path in the message, so it does not close C2. The seam is one condition in `run()`.
+- (gf-arch33, owner-approved 2026-11-29) Redact the home directory as `~`. Rejected. It is a denylist rewrite, and it would make the `--json` message differ from the library result.
 
 ## Consequences
 
@@ -345,3 +360,5 @@ Commands and flags are additive until M7. Renaming one before M7 means updating 
 (gf-arch21) `refusalText` is optional. Removing it drops only the text-mode lines. The JSON result does not change, and no book data holds text output.
 
 (gf-arch22) The count set is optional on a spec. Dropping it from `positions diff` makes one argument reach the handler. The diff shape and equality change by an amendment here and new golden files. No book file holds diff output.
+
+(gf-arch33, owner-approved 2026-11-29) The stderr labels and order roll back by changing one function in `src/cli/main.ts` and the tests that pin `  stack: `. No book data and no JSON byte holds stderr text.
