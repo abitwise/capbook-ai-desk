@@ -93,15 +93,21 @@ export function parseLedger(text: string): LedgerEntry[] {
     .split("\n")
     .map((line, i) => {
       let wellFormed = true;
-      const entry = JSON.parse(line, (key, value: unknown) => {
-        if (
-          !key.isWellFormed() ||
-          (typeof value === "string" && !value.isWellFormed())
-        ) {
-          wellFormed = false;
-        }
-        return value;
-      }) as Partial<LedgerEntry> | null;
+      let entry: Partial<LedgerEntry> | null;
+      try {
+        entry = JSON.parse(line, (key, value: unknown) => {
+          if (
+            !key.isWellFormed() ||
+            (typeof value === "string" && !value.isWellFormed())
+          ) {
+            wellFormed = false;
+          }
+          return value;
+        }) as Partial<LedgerEntry> | null;
+      } catch {
+        // V8's SyntaxError quotes the line: nothing of it leaves (NFR-14).
+        entry = null;
+      }
       if (
         !wellFormed ||
         typeof entry !== "object" ||
