@@ -145,7 +145,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
-- [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: BA/PM, since: 2026-11-29)
 
 ## Ready (WIP 8/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
@@ -155,13 +154,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-062] positions diff command  (owner: BA/PM, since: 2026-11-28)
 - [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: BA/PM, since: 2026-11-29)
-- [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: BA/PM, since: 2026-11-29)
+- [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 0/6)
+## Ready for Dev (WIP 1/6)
+- [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Tech Lead, since: 2026-11-29)
 
 ## In Development (WIP 3/3)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Software Engineer, since: 2026-11-29)
