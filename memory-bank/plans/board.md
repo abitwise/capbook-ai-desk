@@ -154,7 +154,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
-- [CAP-081] Three load-sensitive tests made deterministic under host load - config-bounds 5000 keys, approval-qe 1 MiB, cap076-qe fd count  (owner: BA/PM, since: 2026-11-29)
+- [CAP-081] Load-stable tests: config-bounds and approval-qe timeouts, cap076-qe fd count  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
