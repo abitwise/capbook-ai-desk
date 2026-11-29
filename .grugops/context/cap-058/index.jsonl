@@ -4,3 +4,5 @@
 {"id":"20261128T232613Z-orchestrator-observation-1b80b379","kind":"observation","by":"orchestrator","at":"2026-11-28T23:26:13.979Z","verified_by":"","confidence":"high","refs":["CAP-058"],"supersedes":null}
 {"id":"20261128T233126Z-qe-e2e-observation-ba668e22","kind":"observation","by":"qe-e2e","at":"2026-11-28T23:31:26.815Z","verified_by":"","confidence":"high","refs":["CAP-058","test/build/invisible-chars.test.ts","test/core/positions/rows.test.ts","test/core/positions/rows-qe.test.ts"],"supersedes":null}
 {"id":"20261128T233245Z-orchestrator-observation-b7c980d8","kind":"observation","by":"orchestrator","at":"2026-11-28T23:32:45.034Z","verified_by":"","confidence":"high","refs":["CAP-058"],"supersedes":null}
+{"id":"20261129T100240Z-orchestrator-decision-881da268","kind":"decision","by":"orchestrator","at":"2026-11-29T10:02:40.291Z","verified_by":"","confidence":"high","refs":["CAP-058"],"supersedes":null}
+{"id":"20261129T100331Z-orchestrator-observation-f34b0ef4","kind":"observation","by":"orchestrator","at":"2026-11-29T10:03:31.940Z","verified_by":"","confidence":"high","refs":["CAP-058"],"supersedes":null}

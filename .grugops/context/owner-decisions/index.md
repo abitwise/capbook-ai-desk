@@ -18,6 +18,7 @@
 | 2026-11-28T22:30:48.342Z | decision | orchestrator | high |  | Owner decisions (ninth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim: "CAP-007 yes, fix ; CAP-056 and CAP-055: accept both" |
 | 2026-11-28T22:40:32.414Z | decision | orchestrator | high |  | Owner decisions (tenth set), 2026-11-28. Human: Olger Oeselg (owner), 2026-11-28. Owner's words, verbatim (a /loop instruction): "Continue work, for questions with medium or low impact select your recommended option. For high and critical questions, let them remain. If you can't continue work then stop." |
 | 2026-11-28T22:46:56.513Z | decision | orchestrator | high |  | Owner decisions (eleventh set), 2026-11-28. Human: Olger Oeselg (owner). Owner's words, verbatim: "Accept CAP-054 ("private": true) and CAP-057 (file reader, with three low risks)". |
+| 2026-11-29T10:02:23.986Z | decision | orchestrator | high |  | Owner decisions (twelfth set), 2026-11-29. Human: Olger Oeselg (owner). Owner's words, verbatim: "1. yes, hand it back to senior engineer, R2 - fix now , accept all risks, K2 accept now with followup ticket ; 2. send it back to architect ; 3. accept CAP-058 and CAP-059 ; 4. pushed ; I allow you to do similar decisions 1, 2 and 3" |
 
 ## Superseded (history)
 

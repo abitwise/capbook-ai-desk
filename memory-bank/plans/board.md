@@ -154,28 +154,28 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 0/2)
+## In Design (WIP 1/2)
+- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Architect, since: 2026-11-29)
 
 ## Ready for Dev (WIP 3/6)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
 - [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Software Engineer, since: 2026-11-28)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 0/3)
 
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 2/4)
-- [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Human owner, since: 2026-11-28)
-- [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Human owner, since: 2026-11-28)
+## Ready for UAT (WIP 0/4)
 
 ## In UAT (WIP 2/4)
-- [CAP-054] Interim private flag in package.json  (owner: Human owner, since: 2026-11-28)
-- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Human owner, since: 2026-11-28)
+- [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Human owner, since: 2026-11-29)
+- [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Human owner, since: 2026-11-29)
 
 ## Ready to Release (WIP 0/4)
 
@@ -187,10 +187,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Orchestrator, since: 2026-11-28)
+- [CAP-054] Interim private flag in package.json  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Tech Lead, since: 2026-11-28)
-- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Tech Lead, since: 2026-11-28)
 
 ## Conventions
 

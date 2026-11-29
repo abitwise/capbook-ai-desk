@@ -22,3 +22,6 @@
 | 2026-11-28T23:14:07.680Z | decision | security-nfr | high |  | Security/NFR review of CAP-007 (subtask cap-007-sec2, Workflow 04 In Security/NFR). Result: BLOCKED. One required fix (R1, high), one ruling with a fix I recommend for the same round (R2, medium), and eight risks for the owner to accept. |
 | 2026-11-28T23:15:08.021Z | failed-attempt | orchestrator | high |  | Cause: gate |
 | 2026-11-28T23:18:35.982Z | decision | tech-lead | high |  | Move: hand-off |
+| 2026-11-29T10:02:40.177Z | decision | orchestrator | high |  | Human answer (Workflow 04 step 15, gate-failure stop): **yes**. |
+| 2026-11-29T10:03:47.028Z | decision | tech-lead | high |  | Confirmed: yes |
+| 2026-11-29T10:04:35.195Z | decision | orchestrator | high |  | Pull decision (Workflow 04 step 16), 2026-11-29: CAP-007 Blocked -> Ready for Dev -> In Development. Hand-off 20261128T231835Z-tech-lead-decision-4a25662a confirmed by the owner (20261129T100240Z-orchestrator-decision-ecadf64c) and by the Tech Lead (20261129T100347Z-tech-lead-decision-e5457cdc). New senior engineer subtask cap-007-r3 on grugops/ticket-to-pr-CAP-007 from head ff1d081. Scope: H1 and H2 (R1, required), H4 (R2, owner chose fix now), H3 optional. test/cli/book-sec.test.ts and the QE test files stay byte-unchanged. In Development WIP 2/3. |
