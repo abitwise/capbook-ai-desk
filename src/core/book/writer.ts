@@ -36,6 +36,7 @@ import {
   type LedgerFile,
 } from "./ledger.js";
 import { releaseLock, takeLock } from "./lock.js";
+import { notABook } from "./open.js";
 import { pathProblems } from "./paths.js";
 
 /** M0 profiles; M2 adds `monitor` and the design 10.4 path table. */
@@ -277,9 +278,12 @@ export const NO_CHANGE: Problem<WarningCode> = {
 };
 
 /**
- * Steps 1 and 2, the config and the approval check, then `step` on the locked
+ * The book check (NOT_A_BOOK, ADR-0026 gf-arch8) and the profile check, then
+ * steps 1 and 2, the config and the approval check, then `step` on the locked
  * book with the checked instruction (undefined when `ctx.approval` is absent);
- * the lock is always released.
+ * the lock is always released. The book check is first, so a root that is not
+ * a book (a linked `.capdesk` or ledger) is refused before the profile check
+ * and before any lock, ledger or config is touched (NFR-14).
  */
 function onLockedBook<R>(
   root: string,
@@ -290,6 +294,8 @@ function onLockedBook<R>(
     instruction: string | undefined,
   ) => R,
 ): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
+  const notBook = notABook(root);
+  if (notBook) return { ok: false, errors: notBook, warnings: [] };
   const denied = profileDenied(ctx.profile);
   if (denied) return { ok: false, errors: denied, warnings: [] };
   const locked = takeLock(root, ctx.host, ctx.pid);
