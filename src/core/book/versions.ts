@@ -178,7 +178,8 @@ export function readHeads(root: string): HeadsResult {
 
 /**
  * The entries of `<kind>/` named `<NNNN>-<id16>.yaml`, in name order, with their
- * lstat kind. A missing, unlistable or linked directory holds no candidates.
+ * lstat kind. An entry whose lstat failed is kept, with its errno. A missing,
+ * unlistable or linked directory holds no candidates.
  */
 export function candidates(root: string, kind: VersionKind): DirEntry[] {
   const listed = listDir(root, kind);
@@ -232,6 +233,16 @@ export function readVersion(
       break;
     }
     const file = `${kind}/${entry.name}`;
+    // Listed, but its lstat failed: named, never opened (its kind is "other").
+    if (entry.errno !== undefined) {
+      errors.push(
+        fileModified(
+          file,
+          `the stored version cannot be read (${entry.errno})`,
+        ),
+      );
+      continue;
+    }
     if (entry.kind !== "file") {
       errors.push(
         fileModified(file, "the stored version is not a regular file"),
