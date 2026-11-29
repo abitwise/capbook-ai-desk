@@ -27,6 +27,7 @@ The design fixes TypeScript on Node 22+, a library with a thin `capdesk` CLI (§
 | Lint | ESLint 10 flat config + `typescript-eslint` (type-aware) + `@eslint/js` | MIT | Carries the determinism and boundary rules of ADR-0002. |
 | Format | Prettier 3 | MIT | |
 | YAML | `yaml` 2.x (runtime) | ISC, 0 deps | Parse with YAML 1.2 core schema, `uniqueKeys: true`, no custom tags, no merge keys (avoids the YAML 1.1 `NO` → `false` trap for country codes). |
+| YAML strings (gf-arch37, owner-instructed 2026-11-29) | `parseBook` also refuses any string scalar, key or value, that is not well-formed UTF-16 (an unpaired surrogate escape such as `"\uD83D"`) | — | It returns `ok: false` with the fixed reason `a string holds an unpaired surrogate escape` and the scalar's line. Each caller maps this to its existing parse-failure code (for example `CONFIG_INVALID` for the config, `YAML_MALFORMED` for a batch). See ADR-0007 gf-arch15. |
 | Schemas | `zod` 4.x (runtime) | MIT, 0 deps | One source for validation and readable errors (NFR-10); `z.toJSONSchema` can feed `docs/book-format.md`. |
 | CLI parsing | `node:util` `parseArgs` | — | Zero dependencies. |
 | CSV | hand-written RFC 4180 reader in `src/core/positions` | — | One small function, property-tested; avoids a runtime dependency. |

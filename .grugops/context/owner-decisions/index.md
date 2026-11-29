@@ -20,6 +20,7 @@
 | 2026-11-28T22:46:56.513Z | decision | orchestrator | high |  | Owner decisions (eleventh set), 2026-11-28. Human: Olger Oeselg (owner). Owner's words, verbatim: "Accept CAP-054 ("private": true) and CAP-057 (file reader, with three low risks)". |
 | 2026-11-29T10:02:23.986Z | decision | orchestrator | high |  | Owner decisions (twelfth set), 2026-11-29. Human: Olger Oeselg (owner). Owner's words, verbatim: "1. yes, hand it back to senior engineer, R2 - fix now , accept all risks, K2 accept now with followup ticket ; 2. send it back to architect ; 3. accept CAP-058 and CAP-059 ; 4. pushed ; I allow you to do similar decisions 1, 2 and 3" |
 | 2026-11-29T14:15:06.348Z | decision | orchestrator | high |  | Owner decisions (thirteenth set), 2026-11-29. Human: Olger Oeselg (owner). Owner's words, verbatim: "1. Accept CAP-007 ; 2. Accept CAP-052 ; 3. Yes ; 4. Yes ; 5. pushed by Olger" |
+| 2026-11-29T16:54:23.510Z | decision | orchestrator | high |  | Owner decisions (fourteenth set), 2026-11-29. Human: Olger Oeselg (owner). The owner was asked four questions: (1) push local main 63dfea3; (2) accept CAP-071, CAP-066, CAP-065, CAP-015 under UAT option A; (3) accept CAP-012 subject to its rebase round; (4) gf-arch37 option (a) for R-066-1, yes / no / (a) without the ledger route. Owner's words, verbatim: "decide best recommendations, i can push main, but don't stop please" |
 
 ## Superseded (history)
 
