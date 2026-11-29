@@ -5,4 +5,3 @@
 | --- | --- | --- | --- | --- |
 | cap-067-qe | claude-code | claude-code |  | 2026-11-29T17:57:09.480Z |
 | cap-072-sec2 | claude-code | claude-code |  | 2026-11-29T18:03:13.175Z |
-| gf-plan42 | claude-code | claude-code |  | 2026-11-29T18:03:42.670Z |
