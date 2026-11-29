@@ -65,9 +65,17 @@ export function storeScopedVersion(
     }
     const built = buildScoped(head, heads.positions, change);
     if (built.kind === "refused") return { errors: [built.error] };
-    if (built.kind === "unchanged") return { unchanged: NO_CHANGE };
+    // A fresh object per result: the exported NO_CHANGE stays untouched.
+    if (built.kind === "unchanged") return { unchanged: { ...NO_CHANGE } };
     const { bytes, id } = serializeVersion(built.version);
     const file = `positions/${nextNumber(root, "positions")}-${id.slice(7, 23)}.yaml`;
+    // Refuse what a later read would refuse, before anything is written. The
+    // message is fixed: no row value, account or path (CAP-015 T8).
+    if (!parseVersion(bytes, file).ok) {
+      throw new TypeError(
+        "storeScopedVersion: the built version does not fit position version schema 1",
+      );
+    }
     stored = { id, file };
     const state = stateYaml({ policy: heads.policy, positions: id });
     return new Map([
