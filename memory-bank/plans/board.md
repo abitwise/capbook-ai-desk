@@ -162,14 +162,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-062] positions diff command  (owner: Tech Lead, since: 2026-11-28)
 
 ## In Development (WIP 3/3)
-- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Software Engineer, since: 2026-11-29)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Software Engineer, since: 2026-11-29)
 - [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Software Engineer, since: 2026-11-29)
+- [CAP-008] doctor reports changes made around the core  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-008] doctor reports changes made around the core  (owner: Security/NFR, since: 2026-11-29)
+## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 1/4)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
@@ -204,6 +203,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-054] Interim private flag in package.json  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
+- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Orchestrator, since: 2026-11-29)
 
 ## Conventions
 
