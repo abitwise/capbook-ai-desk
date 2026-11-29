@@ -2,3 +2,5 @@
 {"id":"20261129T232548Z-software-engineer-decision-ea6ecd22","kind":"decision","by":"software-engineer","at":"2026-11-29T23:25:48.234Z","verified_by":"","confidence":"high","refs":["CAP-080"],"supersedes":null}
 {"id":"20261129T232833Z-orchestrator-observation-0795a169","kind":"observation","by":"orchestrator","at":"2026-11-29T23:28:33.604Z","verified_by":"","confidence":"high","refs":["CAP-080","1d96a75"],"supersedes":null}
 {"id":"20261129T234243Z-qe-e2e-observation-0a6cbdf2","kind":"observation","by":"qe-e2e","at":"2026-11-29T23:42:43.439Z","verified_by":"","confidence":"high","refs":["CAP-080"],"supersedes":null}
+{"id":"20261129T234918Z-security-nfr-decision-401e7abd","kind":"decision","by":"security-nfr","at":"2026-11-29T23:49:18.820Z","verified_by":"","confidence":"high","refs":["CAP-080","NFR-14"],"supersedes":null}
+{"id":"20261129T234959Z-orchestrator-decision-f25e7eb0","kind":"decision","by":"orchestrator","at":"2026-11-29T23:49:59.399Z","verified_by":"","confidence":"high","refs":["CAP-080","NFR-14"],"supersedes":null}

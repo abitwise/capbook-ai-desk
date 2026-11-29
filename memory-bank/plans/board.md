@@ -166,14 +166,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 2/2)
+## In Security/NFR (WIP 1/2)
 - [CAP-062] positions diff command  (owner: Security/NFR, since: 2026-11-29)
-- [CAP-080] Book read hardening: listDir drops only ENOENT; ENXIO and EOPNOTSUPP opens are not-regular  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 1/4)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
 
-## In UAT (WIP 3/4)
+## In UAT (WIP 4/4)
+- [CAP-080] Book read hardening: listDir drops only ENOENT; ENXIO and EOPNOTSUPP opens are not-regular  (owner: Human owner, since: 2026-11-29)
 - [CAP-078] parseLedger gives fixed text for a non-JSON ledger line - no ledger bytes in the message (R-076-2)  (owner: Human owner, since: 2026-11-29)
 - [CAP-008] doctor reports changes made around the core  (owner: Human owner, since: 2026-11-29)
 - [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Human owner, since: 2026-11-29)
