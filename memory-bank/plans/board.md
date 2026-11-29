@@ -164,7 +164,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 3/3)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Software Engineer, since: 2026-11-29)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Software Engineer, since: 2026-11-29)
-- [CAP-076] Ledger read and append that never block or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Software Engineer, since: 2026-11-29)
+- [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 0/3)
 
