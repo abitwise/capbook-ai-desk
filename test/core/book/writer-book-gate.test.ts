@@ -5,6 +5,7 @@
 import {
   cpSync,
   existsSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -149,12 +150,12 @@ describe("CAP-064 T1: the writer's book check", () => {
     it("storeScopedVersion gives NOT_A_BOOK and adds nothing under positions/", () => {
       const { root, copy } = linkedDir();
       const before = snapshot(copy);
+      const positions = readdirSync(path.join(root, "positions"));
       expect(errorsOf(storeScopedVersion(root, ctx, scoped))).toEqual(
         notABook(root),
       );
       expect(snapshot(copy)).toEqual(before);
-      expect(existsSync(path.join(copy, "positions"))).toBe(false);
-      expect(existsSync(path.join(root, "positions"))).toBe(false);
+      expect(readdirSync(path.join(root, "positions"))).toEqual(positions);
     });
 
     it("positive row: an ordinary book writes, 1 ledger line and 1 commit", () => {
