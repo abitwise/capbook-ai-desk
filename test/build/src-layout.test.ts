@@ -1,6 +1,7 @@
 // ADR-0002 rule 2 (gf-arch15, CAP-056): the lint tiers are drawn by folder and file
 // extension, so the tracked files under src/ must keep that layout, use a TypeScript
 // extension, and src/core must import only src/core, node:*, yaml and zod.
+// CAP-073 (gf-arch40) adds lower-case folder names and data-only imports through relative paths.
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -33,6 +34,19 @@ const coreBuiltins = [
 ];
 const dataOnlyBuiltins = ["node:crypto", "node:util/types"];
 const dataOnlyTier = /^src\/core\/(?:model|context|artifacts)\//;
+
+// gf-arch40 (CAP-063 QE gap 3): a data-only file imports only data-only files and the
+// ADR-0007 contract modules; a contract module imports only the other one.
+const contractFiles = ["src/core/codes.ts", "src/core/result.ts"];
+const contractTargets = ["src/core/codes.js", "src/core/result.js"];
+function relativeOk(file: string, target: string): boolean {
+  if (dataOnlyTier.test(file)) {
+    return dataOnlyTier.test(target) || contractTargets.includes(target);
+  }
+  const own = contractFiles.indexOf(file);
+  if (own !== -1) return target === contractTargets[1 - own];
+  return /^src\/core(?:\/|$)/.test(target);
+}
 
 // CAP-063 QE gap 1 (ADR-0002 rule 2, gf-arch15 and gf-arch30): ts.preProcessFile is a token
 // scan, not a parser. It skips `export * as ns from "<spec>"`, and a regex literal holding
@@ -84,10 +98,15 @@ function checkSrc(
 ): string[] {
   const failures: string[] = [];
   for (const file of files) {
+    // gf-arch40, gap 2: every folder segment is lower-case ASCII; "or" keeps one line per file.
     if (
-      file !== "src/index.ts" &&
-      !file.startsWith("src/cli/") &&
-      !file.startsWith("src/core/")
+      file
+        .split("/")
+        .slice(0, -1)
+        .some((s) => !/^[a-z0-9._-]+$/.test(s)) ||
+      (file !== "src/index.ts" &&
+        !file.startsWith("src/cli/") &&
+        !file.startsWith("src/core/"))
     ) {
       failures.push(`${file}: layout rule`);
     }
@@ -108,11 +127,12 @@ function checkSrc(
       const ok = !/^(?:node:)?[A-Za-z0-9._/-]+$/.test(fileName)
         ? false
         : fileName.startsWith(".")
-          ? /^src\/core(?:\/|$)/.test(
+          ? relativeOk(
+              file,
               path.normalize(path.join(path.dirname(file), fileName)),
             )
           : fileName.startsWith("node:")
-            ? (dataOnlyTier.test(file)
+            ? (dataOnlyTier.test(file) || contractFiles.includes(file)
                 ? dataOnlyBuiltins
                 : coreBuiltins
               ).includes(fileName)
