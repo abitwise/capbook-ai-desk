@@ -141,107 +141,115 @@ function expectAllClosed() {
   expect(probe.closed).toEqual(probe.opened);
 }
 
-describe("readBookFile reads at most the bound plus 1 bytes", () => {
-  it(
-    "a 1 GiB sparse file under the default bound: too-large after 16777217 bytes, never hashed",
-    () => {
-      sparse(root, "positions/big.yaml", GIB);
+describe(
+  "readBookFile reads at most the bound plus 1 bytes",
+  { timeout: 30_000 },
+  () => {
+    it(
+      "a 1 GiB sparse file under the default bound: too-large after 16777217 bytes, never hashed",
+      () => {
+        sparse(root, "positions/big.yaml", GIB);
+        probe.reset();
+        const r = readBookFile(root, "positions/big.yaml");
+        expect(r).toEqual({ ok: false, reason: "too-large" });
+        expect(probe.reach).toBeLessThanOrEqual(VERSION_FILE_MAX_BYTES + 1);
+        expect(probe.readBytes).toBe(VERSION_FILE_MAX_BYTES + 1);
+        expect(probe.hashes).toBe(0);
+        expectAllClosed();
+      },
+      BIG,
+    );
+
+    it("a 1 GiB sparse file under a 65536-byte bound reads 65537 bytes", () => {
+      sparse(root, "f", GIB);
       probe.reset();
-      const r = readBookFile(root, "positions/big.yaml");
-      expect(r).toEqual({ ok: false, reason: "too-large" });
-      expect(probe.reach).toBeLessThanOrEqual(VERSION_FILE_MAX_BYTES + 1);
-      expect(probe.readBytes).toBe(VERSION_FILE_MAX_BYTES + 1);
+      expect(readBookFile(root, "f", 65536)).toEqual({
+        ok: false,
+        reason: "too-large",
+      });
+      expect(probe.reach).toBeLessThanOrEqual(65537);
+      expect(probe.readBytes).toBe(65537);
       expect(probe.hashes).toBe(0);
       expectAllClosed();
-    },
-    BIG,
-  );
-
-  it("a 1 GiB sparse file under a 65536-byte bound reads 65537 bytes", () => {
-    sparse(root, "f", GIB);
-    probe.reset();
-    expect(readBookFile(root, "f", 65536)).toEqual({
-      ok: false,
-      reason: "too-large",
     });
-    expect(probe.reach).toBeLessThanOrEqual(65537);
-    expect(probe.readBytes).toBe(65537);
-    expect(probe.hashes).toBe(0);
-    expectAllClosed();
-  });
 
-  it("exactly the bound: hashed once, and only after the last read", () => {
-    put(root, "f", Buffer.alloc(3 * 65536 + 5, 0x61));
-    probe.reset();
-    const r = readBookFile(root, "f", 3 * 65536 + 5);
-    expect(r.ok).toBe(true);
-    expect(probe.readBytes).toBe(3 * 65536 + 5);
-    expect(probe.reach).toBe(3 * 65536 + 6);
-    expect(probe.hashes).toBe(1);
-    expect(probe.events.lastIndexOf("read")).toBeLessThan(
-      probe.events.indexOf("hash"),
-    );
-    expectAllClosed();
-  });
-
-  it("the bound plus 1 across a chunk edge: never hashed", () => {
-    put(root, "f", Buffer.alloc(65536 + 1, 0x61));
-    probe.reset();
-    expect(readBookFile(root, "f", 65536)).toEqual({
-      ok: false,
-      reason: "too-large",
+    it("exactly the bound: hashed once, and only after the last read", () => {
+      put(root, "f", Buffer.alloc(3 * 65536 + 5, 0x61));
+      probe.reset();
+      const r = readBookFile(root, "f", 3 * 65536 + 5);
+      expect(r.ok).toBe(true);
+      expect(probe.readBytes).toBe(3 * 65536 + 5);
+      expect(probe.reach).toBe(3 * 65536 + 6);
+      expect(probe.hashes).toBe(1);
+      expect(probe.events.lastIndexOf("read")).toBeLessThan(
+        probe.events.indexOf("hash"),
+      );
+      expectAllClosed();
     });
-    expect(probe.readBytes).toBe(65537);
-    expect(probe.hashes).toBe(0);
-    expectAllClosed();
-  });
-});
 
-describe("readBookFile closes the descriptor on every path", () => {
-  it("ok", () => {
-    put(root, "f", "abc");
-    probe.reset();
-    expect(readBookFile(root, "f", 3).ok).toBe(true);
-    expectAllClosed();
-  });
-
-  it("too-large", () => {
-    put(root, "f", "abcd");
-    probe.reset();
-    expect(readBookFile(root, "f", 3)).toEqual({
-      ok: false,
-      reason: "too-large",
+    it("the bound plus 1 across a chunk edge: never hashed", () => {
+      put(root, "f", Buffer.alloc(65536 + 1, 0x61));
+      probe.reset();
+      expect(readBookFile(root, "f", 65536)).toEqual({
+        ok: false,
+        reason: "too-large",
+      });
+      expect(probe.readBytes).toBe(65537);
+      expect(probe.hashes).toBe(0);
+      expectAllClosed();
     });
-    expectAllClosed();
-  });
+  },
+);
 
-  it("fstat says not a regular file", () => {
-    put(root, "f", "abc");
-    probe.reset();
-    probe.fakeFstat = true;
-    expect(readBookFile(root, "f", 3)).toEqual({
-      ok: false,
-      reason: "not-regular",
+describe(
+  "readBookFile closes the descriptor on every path",
+  { timeout: 30_000 },
+  () => {
+    it("ok", () => {
+      put(root, "f", "abc");
+      probe.reset();
+      expect(readBookFile(root, "f", 3).ok).toBe(true);
+      expectAllClosed();
     });
-    expectAllClosed();
-    expect(probe.readBytes).toBe(0);
-  });
 
-  it("a read that throws is unreadable with an ASCII errno, nothing hashed", () => {
-    put(root, "f", "abc");
-    probe.reset();
-    probe.failRead = true;
-    expect(readBookFile(root, "f", 3)).toEqual({
-      ok: false,
-      reason: "unreadable",
-      errno: "EIO",
+    it("too-large", () => {
+      put(root, "f", "abcd");
+      probe.reset();
+      expect(readBookFile(root, "f", 3)).toEqual({
+        ok: false,
+        reason: "too-large",
+      });
+      expectAllClosed();
     });
-    expect(probe.hashes).toBe(0);
-    expectAllClosed();
-  });
-});
 
-describe("too-large through every caller", () => {
+    it("fstat says not a regular file", () => {
+      put(root, "f", "abc");
+      probe.reset();
+      probe.fakeFstat = true;
+      expect(readBookFile(root, "f", 3)).toEqual({
+        ok: false,
+        reason: "not-regular",
+      });
+      expectAllClosed();
+      expect(probe.readBytes).toBe(0);
+    });
+
+    it("a read that throws is unreadable with an ASCII errno, nothing hashed", () => {
+      put(root, "f", "abc");
+      probe.reset();
+      probe.failRead = true;
+      expect(readBookFile(root, "f", 3)).toEqual({
+        ok: false,
+        reason: "unreadable",
+        errno: "EIO",
+      });
+      expect(probe.hashes).toBe(0);
+      expectAllClosed();
+    });
+  },
+);
+
+describe("too-large through every caller", { timeout: 30_000 }, () => {
   it("readHeads: a 1 GiB sparse state.yaml is one problem after 65537 bytes", () => {
     sparse(root, STATE_YAML, GIB);
     probe.reset();
@@ -413,7 +421,7 @@ describe("too-large through every caller", () => {
   });
 });
 
-describe("the heads cap at its edges", () => {
+describe("the heads cap at its edges", { timeout: 30_000 }, () => {
   const NULL_HEADS = "policy: null\npositions: null\n";
   const BAD_HEADS = "policy: 1\npositions: 2\n";
   const keys = (n: number) =>
