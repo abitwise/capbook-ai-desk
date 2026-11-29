@@ -23,3 +23,4 @@
 {"id":"20261129T211341Z-orchestrator-decision-5db0f63f","kind":"decision","by":"orchestrator","at":"2026-11-29T21:13:41.143Z","verified_by":"","confidence":"high","refs":["CAP-008","CAP-010","NFR-14"],"supersedes":null}
 {"id":"20261129T224448Z-software-engineer-decision-64d7abb4","kind":"decision","by":"software-engineer","at":"2026-11-29T22:44:48.003Z","verified_by":"","confidence":"high","refs":["CAP-008","ADR-0004"],"supersedes":null}
 {"id":"20261129T224745Z-orchestrator-observation-cd6e59a1","kind":"observation","by":"orchestrator","at":"2026-11-29T22:47:45.939Z","verified_by":"","confidence":"high","refs":["CAP-008","05b6161"],"supersedes":null}
+{"id":"20261129T225920Z-qe-e2e-observation-9011505c","kind":"observation","by":"qe-e2e","at":"2026-11-29T22:59:20.057Z","verified_by":"","confidence":"high","refs":["CAP-008"],"supersedes":null}

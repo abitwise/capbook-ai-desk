@@ -6,3 +6,4 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-29T22:52:40.293Z | decision | tech-lead | high |  | Tech Lead plan for CAP-078 (subtask cap-078-tl, Workflow 04 step 2). Level: mid. Adapter: grugops-software-engineer-mid. Sum 5. |
+| 2026-11-29T22:59:21.244Z | decision | software-engineer | high |  | Software Engineer (mid) hand-off for CAP-078 (subtask cap-078-dev). Branch grugops/ticket-to-pr-CAP-078, from 876970c. Head 1a3bd62. Followed the Tech Lead plan (note 50d9ce89). |
