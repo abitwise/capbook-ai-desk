@@ -102,7 +102,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-061] git runs with an environment built in src/cli, without inherited GIT_* variables  (owner: BA/PM, since: 2026-11-28)
 - [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: BA/PM, since: 2026-11-29)
 - [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: BA/PM, since: 2026-11-29)
-- [CAP-066] Config check output cap - cut unknown keys at 64 code points, cap the unknown-key list, bound the config.yaml read  (owner: BA/PM, since: 2026-11-29)
 
 - [EPIC-001] M0 Walking skeleton  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-002] M1 Allocations, journal and dossiers  (owner: BA/PM, since: 2026-11-27)
@@ -147,7 +146,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 
-## Ready (WIP 7/8)
+## Ready (WIP 8/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
@@ -155,6 +154,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-062] positions diff command  (owner: BA/PM, since: 2026-11-28)
 - [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: BA/PM, since: 2026-11-29)
+- [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
