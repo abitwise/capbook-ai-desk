@@ -147,7 +147,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
-- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: BA/PM, since: 2026-11-29)
 
 ## Ready (WIP 8/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
@@ -157,7 +156,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-062] positions diff command  (owner: BA/PM, since: 2026-11-28)
 - [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: BA/PM, since: 2026-11-29)
-- [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: BA/PM, since: 2026-11-29)
+- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: BA/PM, since: 2026-11-29)
 
 ## In Analysis (WIP 0/2)
 
@@ -167,7 +166,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Tech Lead, since: 2026-11-28)
 - [CAP-008] doctor reports changes made around the core  (owner: Tech Lead, since: 2026-11-28)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: Software Engineer, since: 2026-11-29)
 
 ## In Review (WIP 0/3)
 

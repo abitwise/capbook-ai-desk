@@ -4,4 +4,5 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap-063-tl | claude-code | claude-code |  | 2026-11-29T16:54:39.617Z |
-| cap-070-tl | claude-code | claude-code |  | 2026-11-29T16:56:44.660Z |
+| cap-070-dev | claude-code | claude-code | mid | 2026-11-29T17:00:39.592Z |
+| cap-072-tl | claude-code | claude-code |  | 2026-11-29T17:01:00.317Z |
