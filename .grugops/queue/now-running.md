@@ -5,3 +5,4 @@
 | --- | --- | --- | --- | --- |
 | cap-008-dev3 | claude-code | claude-code | senior | 2026-11-29T22:33:48.369Z |
 | cap-076-sec | claude-code | claude-code |  | 2026-11-29T22:38:19.660Z |
+| gf-arch50 | claude-code | claude-code |  | 2026-11-29T22:41:22.594Z |
