@@ -195,21 +195,27 @@ export function commitBook(
 // The read-only calls doctor makes (ADR-0004 gf-arch24 item 5; Security gf-sec1
 // section 4): rev-parse, cat-file without --textconv or --filters, and ls-tree,
 // through the same fixed flags as git(). Every throw is caught and nothing of it
-// is kept: no message, stack, stdout or stderr reaches a result.
+// is kept: no message, stack, stdout or stderr reaches a result. Two more rules
+// (ADR-0004 gf-arch48): each read is killed with SIGKILL after 10 s, so a config
+// that blocks git (an include.path FIFO) gives a failed read, not a hang; and
+// no read fetches a missing object, because the CLI entry sets
+// GIT_NO_LAZY_FETCH=1 for every git child. The commit path has no time limit.
 const READ_SUBCOMMANDS = new Set(["rev-parse", "cat-file", "ls-tree"]);
 const BLOB_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 /** HEAD's ledger blob and git's own output stay under 64 MiB. */
 const GIT_READ_MAX_BUFFER = 67108864;
+/** The most one read-only git call may take (ADR-0004 gf-arch48). */
+const GIT_READ_TIMEOUT_MS = 10000;
 
 /**
  * Runs one read-only git call; its stdout bytes, or `{ok: false}` on any
- * failure. A subcommand outside the read list is a programming error and throws
+ * failure, with `timedOut` true when the 10 s limit killed it. A subcommand outside the read list is a programming error and throws
  * a fixed TypeError before anything runs.
  */
 export function gitRead(
   root: string,
   args: readonly string[],
-): { ok: true; bytes: Buffer } | { ok: false } {
+): { ok: true; bytes: Buffer } | { ok: false; timedOut: boolean } {
   const [sub] = args;
   if (
     sub === undefined ||
@@ -232,11 +238,17 @@ export function gitRead(
         cwd: root,
         stdio: ["ignore", "pipe", "pipe"],
         maxBuffer: GIT_READ_MAX_BUFFER,
+        timeout: GIT_READ_TIMEOUT_MS,
+        killSignal: "SIGKILL",
       },
     );
     return { ok: true, bytes: Buffer.from(bytes) };
-  } catch {
-    return { ok: false };
+  } catch (err) {
+    const timedOut =
+      typeof err === "object" &&
+      err !== null &&
+      (err as { code?: unknown }).code === "ETIMEDOUT";
+    return { ok: false, timedOut };
   }
 }
 
@@ -247,10 +259,10 @@ export function headState(root: string): {
   if (!gitRead(root, ["rev-parse", "--git-dir"]).ok) return { state: "failed" };
   // A HEAD that does not resolve is unborn. Residual (accepted, Orchestrator
   // 7702dfdf): a branch ref holding garbage reads the same, because telling
-  // them apart needs a git subcommand outside the read list.
-  if (!gitRead(root, ["rev-parse", "--verify", "-q", "HEAD"]).ok) {
-    return { state: "unborn" };
-  }
+  // them apart needs a git subcommand outside the read list. A read that timed
+  // out proves nothing about HEAD: failed (gf-arch48).
+  const head = gitRead(root, ["rev-parse", "--verify", "-q", "HEAD"]);
+  if (!head.ok) return { state: head.timedOut ? "failed" : "unborn" };
   // HEAD resolves to an id: a lost object, all zeros or a tree is failed.
   return gitRead(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"]).ok
     ? { state: "commit" }
