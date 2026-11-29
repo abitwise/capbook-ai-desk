@@ -1,1 +1,2 @@
 {"id":"20261129T142401Z-tech-lead-decision-f0e8d74d","kind":"decision","by":"tech-lead","at":"2026-11-29T14:24:01.144Z","verified_by":"","confidence":"high","refs":["CAP-066","ADR-0020"],"supersedes":null}
+{"id":"20261129T142441Z-orchestrator-decision-21800c87","kind":"decision","by":"orchestrator","at":"2026-11-29T14:24:41.964Z","verified_by":"","confidence":"high","refs":["CAP-066"],"supersedes":null}
