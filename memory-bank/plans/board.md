@@ -170,13 +170,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 0/3)
 
 
-## In Security/NFR (WIP 1/2)
-- [CAP-012] Owner approval records on gated writes  (owner: Security/NFR, since: 2026-11-27)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 3/4)
+## Ready for UAT (WIP 4/4)
 - [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Human owner, since: 2026-11-29)
 - [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: Human owner, since: 2026-11-29)
 - [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Human owner, since: 2026-11-29)
+- [CAP-012] Owner approval records on gated writes  (owner: Human owner, since: 2026-11-27)
 
 ## In UAT (WIP 2/4)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Human owner, since: 2026-11-29)
