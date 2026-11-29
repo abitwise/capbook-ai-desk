@@ -23,11 +23,11 @@ import {
   stateYaml,
   type VersionResult,
 } from "../../../src/core/book/versions.js";
+import { parseBook } from "../../../src/core/model/yaml.js";
 import { buildScoped } from "../../../src/core/positions/version.js";
 import {
   ID_A,
   importOrigin,
-  parseYaml,
   put,
   snapshot,
   storeVersion,
@@ -80,7 +80,7 @@ function flipByte(rel: string) {
 
 /** Reads the head, then the head version, then its parent: the c12 library sequence. */
 function readChain(): VersionResult | { ok: false; errors: unknown[] } {
-  const heads = readHeads(root, parseYaml);
+  const heads = readHeads(root);
   if (!heads.ok) return heads;
   if (heads.positions === null) throw new Error("no head");
   const head = readVersion(root, "positions", heads.positions, "positions");
@@ -91,7 +91,7 @@ function readChain(): VersionResult | { ok: false; errors: unknown[] } {
 }
 
 function readYamlParent(bytes: Uint8Array): string | null {
-  const r = parseYaml(new TextDecoder().decode(bytes));
+  const r = parseBook(new TextDecoder().decode(bytes));
   if (!r.ok) throw new Error("setup");
   return (r.value as { parent: string | null }).parent;
 }
@@ -114,7 +114,7 @@ function expectOneError(
 describe("readHeads", () => {
   it("reads both heads", () => {
     writeState(root, { policy: ID_A, positions: null });
-    expect(readHeads(root, parseYaml)).toEqual({
+    expect(readHeads(root)).toEqual({
       ok: true,
       policy: ID_A,
       positions: null,
@@ -124,7 +124,7 @@ describe("readHeads", () => {
   it("gives FILE_MISSING with file .capdesk/state.yaml when it is missing (c12)", () => {
     mkdirSync(join(root, ".capdesk"));
     const before = snapshot(root);
-    expectOneError(readHeads(root, parseYaml), {
+    expectOneError(readHeads(root), {
       code: "FILE_MISSING",
       file: ".capdesk/state.yaml",
     });
@@ -134,7 +134,7 @@ describe("readHeads", () => {
   it('gives FILE_MODIFIED with field positions for positions: "abc" (c12)', () => {
     put(root, ".capdesk/state.yaml", 'policy: null\npositions: "abc"\n');
     const before = snapshot(root);
-    expectOneError(readHeads(root, parseYaml), {
+    expectOneError(readHeads(root), {
       code: "FILE_MODIFIED",
       file: ".capdesk/state.yaml",
       field: "positions",
@@ -148,7 +148,7 @@ describe("readHeads", () => {
       ".capdesk/state.yaml",
       `zeta: 1\npositions: "sha256:${"A".repeat(64)}"\nalpha: null\n`,
     );
-    const r = readHeads(root, parseYaml);
+    const r = readHeads(root);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.errors.map((e) => [e.code, e.field])).toEqual([
@@ -163,7 +163,7 @@ describe("readHeads", () => {
   it("refuses a value that is a number, a list or a bare 64-hex string", () => {
     for (const value of ["1", "[]", `"${"a".repeat(64)}"`, `""`]) {
       put(root, ".capdesk/state.yaml", `policy: null\npositions: ${value}\n`);
-      expectOneError(readHeads(root, parseYaml), {
+      expectOneError(readHeads(root), {
         code: "FILE_MODIFIED",
         file: ".capdesk/state.yaml",
         field: "positions",
@@ -178,7 +178,7 @@ describe("readHeads", () => {
       ".capdesk/state.yaml",
       `policy: null\npositions: null\n${long}: 1\n`,
     );
-    const r = readHeads(root, parseYaml);
+    const r = readHeads(root);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.errors).toHaveLength(1);
@@ -194,7 +194,7 @@ describe("readHeads", () => {
     ["a duplicate key", "policy: null\npolicy: null\npositions: null\n"],
   ])("gives one FILE_MODIFIED with no field for %s", (_, text) => {
     put(root, ".capdesk/state.yaml", text);
-    expectOneError(readHeads(root, parseYaml), {
+    expectOneError(readHeads(root), {
       code: "FILE_MODIFIED",
       file: ".capdesk/state.yaml",
     });
@@ -206,7 +206,7 @@ describe("readHeads", () => {
       ".capdesk/state.yaml",
       Buffer.from([0x70, 0x3a, 0x20, 0xff, 0x0a]),
     );
-    expectOneError(readHeads(root, parseYaml), {
+    expectOneError(readHeads(root), {
       code: "FILE_MODIFIED",
       file: ".capdesk/state.yaml",
     });
@@ -223,7 +223,7 @@ describe("readHeads", () => {
       join(root, ".capdesk", "state.yaml"),
     );
     const before = snapshot(root);
-    expectOneError(readHeads(root, parseYaml), {
+    expectOneError(readHeads(root), {
       code: "FILE_MODIFIED",
       file: ".capdesk/state.yaml",
     });
@@ -233,7 +233,7 @@ describe("readHeads", () => {
   it("gives FILE_MODIFIED for a FIFO state.yaml without hanging", () => {
     mkdirSync(join(root, ".capdesk"));
     execFileSync("mkfifo", [join(root, ".capdesk", "state.yaml")]);
-    expectOneError(readHeads(root, parseYaml), {
+    expectOneError(readHeads(root), {
       code: "FILE_MODIFIED",
       file: ".capdesk/state.yaml",
     });
@@ -246,7 +246,7 @@ describe("readHeads", () => {
       "policy: null\npositions: null\n",
     );
     symlinkSync(join(outside, ".capdesk"), join(root, ".capdesk"));
-    expectOneError(readHeads(root, parseYaml), {
+    expectOneError(readHeads(root), {
       code: "FILE_MISSING",
       file: ".capdesk/state.yaml",
     });
@@ -465,7 +465,7 @@ describe("stateYaml", () => {
       ".capdesk/state.yaml",
       stateYaml({ policy: ID_A, positions: null }),
     );
-    expect(readHeads(root, parseYaml)).toEqual({
+    expect(readHeads(root)).toEqual({
       ok: true,
       policy: ID_A,
       positions: null,

@@ -3,24 +3,18 @@
 // CAP-015 T2). One function reads every stored version of every kind, through the
 // book read. No figure from a file that is not intact is ever returned.
 // CAP-062 adds `resolveRef` (caller references) here; CAP-010 reads `policy/`.
-import { stringifyBook } from "../model/yaml.js";
+import type { ErrorCode } from "../codes.js";
+import { parseBook, stringifyBook } from "../model/yaml.js";
 import type { Problem } from "../result.js";
 import { listDir, readBookFile, type DirEntry } from "./read.js";
 
-// shortcut: local codes until T7 registers FILE_MODIFIED and FILE_MISSING in
-// src/core/codes.ts (error, exit 2); then this becomes Extract<ErrorCode, ...>.
-export type VersionReadCode = "FILE_MODIFIED" | "FILE_MISSING";
+export type VersionReadCode = Extract<
+  ErrorCode,
+  "FILE_MODIFIED" | "FILE_MISSING"
+>;
 export type VersionProblem = Problem<VersionReadCode>;
-
-/**
- * The ADR-0001 YAML reader, passed in.
- * shortcut: CAP-007's parseBook (model/yaml.ts) is not on main yet; at the T5-T7
- * rebase the callers import parseBook and this parameter goes.
- */
-export type ParseYaml = (
-  text: string,
-) =>
-  { ok: true; value: unknown } | { ok: false; reason: string; line?: number };
+/** A refusal always names at least one fault. */
+export type VersionProblems = [VersionProblem, ...VersionProblem[]];
 
 export type VersionKind = "positions" | "policy";
 /** The book key that holds a version id (ADR-0026 gf-arch22). */
@@ -32,13 +26,13 @@ export interface Heads {
 }
 
 export type HeadsResult =
-  ({ ok: true } & Heads) | { ok: false; errors: VersionProblem[] };
+  ({ ok: true } & Heads) | { ok: false; errors: VersionProblems };
 
 export type VersionResult =
   | { ok: true; id: string; file: string; bytes: Uint8Array }
   | {
       ok: false;
-      errors: VersionProblem[];
+      errors: VersionProblems;
       /** Present on FILE_MISSING: the id the book key names (Tech Lead plan). */
       data?: { missing: Partial<Record<RefField, string>> };
     };
@@ -86,7 +80,7 @@ export function stateYaml(heads: Heads): string {
 }
 
 /** Reads the heads from `.capdesk/state.yaml`, the only place a head lives. */
-export function readHeads(root: string, parse: ParseYaml): HeadsResult {
+export function readHeads(root: string): HeadsResult {
   const fail = (message: string, field?: string): HeadsResult => ({
     ok: false,
     errors: [fileModified(STATE_YAML, message, field)],
@@ -113,7 +107,7 @@ export function readHeads(root: string, parse: ParseYaml): HeadsResult {
   }
   const text = decodeUtf8(read.bytes);
   if (text === null) return fail("the heads file is not valid UTF-8");
-  const parsed = parse(text);
+  const parsed = parseBook(text);
   if (!parsed.ok) return fail("the heads file is not valid YAML");
   const value = parsed.value;
   if (!isMap(value)) {
@@ -155,7 +149,10 @@ export function readHeads(root: string, parse: ParseYaml): HeadsResult {
           ),
     );
   }
-  return errors.length > 0 ? { ok: false, errors } : { ok: true, ...heads };
+  const [first, ...rest] = errors;
+  return first === undefined
+    ? { ok: true, ...heads }
+    : { ok: false, errors: [first, ...rest] };
 }
 
 /**
@@ -233,7 +230,8 @@ export function readVersion(
     }
     if (hash === id && match === undefined) match = { file, bytes: read.bytes };
   }
-  if (errors.length > 0) return { ok: false, errors };
+  const [first, ...rest] = errors;
+  if (first !== undefined) return { ok: false, errors: [first, ...rest] };
   if (match === undefined) {
     return {
       ok: false,

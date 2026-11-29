@@ -8,14 +8,14 @@ import {
   decodeUtf8,
   fileModified,
   FULL_ID,
-  type ParseYaml,
   type VersionProblem,
 } from "../book/versions.js";
 import { sha256 } from "../model/hash.js";
 import { isIsoDate } from "../model/date.js";
 import { isDecimalString } from "../model/num.js";
 import { byCodeUnit } from "../model/order.js";
-import { stringifyBook } from "../model/yaml.js";
+import type { ErrorCode } from "../codes.js";
+import { parseBook, stringifyBook } from "../model/yaml.js";
 import type { Problem } from "../result.js";
 
 const fullId = z.string().regex(FULL_ID);
@@ -90,9 +90,7 @@ export type CashRow = z.infer<typeof cashRow>;
 export type AccountEntry = z.infer<typeof accountEntry>;
 export type Origin = PositionVersion["origin"];
 
-// shortcut: a local code until T7 registers AS_OF_BEFORE_HEAD in src/core/codes.ts
-// (error, exit 2; ADR-0014); then this becomes Extract<ErrorCode, ...>.
-export type AsOfBeforeHeadCode = "AS_OF_BEFORE_HEAD";
+export type AsOfBeforeHeadCode = Extract<ErrorCode, "AS_OF_BEFORE_HEAD">;
 
 /** A change scoped to one account: its full rows at `asOf` (ADR-0014). */
 export interface ScopedChange {
@@ -176,7 +174,6 @@ export function serializeVersion(v: PositionVersion): {
 export function parseVersion(
   bytes: Uint8Array,
   file: string,
-  parse: ParseYaml,
 ):
   | { ok: true; version: PositionVersion }
   | { ok: false; error: VersionProblem } {
@@ -189,7 +186,7 @@ export function parseVersion(
   });
   const text = decodeUtf8(bytes);
   if (text === null) return refuse();
-  const parsed = parse(text);
+  const parsed = parseBook(text);
   if (!parsed.ok) return refuse();
   const checked = versionSchema.safeParse(parsed.value);
   return checked.success ? { ok: true, version: checked.data } : refuse();

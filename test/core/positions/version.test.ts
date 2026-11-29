@@ -12,13 +12,8 @@ import {
   type PositionVersion,
   type ScopedChange,
 } from "../../../src/core/positions/version.js";
-import { stringifyBook } from "../../../src/core/model/yaml.js";
-import {
-  IMPORT_FILE,
-  importOrigin,
-  parseYaml,
-  v1,
-} from "../../helpers/versions.js";
+import { parseBook, stringifyBook } from "../../../src/core/model/yaml.js";
+import { IMPORT_FILE, importOrigin, v1 } from "../../helpers/versions.js";
 
 const V1_ID = `sha256:${"9".repeat(64)}`;
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -185,7 +180,7 @@ describe("serializeVersion", () => {
       expect(out.includes(String.fromCodePoint(cp))).toBe(false);
     expect(out).toContain('"account": "NO"');
     expect(out).not.toMatch(/"account": NO\b/);
-    const parsed = parseYaml(out);
+    const parsed = parseBook(out);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     const back = parsed.value as PositionVersion;
@@ -196,7 +191,7 @@ describe("serializeVersion", () => {
       new URL("../../fixtures/positions/version-escape.yaml", import.meta.url),
     );
     expect(Buffer.from(bytes).equals(golden)).toBe(true);
-    expect(parseVersion(bytes, "positions/x.yaml", parseYaml)).toEqual({
+    expect(parseVersion(bytes, "positions/x.yaml")).toEqual({
       ok: true,
       version: back,
     });
@@ -213,7 +208,7 @@ describe("serializeVersion", () => {
     expect(out).toContain(`"account": "${String.fromCharCode(92)}ud800"`);
     expect(out).toMatch(/^[\x20-\x7e\n]*$/);
     expect(id).toMatch(/^sha256:[0-9a-f]{64}$/);
-    const back = parseVersion(bytes, "positions/x.yaml", parseYaml);
+    const back = parseVersion(bytes, "positions/x.yaml");
     expect(back.ok && back.version.accounts.map((a) => a.account)).toEqual([
       "B",
       lone,
@@ -226,7 +221,7 @@ describe("parseVersion", () => {
 
   it("parses serialised bytes back to the same version", () => {
     const v = v1();
-    expect(parseVersion(serializeVersion(v).bytes, FILE, parseYaml)).toEqual({
+    expect(parseVersion(serializeVersion(v).bytes, FILE)).toEqual({
       ok: true,
       version: v,
     });
@@ -329,7 +324,7 @@ describe("parseVersion", () => {
   ])(
     "R1: an intact file holding %s gives one FILE_MODIFIED naming it",
     (_, bytes) => {
-      const r = parseVersion(bytes, FILE, parseYaml);
+      const r = parseVersion(bytes, FILE);
       expect(r.ok).toBe(false);
       if (r.ok) return;
       expect(r.error.code).toBe("FILE_MODIFIED");
@@ -442,10 +437,7 @@ describe("buildScoped", () => {
 
   it("c5: a cash row added or removed is a change", () => {
     const more = sameAsA("2026-11-01");
-    more.cash = [
-      ...more.cash,
-      { account: "A", currency: "USD", amount: "0" },
-    ];
+    more.cash = [...more.cash, { account: "A", currency: "USD", amount: "0" }];
     expect(buildScoped(v1(), V1_ID, more).kind).toBe("version");
     const less = sameAsA("2026-11-01");
     less.cash = [];

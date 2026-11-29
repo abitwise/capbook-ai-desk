@@ -57,6 +57,12 @@ export const CODES = {
   INPUT_FILE_UNREADABLE: usage,
   INPUT_FILE_NOT_REGULAR: usage,
   INPUT_FILE_TOO_LARGE: usage,
+  // Stored versions and the position store (CAP-015): ADR-0004 and ADR-0026
+  // gf-arch22 item 3 (FILE_*), item 4 (NO_CHANGE), ADR-0014 (AS_OF_BEFORE_HEAD).
+  FILE_MODIFIED: usage,
+  FILE_MISSING: usage,
+  NO_CHANGE: { kind: "warning", exit: null },
+  AS_OF_BEFORE_HEAD: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

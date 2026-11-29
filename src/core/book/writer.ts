@@ -219,12 +219,26 @@ export function writeChangeSet(
   return { ok: true, entry };
 }
 
-/** Applies one command's change set to the book (ADR-0004 steps 1-6). */
-export function applyChanges(
+/** Like Build, or the change equals what the book holds (ADR-0026 gf-arch22 item 4). */
+export type BuildOrUnchanged = (
+  config: Config,
+) => ChangeSet | { errors: Errors } | { unchanged: Problem<WarningCode> };
+
+/** The warning for a change equal to the head: nothing is written. CAP-010 reuses it. */
+export const NO_CHANGE: Problem<WarningCode> = {
+  code: "NO_CHANGE",
+  message: "no change; nothing was written",
+};
+
+/**
+ * Steps 1 and 2 and the config, then `step` on the locked book; the lock is
+ * always released.
+ */
+function onLockedBook<R>(
   root: string,
   ctx: WriteContext,
-  build: Build,
-): WriteResult {
+  step: (config: Config, warnings: Problem<WarningCode>[]) => R,
+): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
   const denied = profileDenied(ctx.profile);
   if (denied) return { ok: false, errors: denied, warnings: [] };
   const locked = takeLock(root, ctx.host, ctx.pid);
@@ -234,18 +248,57 @@ export function applyChanges(
     // CAP-009 inserts ADR-0011 step 2a (the out-of-band scan) here.
     const loaded = loadConfig(root);
     if (!loaded.ok) return { ok: false, errors: loaded.errors, warnings };
-    const changes = build(loaded.config);
-    if (!(changes instanceof Map)) {
-      return { ok: false, errors: changes.errors, warnings };
-    }
-    const written = writeChangeSet(
-      root,
-      ctx,
-      changes,
-      loaded.config.git.autocommit,
-    );
-    return { ...written, warnings };
+    return step(loaded.config, warnings);
   } finally {
     releaseLock(locked.lock);
   }
+}
+
+/** Steps 3 to 5 for a built change set, or the build's own refusal. */
+function writeBuilt(
+  root: string,
+  ctx: WriteContext,
+  config: Config,
+  warnings: Problem<WarningCode>[],
+  changes: ChangeSet | { errors: Errors },
+): WriteResult {
+  if (!(changes instanceof Map)) {
+    return { ok: false, errors: changes.errors, warnings };
+  }
+  const written = writeChangeSet(root, ctx, changes, config.git.autocommit);
+  return { ...written, warnings };
+}
+
+/** Applies one command's change set to the book (ADR-0004 steps 1-6). */
+export function applyChanges(
+  root: string,
+  ctx: WriteContext,
+  build: Build,
+): WriteResult {
+  return onLockedBook(root, ctx, (config, warnings) =>
+    writeBuilt(root, ctx, config, warnings, build(config)),
+  );
+}
+
+/**
+ * applyChanges for a build that may find nothing to change. On `unchanged` it
+ * writes no file and no ledger entry, makes no git call, and returns the warning
+ * after the lock's warnings (ADR-0026 gf-arch22 item 4).
+ */
+export function applyChangesOrUnchanged(
+  root: string,
+  ctx: WriteContext,
+  build: BuildOrUnchanged,
+): WriteResult | { ok: true; entry: null; warnings: Problem<WarningCode>[] } {
+  return onLockedBook(root, ctx, (config, warnings) => {
+    const built = build(config);
+    if (!(built instanceof Map) && "unchanged" in built) {
+      return {
+        ok: true as const,
+        entry: null,
+        warnings: [...warnings, built.unchanged],
+      };
+    }
+    return writeBuilt(root, ctx, config, warnings, built);
+  });
 }

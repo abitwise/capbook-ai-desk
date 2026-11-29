@@ -11,30 +11,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { parseDocument } from "yaml";
-import type { ParseYaml } from "../../src/core/book/versions.js";
 import {
   serializeVersion,
   type PositionVersion,
 } from "../../src/core/positions/version.js";
-
-/**
- * The ADR-0001 reader for tests.
- * shortcut: a test-side stand-in for CAP-007's parseBook (model/yaml.ts), which is not
- * on main yet; at the T5-T7 rebase the tests pass parseBook itself and this goes.
- */
-export const parseYaml: ParseYaml = (text) => {
-  const doc = parseDocument(text, {
-    schema: "core",
-    version: "1.2",
-    uniqueKeys: true,
-    merge: false,
-  });
-  if (doc.errors.length > 0 || doc.warnings.length > 0) {
-    return { ok: false, reason: "the file is not valid YAML" };
-  }
-  return { ok: true, value: doc.toJS() as unknown };
-};
 
 /** Writes `content` at the book-relative `rel`, making parent directories. */
 export function put(root: string, rel: string, content: string | Uint8Array) {
