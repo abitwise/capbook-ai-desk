@@ -71,7 +71,9 @@ const REASONS: Record<string, string> = {
  * explicit tag (`!foo`, `!!binary`) and any `<<` key fails, naming the line.
  * Then any string scalar, key or value, that is not well-formed (an unpaired
  * surrogate escape such as `"\uD83D"`) fails, naming its line (ADR-0001 "YAML
- * strings"). The caller decodes the bytes (fatal UTF-8) first.
+ * strings"). Then any alias (`*name`) fails, naming its line, before `toJS`, so
+ * nothing is expanded (ADR-0001 "YAML aliases", gf-arch42 and gf-arch43). The
+ * caller decodes the bytes (fatal UTF-8) first.
  */
 export function parseBook(text: string): ParseBookResult {
   const lineCounter = new LineCounter();
@@ -128,10 +130,20 @@ export function parseBook(text: string): ParseBookResult {
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
-  try {
-    return { ok: true, value: doc.toJS() };
-  } catch {
-    // yaml throws a ReferenceError past its alias-count limit (an alias bomb).
-    return { ok: false, reason: "the file uses too many YAML aliases" };
+  // A third pass, so a tag, merge-key or surrogate refusal wins when both appear.
+  let alias: Node | undefined;
+  visit(doc, {
+    Alias(_, node) {
+      alias = node;
+      return visit.BREAK;
+    },
+  });
+  if (alias !== undefined) {
+    const reason = "YAML aliases (*name) are not allowed";
+    const offset = alias.range?.[0];
+    return offset === undefined
+      ? { ok: false, reason }
+      : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
+  return { ok: true, value: doc.toJS() };
 }
