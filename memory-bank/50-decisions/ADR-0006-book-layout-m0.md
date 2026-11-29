@@ -22,6 +22,8 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers CAP-015 Securi
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch34). The "What `init` writes" paragraph gains one bullet, marked "(gf-arch34)", pointing to the file and directory modes in ADR-0004 (gf-arch34). No new code, and no file format changes.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch37). Resolves a contradiction found by the CAP-012 Tech Lead (context `cap-012`, note 20261129T143135Z-tech-lead-decision-b4a04cb1). The layout tree put `strategy-digest.md` and `profile.md` at the book root, but the Artifacts paragraph stores every kind except `strategy` under `reports/<kind>/`. The Artifacts paragraph holds: a `strategy-digest` or `profile` artifact is stored as `reports/<kind>/<as-of>-<NNNN>.md`, and only `strategy` is a root file (`strategy.md`). The tree and the gf-arch21 list are corrected in place and marked "(gf-arch37)". No new code, and no file format changes.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.
@@ -33,8 +35,6 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch34). The "What `init` write
 ```
 book/
   strategy.md            owner prose; the only file the owner may edit by hand
-  strategy-digest.md     one page, submitted as an artifact
-  profile.md             owner profile, submitted as an artifact
   policy.yaml            current policy (identical bytes to its file in policy/)
   policy/<NNNN>-<id16>.yaml        immutable policy versions
   instruments.yaml       instrument master
@@ -43,7 +43,7 @@ book/
   imports/mappings/<source>.yaml   saved symbol/ISIN → instrument mappings per source
   prices/<YYYY-MM-DD>.yaml         end-of-day closes and FX for that date
   unknowns.yaml          data the desk refused to guess
-  reports/<kind>/<as-of>-<NNNN>.md submitted artifacts (status packs, verdicts)
+  reports/<kind>/<as-of>-<NNNN>.md submitted artifacts of every kind but strategy: digest, profile, status packs, verdicts (gf-arch37)
   runs/<NNNN>-<workflow>/manifest.yaml  and  packs/<role>.md
   runs/<NNNN>-<workflow>/proposals/<kind>-<id16>.<ext>   pre-gate proposals, immutable (gf-arch4, ADR-0021)
   .capdesk/config.yaml   local settings, schema 1 (gf-arch4, ADR-0020)
@@ -68,7 +68,7 @@ Directories for later milestones (`dossiers/`, `journal/`, `signals/`, `pipeline
   - `unknowns.yaml`, holding the empty list `[]`.
 - **Created empty and not ledgered:** `policy/`, `positions/`, `imports/mappings/`, `prices/`, `reports/`, `runs/` and `.capdesk/scratch/`. Git does not track empty directories. Every writer creates missing parent directories, so a clone that lacks them still works.
 - **Not written by `init`.** Each of these either has no valid empty form or belongs to another command:
-  - `strategy.md`, `strategy-digest.md` and `profile.md` (`artifact submit`);
+  - `strategy.md` (`artifact submit --kind strategy`). (gf-arch37) The digest and the profile are files under `reports/`, which the `reports/` bullet below covers;
   - `policy.yaml` and `policy/<NNNN>-<id16>.yaml` (`policy set`; `policy.yaml` must equal a stored version);
   - every file under `positions/`, `imports/`, `prices/`, `reports/` and `runs/` (their own commands);
   - `.capdesk/install.json` and `.capdesk/kit/` (`adapter generate`, ADR-0005).
@@ -159,7 +159,7 @@ A full snapshot. An import is scoped to one account: it replaces that account's 
 
 **Run manifest** (`runs/<NNNN>-<workflow>/manifest.yaml`, §9.5): `run`, `workflow`, `status` (`open | finished | failed`), `started_at`, `finished_at`, `as_of`, `profile`, `dispatch_mode` (`spawn | role-load`), `harness`, `model` (or `null`), `core_version`, `kit_version`, `policy`, `positions`, `prices`, `roles[] {role, pack, pack_bytes, omitted[]}`, `artifacts[] {path, kind, role}`, `verdicts[] {gate, artifact, verdict, reasons}`. Run ids are `<NNNN>-<workflow>`, sequential per book; no randomness. (gf-arch4) The manifest also has `dispatch_forced` (`true | false`, ADR-0020) and `proposals[] {kind, id, path}` (ADR-0021). (gf-arch12) A `mapping` entry also carries `source` (ADR-0025). Each `verdicts[]` entry is `{gate, artifact, items, verdict, reasons, record}`: `artifact` is the reviewed stored artifact path or `null`, `items` lists the reviewed proposals (empty for a review after submit), and `record` is the verdict artifact's own path.
 
-**Artifacts.** Agents draft in `.capdesk/scratch/` and submit with `capdesk artifact submit <file> --kind <kind> --run <id> --role <role>`. M0 kinds: `strategy`, `strategy-digest`, `profile`, `status-pack`, `compliance-verdict`. Required front matter: `kind`, `run`, `role`, `as_of`, `context_pack` (the pack id the role read); a `compliance-verdict` also has `subject` (artifact path) and `verdict` (`PASS | FAIL`), and its submission appends to the manifest's `verdicts`. (gf-arch4, ADR-0021) A `compliance-verdict` carries exactly one of `subject` (a stored artifact) or `items` (proposals recorded in the same run), plus `gate` (`[a-z0-9-]+`, named by the kit workflow). `strategy` replaces `strategy.md`; the other kinds are stored under `reports/<kind>/`.
+**Artifacts.** Agents draft in `.capdesk/scratch/` and submit with `capdesk artifact submit <file> --kind <kind> --run <id> --role <role>`. M0 kinds: `strategy`, `strategy-digest`, `profile`, `status-pack`, `compliance-verdict`. Required front matter: `kind`, `run`, `role`, `as_of`, `context_pack` (the pack id the role read); a `compliance-verdict` also has `subject` (artifact path) and `verdict` (`PASS | FAIL`), and its submission appends to the manifest's `verdicts`. (gf-arch4, ADR-0021) A `compliance-verdict` carries exactly one of `subject` (a stored artifact) or `items` (proposals recorded in the same run), plus `gate` (`[a-z0-9-]+`, named by the kit workflow). `strategy` replaces `strategy.md`; the other kinds are stored under `reports/<kind>/`. (gf-arch37) This holds for `strategy-digest` and `profile` too: they are `reports/strategy-digest/<as-of>-<NNNN>.md` and `reports/profile/<as-of>-<NNNN>.md`, never root files. The design's §9 tree names them at the root, and §9 leaves file names to the builder. Under `reports/`, a revision and the artifact it supersedes (ADR-0013) keep separate paths, and this is what CAP-033, CAP-037 criterion 2, FEAT-002 and FEAT-006 already say.
 
 ## Alternatives
 
