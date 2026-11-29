@@ -3,7 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| gf-arch44 | claude-code | claude-code |  | 2026-11-29T19:41:39.076Z |
 | cap-062-tl | claude-code | claude-code |  | 2026-11-29T19:49:29.187Z |
 | cap-064-tl | claude-code | claude-code |  | 2026-11-29T19:49:29.228Z |
 | cap-075-qe2 | claude-code | claude-code |  | 2026-11-29T19:56:21.323Z |
