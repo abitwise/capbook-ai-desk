@@ -81,6 +81,16 @@ const APPROVAL = [
   "APPROVAL_REQUIRED",
 ];
 
+// The 5 doctor codes CAP-008 adds (ADR-0004 gf-arch24 item 7), each an exit-2
+// error. FILE_MODIFIED and FILE_MISSING are CAP-015's, reused.
+const CAP008 = [
+  "CHAIN_BROKEN",
+  "FILE_UNTRACKED",
+  "INSTALL_DRIFT",
+  "OWNER_EDIT",
+  "UNCOMMITTED",
+];
+
 interface Row {
   code: string;
   kind: string;
@@ -113,16 +123,37 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes and the 3 approval codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes and the 5 CAP-008 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
     expect(CAP015).toHaveLength(4);
     expect(APPROVAL).toHaveLength(3);
-    expect(keys).toHaveLength(49);
+    expect(CAP008).toHaveLength(5);
+    expect(keys).toHaveLength(54);
     expect([...keys].sort()).toEqual(
-      [...SEED, ...CAP007, ...INPUT_FILE, ...CAP015, ...APPROVAL].sort(),
+      [
+        ...SEED,
+        ...CAP007,
+        ...INPUT_FILE,
+        ...CAP015,
+        ...APPROVAL,
+        ...CAP008,
+      ].sort(),
     );
+  });
+
+  it("criterion 27: has the 7 doctor codes as exit-2 errors, each documented once, and GIT_FAILED keeps exit 1", () => {
+    for (const code of [...CAP008, "FILE_MODIFIED", "FILE_MISSING"]) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        { code, kind: "error", exit: "2" },
+      ]);
+    }
+    expect(CODES.GIT_FAILED).toEqual({ kind: "error", exit: 1 });
   });
 
   it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
