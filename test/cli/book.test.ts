@@ -2,7 +2,14 @@
 // PROFILE_DENIED for a mutating command, then the config check for a read,
 // all before any handler. Registry-driven, so later commands join automatically.
 import { spawn } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_COMMANDS, type CommandSpec } from "../../src/cli/commands.js";
@@ -349,5 +356,104 @@ describe("book gate (ADR-0026 refusal order)", () => {
     const result = await run(["odd"], io, [odd]);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("INTERNAL_ERROR");
+  });
+});
+
+// Security R1 (NFR-14, CAP-007 hand-off H1 and H2): the book gate reads
+// `.capdesk` and the ledger with lstat, and the config is never followed
+// through a symlink. The book root itself may be a symlink.
+describe("book gate: symlinked fixed paths (NFR-14)", () => {
+  const SMUGGLED = "smuggled_outside_key";
+  const writeArgv = (book: string) => [
+    "test",
+    "write",
+    "f",
+    "--content",
+    "x",
+    "--book",
+    book,
+  ];
+  const readArgv = (book: string) => ["test", "read", "--book", book];
+
+  it("refuses a write when .capdesk is a symlink to a directory inside the book, book unchanged", async () => {
+    const root = makeBook();
+    renameSync(path.join(root, ".capdesk"), path.join(root, "real-capdesk"));
+    symlinkSync("real-capdesk", path.join(root, ".capdesk"));
+    const before = snapshot(root);
+    const { code, body } = await runJson(writeArgv(root));
+    expect(code).toBe(2);
+    expect(body.errors).toEqual([
+      expect.objectContaining({ code: "NOT_A_BOOK" }),
+    ]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("allows a write through a --book path that is a symlink to a real book (no false refusal)", async () => {
+    const root = makeBook();
+    const link = path.join(tempDir(), "book");
+    symlinkSync(root, link);
+    const { code } = await runJson(writeArgv(link));
+    expect(code).toBe(0);
+    expect(ledger(root)).toHaveLength(2);
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("refuses a read when .capdesk is a symlink to an outside book copy, nothing from its config in the output", async () => {
+    const root = makeBook();
+    const outside = tempDir();
+    cpSync(path.join(root, ".capdesk"), outside, { recursive: true });
+    writeFileSync(
+      path.join(outside, "config.yaml"),
+      stringifyBook({ ...validConfig, [SMUGGLED]: "x" }),
+    );
+    rmSync(path.join(root, ".capdesk"), { recursive: true });
+    symlinkSync(outside, path.join(root, ".capdesk"));
+    const result = await run([...readArgv(root), "--json"], io, REGISTRY);
+    expect(result.code).toBe(2);
+    const body = JSON.parse(result.stdout) as Envelope;
+    expect(body.errors.map((e) => e.code)).toEqual(["NOT_A_BOOK"]);
+    expect(result.stdout + result.stderr).not.toContain(SMUGGLED);
+  });
+
+  it.each([
+    ["is a directory", (f: string) => mkdirSync(f)],
+    ["is missing", () => undefined],
+  ])(
+    "gives NOT_A_BOOK for a read and a write when the ledger %s",
+    async (_, replace) => {
+      for (const argv of [readArgv, writeArgv]) {
+        const root = makeBook();
+        const file = path.join(root, ".capdesk/ledger.jsonl");
+        rmSync(file);
+        replace(file);
+        const before = snapshot(root);
+        const { code, body } = await runJson(argv(root));
+        expect(code).toBe(2);
+        expect(body.errors.map((e) => e.code)).toEqual(["NOT_A_BOOK"]);
+        expect(snapshot(root)).toEqual(before);
+      }
+    },
+  );
+
+  it("refuses a read when .capdesk/config.yaml is a symlink to an outside file, without its keys", async () => {
+    const root = makeBook();
+    const outside = path.join(tempDir(), "config.yaml");
+    writeFileSync(outside, stringifyBook({ ...validConfig, [SMUGGLED]: "x" }));
+    rmSync(path.join(root, ".capdesk/config.yaml"));
+    symlinkSync(outside, path.join(root, ".capdesk/config.yaml"));
+    const before = snapshot(root);
+    const result = await run([...readArgv(root), "--json"], io, REGISTRY);
+    expect(result.code).toBe(2);
+    const body = JSON.parse(result.stdout) as Envelope;
+    expect(body.errors).toEqual([
+      expect.objectContaining({
+        code: "CONFIG_INVALID",
+        file: ".capdesk/config.yaml",
+        message: "the config file is not a regular file",
+      }),
+    ]);
+    expect(body.errors[0]).not.toHaveProperty("field");
+    expect(result.stdout + result.stderr).not.toContain(SMUGGLED);
+    expect(snapshot(root)).toEqual(before);
   });
 });

@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { configYaml, loadConfig } from "../../../src/core/book/config.js";
@@ -154,5 +154,40 @@ describe("config schema 1 (ADR-0020 decision 1)", () => {
     );
     const result = loadConfig(root);
     expect(JSON.stringify(result)).not.toContain("evil-text");
+  });
+
+  it.each([
+    ["an outside file", () => path.join(tempDir(), "outside.yaml")],
+    ["a file inside the book", (root: string) => path.join(root, "real.yaml")],
+  ])(
+    "refuses a config that is a symlink to %s, with file, no field and none of its keys (NFR-14)",
+    (_, target) => {
+      const root = tempDir();
+      mkdirSync(path.join(root, ".capdesk"));
+      const real = target(root);
+      writeFileSync(real, stringifyBook({ ...valid, smuggled_key: "x" }));
+      symlinkSync(real, path.join(root, FILE));
+      const result = loadConfig(root);
+      expect(result).toEqual({
+        ok: false,
+        errors: [
+          {
+            code: "CONFIG_INVALID",
+            message: "the config file is not a regular file",
+            file: FILE,
+          },
+        ],
+      });
+      expect(JSON.stringify(result)).not.toContain("smuggled_key");
+    },
+  );
+
+  it("refuses a config path that is a directory as not a regular file", () => {
+    const root = tempDir();
+    mkdirSync(path.join(root, FILE), { recursive: true });
+    expect(loadConfig(root)).toMatchObject({
+      ok: false,
+      errors: [{ message: "the config file is not a regular file" }],
+    });
   });
 });

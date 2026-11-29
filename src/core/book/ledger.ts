@@ -3,6 +3,7 @@
 // ADR-0004 example; hash.ts keeps its `sha256:` prefix and the prefix is cut here.
 import {
   closeSync,
+  constants,
   fsyncSync,
   openSync,
   readFileSync,
@@ -92,21 +93,37 @@ export function parseLedger(text: string): LedgerEntry[] {
     });
 }
 
+// Defence in depth behind the book gate (NFR-14): the ledger is never opened
+// through a symlink. notABook refuses one first; ELOOP here only happens in the
+// race window after that check, and stays a thrown error (INTERNAL_ERROR).
+const READ_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW;
+const APPEND_FLAGS =
+  constants.O_WRONLY |
+  constants.O_APPEND |
+  constants.O_CREAT |
+  constants.O_NOFOLLOW;
+
 /** The ledger's entries; [] when the file does not exist yet. */
 export function readLedger(root: string): LedgerEntry[] {
-  let text: string;
+  let fd: number;
   try {
-    text = readFileSync(path.join(root, LEDGER_FILE), "utf8");
+    fd = openSync(path.join(root, LEDGER_FILE), READ_FLAGS);
   } catch (err) {
     if ((err as { code?: unknown }).code === "ENOENT") return [];
     throw err;
   }
+  let text: string;
+  try {
+    text = readFileSync(fd, "utf8");
+  } finally {
+    closeSync(fd);
+  }
   return parseLedger(text);
 }
 
-/** Appends one entry (O_APPEND) and fsyncs it. */
+/** Appends one entry (O_APPEND, never through a symlink) and fsyncs it. */
 export function appendEntry(root: string, entry: LedgerEntry): void {
-  const fd = openSync(path.join(root, LEDGER_FILE), "a");
+  const fd = openSync(path.join(root, LEDGER_FILE), APPEND_FLAGS, 0o666);
   try {
     writeSync(fd, entryLine(entry));
     fsyncSync(fd);

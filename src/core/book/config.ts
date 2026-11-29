@@ -1,6 +1,6 @@
 // Book config schema 1 (ADR-0020 decision 1): exactly 4 keys, every one stored.
 // Messages are fixed text: no value read from the file is echoed (ADR-0007).
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import type { ErrorCode } from "../codes.js";
@@ -109,9 +109,15 @@ function checkConfig(value: unknown): ConfigResult {
 
 /** Loads and validates `<root>/.capdesk/config.yaml` (ADR-0020 rule 1). */
 export function loadConfig(root: string): ConfigResult {
+  const file = path.join(root, CONFIG_FILE);
   let bytes: Uint8Array;
   try {
-    bytes = readFileSync(path.join(root, CONFIG_FILE));
+    // lstat first: a symlinked config is refused, never followed out of the
+    // book (NFR-14), so no outside text reaches `field`.
+    if (!lstatSync(file).isFile()) {
+      return fileFault("the config file is not a regular file");
+    }
+    bytes = readFileSync(file);
   } catch (err) {
     if ((err as { code?: unknown }).code === "ENOENT") {
       return fileFault("the config file is missing");

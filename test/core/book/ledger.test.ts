@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -100,5 +100,21 @@ describe("ledger file", () => {
     mkdirSync(path.join(root, ".capdesk"));
     writeFileSync(path.join(root, ".capdesk/ledger.jsonl"), '{"seq":1');
     expect(() => readLedger(root)).toThrow();
+  });
+
+  it("never reads or appends through a symlinked ledger (O_NOFOLLOW, NFR-14)", () => {
+    const root = tempDir();
+    mkdirSync(path.join(root, ".capdesk"));
+    const victim = path.join(tempDir(), "victim.jsonl");
+    const entry = makeEntry(undefined, fields);
+    writeFileSync(victim, entryLine(entry));
+    symlinkSync(victim, path.join(root, ".capdesk/ledger.jsonl"));
+    expect(() => readLedger(root)).toThrow(
+      expect.objectContaining({ code: "ELOOP" }),
+    );
+    expect(() => {
+      appendEntry(root, makeEntry(entry, fields));
+    }).toThrow(expect.objectContaining({ code: "ELOOP" }));
+    expect(readFileSync(victim, "utf8")).toBe(entryLine(entry));
   });
 });
