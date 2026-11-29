@@ -200,7 +200,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-054] Interim private flag in package.json  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
 
