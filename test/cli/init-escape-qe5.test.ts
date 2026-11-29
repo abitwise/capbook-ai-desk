@@ -44,8 +44,8 @@ describe("init text output escapes tab and CR in copied values", () => {
     expect(lines[0]).toMatch(/^capdesk: INIT_TARGET_NOT_EMPTY: /);
     expect(lines[1]).toMatch(/^ {2}hint: /);
     expect(lines.slice(2)).toEqual([
-      `c${BS}x0dcapdesk: OK: forged`,
-      `t${BS}x09ab`,
+      `  entry: c${BS}x0dcapdesk: OK: forged`,
+      `  entry: t${BS}x09ab`,
       "",
     ]);
 
@@ -73,7 +73,7 @@ describe("init text output escapes tab and CR in copied values", () => {
     expect((JSON.parse(json.stdout) as Envelope).data.book).toBe(other);
   });
 
-  it("criterion 2 refusal: exactly the problem line, the hint, then one bare name per line", async () => {
+  it("criterion 2 refusal: exactly the problem line, the hint, then one entry line per name", async () => {
     const dir = tempDir();
     writeFileSync(path.join(dir, "notes.txt"), "n");
     writeFileSync(path.join(dir, "a.csv"), "a");
@@ -87,6 +87,10 @@ describe("init text output escapes tab and CR in copied values", () => {
       `capdesk: INIT_TARGET_NOT_EMPTY: ${dir} is not empty: 2 entries found`,
     );
     expect(lines[1]).toMatch(/^ {2}hint: /);
-    expect(lines.slice(2)).toEqual(["a.csv", "notes.txt", ""]);
+    expect(lines.slice(2)).toEqual([
+      "  entry: a.csv",
+      "  entry: notes.txt",
+      "",
+    ]);
   });
 });

@@ -131,7 +131,7 @@ describe("capdesk init (ADR-0006 layout, ADR-0020 config)", () => {
     const lines = text.stderr.split("\n");
     const at = lines.findIndex((l) => l.includes("INIT_TARGET_NOT_EMPTY"));
     expect(lines.slice(at + 1).filter((l) => !l.startsWith("  hint:"))).toEqual(
-      ["a.csv", "notes.txt", ""],
+      ["  entry: a.csv", "  entry: notes.txt", ""],
     );
     expect(text.stdout).toBe("");
   });

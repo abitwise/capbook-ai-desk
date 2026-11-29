@@ -50,6 +50,7 @@ export interface CommandSpec {
   /**
    * Text mode only: lines from a refusal's `data`, written to stderr after the
    * problem lines (plan Q6). Untrusted names belong here, never in a message.
+   * Each line starts with two spaces, a lowercase label and `: ` (ADR-0007 gf-arch31).
    */
   refusalText?(result: CliResult): string;
 }
@@ -87,7 +88,9 @@ export const initCommand: CommandSpec = {
   refusalText: (result) => {
     const { entries } = result.data;
     return Array.isArray(entries)
-      ? entries.map((name) => `${escapeValue(String(name))}\n`).join("")
+      ? entries
+          .map((name) => `  entry: ${escapeValue(String(name))}\n`)
+          .join("")
       : "";
   },
 };

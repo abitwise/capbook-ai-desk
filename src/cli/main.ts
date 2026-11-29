@@ -189,7 +189,7 @@ function bookGate(
 interface Outcome {
   result: CliResult;
   spec?: CommandSpec;
-  /** A thrown error's stack, written to stderr. */
+  /** A thrown error's stack, written to stderr as `  stack: ` lines. */
   stack?: string;
 }
 
@@ -561,6 +561,21 @@ function problemLine(p: Problem<string>): string {
   return `capdesk: ${p.code}: ${escapeValue(p.message)}${details}\n${hint}`;
 }
 
+// One `  stack: ` line per LF-separated part of a stack, empty parts included, so a
+// thrown message or frame can never start a line of its own (ADR-0007 gf-arch33).
+// A part of printable ASCII only holds nothing to escape: the value escape would
+// return it unchanged, so it is skipped for speed (a stack has many such parts).
+const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
+function stackLines(stack: string): string {
+  return stack
+    .split("\n")
+    .map(
+      (part) =>
+        `  stack: ${PRINTABLE_ASCII.test(part) ? part : escapeValue(part)}\n`,
+    )
+    .join("");
+}
+
 export async function run(
   argv: string[],
   io: Io,
@@ -592,8 +607,9 @@ export async function run(
     }
   }
   let { result } = outcome;
-  let stderr = outcome.stack === undefined ? "" : `${outcome.stack}\n`;
+  const stack = outcome.stack === undefined ? "" : stackLines(outcome.stack);
   if (json) {
+    let stderr = stack;
     let stdout: string;
     try {
       stdout = `${canonicalJson(result)}\n`;
@@ -604,7 +620,7 @@ export async function run(
         { code: "INTERNAL_ERROR", message },
       ]);
       stdout = `${canonicalJson(result)}\n`;
-      stderr += `${message}\n`;
+      stderr += `  error: ${escapeValue(message)}\n`;
     }
     return {
       code: exitCodeFor(result),
@@ -612,8 +628,11 @@ export async function run(
       stderr: escapeDocument(stderr),
     };
   }
-  stderr += [...result.errors, ...result.warnings].map(problemLine).join("");
-  stderr += refusal;
+  // Problem lines, refusal-data lines, then the stack last.
+  const stderr =
+    [...result.errors, ...result.warnings].map(problemLine).join("") +
+    refusal +
+    stack;
   return {
     code: exitCodeFor(result),
     // The document pass: a backstop over the whole text, keeping LF and tab.
