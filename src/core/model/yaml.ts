@@ -69,7 +69,9 @@ const REASONS: Record<string, string> = {
 /**
  * Reads book YAML under the ADR-0001 options. Any parser error or warning, any
  * explicit tag (`!foo`, `!!binary`) and any `<<` key fails, naming the line.
- * The caller decodes the bytes (fatal UTF-8) first.
+ * Then any string scalar, key or value, that is not well-formed (an unpaired
+ * surrogate escape such as `"\uD83D"`) fails, naming its line (ADR-0001 "YAML
+ * strings"). The caller decodes the bytes (fatal UTF-8) first.
  */
 export function parseBook(text: string): ParseBookResult {
   const lineCounter = new LineCounter();
@@ -108,6 +110,23 @@ export function parseBook(text: string): ParseBookResult {
           reason: refused.reason,
           line: lineCounter.linePos(offset).line,
         };
+  }
+  // A second pass, so a tag or merge-key refusal wins when both appear.
+  let lone: Node | undefined;
+  visit(doc, {
+    Scalar(_, node) {
+      if (typeof node.value === "string" && !node.value.isWellFormed()) {
+        lone = node;
+        return visit.BREAK;
+      }
+    },
+  });
+  if (lone !== undefined) {
+    const reason = "a string holds an unpaired surrogate escape";
+    const offset = lone.range?.[0];
+    return offset === undefined
+      ? { ok: false, reason }
+      : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
   try {
     return { ok: true, value: doc.toJS() };

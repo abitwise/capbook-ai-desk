@@ -67,7 +67,9 @@ const HEX64 = /^[0-9a-f]{64}$/;
 /**
  * Every entry in the ledger text, in order; [] for no ledger. A torn or
  * malformed line throws (INTERNAL_ERROR): appending after it would corrupt the
- * chain. Full chain checks are doctor's (CAP-008, CAP-009).
+ * chain. A line holding a string, key or value, that is not well-formed (an
+ * unpaired surrogate escape) is not an entry either (ADR-0001 "YAML strings").
+ * Full chain checks are doctor's (CAP-008, CAP-009).
  */
 export function parseLedger(text: string): LedgerEntry[] {
   if (text === "") return [];
@@ -78,8 +80,18 @@ export function parseLedger(text: string): LedgerEntry[] {
     .slice(0, -1)
     .split("\n")
     .map((line, i) => {
-      const entry = JSON.parse(line) as Partial<LedgerEntry> | null;
+      let wellFormed = true;
+      const entry = JSON.parse(line, (key, value: unknown) => {
+        if (
+          !key.isWellFormed() ||
+          (typeof value === "string" && !value.isWellFormed())
+        ) {
+          wellFormed = false;
+        }
+        return value;
+      }) as Partial<LedgerEntry> | null;
       if (
+        !wellFormed ||
         typeof entry !== "object" ||
         entry === null ||
         !Number.isSafeInteger(entry.seq) ||
