@@ -12,3 +12,5 @@
 {"id":"20261129T102117Z-orchestrator-decision-cf296259","kind":"decision","by":"orchestrator","at":"2026-11-29T10:21:17.244Z","verified_by":"","confidence":"high","refs":["CAP-052","CAP-063"],"supersedes":null}
 {"id":"20261129T104549Z-tech-lead-decision-30bfe2f1","kind":"decision","by":"tech-lead","at":"2026-11-29T10:45:49.120Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002"],"supersedes":null}
 {"id":"20261129T104708Z-orchestrator-decision-674954bd","kind":"decision","by":"orchestrator","at":"2026-11-29T10:47:08.977Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002","CAP-063"],"supersedes":null}
+{"id":"20261129T105135Z-software-engineer-observation-a48f5d37","kind":"observation","by":"software-engineer","at":"2026-11-29T10:51:35.325Z","verified_by":"","confidence":"high","refs":["CAP-052","eslint.config.js","test/lint/core-imports-allow.test.ts","test/build/src-layout.test.ts"],"supersedes":null}
+{"id":"20261129T105232Z-orchestrator-observation-25ec8a80","kind":"observation","by":"orchestrator","at":"2026-11-29T10:52:32.424Z","verified_by":"","confidence":"high","refs":["CAP-052","ADR-0002"],"supersedes":null}

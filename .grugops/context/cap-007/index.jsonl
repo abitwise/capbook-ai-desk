@@ -28,3 +28,4 @@
 {"id":"20261129T104544Z-security-nfr-decision-8ec321b2","kind":"decision","by":"security-nfr","at":"2026-11-29T10:45:44.112Z","verified_by":"","confidence":"high","refs":["CAP-007","NFR-14"],"supersedes":null}
 {"id":"20261129T104708Z-orchestrator-decision-b59cc223","kind":"decision","by":"orchestrator","at":"2026-11-29T10:47:08.938Z","verified_by":"","confidence":"high","refs":["CAP-007","NFR-14","CAP-060","CAP-061"],"supersedes":null}
 {"id":"20261129T104800Z-orchestrator-decision-780585bb","kind":"decision","by":"orchestrator","at":"2026-11-29T10:48:00.004Z","verified_by":"","confidence":"high","refs":["CAP-007","CAP-055","CAP-015","ADR-0002"],"supersedes":"20261129T104708Z-orchestrator-decision-b59cc223"}
+{"id":"20261129T105311Z-orchestrator-decision-6deae66b","kind":"decision","by":"orchestrator","at":"2026-11-29T10:53:11.975Z","verified_by":"","confidence":"high","refs":["CAP-007","ADR-0002","CAP-055","CAP-015"],"supersedes":null}

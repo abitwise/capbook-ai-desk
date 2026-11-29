@@ -3,6 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-052-dev2 | grugops-software-engineer-mid | grugops-software-engineer-mid | mid | 2026-11-29T10:48:25.246Z |
-| gf-arch28 | grugops-architect-design | grugops-architect-design |  | 2026-11-29T10:48:25.276Z |
 | gf-plan23 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-29T10:48:25.314Z |
+| cap-052-qe2 | grugops-qe-e2e | grugops-qe-e2e |  | 2026-11-29T10:52:32.490Z |
+| cap-007-r4 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-11-29T10:53:12.042Z |
