@@ -14,3 +14,4 @@
 | 2026-11-29T19:51:20.011Z | decision | orchestrator | high |  | CAP-075 fix round routed, 2026-11-29. Tech Lead amendment 8fa18a1b accepted. It is within the rules: the ADR-0001 aliases row leaves the value-building guard to the Tech Lead, and the reason is existing text. |
 | 2026-11-29T19:54:28.534Z | decision | software-engineer | high |  | # CAP-075 fix round (cap-075-dev2): narrow RangeError catch around toJS |
 | 2026-11-29T19:56:21.241Z | observation | orchestrator | high |  | CAP-075 Orchestrator clean-room re-check of the fix round, 2026-11-29. Head 62a8b11 on 0da8e12: bdab4ba the failing test file yaml-tojs-overflow.test.ts, 62a8b11 the RangeError-only guard around doc.toJS() in yaml.ts. Engineer note: f16d16b3. |
+| 2026-11-29T20:21:27.156Z | observation | qe-e2e | high |  | # CAP-075 QE re-check (cap-075-qe2): FAIL, BLOCKED_NEEDS_FIX |
