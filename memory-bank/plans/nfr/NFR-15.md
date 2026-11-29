@@ -1,5 +1,5 @@
-# NFR-15 Peak memory of one command at the book read bounds
-_Source: CAP-067 Security/NFR R-067-2 (context `cap-067`, note 20261129T181910Z-security-nfr-decision-c0cd5e92) and ADR-0006 gf-arch39 (the 16 MiB bound exists for memory). Added 2026-11-29 by architect-design (gf-arch41)._
+# NFR-15 Peak memory of one command on the largest book files the core writes
+_Source: CAP-067 Security/NFR R-067-2 (context `cap-067`, note 20261129T181910Z-security-nfr-decision-c0cd5e92) and ADR-0006 gf-arch39 (the 16 MiB bound exists for memory). Added 2026-11-29 by architect-design (gf-arch41). Retitled 2026-11-29 by architect-design (gf-arch50) to match the target as restated under P3 (owner-approved 2026-11-29); the title was "at the book read bounds"._
 
 - **Category:** performance
 - **Target:** (gf-arch44 P3, owner-approved 2026-11-29) one capdesk command process completes with a V8 heap limit of 1536 MiB (`--max-old-space-size=1536`) when every book file it parses is the largest file the core writes, in the densest shape the core writes:
