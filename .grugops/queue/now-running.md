@@ -5,3 +5,4 @@
 | --- | --- | --- | --- | --- |
 | gf-arch50 | claude-code | claude-code |  | 2026-11-29T22:41:22.594Z |
 | gf-plan54b | claude-code | claude-code |  | 2026-11-29T22:44:16.057Z |
+| cap-008-qe3 | claude-code | claude-code |  | 2026-11-29T22:47:45.999Z |
