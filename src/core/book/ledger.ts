@@ -144,11 +144,19 @@ export function readLedger(root: string): LedgerEntry[] {
   return parseLedger(text);
 }
 
-/** Appends one entry (O_APPEND, never through a symlink) and fsyncs it. */
-export function appendEntry(root: string, entry: LedgerEntry): void {
+/**
+ * Appends one entry (O_APPEND, never through a symlink) and fsyncs it. `line`
+ * is written verbatim and not checked: writeChangeSet passes the line it has
+ * already read back, so canonicalJson runs once for it.
+ */
+export function appendEntry(
+  root: string,
+  entry: LedgerEntry,
+  line: string = entryLine(entry),
+): void {
   const fd = openSync(path.join(root, LEDGER_FILE), APPEND_FLAGS, 0o666);
   try {
-    writeSync(fd, entryLine(entry));
+    writeSync(fd, line);
     fsyncSync(fd);
   } finally {
     closeSync(fd);

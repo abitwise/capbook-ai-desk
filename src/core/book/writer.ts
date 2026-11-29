@@ -190,9 +190,9 @@ function writeFile(file: string, temp: string, bytes: Uint8Array): void {
 }
 
 /** True when the ledger read accepts the entry's own line. */
-function readsBack(entry: LedgerEntry): boolean {
+function readsBack(line: string): boolean {
   try {
-    return parseLedger(entryLine(entry)).length === 1;
+    return parseLedger(line).length === 1;
   } catch {
     return false;
   }
@@ -200,9 +200,9 @@ function readsBack(entry: LedgerEntry): boolean {
 
 /**
  * Steps 3 to 5 on a locked book: check the change set, write each file, append
- * the ledger entry, commit when `autocommit` is on. The entry is built and read
- * back before step 4, so the core never writes a line its own read refuses
- * (ADR-0001 "YAML strings", M4). init is its only direct caller; every other
+ * the ledger entry, commit when `autocommit` is on. The entry's line is built
+ * once and read back before step 4, and those exact bytes are appended, so the
+ * core never writes a line its own read refuses (ADR-0001 "YAML strings", M4). init is its only direct caller; every other
  * writer goes through applyChanges or applyChangesOrUnchanged.
  */
 export function writeChangeSet(
@@ -230,7 +230,8 @@ export function writeChangeSet(
     files,
     ...(approval === undefined ? {} : { approval }),
   });
-  if (!readsBack(entry)) {
+  const line = entryLine(entry); // built once: read back here, appended below
+  if (!readsBack(line)) {
     throw new TypeError(
       "writeChangeSet: the ledger entry would not read back; nothing was written",
     );
@@ -256,7 +257,7 @@ export function writeChangeSet(
     if (temp !== undefined) rmSync(temp, { force: true });
     throw err;
   }
-  appendEntry(root, entry);
+  appendEntry(root, entry, line);
   if (autocommit) {
     const committed = commitBook(root, ctx.command, [...entries, entry]);
     if (!committed.ok) return committed;
