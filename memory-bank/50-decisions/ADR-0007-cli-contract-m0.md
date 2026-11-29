@@ -70,6 +70,8 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch31): refusal-data lines sta
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch33), with the owner's yes on gf-arch31 option (b) and on this text. Every stderr line starts with fixed text written in code, with and without `--json`. A thrown error's stack is written as `  stack: ` lines after the problem lines, each part value-escaped, and the `--json` serialisation fallback line becomes `  error: …` (CAP-007 Security/NFR S1, context `cap-007`, note 20261129T112757Z-security-nfr-decision-0d856c4a). Compliance C2 (absolute paths in raw Node errors) is accepted as a residual. The edits are marked "(gf-arch33, owner-approved 2026-11-29)".
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch42). The gf-arch33 rule applied to the cut line and to the `SLEEVE_IN_USE` pairs (CAP-010 Tech Lead A2). The gf-arch17 and gf-arch18 example cut lines predate gf-arch33, which requires a label. One bullet under "Refusal data in text mode" is marked "(gf-arch42)". No code exists for either line at main 58227f0, so no output changes.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -125,6 +127,7 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch33), with the owner's yes o
   - A non-string return is `INTERNAL_ERROR`, exit 1, as for the success renderer.
   - When the gf-arch17 cut line is present, it stays directly after the last error line, and the refusal text follows it.
   - In M0, `init` uses it to print `INIT_TARGET_NOT_EMPTY`'s `data.entries[]`, one per line. (gf-arch31, owner-approved 2026-11-29) Each line is `  entry: <name>`. CAP-017 may use it for the refused-import list.
+  - (gf-arch42) **The cut line and the policy pairs.** Under gf-arch33 the cut line of every capped check (gf-arch17, gf-arch18) is `  shown: 200 of <N> errors; fix these and run the command again to see the rest.`, where 200 is `CHECK_ERRORS_MAX` and `<N>` is `data.errors_total`. It is one fixed text shared by every command, and it comes directly after the last error line. The example lines in gf-arch17 and gf-arch18 are read in this form. `policy validate` and `policy set` print each kept `data.sleeves_in_use[]` pair as `  instrument: <id>, sleeve: <name>`, with both values value-escaped.
 - (gf-arch33, owner-approved 2026-11-29) **Every stderr line starts with fixed text written in code** (CAP-007 Security/NFR S1; the gf-arch31 rule, made general). This holds with and without `--json`.
   - A stderr line is a problem line `capdesk: <CODE>: …`, a hint line `  hint: …`, a refusal-data line `  <label>: …` (gf-arch21, gf-arch31), a stack line `  stack: …`, or, with `--json` only, the serialisation fallback line `  error: …`.
   - The renderer writes every line break. After its fixed start, a line holds only values that went through the value escape. No line break is taken from a value, a thrown message or a stack.

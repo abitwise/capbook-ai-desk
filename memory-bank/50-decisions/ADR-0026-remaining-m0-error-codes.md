@@ -57,6 +57,8 @@ The `FILE_MODIFIED` and `FILE_MISSING` rows of the table gain `instruments.yaml`
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch26). Confirms CAP-008 reading R1 (context `cap-008`, note 20261129T000235Z-tech-lead-decision-6bcd448b): the book check has two forms, doctor's and every other command's. The line is step 2 of "Where `NOT_A_BOOK` sits in the refusal order", marked "(gf-arch26)". No new code, and the table is unchanged.
 
+Amended 2026-11-29 (Architect/Design, subtask gf-arch42). In the policy check codes table, the `YAML_MALFORMED` row adds an alias to its faults, marked "(gf-arch42)", after ADR-0001 (gf-arch42). No new code, and no input accepted today is refused, because no policy reader exists at main 58227f0.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -439,7 +441,7 @@ The policy check is the group 5 check of `policy validate <file>` and `policy se
    | Fault | Code | `file` | `field`, `line` |
    |---|---|---|---|
    | the policy file cannot be read | `INPUT_FILE_*` (gf-arch15) | the argument as given | none |
-   | not one YAML 1.2 document under the ADR-0001 options: invalid UTF-8, a syntax error, a duplicate key, a tag, a merge key, more than one document, or the alias limit | `YAML_MALFORMED` (reused, ADR-0018) | the argument | `line` when the parser gives one; no `field` |
+   | not one YAML 1.2 document under the ADR-0001 options: invalid UTF-8, a syntax error, a duplicate key, a tag, a merge key, more than one document, or the alias limit; (gf-arch42) any alias at all (ADR-0001 gf-arch42), at the alias's line | `YAML_MALFORMED` (reused, ADR-0018) | the argument | `line` when the parser gives one; no `field` |
    | (C1) the document is not a mapping. An empty file parses as `null`, so it is included | `VALUE_INVALID` | the argument | no `field` |
    | a required key is missing, `null` or an empty string (C1) | `VALUE_MISSING` | the argument | the key's path |
    | a wrong type, a value out of range or pattern, `schema` not 1, an entry of `sleeves` or `vehicles` that is not a mapping, or an unknown key at any level | `VALUE_INVALID` | the argument | the path. For an unknown key, the key's own path. The message lists the allowed keys (ADR-0018, gf-arch14) |
