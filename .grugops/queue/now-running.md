@@ -3,5 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| gf-plan26 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-29T11:28:35.488Z |
 | cap-015-tl9 | grugops-tech-lead | grugops-tech-lead |  | 2026-11-29T11:34:15.138Z |
+| gf-arch32 | grugops-architect-design | grugops-architect-design |  | 2026-11-29T11:37:57.443Z |
+| gf-plan27 | grugops-ba-pm | grugops-ba-pm |  | 2026-11-29T11:37:57.485Z |
