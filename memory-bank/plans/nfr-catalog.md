@@ -1,5 +1,5 @@
 # NFR Catalog
-_Updated: 2026-11-27 by architect-design (gf-arch8)_
+_Updated: 2026-11-29 by architect-design (gf-arch41)_
 
 <!--
   FORMAT — read before you add an NFR. (clear voice; this is a technical file, not a role prompt.)
@@ -41,3 +41,4 @@ _Updated: 2026-11-27 by architect-design (gf-arch8)_
 - [NFR-12](nfr/NFR-12.md) compliance: every npm dependency has an allowlisted permissive licence, CI-checked
 - [NFR-13](nfr/NFR-13.md) portability: core passes on Node >=24.11 (24 LTS) and 26 LTS, Linux and macOS; Windows via WSL
 - [NFR-14](nfr/NFR-14.md) security: untrusted files only parsed against schemas; no write outside the book root
+- [NFR-15](nfr/NFR-15.md) performance: one command completes under a 1536 MiB V8 heap with every parsed book file at its read bound (16 MiB versions)
