@@ -145,6 +145,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
+- [CAP-077] src/core lint: no ambient declarations; tier (a) process properties allow-list (ADR-0002 rule 2, gf-arch46)  (owner: BA/PM, since: 2026-11-29)
 
 ## Ready (WIP 6/8)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
