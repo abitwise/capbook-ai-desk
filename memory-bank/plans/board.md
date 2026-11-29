@@ -168,13 +168,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 1/3)
 - [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: QE/E2E, since: 2026-11-29)
 
-## In Security/NFR (WIP 2/2)
+## In Security/NFR (WIP 1/2)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Security/NFR, since: 2026-11-29)
-- [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Security/NFR, since: 2026-11-29)
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 1/4)
+## In UAT (WIP 2/4)
+- [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Human owner, since: 2026-11-29)
 - [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Human owner, since: 2026-11-29)
 
 ## Ready to Release (WIP 0/4)
