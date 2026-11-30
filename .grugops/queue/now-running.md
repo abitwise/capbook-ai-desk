@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-104-tl | claude-code | claude-code |  | 2026-11-30T12:13:39.752Z |
 | gf-arch68 | claude-code | claude-code |  | 2026-11-30T12:21:43.783Z |
+| cap-104-dev | claude-code | claude-code | senior | 2026-11-30T12:28:21.979Z |
