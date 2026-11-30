@@ -27,7 +27,7 @@ import {
 } from "../../src/core/book/writer.js";
 import { canonicalJson } from "../../src/core/model/canonical.js";
 import { sha256 } from "../../src/core/model/hash.js";
-import { parseBook } from "../../src/core/model/yaml.js";
+import { parseBook, stringifyBook } from "../../src/core/model/yaml.js";
 import {
   git,
   HOST,
@@ -103,7 +103,7 @@ function finding(root: string, code: string, file: string): Problem {
     (e) => e.code === code && e.file === file,
   );
   if (found === undefined) throw new Error(`no ${code} finding on ${file}`);
-  return found as Problem;
+  return found;
 }
 
 /** The same finding as a read's OUT_OF_BAND_PENDING warning (ADR-0011 gf-arch52 Q1). */
@@ -658,6 +658,116 @@ describe("criteria 5, 6, 12, 15, 25: refusals leave the book byte-identical", ()
     ]);
     expect(state(root)).toEqual(before);
   });
+});
+
+// T1, CAP-093 QE G4 (Security bf2ee06f, 137adb6e): one duplicate key and one K2
+// pair (`1:` and `"1":` in one map) through each of CAP-010's three readers of a
+// YAML file: the input file, the stored head and the book's instruments.yaml.
+// Confirmation rows: each reader goes through parseBook, which refuses both.
+describe("T1 (G4): a duplicate key and a K2 pair through each policy reader", () => {
+  /** The policy in block form with `extra` inserted after its first line (so the second key is on line 3). */
+  const withFault = (extra: string) => {
+    const [first, ...rest] = stringifyBook(basePolicy()).split("\n");
+    return [first, ...extra.split("\n"), ...rest].join("\n");
+  };
+  const faults: [string, string, string][] = [
+    ["a duplicate key", '"base_currency": "EUR"', "- id: A\n  id: A\n"],
+    ["a K2 pair", '1: 0\n"1": 0', '- 1: a\n  "1": b\n'],
+  ];
+
+  it.each(faults)(
+    "%s: policy validate <file> is exactly one YAML_MALFORMED at the second key's line",
+    async (_, extra) => {
+      const w = workDir();
+      const root = makeBook();
+      const text = withFault(extra);
+      const parsed = parseBook(text);
+      if (parsed.ok) throw new Error("the fault must not parse");
+      expect(parsed.line).toBe(3);
+      const before = state(root);
+      const { code, body } = await w.runJson([
+        "policy",
+        "validate",
+        w.put("g4.yaml", text),
+        "--book",
+        root,
+      ]);
+      expect(code).toBe(2);
+      expect(
+        body.errors.map((e) => [e.code, e.message, e.file, e.line, e.field]),
+      ).toEqual([
+        [
+          "YAML_MALFORMED",
+          `the policy file is not valid YAML: ${parsed.reason}`,
+          "g4.yaml",
+          3,
+          undefined,
+        ],
+      ]);
+      expect(body.data).toEqual({ errors_total: 1 });
+      expect(state(root)).toEqual(before);
+    },
+  );
+
+  it.each(faults)(
+    "%s: a self-named stored head holding it is exactly one FILE_MODIFIED on policy show",
+    async (_, extra) => {
+      const w = workDir();
+      const root = makeBook();
+      const bytes = Buffer.from(withFault(extra));
+      const id = sha256(bytes);
+      const file = `policy/0001-${id.slice(7, 23)}.yaml`;
+      writeFileSync(path.join(root, file), bytes);
+      writeFileSync(
+        path.join(root, ".capdesk/state.yaml"),
+        `"policy": "${id}"\n"positions": null\n`,
+      );
+      const before = state(root);
+      const { code, body } = await w.runJson([
+        "policy",
+        "show",
+        "--book",
+        root,
+      ]);
+      expect(code).toBe(2);
+      expect(body.errors).toEqual([
+        {
+          code: "FILE_MODIFIED",
+          message: "the stored version is not a valid policy version",
+          file,
+          hint: "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted",
+        },
+      ]);
+      expect(body.data).toEqual({});
+      expect(state(root)).toEqual(before);
+    },
+  );
+
+  it.each(faults)(
+    "%s: an instruments.yaml holding it is exactly one FILE_MODIFIED on policy validate without <file>",
+    async (_, __, master) => {
+      const b = await bookWith(policyText());
+      writeFileSync(path.join(b.root, "instruments.yaml"), master);
+      const before = state(b.root);
+      const { code, body } = await b.runJson([
+        "policy",
+        "validate",
+        "--book",
+        b.root,
+      ]);
+      expect(code).toBe(2);
+      expect(body.errors).toEqual([
+        {
+          code: "FILE_MODIFIED",
+          message: "the instrument master is not valid YAML",
+          file: "instruments.yaml",
+          hint: "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted",
+        },
+      ]);
+      expect(body.data).toEqual({ errors_total: 1 });
+      expect(state(b.root)).toEqual(before);
+    },
+  );
 });
 
 describe("criterion 8: SLEEVE_IN_USE (ADR-0009, gf-arch25 C4)", () => {
