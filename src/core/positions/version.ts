@@ -15,7 +15,7 @@ import { isIsoDate } from "../model/date.js";
 import { isDecimalString } from "../model/num.js";
 import { byCodeUnit } from "../model/order.js";
 import type { ErrorCode } from "../codes.js";
-import { parseBook, stringifyBook } from "../model/yaml.js";
+import { PARSE_WORK_REASON, parseBook, stringifyBook } from "../model/yaml.js";
 import type { Problem } from "../result.js";
 
 const fullId = z.string().regex(FULL_ID);
@@ -170,6 +170,8 @@ export function serializeVersion(v: PositionVersion): {
 /**
  * Parses stored bytes. Bytes that do not decode, parse or fit schema 1 give one
  * FILE_MODIFIED naming `file` (ADR-0006 gf-arch25, R1); no figure is returned.
+ * Bytes over the parse-work budget get their own fixed message (ADR-0001 "YAML
+ * parse work (P4)").
  */
 export function parseVersion(
   bytes: Uint8Array,
@@ -187,7 +189,17 @@ export function parseVersion(
   const text = decodeUtf8(bytes);
   if (text === null) return refuse();
   const parsed = parseBook(text);
-  if (!parsed.ok) return refuse();
+  if (!parsed.ok) {
+    return parsed.reason === PARSE_WORK_REASON
+      ? {
+          ok: false,
+          error: fileModified(
+            file,
+            "the stored version needs more parse work than the limit allows",
+          ),
+        }
+      : refuse();
+  }
   const checked = versionSchema.safeParse(parsed.value);
   return checked.success ? { ok: true, version: checked.data } : refuse();
 }
