@@ -70,4 +70,5 @@ ADR-0002 amended (the `Math` ban as a class, `**` banned in `src/core/model`, li
 Subtask gf-arch8: ADR-0027 M0 passive-core preset (proposed, awaiting owner approval); ADR-0018 average cost
 on partial sells; ADR-0017 stale reading confirmed and cash rows in the `cash` sleeve; ADR-0008 Compliance
 budget 32 KiB; ADR-0007 CLI usage codes and contract modules; ADR-0026 refusal order and head-refusing builders.
+Subtask gf-arch71: ADR-0028 kit role-file front-matter keys and charter cap.
 NFRs: `plans/nfr-catalog.md`.
