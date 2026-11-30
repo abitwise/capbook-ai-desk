@@ -12,7 +12,14 @@ import {
   type WriteContext,
 } from "../../../src/core/book/writer.js";
 import { parseBook } from "../../../src/core/model/yaml.js";
-import { HOST, makeBook, NOW, snapshot, tempDir } from "../../helpers/book.js";
+import {
+  HOST,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  snapshot,
+  tempDir,
+} from "../../helpers/book.js";
 import { put } from "../../helpers/versions.js";
 
 const CONFIG = ".capdesk/config.yaml";
@@ -50,6 +57,8 @@ describe("config.yaml with an alias (criterion 2)", () => {
   it("the same error stops a write at step 1 and nothing is written", () => {
     const root = makeBook();
     writeFileSync(path.join(root, CONFIG), ALIASED_CONFIG);
+    // CAP-009: record the hand edit so step 2a passes and step 1 is what refuses.
+    recordHandEdit(root, CONFIG);
     const before = snapshot(root);
     let built = 0;
     const result = applyChanges(root, ctx, () => {

@@ -20,6 +20,8 @@ describe("deep map keys through the callers, no JIT (criterion 7, QE)", () => {
       const { loadConfig } = await import(${JSON.stringify(dist("core/book/config.js"))});
       const { readHeads } = await import(${JSON.stringify(dist("core/book/versions.js"))});
       const { applyChanges } = await import(${JSON.stringify(dist("core/book/writer.js"))});
+      const { appendEntry, bareSha256, makeEntry, readLedger } = await import(${JSON.stringify(dist("core/book/ledger.js"))});
+      const { readFileSync } = await import("node:fs");
       const { parseVersion } = await import(${JSON.stringify(dist("core/positions/version.js"))});
       const root = ${JSON.stringify(root)};
       const ctx = { command: "test write", profile: "interactive", run: null,
@@ -34,6 +36,12 @@ describe("deep map keys through the callers, no JIT (criterion 7, QE)", () => {
         const text = "? " + "{a: ".repeat(d) + "z" + "}".repeat(d) + "\\n: z\\n";
         writeFileSync(join(root, ".capdesk/config.yaml"), text);
         writeFileSync(join(root, ".capdesk/state.yaml"), text);
+        // CAP-009: record both hand edits so the out-of-band scan of step 2a passes
+        // and the write is refused by the config check, as this test asserts.
+        appendEntry(root, makeEntry(readLedger(root).at(-1), {
+          at: ${JSON.stringify(NOW)}, command: "test record", profile: "interactive", run: null,
+          files: [".capdesk/config.yaml", ".capdesk/state.yaml"].map((p) => ({
+            op: "write", path: p, sha256: bareSha256(readFileSync(join(root, p))) })) }));
         out.push({
           d,
           config: run(() => errs(loadConfig(root))),

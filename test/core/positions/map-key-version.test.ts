@@ -13,7 +13,13 @@ import {
   parseVersion,
   serializeVersion,
 } from "../../../src/core/positions/version.js";
-import { HOST, makeBook, NOW, snapshot } from "../../helpers/book.js";
+import {
+  HOST,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  snapshot,
+} from "../../helpers/book.js";
 import { importOrigin, put, v1, writeState } from "../../helpers/versions.js";
 
 const ctx: WriteContext = {
@@ -75,6 +81,9 @@ describe("a stored version with a list key (criterion 8, K1)", () => {
     const root = makeBook();
     put(root, file, bytes);
     writeState(root, { policy: null, positions: id });
+    // CAP-009: record the hand-placed files so step 2a passes and the store's own
+    // version check is what refuses.
+    recordHandEdit(root, file, ".capdesk/state.yaml");
     const before = snapshot(root);
     const result = storeScopedVersion(root, ctx, {
       account: "C",

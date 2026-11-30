@@ -12,7 +12,14 @@ import {
   applyChanges,
   type WriteContext,
 } from "../../../src/core/book/writer.js";
-import { HOST, makeBook, NOW, snapshot, tempDir } from "../../helpers/book.js";
+import {
+  HOST,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  snapshot,
+  tempDir,
+} from "../../helpers/book.js";
 import { put } from "../../helpers/versions.js";
 
 const CONFIG = ".capdesk/config.yaml";
@@ -37,6 +44,9 @@ function keyedConfigBook() {
   const file = path.join(root, CONFIG);
   const plain = readFileSync(file, "utf8");
   writeFileSync(file, plain + KEY);
+  // CAP-009: record the hand edit so the out-of-band scan (step 2a) passes and
+  // the config check under test is what refuses.
+  recordHandEdit(root, CONFIG);
   return { root, line: plain.split("\n").length };
 }
 

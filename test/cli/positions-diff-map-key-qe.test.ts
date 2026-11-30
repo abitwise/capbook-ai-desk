@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { makeBook, snapshot } from "../helpers/book.js";
+import { makeBook, recordHandEdit, snapshot } from "../helpers/book.js";
 import { bookV1 } from "../helpers/positions-book.js";
 import { put, writeState } from "../helpers/versions.js";
 
@@ -101,6 +101,9 @@ describe("positions diff on a book file with an R1 map key (criterion 8, K1, end
       // the block shape is a top-level complex key.
       const extra = name === "block" ? shape : `zz: ${shape}`;
       writeFileSync(file, plain + extra);
+      // CAP-009: record the hand edit so the out-of-band scan passes and K1 is
+      // what refuses.
+      recordHandEdit(root, CONFIG);
       const line = plain.split("\n").length;
       const before = snapshot(root);
       const body = expectFastRefusal(`config ${name}`, diff(root));
@@ -122,6 +125,7 @@ describe("positions diff on a book file with an R1 map key (criterion 8, K1, end
     (name, shape) => {
       const { root } = bookV1();
       writeFileSync(path.join(root, STATE), shape);
+      recordHandEdit(root, STATE); // CAP-009: let K1, not the scan, refuse
       const before = snapshot(root);
       const body = expectFastRefusal(`state ${name}`, diff(root));
       expect(body.errors).toHaveLength(1);
@@ -143,6 +147,7 @@ describe("positions diff on a book file with an R1 map key (criterion 8, K1, end
       const root = makeBook();
       const v = selfNamed(root, shape, "0001");
       writeState(root, { policy: null, positions: v.id });
+      recordHandEdit(root, v.file, STATE); // CAP-009: let K1, not the scan, refuse
       const before = snapshot(root);
       const body = expectFastRefusal(`head ${name}`, diff(root));
       expect(body.errors).toEqual([
@@ -164,6 +169,7 @@ describe("positions diff on a book file with an R1 map key (criterion 8, K1, end
     (name, shape) => {
       const { root, s1 } = bookV1();
       const v = selfNamed(root, shape, "0002");
+      recordHandEdit(root, v.file); // CAP-009: let K1, not the scan, refuse
       const before = snapshot(root);
       const body = expectFastRefusal(`refs ${name}`, diff(root, s1.id, v.id));
       expect(body.errors).toEqual([

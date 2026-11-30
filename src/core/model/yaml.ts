@@ -68,24 +68,25 @@ const REASONS: Record<string, string> = {
 };
 
 /**
- * Reads book YAML under the ADR-0001 options. Any parser error or warning, any
- * explicit tag (`!foo`, `!!binary`) and any `<<` key fails, naming the line.
- * Then any string scalar, key or value, that is not well-formed (an unpaired
- * surrogate escape such as `"\uD83D"`) fails, naming its line (ADR-0001 "YAML
- * strings"). Then any alias (`*name`) fails, naming its line, before `toJS`, so
- * nothing is expanded (ADR-0001 "YAML aliases", gf-arch42 and gf-arch43). The
- * caller decodes the bytes (fatal UTF-8) first. Then any map key that is a
+ * Reads book YAML under the ADR-0001 options. The caller decodes the bytes
+ * (fatal UTF-8) first. Any parser error or warning, any explicit tag (`!foo`,
+ * `!!binary`) and any `<<` key fails, naming the line. Then any string scalar,
+ * key or value, that is not well-formed (an unpaired surrogate escape such as
+ * `"\uD83D"`) fails, naming its line (ADR-0001 "YAML strings"). Then any alias
+ * (`*name`) fails, naming its line, before `toJS`, so nothing is expanded
+ * (ADR-0001 "YAML aliases", gf-arch42 and gf-arch43). Then any map key that is a
  * list or map fails, naming the key's line (ADR-0001 "YAML map keys", K1). A
- * stack overflow anywhere in the parse is refused with `the file is not valid YAML` and no line; any other error
- * propagates.
+ * stack overflow anywhere in the parse is refused with `the file is not valid
+ * YAML` and no line; any other error propagates.
  */
 export function parseBook(text: string): ParseBookResult {
   try {
     return parseBookPasses(text);
   } catch (err) {
     // A file nested too deep can overflow the stack in yaml's parser, in a
-    // visit pass or while building values (a deep map used as a key); refuse
-    // it like a compose overflow. Any other error is a bug and propagates.
+    // visit pass or while building values (deeply nested values; a collection
+    // used as a key is refused by K1 before any value is built); refuse it like
+    // a compose overflow. Any other error is a bug and propagates.
     if (!(err instanceof RangeError)) throw err;
     return { ok: false, reason: "the file is not valid YAML" };
   }

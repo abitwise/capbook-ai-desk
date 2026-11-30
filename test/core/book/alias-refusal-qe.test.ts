@@ -10,7 +10,13 @@ import { readHeads } from "../../../src/core/book/versions.js";
 import type { WriteContext } from "../../../src/core/book/writer.js";
 import { parseBook } from "../../../src/core/model/yaml.js";
 import { storeScopedVersion } from "../../../src/core/positions/store.js";
-import { HOST, makeBook, NOW, snapshot } from "../../helpers/book.js";
+import {
+  HOST,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  snapshot,
+} from "../../helpers/book.js";
 import { importOrigin, put } from "../../helpers/versions.js";
 
 const CONFIG = ".capdesk/config.yaml";
@@ -96,6 +102,9 @@ describe("state.yaml: other alias forms, and the store path", () => {
   it("storeScopedVersion on an aliased state.yaml returns that one error and writes nothing", () => {
     const root = makeBook();
     put(root, STATE, "policy: &ZZMARK null\npositions: *ZZMARK\n");
+    // CAP-009: record the hand edit so step 2a passes and the store's own state
+    // read is what refuses.
+    recordHandEdit(root, STATE);
     const before = snapshot(root);
     const result = storeScopedVersion(root, ctx, {
       account: "A",
