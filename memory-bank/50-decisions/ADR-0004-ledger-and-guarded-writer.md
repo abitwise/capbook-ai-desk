@@ -45,6 +45,10 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch67). Rules CAP-097 Security
 - Staging the written bytes does not close the window, and neither does a check of the staged blob before the commit, because a pathspec commit reads the work tree again (measured).
 - No new code, exit, stored format or product rule. Within the Architect's rules; it does not need the owner.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch69). Rules two LOW follow-ups of the CAP-104 reviews (context `cap-104`): Security/NFR R-104-S1 (note 20261130T130027Z-security-nfr-decision-cb12bfe9) and QE G3 (note 20261130T125339Z-qe-e2e-decision-026bbc43). gf-arch24 item 5 gains one bullet, "No replace refs". The rule f remedy line, gf-arch67 item 6, Alternatives, Consequences and Rollback each gain lines. All are marked "(gf-arch69)".
+- R-104-S1: the CLI entry sets `GIT_NO_REPLACE_OBJECTS=1` next to `GIT_NO_LAZY_FETCH=1`. No git argument changes. Within the Architect's rules; it does not need the owner.
+- G3: the check after the commit is not extended to the ledger file. The `CHAIN_BROKEN` hint changes instead, in ADR-0011 (gf-arch69). The owner signs only the existing test lines it moves.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -241,6 +245,7 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
      - With a broken chain the expected state is unknown. So no ledger-derived finding is reported: no `FILE_MODIFIED`, `FILE_MISSING`, `FILE_UNTRACKED`, `OWNER_EDIT` or `UNCOMMITTED`.
      - Still reported: the config finding (ADR-0020 rule 1), `INSTALL_DRIFT`, and `GIT_FAILED` (item 5).
      - The remedy stays ADR-0011's: restore the ledger from git and run doctor again. A replay up to the last good line would list every file of the later entries, and for an emptied ledger every book file, with "delete it" as the remedy.
+     - (gf-arch69) When rule f fails, either copy can be the true one: the disk ledger may hold an entry whose commit took other ledger bytes (QE G3 of CAP-104). So the hint now says to copy the disk ledger out of the book before restoring it (ADR-0011, gf-arch69). The finding, its `line` and its message are unchanged.
    - **The honest limit stays.** Entries cut before any commit leave no copy. Their loss shows only as `FILE_MODIFIED` or `FILE_UNTRACKED` (Alternatives).
 
 4. **`git.autocommit` (SA-C08-2, BA/PM gap b).**
@@ -261,6 +266,17 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
        - It blocks only the on-demand fetch. An explicit `git fetch` in an owner's hook still runs (measured). Hooks that capdesk's commit runs inherit the variable, the same as under git's own `--no-lazy-fetch`.
        - A book whose HEAD objects are missing (a partial clone that never fetched them) then gives `GIT_FAILED` under "another git failure" below, and the git checks are skipped. Before, doctor fetched them. That fetch was the breach, so this is not a new refusal.
        - git honors the variable from upstream 2.45.0, and in the April 2024 security maintenance releases (verified in `promisor-remote.c` at v2.39.4, v2.40.2, v2.41.1, v2.42.2, v2.43.4 and v2.44.1, and absent at v2.43.0 and v2.44.0; measured on Debian 12's 2.39.5 and on 2.53.0). An older git without that backport ignores it, and S-1 stays open there as it is today. Nothing is refused on any git version.
+     - (gf-arch69) **No replace refs** (CAP-104 Security/NFR R-104-S1, LOW).
+       - **The problem.** git reads objects through replacement refs (`refs/replace/`) by default. A hook can run `git replace <raced blob> <ledgered blob>` during capdesk's commit. Then every read through `gitRead` sees the ledgered bytes, while HEAD's tree really holds the raced blob. Three readers are fooled: step 5's check after the commit (gf-arch67), doctor's `UNCOMMITTED`, and rule f's read of HEAD's ledger.
+       - **Measured** 2026-11-30 (gf-arch69), git 2.53.0, Node v26.12.1, Linux, on CAP-104's head cc76770 built in a scratch worktree. A pre-commit hook hashed the ledgered `unknowns.yaml`, wrote and staged `raced`, and ran `git replace <raced> <ledgered>`.
+         - As built: `init` exit 0, `ok: true`. `git --no-replace-objects cat-file blob HEAD:unknowns.yaml` gives `raced`, but plain `git show` gives the ledgered bytes. doctor lists only `FILE_MODIFIED` (the disk), with no `UNCOMMITTED`.
+         - With the line below added and nothing else changed: `init` exit 1 with exactly the gf-arch67 pair. doctor lists `FILE_MODIFIED` and `UNCOMMITTED` at the path. The full suite still passes: 223 files, 5290 of 5290 tests.
+       - **The rule.** The CLI entry `src/cli/index.ts` sets `GIT_NO_REPLACE_OBJECTS=1` in its own process environment once, before `run`, next to `GIT_NO_LAZY_FETCH=1`. Every git child the process starts inherits it: doctor's reads, step 2a's scan, step 5's reads, `add` and commit, and the owner's hooks that the commit runs.
+         - It is a fixed value, the same as gf-arch48's. The CLI reads nothing to set it, and `src/core` still reads no `process.env` (ADR-0002 rule 1). git checks only that the variable is present, so an owner's own value makes no difference (measured: `GIT_NO_REPLACE_OBJECTS=0` also turns replacement off). A repository's `core.useReplaceRefs=true` does not turn it back on (measured, in the repository config and as `-c`).
+         - No git argument changes, so `gitRead`'s argv and the tests that pin it stay as they are.
+         - Version: git honors the variable by presence in `setup_git_env` at v2.11.0 (read in `environment.c`), and at 2.53.0 (measured). This sets no version floor.
+       - **What it does not cover.** The owner's own `git show` in their shell still reads through replacement refs, so it can disagree with doctor. doctor's `UNCOMMITTED` is then the true reading of HEAD's tree. `git --no-replace-objects` gives the same reading by hand. A push or a clone does not carry `refs/replace` by default, so a remote sees the real blob. Grafts change only parents, and alternates or `GIT_OBJECT_DIRECTORY` cannot change the bytes behind an object id, so neither is in scope. In-process callers of the core that do not go through the CLI entry (the tests) do not get the variable. That is the same as for `GIT_NO_LAZY_FETCH`.
+       - **Who can plant it.** Only an actor with write access to `.git`, who can already rewrite history (§10.4, "not a sandbox"). The variable closes the cloak, not the access.
      - (gf-arch48) **A time limit** (CAP-008 Security/NFR S-2). Each `gitRead` call passes `timeout: 10000` (milliseconds) and `killSignal: "SIGKILL"` to `execFileSync`. A call that does not finish in time is a failed call. A failed call also reports whether it timed out: a boolean, true when the thrown error's `code` is `ETIMEDOUT` (measured on Node v26.12.1: `code` `ETIMEDOUT`, `signal` `SIGKILL`). Nothing else of the throw is kept. A timed-out `rev-parse --verify -q HEAD` reads as `failed`, never as unborn. So a hang gives `GIT_FAILED` (exit 1), and every failed call ends the git checks, so a run waits at most one limit. Step 5's commit keeps no limit, because the owner's hooks and signing prompts are never cut short.
    - **Three states.**
      - A repository with a HEAD commit: both git checks run.
@@ -376,6 +392,7 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
    - The check detects; it does not prevent. A racing writer can still get its bytes into the capdesk commit. The command now says so at once, with exit 1, where before it exited 0.
    - After a mismatch, the next capdesk write does not commit that path again. The commit scope counts HEAD's ledger lines, and they now include the entry. So the first half of the `UNCOMMITTED` hint ("the next write that commits includes it") is not true for this path; the second half ("or commit it with git") is. A hand commit that carries other bytes has the same gap (gf-arch24 item 5). It is not changed here (Alternatives).
    - The ledger file's own committed bytes are left to the chain and rule f (doctor).
+     - (gf-arch69) This stays the rule (CAP-104 QE G3, LOW, owner architect-design). A race on the ledger file during the commit exits 0. doctor and the next write's step 2a then refuse with `CHAIN_BROKEN` and write nothing, so the gap lasts at most until the next command. The risk was the remedy: the old hint, "restore .capdesk/ledger.jsonl from git", overwrote the only true copy with HEAD's raced one. ADR-0011 (gf-arch69) changes that hint. Extending this check to the ledger file is not chosen (Alternatives).
    - A pre-commit hook that rewrites a ledgered file and stages it now gives this `GIT_FAILED`. That is true: the commit does not hold the ledgered bytes.
 7. **Within the rules.** These are the writer's internals, which this ADR owns. No new code, exit or stored format, and no product rule changes. `GIT_FAILED` gains one fixed pair, and the `GIT_FAILED` text in `docs/commands.md` gains it too. The owner is not needed.
 
@@ -445,6 +462,13 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch67) **Stage the expected blobs and commit with no pathspec when nothing outside the scope is staged.** Not chosen now. It means two commit modes, and an owner's staged change can still land between that test and the commit, so the check after the commit is needed anyway. It may come later as hardening, in its own amendment.
 - (gf-arch67) **On a mismatch, commit again or reset.** Rejected. A second commit needs the exact staging rejected above, and a reset rewrites the owner's refs.
 - (gf-arch67) **Widen the commit scope to every path doctor would report `UNCOMMITTED`**, so the next write heals the path. Not chosen. Step 2a's scan does not compute `UNCOMMITTED` (doctor does, after the scan), so every write would read the HEAD blob of every ledgered path, a cost that grows with the book. The residual is recorded in item 6 of the gf-arch67 section.
+- (gf-arch69) **`--no-replace-objects` in `gitRead`'s fixed flags** (R-104-S1). Rejected. It also closes the cloak, measured by Security/NFR, and needs no version floor. But it moves 11 existing tests in 2 files whose spies parse git's argv (Security/NFR measured 11 failed and 1893 passed). It also covers only the reads. The commit and `add` go through `git()`, so a second flag list would be needed there too. The environment variable covers every git child and moves no test (measured, 5290 of 5290).
+- (gf-arch69) **A fixed `env` on the git children, or `GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL` or a forced `core.hooksPath`.** Not taken up. gf-arch48 already rejected an `env` option. The config variables do not touch a replacement ref, which lives in the repository's refs. Hooks are the owner's, and step 5 never bypasses them. None of these is needed for R-104-S1.
+- (gf-arch69) **Extend the check after the commit to HEAD's ledger blob** (CAP-104 QE G3; Security/NFR's first suggestion). Not chosen.
+  - It would not remove the risk. The pair's hint says to run doctor, and doctor's `CHAIN_BROKEN` hint was the trap.
+  - `commitBook` holds parsed entries, not the ledger's bytes. The expected bytes would be rebuilt as the `entryLine` of each entry. That equals the disk only because step 2a's canonical-bytes rule (item 3c) passed first. Otherwise `writeChangeSet` would have to pass the bytes in, which changes `commitBook`'s signature for every direct caller in the tests.
+  - It adds a read to the sequence that CAP-104's QE test pins exactly ("5 step 2a reads, then ls-tree and cat-file blob per path, and nothing else", `test/core/book/cap104-qe.test.ts` at cc76770). Once CAP-104 merges, that is an existing test to move.
+  - Detection is already one command away (gf-arch67 item 6). It may come later as hardening, in its own amendment.
 
 ## Consequences
 
@@ -547,6 +571,16 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
     - a clean write and an earlier failed commit retried are `ok` as today.
   - Existing tests: no assertion should move. `UNKNOWN - verify`: if an existing test builds a ledger that names bytes the disk does not hold and expects a commit to succeed, it would move. The Tech Lead greps for that at plan time, and any such line needs the owner's sign-off by name.
   - NFR-15 (heap): the check holds one HEAD blob at a time, under `gitRead`'s 64 MiB output limit, as doctor's `UNCOMMITTED` pass does. It adds one or two git reads per scope path to each committing write. No NFR sets a write-latency target (gf-arch54).
+- (gf-arch69) R-104-S1 and G3 become **one ticket** for BA/PM, P2, size S, branched from main **after CAP-104 merges**. Deadline: before EPIC-001 (M0) closes, the same as R-S4 (gf-arch67). This ADR edits no ticket.
+  - Code: one line in `src/cli/index.ts` (`GIT_NO_REPLACE_OBJECTS=1`, with a comment naming ADR-0004 gf-arch69), and the `CHAIN_HINT` constant in `src/core/book/scan.ts` (ADR-0011 gf-arch69).
+  - Docs: in `docs/commands.md`, the `CHAIN_BROKEN` hint line, and one sentence on doctor: capdesk reads git with replacement refs off, so `git --no-replace-objects show HEAD:<path>` shows what doctor compares.
+  - New tests, through the built CLI, as for `GIT_NO_LAZY_FETCH` (`test/cli/cap008-doctor-qe3.test.ts`, `cap008-lazy-fetch.test.ts`):
+    - the gf-arch69 probe: a pre-commit hook that races a written path and plants `git replace <raced> <ledgered>`. `init` exits 1 with exactly the gf-arch67 pair, and doctor lists `UNCOMMITTED` at the path;
+    - a PATH git shim logs `GIT_NO_REPLACE_OBJECTS`: every git child of `init` and `doctor` sees `1`, also when the parent has it unset or set to `0`;
+    - the CHAIN_BROKEN hint tests in ADR-0011 (gf-arch69).
+  - Existing tests: none move for R-104-S1 (measured, 5290 of 5290 at cc76770 with the line). The G3 hint moves 7 tests in 4 files. ADR-0011 (gf-arch69) lists them, and each line needs the owner's sign-off by name before merge.
+  - If the owner does not sign off on the hint lines, the ticket ships the R-104-S1 line alone, and G3 stays open as a known LOW gap.
+  - NFR-03 holds the R-104-S1 caveat until the ticket merges. NFR-14: the new hint is fixed ASCII with no path text beyond the fixed ledger name (ADR-0011). NFR-15: no change. No new code, exit or stored format.
 
 ## Rollback
 
@@ -567,3 +601,5 @@ The ledger is append-only JSONL with a format carried by its fields; a new forma
 (gf-arch55) The second read is code in `src/core/book`, with no stored format. Dropping it brings back the leftover lock at these modes (R1, LOW).
 
 (gf-arch67) The check after the commit is code in `commitBook`, with no stored format. Dropping it, with its message pair, docs line and tests, brings back R-S4 as it was: detected by doctor only, and the write exits 0.
+
+(gf-arch69) The variable is one line in `src/cli/index.ts`, with no stored format. Dropping it with its tests reopens R-104-S1. The hint rolls back under ADR-0011 (gf-arch69).

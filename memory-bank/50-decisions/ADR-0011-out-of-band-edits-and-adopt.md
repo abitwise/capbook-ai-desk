@@ -54,6 +54,10 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch67). Rules two LOW follow-u
 - **G2.** The config `FILE_MODIFIED` hint changes value: fix any fault listed for the file, then adopt. `CONFIG_INVALID` gets no hint.
 - Both are hint changes within the rules (ADR-0007: messages may improve). They use fixed ASCII with no path (NFR-14), and no code, exit, order or accepted input changes. The owner is needed only to sign off by name on the existing test lines they move. They go in one follow-up ticket after CAP-097 merges.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch69). Rules CAP-104 QE G3 (context `cap-104`, QE note 20261130T125339Z-qe-e2e-decision-026bbc43; Security/NFR note 20261130T130027Z-security-nfr-decision-cb12bfe9, section 3). "Remedy hints" and "Crash recovery" each gain one line, and Alternatives, Consequences and Rollback each gain lines. All are marked "(gf-arch69)".
+- **G3.** The `CHAIN_BROKEN` hint changes value. It now says to copy the disk ledger out of the book before restoring it from git, because the disk copy can be the only true one.
+- It is a hint change within the rules (ADR-0007: messages may improve). It is fixed ASCII with no path text beyond the fixed ledger name the hint already holds (NFR-14), and no code, exit, order, message or accepted input changes. The owner is needed only to sign off by name on the 5 existing test lines it moves (7 tests in 4 files, measured). It shares one follow-up ticket with ADR-0004 R-104-S1 (gf-arch69), after CAP-104 merges.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
@@ -312,7 +316,14 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
     - **Ruled.** The config `FILE_MODIFIED` hint (the "T3" of CAP-097's tests, `MODIFIED_ADOPT_HINT` in `scan.ts`) changes value to `restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt`. It is fixed ASCII with no path text (NFR-14). It is true when the config is valid (nothing is listed, and adopt takes it) and when it is not: doctor lists the config check's faults with `file: .capdesk/config.yaml`, and so does adopt's refusal. It still names adopt, at a path where adopt can take the finding once the check passes, so the gf-arch58 rule and the count of four hold.
     - **CAP-086 and CAP-089** add their class shapes to this same hint (gf-arch58). The new text holds for them only if each class refusal carries `file` naming the path. Their tickets must keep that true or give the class its own hint. `UNKNOWN - verify` until they are planned.
     - **`CONFIG_INVALID` stays without a hint** (Alternatives).
-  - `OWNER_EDIT` and `CHAIN_BROKEN` are unchanged. Adopt takes an owner edit; a file that is too large or not UTF-8 gets its own row, which says what to do.
+  - `OWNER_EDIT` and `CHAIN_BROKEN` are unchanged. Adopt takes an owner edit; a file that is too large or not UTF-8 gets its own row, which says what to do. (gf-arch69) `CHAIN_BROKEN`'s hint changes; see the next bullet.
+  - (gf-arch69) **G3: `CHAIN_BROKEN`** (CAP-104 QE G3, LOW, owner architect-design; pre-existing since the gf-arch52 rule f).
+    - **The problem.** A hook can stage other bytes of `.capdesk/ledger.jsonl` into capdesk's commit and leave the disk as written. The write exits 0, because step 5's check skips the ledger file (ADR-0004 gf-arch67 item 6). doctor and the next write then give `CHAIN_BROKEN` (rule f), which is correct. But the hint, `restore .capdesk/ledger.jsonl from git, then run capdesk doctor again`, overwrites the disk ledger with HEAD's raced copy. Here the disk ledger is the only true record, and it was never committed, so following the hint loses it. A benign hook that rewrites and re-stages a `.jsonl` file would lead to the same place (reasoned, not probed). CAP-104 QE G4 measured the filter case: a clean filter on `*` gives `CHAIN_BROKEN` at `init`. When rule f fails, doctor cannot tell which copy is true.
+    - **Ruled.** `CHAIN_HINT` in `src/core/book/scan.ts` changes value to `copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again`.
+      - It is one hint for every `CHAIN_BROKEN`, as before. For a disk-side break (a torn line, a bad hash, a symlinked ledger), restoring from git is still the remedy, and keeping a copy first costs nothing. For a rule f break, it keeps the true record whichever side holds it.
+      - It is fixed ASCII (`^[\x20-\x7e]+$`), with no path text beyond the fixed name `.capdesk/ledger.jsonl` the old hint held, and no file byte (NFR-14). It names no `capdesk ledger adopt`, which still refuses `CHAIN_BROKEN`, so the gf-arch58 rule and the count of four hints that name adopt hold.
+      - The message, `file`, `line`, code, exit and order are unchanged. Step 2a's `errors[]`, the read warnings and adopt's `CHAIN_BROKEN` refusal carry the finding's own hint, so they change with it. The `OUT_OF_BAND_PENDING` hint is unchanged.
+    - **Not covered.** A ledger that cannot be read for lack of permission (`(EACCES)` in the message) still gets a hint that does not fit. That stays with CAP-079 (ADR-0004 gf-arch55). If CAP-079 later changes this hint, it moves the same test lines again.
   - Doctor matches a class with the same shape test as rule 3 of the path check. One definition serves both, so the two cannot drift. A path that matches the shape but fails a later stage still gets the adopt hint. For example, `prices/2026-02-30.yaml` fails stage 1. Adopt's own error then names the fault and its remedy, so the two texts still agree.
 - **The step 2a warning** (`OUT_OF_BAND_PENDING` on a refused write, `src/core/book/writer.ts`). Its hint becomes `run capdesk doctor and follow the hint of each listed path: record an allowed edit with capdesk ledger adopt <path>, restore a changed or deleted file from git, or move a new file out of the book; then run the command again`. The message, the kind and the shape are unchanged. The read warnings carry each finding's own hint, so they change only through the hints above.
 - **The `NOT_ADOPTABLE` rows** (`ADOPT_ROWS` in `src/core/book/adopt.ts`). The gf-arch52 row rules apply: fixed ASCII text, the path in `file`, and no `line` or `field`.
@@ -348,7 +359,7 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
 
 **Crash recovery (amends ADR-0004).** A crash between the file renames and the ledger append leaves files that `doctor` reports. The recovery is revert and re-run, not adopt. Every M0 command is safe to repeat, and most of what a crash leaves behind is not adoptable anyway.
 
-To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `doctor` again, then revert or adopt what remains. These steps belong in the user docs.
+To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `doctor` again, then revert or adopt what remains. These steps belong in the user docs. (gf-arch69) First copy the disk ledger out of the book, because it may hold entries that git lacks (G3 above).
 
 ## Alternatives
 
@@ -389,6 +400,9 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
 - (gf-arch67) **H1: choose the doctor hint by whether the file is unreadable or not regular.** Rejected. Every `FILE_MODIFIED` at `strategy.md` is a file that cannot be hashed, and one remedy fits all of them. A hint chosen by path is the gf-arch58 pattern.
 - (gf-arch67) **G2: give `CONFIG_INVALID` a fixed hint** (`fix .capdesk/config.yaml, or restore it from git`). Rejected for this LOW gap. Every command and doctor give `CONFIG_INVALID` (ADR-0020 rule 1). At CAP-097 head 56bcada it appears in 33 test files, about 130 times, and many exact-object pins carry no `hint`. Each one would need the owner's sign-off. The doctor hint reaches the same owner with one changed value.
 - (gf-arch67) **G2: choose the config hint by whether the config check passes.** Rejected. The step 2a scan and the read warnings carry the scan's hints, and the scan does not run the config check. Doing so would change the scan's read set and its order against ADR-0026.
+- (gf-arch69) **G3: a hint of its own for a rule f break only.** Not chosen. The scan would have to carry which rule failed into the finding, which adds a branch for a LOW gap. It moves the same test lines anyway, because the rule f tests pin the hint. The one hint is true for every `CHAIN_BROKEN`.
+- (gf-arch69) **G3: name `git show HEAD:.capdesk/ledger.jsonl` in the hint**, as Security/NFR suggested. Not chosen. Comparing two ledgers by eye is not a remedy the owner can finish. Keeping a copy is enough to undo a wrong restore, and the docs can show the compare command.
+- (gf-arch69) **G3: keep the hint and accept the gap.** Rejected. The remedy text itself would destroy the only true record, which breaks the gf-arch58 rule that a hint names the remedy that works.
 - (gf-arch67) **G2: accept with a docs sentence only.** Rejected. The gf-arch58 rule is about the hint itself, and doctor's own output is where the owner reads it.
 
 ## Consequences
@@ -446,6 +460,16 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
     - G2: `test/helpers/cap097.ts` line 18 (the `T3` value; the T3 assertions in cap097-hints, cap097-qe, cap097-adopt-untracked and cap097-docs follow it with no line edited), `test/cli/cap008-doctor-qe.test.ts` line 290, `test/cli/doctor.test.ts` line 790, and `test/cli/out-of-band-read.test.ts` line 116.
   - Additive only: a new helper constant, its entry in the criterion 10 ASCII list in cap097-adopt-untracked, and new tests. The new tests: a recorded `strategy.md` at mode 000 with an edit gives the strategy hint, and once made readable it gives `OWNER_EDIT`, adopt exits 0, and doctor is clean. A config made invalid YAML gives the new config hint beside `CONFIG_INVALID`; fixed and adopted, doctor is clean.
   - Unchanged: the count of four hints that name `capdesk ledger adopt`, `ADOPT_ROWS` (12 rows) and every `NOT_ADOPTABLE` text.
+- (gf-arch69) G3 shares one ticket with ADR-0004 R-104-S1 (gf-arch69): BA/PM, P2, size S, after CAP-104 merges. Deadline: before EPIC-001 (M0) closes. This ADR edits no ticket.
+  - Code: the `CHAIN_HINT` value in `src/core/book/scan.ts` only.
+  - Docs: the `CHAIN_BROKEN` line of the doctor hint list in `docs/commands.md` (line 131 at cc76770), and the recovery steps: copy the ledger out, restore it, run doctor, and compare the copy with `git show HEAD:.capdesk/ledger.jsonl` if doctor is still not clean. Once CAP-097 is on main, the cap097-docs guard requires every `*_HINT` of `scan.ts` in the docs, so the docs line must change with the constant.
+  - Existing test lines that move, each a value-only change. Measured 2026-11-30 at CAP-104 head cc76770, with only `CHAIN_HINT` changed in a scratch worktree: 7 tests fail in 4 files, and 5283 others pass. The Tech Lead re-reads the line numbers after CAP-104 merges. Each line needs the owner's sign-off by name:
+    - `test/cli/doctor.test.ts` line 221 (criterion 3) and line 369 (criterion 14);
+    - `test/cli/out-of-band-read.test.ts` line 164 (a cut ledger tail);
+    - `test/core/book/rule-f.test.ts` lines 47 and 48, the `CHAIN_HINT` constant. Three rule f tests follow it with no other line edited;
+    - `test/core/book/scan.test.ts` line 357 (a symlinked ledger).
+  - New tests: the hint is fixed ASCII (`^[\x20-\x7e]+$`); the gf-arch69 G3 case (a pre-commit hook stages other ledger bytes and restores the disk) gives doctor `CHAIN_BROKEN` with the new hint; and the write that follows refuses with it.
+  - If the owner does not sign off, the ticket ships ADR-0004's R-104-S1 line alone, and G3 stays open as a known LOW gap.
 
 ## Rollback
 
@@ -460,3 +484,5 @@ Before M7: loosen or tighten the blocking set or the adopt table, and supersede 
 (gf-arch64) Proposal A is approved. Undoing it needs the owner, because it narrows what the owner approved. It is undone as the line above says, plus two text changes: add back the gf-arch58 new-strategy row, and move `strategy.md` back to the core-managed `FILE_UNTRACKED` hint. The not-regular hint is a fixed string. To undo it, restore the old string in `adopt.ts`, the docs and the two test pins.
 
 (gf-arch67) Both hints are fixed strings in `scan.ts` with no stored format. To undo them, restore the CAP-097 values (the config hint and `MODIFIED_HINT` at `strategy.md`) in `scan.ts`, the docs and the moved test lines. That needs the owner's sign-off by name again.
+
+(gf-arch69) The `CHAIN_BROKEN` hint is a fixed string in `scan.ts` with no stored format. To undo it, restore the old value in `scan.ts`, the docs and the moved test lines. That needs the owner's sign-off by name again, and G3 reopens.
