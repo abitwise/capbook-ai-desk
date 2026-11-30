@@ -1,1 +1,2 @@
 {"id":"20261130T115351Z-tech-lead-decision-b43712f1","kind":"decision","by":"tech-lead","at":"2026-11-30T11:53:51.447Z","verified_by":"","confidence":"high","refs":["CAP-101","ADR-0002"],"supersedes":null}
+{"id":"20261130T120046Z-software-engineer-decision-9d5e03ea","kind":"decision","by":"software-engineer","at":"2026-11-30T12:00:46.924Z","verified_by":"","confidence":"high","refs":["CAP-101"],"supersedes":null}
