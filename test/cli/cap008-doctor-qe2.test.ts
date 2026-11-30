@@ -10,8 +10,8 @@
 //   256 MB heap.
 // - gap 4: HEAD naming a blob, a branch ref of 40 zeros and a corrupt commit
 //   object are GIT_FAILED; an annotated tag or a valid detached HEAD is not.
-// Synthetic temp books only. The chmod cases skip as root (mode bits do not
-// bind root); every chmod is restored in afterEach.
+// Synthetic temp books only. The suite refuses to run as root (test/helpers/no-root.ts),
+// so the chmod cases always run; every chmod is restored in afterEach.
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -43,7 +43,6 @@ const MIB = 1048576;
 const LEDGER = ".capdesk/ledger.jsonl";
 const CHILD_MS = 60_000;
 const TIMEOUT = 120_000;
-const isRoot = process.getuid?.() === 0;
 const OTHER_HINT =
   "the core never reads this path: move it out of the book, or leave it";
 const CORE_HINT =
@@ -74,225 +73,217 @@ function everyFileFindingHasErrno(errors: Problem[]): void {
   }
 }
 
-describe.skipIf(isRoot)(
-  "QE CAP-008 gap 1: unsearchable entries are reported with their errno",
-  () => {
-    it("nested: a 0644 outer directory hides a/b, whose ledgered a/b/c/x.txt cannot be reached", () => {
-      const root = makeBook();
-      testWrite(root, { "a/b/c/x.txt": "x\n" });
-      chmodDir(path.join(root, "a"), 0o644);
-      const r = doctorJson(root);
-      expect(r.code).toBe(2);
-      expect(cfm(r.errors)).toEqual([
-        ["FILE_UNTRACKED", "a/b", "the entry cannot be inspected (EACCES)"],
-        [
-          "FILE_MISSING",
-          "a/b/c/x.txt",
-          "the ledgered file cannot be reached (EACCES)",
-        ],
-      ]);
-    });
+describe("QE CAP-008 gap 1: unsearchable entries are reported with their errno", () => {
+  it("nested: a 0644 outer directory hides a/b, whose ledgered a/b/c/x.txt cannot be reached", () => {
+    const root = makeBook();
+    testWrite(root, { "a/b/c/x.txt": "x\n" });
+    chmodDir(path.join(root, "a"), 0o644);
+    const r = doctorJson(root);
+    expect(r.code).toBe(2);
+    expect(cfm(r.errors)).toEqual([
+      ["FILE_UNTRACKED", "a/b", "the entry cannot be inspected (EACCES)"],
+      [
+        "FILE_MISSING",
+        "a/b/c/x.txt",
+        "the ledgered file cannot be reached (EACCES)",
+      ],
+    ]);
+  });
 
-    it("nested: a 0644 inner directory a/b hides a/b/c; the finding moves one level down", () => {
-      const root = makeBook();
-      testWrite(root, { "a/b/c/x.txt": "x\n" });
-      chmodDir(path.join(root, "a/b"), 0o644);
-      const r = doctorJson(root);
-      expect(cfm(r.errors)).toEqual([
-        ["FILE_UNTRACKED", "a/b/c", "the entry cannot be inspected (EACCES)"],
-        [
-          "FILE_MISSING",
-          "a/b/c/x.txt",
-          "the ledgered file cannot be reached (EACCES)",
-        ],
-      ]);
-    });
+  it("nested: a 0644 inner directory a/b hides a/b/c; the finding moves one level down", () => {
+    const root = makeBook();
+    testWrite(root, { "a/b/c/x.txt": "x\n" });
+    chmodDir(path.join(root, "a/b"), 0o644);
+    const r = doctorJson(root);
+    expect(cfm(r.errors)).toEqual([
+      ["FILE_UNTRACKED", "a/b/c", "the entry cannot be inspected (EACCES)"],
+      [
+        "FILE_MISSING",
+        "a/b/c/x.txt",
+        "the ledgered file cannot be reached (EACCES)",
+      ],
+    ]);
+  });
 
-    it("nested: 0644, then 000, then 0644 is reported once, at the outermost entry the walk cannot inspect", () => {
-      const root = makeBook();
-      testWrite(root, { "a/b/c/x.txt": "x\n" });
-      chmodDir(path.join(root, "a/b/c"), 0o644);
-      chmodDir(path.join(root, "a/b"), 0o000);
-      chmodDir(path.join(root, "a"), 0o644);
-      const r = doctorJson(root);
-      expect(cfm(r.errors)).toEqual([
-        ["FILE_UNTRACKED", "a/b", "the entry cannot be inspected (EACCES)"],
-        [
-          "FILE_MISSING",
-          "a/b/c/x.txt",
-          "the ledgered file cannot be reached (EACCES)",
-        ],
-      ]);
-    });
+  it("nested: 0644, then 000, then 0644 is reported once, at the outermost entry the walk cannot inspect", () => {
+    const root = makeBook();
+    testWrite(root, { "a/b/c/x.txt": "x\n" });
+    chmodDir(path.join(root, "a/b/c"), 0o644);
+    chmodDir(path.join(root, "a/b"), 0o000);
+    chmodDir(path.join(root, "a"), 0o644);
+    const r = doctorJson(root);
+    expect(cfm(r.errors)).toEqual([
+      ["FILE_UNTRACKED", "a/b", "the entry cannot be inspected (EACCES)"],
+      [
+        "FILE_MISSING",
+        "a/b/c/x.txt",
+        "the ledgered file cannot be reached (EACCES)",
+      ],
+    ]);
+  });
 
-    it("a 000 directory beside readable siblings: only its own ledgered path is unreachable, siblings are checked as usual", () => {
-      const root = makeBook();
-      testWrite(root, { "a/b/x.txt": "x\n", "a/y.txt": "y\n" });
-      mkdirSync(path.join(root, "a/u"));
-      writeFileSync(path.join(root, "a/u/z.txt"), "z\n");
-      chmodDir(path.join(root, "a/b"), 0o000);
-      const r = doctorJson(root);
-      expect(cfm(r.errors)).toEqual([
-        ["FILE_UNTRACKED", "a/b", "the directory cannot be listed (EACCES)"],
-        [
-          "FILE_MISSING",
-          "a/b/x.txt",
-          "the ledgered file cannot be reached (EACCES)",
-        ],
-        ["FILE_UNTRACKED", "a/u/z.txt", "the entry is not in the ledger"],
-      ]);
-    });
+  it("a 000 directory beside readable siblings: only its own ledgered path is unreachable, siblings are checked as usual", () => {
+    const root = makeBook();
+    testWrite(root, { "a/b/x.txt": "x\n", "a/y.txt": "y\n" });
+    mkdirSync(path.join(root, "a/u"));
+    writeFileSync(path.join(root, "a/u/z.txt"), "z\n");
+    chmodDir(path.join(root, "a/b"), 0o000);
+    const r = doctorJson(root);
+    expect(cfm(r.errors)).toEqual([
+      ["FILE_UNTRACKED", "a/b", "the directory cannot be listed (EACCES)"],
+      [
+        "FILE_MISSING",
+        "a/b/x.txt",
+        "the ledgered file cannot be reached (EACCES)",
+      ],
+      ["FILE_UNTRACKED", "a/u/z.txt", "the entry is not in the ledger"],
+    ]);
+  });
 
-    it("a directory that can be searched but not read (0311) cannot be listed", () => {
-      const root = makeBook();
-      testWrite(root, { "d/x.txt": "x\n" });
-      chmodDir(path.join(root, "d"), 0o311);
-      const r = doctorJson(root);
-      expect(cfm(r.errors)).toEqual([
-        ["FILE_UNTRACKED", "d", "the directory cannot be listed (EACCES)"],
-        [
-          "FILE_MISSING",
-          "d/x.txt",
-          "the ledgered file cannot be reached (EACCES)",
-        ],
-      ]);
-    });
+  it("a directory that can be searched but not read (0311) cannot be listed", () => {
+    const root = makeBook();
+    testWrite(root, { "d/x.txt": "x\n" });
+    chmodDir(path.join(root, "d"), 0o311);
+    const r = doctorJson(root);
+    expect(cfm(r.errors)).toEqual([
+      ["FILE_UNTRACKED", "d", "the directory cannot be listed (EACCES)"],
+      [
+        "FILE_MISSING",
+        "d/x.txt",
+        "the ledgered file cannot be reached (EACCES)",
+      ],
+    ]);
+  });
 
-    it("a book root that can be searched but not read (0311): the three core reads name EACCES, nothing is clean", () => {
-      const root = makeBook();
-      chmodDir(root, 0o311);
-      const r = doctorJson(root);
-      expect(r.code).toBe(2);
-      expect(r.errors.map((e) => [e.code, e.file, e.message, e.line])).toEqual([
-        [
-          "CHAIN_BROKEN",
-          LEDGER,
-          "the ledger cannot be read (EACCES)",
-          undefined,
-        ],
-        [
-          "CONFIG_INVALID",
-          ".capdesk/config.yaml",
-          "the config file cannot be read (EACCES)",
-          undefined,
-        ],
-        [
-          "INSTALL_DRIFT",
-          ".capdesk/install.json",
-          "the install file cannot be read (EACCES)",
-          undefined,
-        ],
-      ]);
-    });
+  it("a book root that can be searched but not read (0311): the three core reads name EACCES, nothing is clean", () => {
+    const root = makeBook();
+    chmodDir(root, 0o311);
+    const r = doctorJson(root);
+    expect(r.code).toBe(2);
+    expect(r.errors.map((e) => [e.code, e.file, e.message, e.line])).toEqual([
+      ["CHAIN_BROKEN", LEDGER, "the ledger cannot be read (EACCES)", undefined],
+      [
+        "CONFIG_INVALID",
+        ".capdesk/config.yaml",
+        "the config file cannot be read (EACCES)",
+        undefined,
+      ],
+      [
+        "INSTALL_DRIFT",
+        ".capdesk/install.json",
+        "the install file cannot be read (EACCES)",
+        undefined,
+      ],
+    ]);
+  });
 
-    it("a book root or .capdesk that cannot be searched is NOT_A_BOOK, exit 2, never a clean run (ADR-0026 gf-arch26)", () => {
-      for (const [target, mode] of [
-        ["", 0o644],
-        ["", 0o000],
-        [".capdesk", 0o644],
-        [".capdesk", 0o000],
-      ] as const) {
+  it("a book root or .capdesk that cannot be searched is NOT_A_BOOK, exit 2, never a clean run (ADR-0026 gf-arch26)", () => {
+    for (const [target, mode] of [
+      ["", 0o644],
+      ["", 0o000],
+      [".capdesk", 0o644],
+      [".capdesk", 0o000],
+    ] as const) {
+      const root = makeBook();
+      chmodDir(path.join(root, target), mode);
+      const r = doctorJson(root);
+      expect([r.code, r.ok, r.errors.map((e) => e.code)]).toEqual([
+        2,
+        false,
+        ["NOT_A_BOOK"],
+      ]);
+    }
+  });
+
+  it("an install-listed path below a 0644 directory is INSTALL_DRIFT cannot be read (EACCES) and FILE_UNTRACKED, not missing (gf-arch45)", () => {
+    const root = makeBook();
+    mkdirSync(path.join(root, "kit"));
+    installFixture(root, { "kit/x.md": "k\n" });
+    expect(doctorJson(root).code).toBe(0);
+    chmodDir(path.join(root, "kit"), 0o644);
+    const r = doctorJson(root);
+    expect(r.errors.map((e) => [e.code, e.file, e.message, e.hint])).toEqual([
+      [
+        "FILE_UNTRACKED",
+        "kit/x.md",
+        "the entry cannot be inspected (EACCES)",
+        OTHER_HINT,
+      ],
+      [
+        "INSTALL_DRIFT",
+        "kit/x.md",
+        "the installed file cannot be read (EACCES)",
+        "restore the file from git, or generate the harness adapter again",
+      ],
+    ]);
+  });
+
+  it("a 0644 directory with 21 entries gives 21 findings, uncapped, with the hint by location", () => {
+    const root = makeBook();
+    const names = Array.from(
+      { length: 20 },
+      (_, i) => `u${String(i).padStart(2, "0")}.yaml`,
+    );
+    for (const n of names) writeFileSync(path.join(root, "prices", n), "u\n");
+    mkdirSync(path.join(root, "prices/sub"));
+    chmodDir(path.join(root, "prices"), 0o644);
+    const r = doctorJson(root);
+    expect(r.code).toBe(2);
+    // By file, UTF-16 code unit: "sub" sorts before "u00.yaml".
+    expect(brief(r.errors)).toEqual([
+      "FILE_UNTRACKED prices/sub",
+      ...names.map((n) => `FILE_UNTRACKED prices/${n}`),
+    ]);
+    for (const e of r.errors) {
+      expect([e.message, e.hint]).toEqual([
+        "the entry cannot be inspected (EACCES)",
+        CORE_HINT,
+      ]);
+    }
+  });
+
+  it("a ledgered path that became a 000 directory is FILE_MODIFIED with the errno", () => {
+    const root = makeBook();
+    testWrite(root, { "k.txt": "k\n" });
+    const k = path.join(root, "k.txt");
+    // Replace the file with a directory the walk cannot list.
+    rmSync(k);
+    mkdirSync(k);
+    chmodDir(k, 0o000);
+    const r = doctorJson(root);
+    expect(cfm(r.errors)).toEqual([
+      ["FILE_MODIFIED", "k.txt", "the ledgered file cannot be read (EACCES)"],
+    ]);
+  });
+
+  it("across every shape above, each finding about a path names an errno", () => {
+    const shapes: (() => string)[] = [
+      () => {
         const root = makeBook();
-        chmodDir(path.join(root, target), mode);
-        const r = doctorJson(root);
-        expect([r.code, r.ok, r.errors.map((e) => e.code)]).toEqual([
-          2,
-          false,
-          ["NOT_A_BOOK"],
-        ]);
-      }
-    });
-
-    it("an install-listed path below a 0644 directory is INSTALL_DRIFT cannot be read (EACCES) and FILE_UNTRACKED, not missing (gf-arch45)", () => {
-      const root = makeBook();
-      mkdirSync(path.join(root, "kit"));
-      installFixture(root, { "kit/x.md": "k\n" });
-      expect(doctorJson(root).code).toBe(0);
-      chmodDir(path.join(root, "kit"), 0o644);
-      const r = doctorJson(root);
-      expect(r.errors.map((e) => [e.code, e.file, e.message, e.hint])).toEqual([
-        [
-          "FILE_UNTRACKED",
-          "kit/x.md",
-          "the entry cannot be inspected (EACCES)",
-          OTHER_HINT,
-        ],
-        [
-          "INSTALL_DRIFT",
-          "kit/x.md",
-          "the installed file cannot be read (EACCES)",
-          "restore the file from git, or generate the harness adapter again",
-        ],
-      ]);
-    });
-
-    it("a 0644 directory with 21 entries gives 21 findings, uncapped, with the hint by location", () => {
-      const root = makeBook();
-      const names = Array.from(
-        { length: 20 },
-        (_, i) => `u${String(i).padStart(2, "0")}.yaml`,
-      );
-      for (const n of names) writeFileSync(path.join(root, "prices", n), "u\n");
-      mkdirSync(path.join(root, "prices/sub"));
-      chmodDir(path.join(root, "prices"), 0o644);
-      const r = doctorJson(root);
+        mkdirSync(path.join(root, "notes"));
+        writeFileSync(path.join(root, "notes/secret.txt"), "s\n");
+        chmodDir(path.join(root, "notes"), 0o644);
+        return root;
+      },
+      () => {
+        const root = makeBook();
+        testWrite(root, {
+          "prices/2026-01-02.yaml": "p: 1\n",
+          "locked/x.txt": "x\n",
+        });
+        chmodDir(path.join(root, "prices"), 0o644);
+        chmodDir(path.join(root, "locked"), 0o000);
+        return root;
+      },
+    ];
+    for (const make of shapes) {
+      const r = doctorJson(make());
       expect(r.code).toBe(2);
-      // By file, UTF-16 code unit: "sub" sorts before "u00.yaml".
-      expect(brief(r.errors)).toEqual([
-        "FILE_UNTRACKED prices/sub",
-        ...names.map((n) => `FILE_UNTRACKED prices/${n}`),
-      ]);
-      for (const e of r.errors) {
-        expect([e.message, e.hint]).toEqual([
-          "the entry cannot be inspected (EACCES)",
-          CORE_HINT,
-        ]);
-      }
-    });
-
-    it("a ledgered path that became a 000 directory is FILE_MODIFIED with the errno", () => {
-      const root = makeBook();
-      testWrite(root, { "k.txt": "k\n" });
-      const k = path.join(root, "k.txt");
-      // Replace the file with a directory the walk cannot list.
-      rmSync(k);
-      mkdirSync(k);
-      chmodDir(k, 0o000);
-      const r = doctorJson(root);
-      expect(cfm(r.errors)).toEqual([
-        ["FILE_MODIFIED", "k.txt", "the ledgered file cannot be read (EACCES)"],
-      ]);
-    });
-
-    it("across every shape above, each finding about a path names an errno", () => {
-      const shapes: (() => string)[] = [
-        () => {
-          const root = makeBook();
-          mkdirSync(path.join(root, "notes"));
-          writeFileSync(path.join(root, "notes/secret.txt"), "s\n");
-          chmodDir(path.join(root, "notes"), 0o644);
-          return root;
-        },
-        () => {
-          const root = makeBook();
-          testWrite(root, {
-            "prices/2026-01-02.yaml": "p: 1\n",
-            "locked/x.txt": "x\n",
-          });
-          chmodDir(path.join(root, "prices"), 0o644);
-          chmodDir(path.join(root, "locked"), 0o000);
-          return root;
-        },
-      ];
-      for (const make of shapes) {
-        const r = doctorJson(make());
-        expect(r.code).toBe(2);
-        expect(r.errors.length).toBeGreaterThan(0);
-        everyFileFindingHasErrno(r.errors);
-      }
-    });
-  },
-);
+      expect(r.errors.length).toBeGreaterThan(0);
+      everyFileFindingHasErrno(r.errors);
+    }
+  });
+});
 
 /** Runs `script` as an ES module in a child with a 256 MB heap. */
 function child(script: string) {

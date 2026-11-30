@@ -59,7 +59,6 @@ const { BOOK_FILE_MAX_BYTES, CONFIG_FILE, configYaml, loadConfig, readConfig } =
   await import("../../../src/core/book/config.js");
 const { makeBook, tempDir } = await import("../../helpers/book.js");
 
-const isRoot = process.getuid?.() === 0;
 const LF = "\n";
 const SECRET = "secret_from_outside_the_book";
 
@@ -134,7 +133,7 @@ describe("R3: any other config read error is CONFIG_INVALID with the errno, neve
     );
   });
 
-  it.skipIf(isRoot)("gives (EACCES) for a mode-000 config", () => {
+  it("gives (EACCES) for a mode-000 config", () => {
     const root = makeBook();
     chmodSync(path.join(root, CONFIG_FILE), 0o000);
     expect(loadConfig(root)).toEqual(

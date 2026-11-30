@@ -983,7 +983,7 @@ describe("QE: Security R-b, the stored instruction is never shown", () => {
 });
 
 describe("QE: unreadable approval file permissions", () => {
-  it("a chmod 000 file is INPUT_FILE_UNREADABLE with EACCES for a non-root user, or is read when running as root", async () => {
+  it("a chmod 000 file is INPUT_FILE_UNREADABLE with EACCES", async () => {
     const root = makeBook();
     const dir = tempDir();
     const given = path.join(dir, "locked.txt");
@@ -999,16 +999,11 @@ describe("QE: unreadable approval file permissions", () => {
       root,
     ]);
     chmodSync(given, 0o600);
-    const isRoot = process.getuid?.() === 0;
-    if (isRoot) {
-      expect(code).toBe(0);
-    } else {
-      expect(code).toBe(2);
-      expect(codeField(body)).toEqual([
-        { code: "INPUT_FILE_UNREADABLE", field: undefined, file: given },
-      ]);
-      expect(body.errors[0]?.message).toContain("EACCES");
-      expect(snapshot(root)).toEqual(before);
-    }
+    expect(code).toBe(2);
+    expect(codeField(body)).toEqual([
+      { code: "INPUT_FILE_UNREADABLE", field: undefined, file: given },
+    ]);
+    expect(body.errors[0]?.message).toContain("EACCES");
+    expect(snapshot(root)).toEqual(before);
   });
 });

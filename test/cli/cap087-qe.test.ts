@@ -12,8 +12,8 @@
 // - the message is the fixed text, one errno code and `<dir>`, nothing else;
 // - both forms give the same result per case (gf-arch26 as refined), with the
 //   symlinked-.capdesk form difference pinned as today's behaviour.
-// The chmod cases skip as root (mode bits do not bind root); every mode is
-// restored in afterEach, before the temp books are removed.
+// The suite refuses to run as root (test/helpers/no-root.ts), so the chmod cases always
+// run; every mode is restored in afterEach, before the temp books are removed.
 import {
   chmodSync,
   existsSync,
@@ -30,8 +30,6 @@ import { applyChanges } from "../../src/core/book/writer.js";
 import { fail, succeed } from "../../src/core/result.js";
 import { HOST, makeBook, NOW, tempDir } from "../helpers/book.js";
 import { fullSnapshot } from "../helpers/doctor.js";
-
-const isRoot = process.getuid?.() === 0;
 
 const HINT_A = "run capdesk init there, or pass --book <dir>";
 const HINT_B =
@@ -177,187 +175,184 @@ function lockAbsent(root: string): void {
   expect(existsSync(path.join(root, ".capdesk/lock"))).toBe(false);
 }
 
-describe.skipIf(isRoot)(
-  "QE CAP-087 real kernel: a root or .capdesk with no search bit",
-  () => {
-    it.each([
-      ["root", "0644", "", 0o644],
-      ["root", "000", "", 0o000],
-      ["root", "0600", "", 0o600],
-      [".capdesk", "0644", ".capdesk", 0o644],
-      [".capdesk", "000", ".capdesk", 0o000],
-      [".capdesk", "0600", ".capdesk", 0o600],
-    ] as const)(
-      "%s at mode %s: doctor, a read and a write give exactly 1 NOT_A_BOOK naming EACCES; 0 bytes, no lock, no commit",
-      async (_label, _shown, target, mode) => {
-        const root = makeBook();
-        const before = fullSnapshot(root);
-        writeBuilds = 0;
-        chmodDir(path.join(root, target), mode);
-        const runs = await three(root);
-        restore();
-        expectOnly(runs, cannot("EACCES", root), HINT_B);
-        for (const r of runs) {
-          expectShape(r.body.errors[0]?.message ?? "", root);
-          expect(r.body.errors[0]?.hint, r.name).not.toContain("init");
-        }
-        expect(writeBuilds).toBe(0);
-        expect(fullSnapshot(root)).toEqual(before);
-        lockAbsent(root);
-      },
-    );
-
-    it.each([
-      ["root", ""],
-      [".capdesk", ".capdesk"],
-    ] as const)(
-      "%s at mode 0100 (search but no read): the book check passes, so no command gives NOT_A_BOOK",
-      async (_label, target) => {
-        const root = makeBook();
-        chmodDir(path.join(root, target), 0o100);
-        const runs = await three(root);
-        restore();
-        for (const r of runs) {
-          expect(
-            r.body.errors.map((e) => e.code),
-            r.name,
-          ).not.toContain("NOT_A_BOOK");
-          expect(r.stdout, r.name).not.toContain("cannot check for a book");
-          expect(r.stdout, r.name).not.toContain("not a book");
-        }
-        // The lock is not asserted here: a write past the book check is out of
-        // CAP-087's scope (see the QE note on a root at 0100).
-      },
-    );
-
-    it.each([
-      ["0644", 0o644],
-      ["000", 0o000],
-      ["0600", 0o600],
-      ["0100", 0o100],
-    ] as const)(
-      "init into an existing book whose root is at mode %s: no book-check text, nothing written",
-      async (_shown, mode) => {
-        const root = makeBook();
-        const before = fullSnapshot(root);
-        chmodDir(root, mode);
-        const r = await run(
-          ["init", "--book", root, "--json"],
-          ioAt("/"),
-          REGISTRY,
-        );
-        restore();
-        expect(r.code).not.toBe(0);
-        expect(r.stdout).not.toContain("cannot check for a book");
-        expect(r.stdout).not.toContain("NOT_A_BOOK");
-        expect(fullSnapshot(root)).toEqual(before);
-        lockAbsent(root);
-      },
-    );
-
-    it.each([
-      ["0644", 0o644],
-      ["000", 0o000],
-      ["0600", 0o600],
-      ["0100", 0o100],
-    ] as const)(
-      "init into an empty directory at mode %s: no book-check text, nothing created",
-      async (_shown, mode) => {
-        const dir = path.join(tempDir(), "empty");
-        mkdirSync(dir);
-        chmodDir(dir, mode);
-        const r = await run(
-          ["init", "--book", dir, "--json"],
-          ioAt("/"),
-          REGISTRY,
-        );
-        restore();
-        expect(r.code).not.toBe(0);
-        expect(r.stdout).not.toContain("cannot check for a book");
-        expect(fullSnapshot(dir)).toEqual({});
-      },
-    );
-
-    it("the writer's own book check (behind the CLI gate) names EACCES, never builds, takes no lock", () => {
+describe("QE CAP-087 real kernel: a root or .capdesk with no search bit", () => {
+  it.each([
+    ["root", "0644", "", 0o644],
+    ["root", "000", "", 0o000],
+    ["root", "0600", "", 0o600],
+    [".capdesk", "0644", ".capdesk", 0o644],
+    [".capdesk", "000", ".capdesk", 0o000],
+    [".capdesk", "0600", ".capdesk", 0o600],
+  ] as const)(
+    "%s at mode %s: doctor, a read and a write give exactly 1 NOT_A_BOOK naming EACCES; 0 bytes, no lock, no commit",
+    async (_label, _shown, target, mode) => {
       const root = makeBook();
       const before = fullSnapshot(root);
-      let built = 0;
-      chmodDir(path.join(root, ".capdesk"), 0o000);
-      const result = applyChanges(
-        root,
-        {
-          command: "test write",
-          profile: "interactive",
-          run: null,
-          now: NOW,
-          pid: process.pid,
-          host: HOST,
-        },
-        () => {
-          built += 1;
-          return new Map([["x.txt", new TextEncoder().encode("x")]]);
-        },
-      );
+      writeBuilds = 0;
+      chmodDir(path.join(root, target), mode);
+      const runs = await three(root);
       restore();
-      expect(result.ok).toBe(false);
-      expect(result.ok ? [] : result.errors).toEqual([
-        { code: "NOT_A_BOOK", message: cannot("EACCES", root), hint: HINT_B },
-      ]);
-      expect(built).toBe(0);
+      expectOnly(runs, cannot("EACCES", root), HINT_B);
+      for (const r of runs) {
+        expectShape(r.body.errors[0]?.message ?? "", root);
+        expect(r.body.errors[0]?.hint, r.name).not.toContain("init");
+      }
+      expect(writeBuilds).toBe(0);
       expect(fullSnapshot(root)).toEqual(before);
       lockAbsent(root);
-    });
+    },
+  );
 
-    it("an unsearchable ancestor of --book gives EACCES naming the book dir as given", async () => {
-      const parent = path.join(tempDir(), "parent");
-      mkdirSync(parent);
-      const dir = path.join(parent, "book");
-      mkdirSync(dir);
-      chmodDir(parent, 0o000);
-      const runs = await three(dir);
-      restore();
-      expectOnly(runs, cannot("EACCES", dir), HINT_B);
-    });
-
-    it("a root that is a symlink into an unsearchable book names EACCES and the link path", async () => {
+  it.each([
+    ["root", ""],
+    [".capdesk", ".capdesk"],
+  ] as const)(
+    "%s at mode 0100 (search but no read): the book check passes, so no command gives NOT_A_BOOK",
+    async (_label, target) => {
       const root = makeBook();
-      const link = path.join(tempDir(), "link");
-      symlinkSync(root, link);
-      const before = fullSnapshot(root);
-      chmodDir(root, 0o000);
-      const runs = await three(link);
+      chmodDir(path.join(root, target), 0o100);
+      const runs = await three(root);
       restore();
-      expectOnly(runs, cannot("EACCES", link), HINT_B);
-      expect(fullSnapshot(root)).toEqual(before);
-    });
-
-    it("a name with LF, ESC and U+202E: JSON holds `<dir>` exactly; text mode gives one escaped line plus the hint", async () => {
-      const tmp = tempDir();
-      const dir = path.join(tmp, "a\nb\u001bc\u202ed");
-      mkdirSync(dir);
-      mkdirSync(path.join(dir, ".capdesk"));
-      writeFileSync(path.join(dir, ".capdesk/ledger.jsonl"), "");
-      chmodDir(dir, 0o000);
-      const runs = await three(dir);
-      const text = await run(["doctor", "--book", dir], ioAt("/"), REGISTRY);
-      restore();
-      expectOnly(runs, cannot("EACCES", dir), HINT_B);
       for (const r of runs) {
-        // canonicalJson escapes the controls and U+202E: one line, no raw byte.
-        expect(r.stdout.split("\n")).toHaveLength(2);
-        expect(r.stdout).not.toContain("\u001b");
-        expect(r.stdout).not.toContain("\u202e");
-        expect(r.stdout).toContain("a\\nb\\u001bc\\u202ed");
+        expect(
+          r.body.errors.map((e) => e.code),
+          r.name,
+        ).not.toContain("NOT_A_BOOK");
+        expect(r.stdout, r.name).not.toContain("cannot check for a book");
+        expect(r.stdout, r.name).not.toContain("not a book");
       }
-      expect(text.code).toBe(2);
-      expect(text.stdout).toBe("");
-      expect(text.stderr).toBe(
-        `capdesk: NOT_A_BOOK: cannot check for a book (EACCES): ${tmp}/a\\x0ab\\x1bc\\u{202e}d\n` +
-          `  hint: ${HINT_B}\n`,
+      // The lock is not asserted here: a write past the book check is out of
+      // CAP-087's scope (see the QE note on a root at 0100).
+    },
+  );
+
+  it.each([
+    ["0644", 0o644],
+    ["000", 0o000],
+    ["0600", 0o600],
+    ["0100", 0o100],
+  ] as const)(
+    "init into an existing book whose root is at mode %s: no book-check text, nothing written",
+    async (_shown, mode) => {
+      const root = makeBook();
+      const before = fullSnapshot(root);
+      chmodDir(root, mode);
+      const r = await run(
+        ["init", "--book", root, "--json"],
+        ioAt("/"),
+        REGISTRY,
       );
-    });
-  },
-);
+      restore();
+      expect(r.code).not.toBe(0);
+      expect(r.stdout).not.toContain("cannot check for a book");
+      expect(r.stdout).not.toContain("NOT_A_BOOK");
+      expect(fullSnapshot(root)).toEqual(before);
+      lockAbsent(root);
+    },
+  );
+
+  it.each([
+    ["0644", 0o644],
+    ["000", 0o000],
+    ["0600", 0o600],
+    ["0100", 0o100],
+  ] as const)(
+    "init into an empty directory at mode %s: no book-check text, nothing created",
+    async (_shown, mode) => {
+      const dir = path.join(tempDir(), "empty");
+      mkdirSync(dir);
+      chmodDir(dir, mode);
+      const r = await run(
+        ["init", "--book", dir, "--json"],
+        ioAt("/"),
+        REGISTRY,
+      );
+      restore();
+      expect(r.code).not.toBe(0);
+      expect(r.stdout).not.toContain("cannot check for a book");
+      expect(fullSnapshot(dir)).toEqual({});
+    },
+  );
+
+  it("the writer's own book check (behind the CLI gate) names EACCES, never builds, takes no lock", () => {
+    const root = makeBook();
+    const before = fullSnapshot(root);
+    let built = 0;
+    chmodDir(path.join(root, ".capdesk"), 0o000);
+    const result = applyChanges(
+      root,
+      {
+        command: "test write",
+        profile: "interactive",
+        run: null,
+        now: NOW,
+        pid: process.pid,
+        host: HOST,
+      },
+      () => {
+        built += 1;
+        return new Map([["x.txt", new TextEncoder().encode("x")]]);
+      },
+    );
+    restore();
+    expect(result.ok).toBe(false);
+    expect(result.ok ? [] : result.errors).toEqual([
+      { code: "NOT_A_BOOK", message: cannot("EACCES", root), hint: HINT_B },
+    ]);
+    expect(built).toBe(0);
+    expect(fullSnapshot(root)).toEqual(before);
+    lockAbsent(root);
+  });
+
+  it("an unsearchable ancestor of --book gives EACCES naming the book dir as given", async () => {
+    const parent = path.join(tempDir(), "parent");
+    mkdirSync(parent);
+    const dir = path.join(parent, "book");
+    mkdirSync(dir);
+    chmodDir(parent, 0o000);
+    const runs = await three(dir);
+    restore();
+    expectOnly(runs, cannot("EACCES", dir), HINT_B);
+  });
+
+  it("a root that is a symlink into an unsearchable book names EACCES and the link path", async () => {
+    const root = makeBook();
+    const link = path.join(tempDir(), "link");
+    symlinkSync(root, link);
+    const before = fullSnapshot(root);
+    chmodDir(root, 0o000);
+    const runs = await three(link);
+    restore();
+    expectOnly(runs, cannot("EACCES", link), HINT_B);
+    expect(fullSnapshot(root)).toEqual(before);
+  });
+
+  it("a name with LF, ESC and U+202E: JSON holds `<dir>` exactly; text mode gives one escaped line plus the hint", async () => {
+    const tmp = tempDir();
+    const dir = path.join(tmp, "a\nb\u001bc\u202ed");
+    mkdirSync(dir);
+    mkdirSync(path.join(dir, ".capdesk"));
+    writeFileSync(path.join(dir, ".capdesk/ledger.jsonl"), "");
+    chmodDir(dir, 0o000);
+    const runs = await three(dir);
+    const text = await run(["doctor", "--book", dir], ioAt("/"), REGISTRY);
+    restore();
+    expectOnly(runs, cannot("EACCES", dir), HINT_B);
+    for (const r of runs) {
+      // canonicalJson escapes the controls and U+202E: one line, no raw byte.
+      expect(r.stdout.split("\n")).toHaveLength(2);
+      expect(r.stdout).not.toContain("\u001b");
+      expect(r.stdout).not.toContain("\u202e");
+      expect(r.stdout).toContain("a\\nb\\u001bc\\u202ed");
+    }
+    expect(text.code).toBe(2);
+    expect(text.stdout).toBe("");
+    expect(text.stderr).toBe(
+      `capdesk: NOT_A_BOOK: cannot check for a book (EACCES): ${tmp}/a\\x0ab\\x1bc\\u{202e}d\n` +
+        `  hint: ${HINT_B}\n`,
+    );
+  });
+});
 
 describe("QE CAP-087 real kernel: paths that cannot be resolved, and absences", () => {
   it("a path over PATH_MAX (5000+ characters, components of 250) gives ENAMETOOLONG with the whole dir last", async () => {

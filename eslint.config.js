@@ -138,9 +138,42 @@ const coreSyntax = [
       "WeakRef and FinalizationRegistry make garbage-collection timing observable (ADR-0002 rule 1, gf-arch46).",
   },
   {
+    selector:
+      ":matches(ClassDeclaration, ClassExpression)[superClass.type='Identifier'][superClass.name=/^(WeakRef|FinalizationRegistry)$/]",
+    message:
+      "A WeakRef or FinalizationRegistry subclass makes garbage-collection timing observable (ADR-0002 rule 1, gf-arch60).",
+  },
+  {
     selector: "MetaProperty[meta.name='import']",
     message:
       "import.meta reads the install location; the book root is passed in (ADR-0002 rule 1, gf-arch46).",
+  },
+  // An import-equals alias binds a host global past the no-restricted-globals bans.
+  {
+    selector:
+      "TSImportEqualsDeclaration[moduleReference.type!='TSExternalModuleReference']",
+    message:
+      "No import-equals alias in src/core; it binds a host global past the global bans (ADR-0002 rule 2, gf-arch60, NFR-08).",
+  },
+  // A type wrapper moves the identifier one node down, past the name-keyed bans.
+  {
+    selector:
+      ":matches(TSAsExpression, TSSatisfiesExpression, TSNonNullExpression, TSTypeAssertion, TSInstantiationExpression)[expression.type='Identifier'][expression.name=/^(Date|Math|Atomics|WeakRef|FinalizationRegistry)$/]",
+    message:
+      "No type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry in src/core; it hides the clock, randomness, timer and GC bans (ADR-0002 rule 1, gf-arch62, NFR-01).",
+  },
+  // .call, .apply, .bind and a Date subclass keep the name out of callee position.
+  {
+    selector:
+      "MemberExpression[object.type='Identifier'][object.name=/^(Date|WeakRef|FinalizationRegistry)$/]:matches([computed=false][property.name=/^(call|apply|bind)$/], [computed=true][property.value=/^(call|apply|bind)$/], [computed=true][property.quasis.length=1][property.quasis.0.value.cooked=/^(call|apply|bind)$/])",
+    message:
+      "No call, apply or bind on Date, WeakRef or FinalizationRegistry in src/core; it hides the Date() and construction bans (ADR-0002 rule 1, gf-arch63, NFR-01).",
+  },
+  {
+    selector:
+      ":matches(ClassDeclaration, ClassExpression)[superClass.type='Identifier'][superClass.name='Date']",
+    message:
+      "No Date subclass in src/core; its constructor reads the clock under another name (ADR-0002 rule 1, gf-arch63, NFR-01).",
   },
 ];
 
@@ -159,6 +192,25 @@ const processSyntax = [
       ":matches(VariableDeclarator[init.type='Identifier'][init.name='process'] > ObjectPattern.id, AssignmentExpression[right.type='Identifier'][right.name='process'] > ObjectPattern.left, AssignmentPattern[right.type='Identifier'][right.name='process'] > ObjectPattern.left)",
     message:
       "No destructuring of process in src/core; only process.kill is allowed (ADR-0002 rule 2, gf-arch46).",
+  },
+  // A type wrapper hides the identifier from the member selectors above.
+  {
+    selector:
+      ":matches(TSAsExpression, TSSatisfiesExpression, TSNonNullExpression, TSTypeAssertion)[expression.type='Identifier'][expression.name='process']",
+    message:
+      "No type-wrapped process in src/core; only process.kill is allowed (ADR-0002 rule 2, gf-arch60).",
+  },
+  {
+    selector:
+      "ImportDeclaration[source.value=/^(node:)?process$/] > :matches(ImportDefaultSpecifier, ImportSpecifier[imported.name='default'], ImportSpecifier[imported.value='default'])[local.name!='process']",
+    message:
+      "Import the node:process default only as process in src/core (ADR-0002 rule 2, gf-arch60).",
+  },
+  {
+    selector:
+      "ExportNamedDeclaration[source.value=/^(node:)?process$/] > ExportSpecifier:matches([local.name='default'], [local.value='default'])",
+    message:
+      "No re-export of the node:process default from src/core (ADR-0002 rule 2, gf-arch60).",
   },
 ];
 const coreImportsBase = [

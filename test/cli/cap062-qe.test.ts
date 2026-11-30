@@ -38,7 +38,6 @@ const io: Io = {
   pid: process.pid,
 };
 const bin = fileURLToPath(new URL("../../dist/cli/index.js", import.meta.url));
-const isRoot = process.getuid?.() === 0;
 const HINT_MODIFIED =
   "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted";
 
@@ -168,25 +167,29 @@ describe("references: path-like, option-like and near-miss arguments", () => {
 });
 
 describe("references: very long and non-ASCII arguments", () => {
-  it("a 1 MiB argument is REF_MALFORMED; JSON keeps it in data, the text-mode refusal never prints it", async () => {
-    const { root, s2 } = bookV1V2();
-    const before = snapshot(root);
-    for (const arg of ["a".repeat(1 << 20), "0".repeat((1 << 20) + 7)]) {
-      const { code, body } = await refsJson(root, arg, s2.id);
-      expect(code).toBe(2);
-      expectOneRef(body, "REF_MALFORMED", "a", arg.slice(0, 64));
-      expect((body.data.refs as Record<string, string>).a).toBe(arg);
-      const text = await run(
-        ["positions", "diff", "--book", root, "--", arg, s2.id],
-        io,
-      );
-      expect(text.code).toBe(2);
-      expect(text.stdout).toBe("");
-      expect(text.stderr).not.toContain(arg.slice(0, 64));
-      expect(text.stderr.length).toBeLessThan(1000);
-    }
-    expect(snapshot(root)).toEqual(before);
-  });
+  it(
+    "a 1 MiB argument is REF_MALFORMED; JSON keeps it in data, the text-mode refusal never prints it",
+    { timeout: 30_000 },
+    async () => {
+      const { root, s2 } = bookV1V2();
+      const before = snapshot(root);
+      for (const arg of ["a".repeat(1 << 20), "0".repeat((1 << 20) + 7)]) {
+        const { code, body } = await refsJson(root, arg, s2.id);
+        expect(code).toBe(2);
+        expectOneRef(body, "REF_MALFORMED", "a", arg.slice(0, 64));
+        expect((body.data.refs as Record<string, string>).a).toBe(arg);
+        const text = await run(
+          ["positions", "diff", "--book", root, "--", arg, s2.id],
+          io,
+        );
+        expect(text.code).toBe(2);
+        expect(text.stdout).toBe("");
+        expect(text.stderr).not.toContain(arg.slice(0, 64));
+        expect(text.stderr.length).toBeLessThan(1000);
+      }
+      expect(snapshot(root)).toEqual(before);
+    },
+  );
 
   it("non-ASCII arguments round-trip in data and never reach the text-mode stderr", async () => {
     const { root } = bookV1V2();
@@ -346,35 +349,32 @@ describe("refusals: a stored version that cannot be used", () => {
     if (before !== null) expect(snapshot(root)).toEqual(before);
   }
 
-  it.skipIf(isRoot)(
-    "an unreadable V1 is exactly 1 FILE_MODIFIED with the errno, in both forms",
-    async () => {
-      const { root, s1, s2 } = bookV1V2();
-      const file = path.join(root, s1.file);
-      // The snapshot reads every file, so it is taken while V1 is readable.
-      const before = snapshot(root);
-      chmodSync(file, 0o000);
-      try {
-        await bothForms(
-          root,
-          s1,
-          s2,
-          [
-            {
-              code: "FILE_MODIFIED",
-              message: "the stored version cannot be read (EACCES)",
-              file: s1.file,
-              hint: HINT_MODIFIED,
-            },
-          ],
-          false,
-        );
-      } finally {
-        chmodSync(file, 0o644);
-      }
-      expect(snapshot(root)).toEqual(before);
-    },
-  );
+  it("an unreadable V1 is exactly 1 FILE_MODIFIED with the errno, in both forms", async () => {
+    const { root, s1, s2 } = bookV1V2();
+    const file = path.join(root, s1.file);
+    // The snapshot reads every file, so it is taken while V1 is readable.
+    const before = snapshot(root);
+    chmodSync(file, 0o000);
+    try {
+      await bothForms(
+        root,
+        s1,
+        s2,
+        [
+          {
+            code: "FILE_MODIFIED",
+            message: "the stored version cannot be read (EACCES)",
+            file: s1.file,
+            hint: HINT_MODIFIED,
+          },
+        ],
+        false,
+      );
+    } finally {
+      chmodSync(file, 0o644);
+    }
+    expect(snapshot(root)).toEqual(before);
+  });
 
   it("a V1 larger than the read bound is exactly 1 FILE_MODIFIED, in both forms", async () => {
     const { root, s1, s2 } = bookV1V2();

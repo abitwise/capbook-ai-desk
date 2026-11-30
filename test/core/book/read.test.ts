@@ -15,7 +15,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { listDir, readBookFile } from "../../../src/core/book/read.js";
 
-const isRoot = process.getuid?.() === 0;
 let root = "";
 let outside = "";
 
@@ -140,36 +139,30 @@ describe("readBookFile", () => {
     });
   });
 
-  it.skipIf(isRoot)(
-    "gives unreadable with an ASCII errno for a file it cannot open",
-    () => {
-      writeFileSync(join(root, "locked"), "x");
-      chmodSync(join(root, "locked"), 0o000);
-      expect(readBookFile(root, "locked")).toEqual({
+  it("gives unreadable with an ASCII errno for a file it cannot open", () => {
+    writeFileSync(join(root, "locked"), "x");
+    chmodSync(join(root, "locked"), 0o000);
+    expect(readBookFile(root, "locked")).toEqual({
+      ok: false,
+      reason: "unreadable",
+      errno: "EACCES",
+    });
+  });
+
+  it("gives unreadable for a file in a directory it cannot list", () => {
+    mkdirSync(join(root, "shut"));
+    writeFileSync(join(root, "shut", "f"), "x");
+    chmodSync(join(root, "shut"), 0o000);
+    try {
+      expect(readBookFile(root, "shut/f")).toEqual({
         ok: false,
         reason: "unreadable",
         errno: "EACCES",
       });
-    },
-  );
-
-  it.skipIf(isRoot)(
-    "gives unreadable for a file in a directory it cannot list",
-    () => {
-      mkdirSync(join(root, "shut"));
-      writeFileSync(join(root, "shut", "f"), "x");
-      chmodSync(join(root, "shut"), 0o000);
-      try {
-        expect(readBookFile(root, "shut/f")).toEqual({
-          ok: false,
-          reason: "unreadable",
-          errno: "EACCES",
-        });
-      } finally {
-        chmodSync(join(root, "shut"), 0o755);
-      }
-    },
-  );
+    } finally {
+      chmodSync(join(root, "shut"), 0o755);
+    }
+  });
 
   it.each(["", "/abs", "a//b", "./a", "a/../b", "a/.", "a\0b"])(
     "throws on the malformed relative path %j",
@@ -238,7 +231,7 @@ describe("listDir", () => {
     });
   });
 
-  it.skipIf(isRoot)("gives unreadable for a directory it cannot list", () => {
+  it("gives unreadable for a directory it cannot list", () => {
     chmodSync(join(root, "positions"), 0o000);
     try {
       expect(listDir(root, "positions")).toEqual({
