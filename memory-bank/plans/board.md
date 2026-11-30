@@ -171,22 +171,22 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 3/3)
+## In Review (WIP 1/3)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-11-30)
-- [CAP-034] Kit charter and five M0 role files  (owner: QE/E2E, since: 2026-11-30)
-- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Security/NFR, since: 2026-11-30)
 
 ## In Security/NFR (WIP 2/2)
-- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Security/NFR, since: 2026-11-30)
-- [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Security/NFR, since: 2026-11-30)
+- [CAP-034] Kit charter and five M0 role files  (owner: Security/NFR, since: 2026-11-30)
+- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Security/NFR, since: 2026-11-30)
 
-## Ready for UAT (WIP 4/4)
+## Ready for UAT (WIP 2/4)
+- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
+- [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Human owner, since: 2026-11-30)
+
+## In UAT (WIP 4/4)
 - [CAP-101] src/core lint: no type-wrapped key on the five names or a locale method; toLocaleTimeString banned  (owner: Human owner, since: 2026-11-30)
 - [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test  (owner: Human owner, since: 2026-11-30)
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Human owner, since: 2026-11-30)
-
-## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
