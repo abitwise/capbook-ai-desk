@@ -28,6 +28,11 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch52). Answers Q1 to Q3 and B
 - Q2 and B1: where "additions only" finds the recorded price entries, and the interim refusal of the prices and mappings classes if BA/PM splits them out.
 - No new code. `OUT_OF_BAND_PENDING` and `NOT_ADOPTABLE` are this ADR's codes; this amendment fixes their kinds and shapes. The registry's one-kind rule and the problem shape (ADR-0007) are unchanged. Q4 (HEAD's ledger over 64 MiB) is ruled in ADR-0004 (gf-arch52).
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch53). Answers CAP-086 inputs A1 and A2 and the mappings-interim question (BA/PM note 20261130T005355Z-ba-pm-decision-d7e8f153 and Orchestrator note 20261130T005446Z-orchestrator-decision-68191373, context `gf-plan57`). The edits are marked "(gf-arch53)". The gf-arch52 lines and the table are not edited.
+- A1: the codes and stages of the prices and mappings class checks. They reuse registered codes (ADR-0026, gf-arch25; ADR-0014; ADR-0026 table). The only code these classes add is `PRICE_CONFLICT`, which this ADR and ADR-0006 already name. Two `NOT_ADOPTABLE` rows are added for a class file that cannot be read.
+- A2: the price-file bound is `VERSION_FILE_MAX_BYTES` (16777216 bytes), the bound of the instrument master read.
+- A3: the gf-arch52 B1 condition holds for the prices class. The mappings class may keep the interim row in an M0 release under the conditions below.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
@@ -179,6 +184,62 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
   - this ADR's table is unchanged;
   - the new ticket replaces the interim tests and registers `PRICE_CONFLICT`.
 
+(gf-arch53) **The prices and mappings class checks (CAP-086 A1 and A2).** The ticket that builds a class replaces rule 4 (the interim) with these checks for that class. They run inside the one path check, so each path still gets at most one error: the first fault in the stage order below. A failed stage ends that path's checks.
+- **The principle.** A prices file is adoptable when `prices set` could have written each of its entries for that date, and the recorded entries are kept (additions only). A mapping file is adoptable when `positions import` could have saved each of its entries (ADR-0014). The faults reuse the codes those commands and the policy check already give.
+- **Stages for a prices path** (`prices/` followed by `NNNN-NN-NN.yaml`):
+  1. **Filename date.** The name must be a real calendar date, checked by the parser that `prices set --date` uses. Otherwise the path gets `NOT_ADOPTABLE`, other row (a misnamed `prices/` file). Nothing is read.
+  2. **Read.** The file is read through the book read (ADR-0004, gf-arch24 item 2) with the price-file bound (below). If it is not a regular file, or the read fails (a missing file included), the path gets the class not-regular row. If it is over the bound, it gets the class too-large row.
+  3. **Decode and parse.** Fatal UTF-8 decoding, then `parseBook` with the ADR-0001 options (every alias refused). A failure gives `YAML_MALFORMED`, with `line` when the parser gives one and no `field`.
+  4. **Shape.** The file must match the ADR-0006 prices schema as CAP-021 writes it. The ADR-0026 gf-arch25 rules apply: `null` counts as absent, an empty string as missing, one error per path, an unknown key cut at 64 code points, and the S3 sort. A fault gives `VALUE_MISSING` or `VALUE_INVALID`, with `field`. The shape includes:
+     - a close or rate that is not a positive decimal in the value grammar of `prices set`;
+     - a currency that `prices set --currency` would refuse;
+     - `source` other than `manual`: `VALUE_INVALID` at `closes[i].source` or `fx[i].source` (`VALUE_MISSING` when absent);
+     - an instrument repeated in `closes`, or a `base` and `quote` pair repeated in `fx`: `VALUE_INVALID` at the later entry, `closes[i].instrument` or `fx[i]`.
+
+     Entry order is not checked. No price read depends on it, and the next `prices set` for that date rewrites the file sorted. The path's error is the first fault in the S3 order.
+  5. **The master.** `instruments.yaml` is read once per command, through the read and with the two codes of ADR-0026 (gf-arch25 item 6) and its bound (ADR-0006, gf-arch42). Then each close is checked in document order:
+     - an instrument that is not in the master gives `INSTRUMENT_UNKNOWN` at `closes[i].instrument`;
+     - a close currency other than the instrument's master currency gives `CURRENCY_MISMATCH` at `closes[i].currency`. `prices set` refuses this when it writes a close (ADR-0026), and ADR-0017 (gf-arch8) relies on the two agreeing. Adopt keeps that agreement. The check refuses more and accepts nothing new.
+  6. **The recorded entries** (`FILE_MODIFIED` only). They come from the source given in the gf-arch52 Q2 section. When they are not available, the path gets the fail-closed row.
+  7. **Additions only.** Every recorded close (keyed by instrument) and every recorded rate (keyed by pair) must be in the file on disk with every field equal, compared the way `prices set` compares a re-set (an identical re-set is a no-op, not a conflict). Otherwise the path gets `PRICE_CONFLICT`, with `file` and no `line` or `field`, because a removed entry has no path on disk.
+- **Stages for a mapping path** (`imports/mappings/` followed by one segment ending `.yaml`):
+  1. **Source name.** The segment before `.yaml` must match the ADR-0014 grammar `[a-z0-9][a-z0-9-]{0,63}`. Otherwise the path gets the other row.
+  2. **Read**, then 3. **decode and parse**, as for prices. The read bound is the one the mappings ticket names (below).
+  4. **Shape.** The file must match ADR-0014's `{schema: 1, entries: [{kind: isin|symbol, value, instrument}]}`, with the same rules and codes. A repeated `(kind, value)` gives `VALUE_INVALID` at the later `entries[i].value`.
+  5. **The master.** As for prices. A target that is not in the master gives `INSTRUMENT_UNKNOWN` at `entries[i].instrument`.
+
+  There is no additions-only stage, because the table allows a changed mapping.
+- **A master fault** (stage 5) is one error with its own code and `file: instruments.yaml`. It is listed once, whatever the number of class paths that needed the master, and it is sorted by `file` with `byCodeUnit` among the other errors. Those class paths get no error of their own. When `instruments.yaml` is also an argv path, only its own path-check error is listed. `init` ledgers it, so a master fault always comes with a pending finding there, and that row also says to restore it.
+- **Text.** Each message of `YAML_MALFORMED`, `VALUE_*`, `INSTRUMENT_UNKNOWN` and `CURRENCY_MISMATCH` here is fixed ASCII, as in the policy check, and the Tech Lead proposes them at the plan. No byte of the file appears in a message or hint (NFR-14). Input text appears only in `field`, and only as a cut key. The hints are fixed:
+  - a prices class fault (stages 3 to 5): `correct the file, or restore it from git and add prices with capdesk prices set; then run the command again`;
+  - a mapping class fault (stages 3 to 5): `correct the file, or restore it from git; then run the command again`;
+  - `PRICE_CONFLICT`: message `an existing price in this file was changed or removed`, hint `restore the file from git; add new prices with capdesk prices set, and change a recorded price with capdesk prices set --correct`.
+- **Two more `NOT_ADOPTABLE` rows.** The gf-arch52 row rules apply to both: fixed ASCII text, `file`, and no `line` or `field`.
+
+  | Row | Paths | `message` | `hint` |
+  |---|---|---|---|
+  | class not regular | a prices or mapping path, stage 2 | `this file is not a regular file that can be read`, plus ` (<ERRNO>)` when the read failed with a system error code | `restore it from git, or move it out of the book, then run the command again` |
+  | class too large | a prices or mapping path, stage 2 | `this file is larger than <N> bytes`, where `<N>` is the bound | `the limit is <N> bytes; restore it from git, or move it out of the book` |
+
+- **The price-file bound (A2).** It is 16777216 bytes, the constant `VERSION_FILE_MAX_BYTES`, imported and never written as a second literal.
+  - It is the bound of the instrument master read (ADR-0006, gf-arch42). A prices file holds at most one close per master instrument (stages 4 and 5).
+  - It applies to the file on disk (stage 2) and to HEAD's blob (stage 6, where a larger blob counts as not available). A file or blob over the bound is refused, never accepted unchecked.
+  - The prices ticket's Tech Lead checks the following at the plan, and the Architect confirms them:
+    - the largest file `prices set` can write for one date fits the bound. This is `UNKNOWN - verify`: no grammar bounds a value's length yet. Measure it as ADR-0006 (gf-arch39) did. If it does not fit, the bound is raised by an amendment here;
+    - CAP-021's read of an existing prices file uses the same constant, so every price-file reader has one bound. This is a recommendation, and CAP-021's plan decides it;
+    - the bound is a parameter of the check, so a test can use a small value (CAP-086 criterion 5 (d)).
+  - The mappings ticket names its bound with CAP-018's reader, and the Architect checks the same rule there.
+
+(gf-arch53) **The B1 interim after the split (A3).**
+- **The prices class.** The gf-arch52 condition holds as written. In M0, `prices set` (CAP-021) writes price files and the valuation reads them. So the prices class ticket is on the M0 exit path, and no M0 release refuses a prices adopt that the table allows.
+- **The mappings class.** It may keep the interim row in an M0 release while all of these hold:
+  - no command in that release writes or reads `imports/mappings/`. In M0, only CAP-018 does: saved mappings, `--map`, and the `mapping` proposal. CAP-027's mapping context follows a proposal;
+  - the mappings class ticket merges no later than CAP-018, so no release has a command that writes mapping files while adopt refuses them;
+  - the table is unchanged.
+
+  While nothing reads a mapping file, a hand-made one changes no output. The interim row's remedy, to move the file out, is the same remedy as for a stray file. The refusal is stricter than the table, never looser.
+- **When the prices class lands first,** the interim row covers the mappings class only. Its message becomes `adopting mapping files is not supported in this version`, because messages may improve (ADR-0007). The hint is unchanged.
+
 **Crash recovery (amends ADR-0004).** A crash between the file renames and the ledger append leaves files that `doctor` reports. The recovery is revert and re-run, not adopt. Every M0 command is safe to repeat, and most of what a crash leaves behind is not adoptable anyway.
 
 To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `doctor` again, then revert or adopt what remains. These steps belong in the user docs.
@@ -201,6 +262,13 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
 - (gf-arch52) **Adopt's per-path faults as ordered checks** (`NOTHING_TO_ADOPT` first, then the class faults). Rejected. The paths do not depend on each other, so one pass that lists every fault saves round trips. ADR-0026 (gf-arch13) orders checks only where one depends on another.
 - (gf-arch52) **`BOOK_FILE_MAX_BYTES` (65536) for `strategy.md`.** Rejected. `artifact submit` may write a `strategy.md` of up to the 1 MiB input cap, and adopt must be able to record what the core itself can write.
 - (gf-arch52) **Prices "additions only" from git history: any commit whose blob has the recorded SHA-256.** Rejected. git ids are not SHA-256 of the content, and a history walk needs git commands outside the allowed reads (ADR-0004, item 5). **Keep a copy of each price file:** rejected, because it is a new stored format.
+- (gf-arch53) **A new `NOT_ADOPTABLE` row for each class fault** (schema, unknown instrument, `source`). Rejected. The owner needs to know which entry is at fault, and the reused codes carry it in `field`. The config class already reuses its own reader's codes (gf-arch4).
+- (gf-arch53) **`FILE_MODIFIED` for a class fault**, the ADR-0026 (gf-arch25) code for a core file holding what the core did not write. Rejected. That is the doctor finding already at the path, it does not say what is wrong, and adopt is where the owner's edit gets checked.
+- (gf-arch53) **List every fault of a class path**, as the policy check does. Rejected. The path check gives at most one error per path (gf-arch52). The owner fixes the file and runs adopt again.
+- (gf-arch53) **`INPUT_FILE_MAX_BYTES` (1 MiB) as the price-file bound.** Rejected. The master may be 16 times larger, so `prices set` could write a file that no reader accepts.
+- (gf-arch53) **A row of its own for an invalid filename date.** Not chosen. It is a misnamed `prices/` file, which the other row already covers.
+- (gf-arch53) **Leave out the close currency check**, because the table does not name it. Rejected. ADR-0017 (gf-arch8) values a close in its own currency on the premise that it equals the master currency. Adopt would be the one route that breaks that premise.
+- (gf-arch53) **Require the mappings class in M0.** Rejected. It would pull CAP-018 (size M) onto the exit path, for a file that no M0 command reads.
 
 ## Consequences
 
@@ -225,6 +293,12 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
   - A read: one `OUT_OF_BAND_PENDING` per blocking finding, with `message` starting `<CODE>: `, and the finding's `file`, `line` and `hint`.
   - Adopt with a broken chain: exactly one `CHAIN_BROKEN` error and no `OUT_OF_BAND_PENDING`.
   - Each rule of the path check, in order. Among them: a deletion; a non-UTF-8 `strategy.md`; a `strategy.md` of 1048577 bytes (and one of exactly 1048576 bytes, accepted); a FIFO `strategy.md`; `ledger adopt .capdesk/ledger.jsonl` giving `NOTHING_TO_ADOPT`; a mix of `NOTHING_TO_ADOPT` and `NOT_ADOPTABLE` listed together in path order; a repeated path counted once.
+- (gf-arch53) Class ticket tests. BA/PM adds the criteria; this ADR edits no ticket.
+  - prices: each stage's fault, each giving exactly 1 error with the code and `field` above: `prices/2026-02-30.yaml` (other row); a FIFO (class not-regular row); a file over a small test bound (class too-large row); invalid YAML (`YAML_MALFORMED`); `source: provider` (`VALUE_INVALID`, `closes[0].source`); a repeated instrument; an unknown instrument (`INSTRUMENT_UNKNOWN`); a close currency other than the master's (`CURRENCY_MISMATCH`); a changed and a removed close (`PRICE_CONFLICT`);
+  - a broken master with two prices paths: exactly 1 master error, `file: instruments.yaml`;
+  - the order inside a path: a file with both an unknown instrument and a changed close gives `INSTRUMENT_UNKNOWN` only;
+  - while the mappings interim holds: a mapping path gives the interim row with the narrowed message;
+  - mappings, in their own ticket: an invalid source segment (other row), a repeated `(kind, value)`, and an unknown target (`INSTRUMENT_UNKNOWN`, `entries[i].instrument`).
 - (gf-arch24) Neither the `errors[]` of step 2a nor the warnings of the reads is capped. Blocking findings come only from hand edits, and each one blocks every write. Whether a real book ever lists hundreds is `UNKNOWN - verify`. A cap would change NFR-04's wording, so it would go to the owner (ADR-0004, gf-arch24 item 6).
 
 ## Rollback
@@ -232,3 +306,5 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
 Before M7: loosen or tighten the blocking set or the adopt table, and supersede this ADR. The rules are code in `src/core/book`, with no stored format attached.
 
 (gf-arch52) The shape of `OUT_OF_BAND_PENDING` becomes a published output contract once CAP-009 merges. Changing it after that is an amendment here, plus a docs/commands.md change and new tests. The path check and its rows are code, with no stored format attached. The adopt items record bytes that were validated under these rules, and a later change to the rules does not touch entries already written.
+
+(gf-arch53) The class checks, their codes and the bound are code with no stored format attached. Changing a code after a class ticket merges is an amendment here, a docs/commands.md change and new tests. Raising the bound only refuses less, and it needs an amendment here.
