@@ -167,7 +167,7 @@ describe("ADR-0002 data-only tiers ban disk, git and process", () => {
     ],
     [
       "node:process",
-      'import process from "node:process";\nexport const a = process.exitCode;',
+      'import process from "node:process";\nexport const a = process.kill;',
     ],
   ];
 
