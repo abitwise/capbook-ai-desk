@@ -172,7 +172,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 0/6)
 
 ## In Development (WIP 2/3)
-- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, host-time-zone Date methods  (owner: software-engineer-mid, since: 2026-11-30)
+- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: software-engineer-mid, since: 2026-11-30)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: software-engineer-senior, since: 2026-11-30)
 
 ## In Review (WIP 0/3)
