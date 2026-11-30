@@ -9,7 +9,7 @@
 // It reads the same exported list as vitest.config.ts. (The flag is never
 // spelled out in this file, so this file passes no heap cap.)
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import path, { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { HEAVY_TEST_FILES } from "../../vitest.config.js";
@@ -43,6 +43,19 @@ function testFiles(): string[] {
     .sort();
 }
 
+/** Every file under test/ that is not a `*.test.ts` file (helpers, fixtures). */
+function otherFiles(): string[] {
+  return readdirSync(join(root, "test"), {
+    recursive: true,
+    withFileTypes: true,
+  })
+    .filter((d) => d.isFile() && !d.name.endsWith(".test.ts"))
+    .map((d) =>
+      path.relative(root, join(d.parentPath, d.name)).split(path.sep).join("/"),
+    )
+    .sort();
+}
+
 describe("heavy-child files, every cap spelling (gf-arch72, QE)", () => {
   it("reads the dash and underscore spellings, run-time caps and concatenated caps", () => {
     expect(heapCaps(`"${DASH}=1024", "${DASH}=4096"`)).toEqual([1024, 4096]);
@@ -66,5 +79,18 @@ describe("heavy-child files, every cap spelling (gf-arch72, QE)", () => {
     );
     expect(heavy.length).toBeGreaterThan(0);
     expect([...HEAVY_TEST_FILES].sort()).toEqual(heavy);
+  });
+
+  // gf-arch73 (ADR-0001 "Heavy-child test harness" (7)): a heavy child is
+  // always spawned from a test file the guard lists, so no helper or fixture
+  // under test/ carries a heap cap, in any spelling, of any size.
+  it("no file under test/ other than a *.test.ts file carries a heap cap (gf-arch73)", () => {
+    const others = otherFiles();
+    expect(others).toContain("test/helpers/build-dist.ts");
+    expect(
+      others.filter(
+        (f) => heapCaps(readFileSync(join(root, f), "utf8")).length > 0,
+      ),
+    ).toEqual([]);
   });
 });
