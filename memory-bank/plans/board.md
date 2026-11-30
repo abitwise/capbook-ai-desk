@@ -172,14 +172,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 1/3)
 - [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Software Engineer, since: 2026-11-30)
 
-## In Review (WIP 1/3)
-- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: QE/E2E, since: 2026-11-30)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 3/4)
+## In UAT (WIP 4/4)
+- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Human owner, since: 2026-11-30)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: Human owner, since: 2026-11-30)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Human owner, since: 2026-11-30)
