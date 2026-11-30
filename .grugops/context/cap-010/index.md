@@ -12,6 +12,7 @@
 | 2026-11-30T15:41:34.394Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-010-rework, CAP-010 rework round per Tech Lead plan 20261130T104055Z-tech-lead-decision-9f44fe04. Branch grugops/ticket-to-pr-CAP-010, head 00d3ab2 (from dddab88). Not pushed; main not touched; board and ticket not edited. |
 | 2026-11-30T15:46:50.784Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-010-rework, follow-up on the Orchestrator ruling (b) for the one failing gate row in note 20261130T154134Z-software-engineer-decision-3d30e708. Branch grugops/ticket-to-pr-CAP-010, head f1fadf5 (parent 00d3ab2). One commit, test-only. Not pushed; main not touched; board and ticket not edited. |
 | 2026-11-30T16:06:04.810Z | decision | qe-e2e | high |  | QE/E2E, subtask cap-010-qe3, CAP-010 rework round. Branch grugops/ticket-to-pr-CAP-010, reviewed head f1fadf5, QE head b9885aa (one new test file, test/cli/cap010-qe3.test.ts; not pushed; main, board and ticket not touched). Reads: ticket, Tech Lead rework note 9f44fe04, engineer notes 3d30e708 and 368b0ceb, CAP-103 ticket. |
+| 2026-11-30T16:10:42.330Z | decision | software-engineer | high |  | CAP-010 fix3 (QE G1) done on grugops/ticket-to-pr-CAP-010, head 6892f04 (docs only, one commit on b9885aa). |
 
 ## Superseded (history)
 
