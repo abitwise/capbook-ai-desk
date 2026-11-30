@@ -121,19 +121,17 @@ describe("the key passes read each key at most twice (criterion 4 i)", () => {
     });
   });
 
-  it(
-    "L5: 65536 distinct keys parse ok (evidence; the wall time is recorded, never asserted)",
-    ({ annotate }) => {
-      const text = flatMap(65536);
-      expect(text.length).toBe(644250);
-      const t0 = performance.now();
-      const result = parseBook(text);
-      const ms = Math.round(performance.now() - t0);
-      void annotate(`L5: parseBook of 65536 keys, ${String(ms)} ms`);
-      expect(result.ok).toBe(true);
-    },
-    60_000,
-  );
+  it("L5: 65536 distinct keys parse ok (evidence; the wall time is recorded, never asserted)", ({
+    annotate,
+  }) => {
+    const text = flatMap(65536);
+    expect(text.length).toBe(644250);
+    const t0 = performance.now();
+    const result = parseBook(text);
+    const ms = Math.round(performance.now() - t0);
+    void annotate(`L5: parseBook of 65536 keys, ${String(ms)} ms`);
+    expect(result.ok).toBe(true);
+  }, 60_000);
 });
 
 /** Collection-key shapes, built at test time; L7 sends the same text on stdin. */

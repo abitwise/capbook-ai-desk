@@ -70,7 +70,10 @@ const blockMap = fc
         .join("\n") + "\n",
   );
 
-const file = fc.oneof(blockMap, flowMap(2).map((m) => `${m}\n`));
+const file = fc.oneof(
+  blockMap,
+  flowMap(2).map((m) => `${m}\n`),
+);
 
 /** The number of own keys of every plain object in a toJS value. */
 function jsKeys(v: unknown): number {

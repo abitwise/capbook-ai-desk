@@ -54,9 +54,12 @@ const K2_CLASHES: string[] = [
 ];
 
 describe("C1: duplicate keys keep yaml's reason and line (criterion 1, guard)", () => {
-  it.each(DUPLICATES)("%j gives the duplicate reason at line %i", (text, line) => {
-    expect(parseBook(text)).toEqual(refused(DUP, line));
-  });
+  it.each(DUPLICATES)(
+    "%j gives the duplicate reason at line %i",
+    (text, line) => {
+      expect(parseBook(text)).toEqual(refused(DUP, line));
+    },
+  );
 
   it("pairs in a list are separate maps, and an aliased key is refused as an alias", () => {
     expect(parseBook("[a: 1, a: 2]\n")).toEqual({
