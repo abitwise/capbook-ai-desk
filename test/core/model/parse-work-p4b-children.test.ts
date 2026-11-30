@@ -159,8 +159,10 @@ describe("criterion 2: a flow list of aliases at the budget", () => {
       line: 1,
     });
     const build = SHAPES["alias-flow"] as (n: number) => string;
-    expect(parseWork(build(n))).toBe(count(n));
-    expect(parseWork(build(n - 1))).toBe(count(n - 1));
+    expect(parseWork(build(n), Number.POSITIVE_INFINITY)).toBe(count(n));
+    expect(parseWork(build(n - 1), Number.POSITIVE_INFINITY)).toBe(
+      count(n - 1),
+    );
   }, 120_000);
 });
 
@@ -346,8 +348,10 @@ describe("B3: what b to e newly refuse, at the smallest size over the budget", (
         },
       });
 
-      expect(parseWork(build(n))).toBe(c.count(n));
-      expect(parseWork(build(n - 1))).toBe(c.count(n - 1));
+      expect(parseWork(build(n), Number.POSITIVE_INFINITY)).toBe(c.count(n));
+      expect(parseWork(build(n - 1), Number.POSITIVE_INFINITY)).toBe(
+        c.count(n - 1),
+      );
     }, 180_000);
   }
 });

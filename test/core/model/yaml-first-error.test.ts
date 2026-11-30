@@ -38,7 +38,7 @@ const OPTIONS = {
   version: "1.2",
   uniqueKeys: false,
   merge: false,
-};
+} as const;
 const INVALID = "the file is not valid YAML";
 const MULTIPLE = "the file holds more than one YAML document";
 const TAGS = "explicit YAML tags are not allowed";

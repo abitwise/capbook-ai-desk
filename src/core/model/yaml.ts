@@ -1,11 +1,13 @@
 import {
+  Composer,
   isCollection,
   isScalar,
   Lexer,
   LineCounter,
-  parseDocument,
+  Parser,
   stringify,
   visit,
+  type CST,
   type Document,
   type Node,
 } from "yaml";
@@ -219,6 +221,117 @@ const REASONS: Record<string, string> = {
   TAG_RESOLVE_FAILED: "explicit YAML tags are not allowed",
 };
 
+// Part f's stop value: thrown from the composer's error callback once the first
+// error is recorded, and caught by identity only, so every other error still
+// reaches parseBook's RangeError guard.
+const FIRST_ERROR = new Error("parseBook: the first YAML error is recorded");
+
+type ErrorSource = number | readonly [number, ...number[]] | { offset: number };
+type OnError = (
+  source: ErrorSource,
+  code: string,
+  message: string,
+  warning?: boolean,
+) => void;
+
+/**
+ * ADR-0001 "YAML parse work (P4)" part f, "YAML pass order" steps 2 and 3: the
+ * first-error parse. Drives yaml's Parser (fed to `lineCounter`) and Composer
+ * with the fixed options, and keeps only yaml's first error and first warning,
+ * as a code and an offset (yaml's `getErrorPos`), never an error object.
+ * (1) A top-level `error` token is UNEXPECTED_TOKEN at its offset and never
+ * reaches the composer; (2) so is a `doc-end` before any document. (3) The
+ * composer's private error callback is replaced: it keeps the first warning,
+ * and stops at the first error; yaml's catch blocks report again when the stop
+ * passes through them, and the callback throws again without recording. (4) A
+ * second `document` token is MULTIPLE_DOCS at its offset, and the parse stops.
+ * (5) An error or warning after the first document while a directive is
+ * pending belongs to a later document: it is held, dropped when a second
+ * document starts, and counts only when the text ends first. Returns the first
+ * error, else the first warning, with its line (none for offset -1), or the
+ * composed document. Exported for the differential test only; not in
+ * src/index.ts.
+ */
+export function firstErrorParse(
+  text: string,
+  lineCounter: LineCounter,
+):
+  | { ok: false; code: string; line?: number }
+  | { ok: true; doc: Document.Parsed } {
+  let error: { code: string; offset: number } | undefined;
+  let warning: { code: string; offset: number } | undefined;
+  let heldError: { code: string; offset: number } | undefined;
+  let heldWarning: { code: string; offset: number } | undefined;
+  let seenDoc = false;
+  let pending = false;
+  const parser = new Parser(lineCounter.addNewLine);
+  const composer = new Composer({ ...BOOK_PARSE_OPTIONS });
+  const onError: OnError = (source, code, _message, isWarning) => {
+    if (error !== undefined) throw FIRST_ERROR;
+    const found = {
+      code,
+      offset:
+        typeof source === "number"
+          ? source
+          : "offset" in source
+            ? source.offset
+            : source[0],
+    };
+    if (seenDoc && pending) {
+      if (isWarning === true) heldWarning ??= found;
+      else heldError ??= found;
+      return;
+    }
+    if (isWarning === true) {
+      warning ??= found;
+      return;
+    }
+    error = found;
+    throw FIRST_ERROR;
+  };
+  (composer as unknown as { onError: OnError }).onError = onError;
+  function* tokens(): Generator<CST.Token> {
+    for (const token of parser.parse(text)) {
+      if (token.type === "error" || (token.type === "doc-end" && !seenDoc)) {
+        const found = { code: "UNEXPECTED_TOKEN", offset: token.offset };
+        if (seenDoc && pending) {
+          heldError ??= found;
+          continue;
+        }
+        error = found;
+        throw FIRST_ERROR;
+      }
+      if (token.type === "directive") pending = true;
+      if (token.type === "document") {
+        if (seenDoc) {
+          error = { code: "MULTIPLE_DOCS", offset: token.offset };
+          throw FIRST_ERROR;
+        }
+        seenDoc = true;
+        pending = false;
+      }
+      yield token;
+    }
+  }
+  const refuse = ({ code, offset }: { code: string; offset: number }) =>
+    offset === -1
+      ? { ok: false as const, code }
+      : { ok: false as const, code, line: lineCounter.linePos(offset).line };
+  let doc: Document.Parsed;
+  try {
+    // compose(..., true, ...) always yields the document, at the end of the
+    // text at the latest (yaml's parseDocument relies on the same); a second
+    // document never reaches the composer.
+    doc = composer.compose(tokens(), true, text.length).next()
+      .value as Document.Parsed;
+  } catch (err) {
+    if (err !== FIRST_ERROR || error === undefined) throw err;
+    return refuse(error);
+  }
+  const first = heldError ?? warning ?? heldWarning;
+  return first === undefined ? { ok: true, doc } : refuse(first);
+}
+
 /**
  * Reads book YAML under the ADR-0001 options. The caller decodes the bytes
  * (fatal UTF-8) first. Any parser error or warning, any explicit tag (`!foo`,
@@ -253,17 +366,17 @@ function parseBookPasses(text: string): ParseBookResult {
     return { ok: false, reason: PARSE_WORK_REASON };
   }
   const lineCounter = new LineCounter();
-  const doc = parseDocument(text, { ...BOOK_PARSE_OPTIONS, lineCounter });
-  const first = doc.errors[0] ?? doc.warnings[0];
-  if (first !== undefined) {
-    const reason = Object.hasOwn(REASONS, first.code)
-      ? (REASONS[first.code] ?? "")
+  // Steps 2 and 3 (P4b part f): the first-error parse.
+  const parsed = firstErrorParse(text, lineCounter);
+  if (!parsed.ok) {
+    const reason = Object.hasOwn(REASONS, parsed.code)
+      ? (REASONS[parsed.code] ?? "")
       : "the file is not valid YAML";
-    const line = first.linePos?.[0].line;
-    return line === undefined
+    return parsed.line === undefined
       ? { ok: false, reason }
-      : { ok: false, reason, line };
+      : { ok: false, reason, line: parsed.line };
   }
+  const doc = parsed.doc;
   // ADR-0001 "YAML pass order" step 4 (R2): yaml's own check is quadratic.
   const duplicate = firstDuplicateKey(doc);
   if (duplicate !== undefined) {
