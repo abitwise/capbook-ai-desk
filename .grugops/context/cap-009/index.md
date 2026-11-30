@@ -8,6 +8,8 @@
 | 2026-11-30T01:00:42.688Z | decision | tech-lead | high |  | Tech Lead, subtask cap-009-tl2, 2026-11-30. Re-score and final plan for CAP-009. It replaces the provisional plan in note 20261130T003010Z-tech-lead-decision-a1757f4f (sum 11, F2 = 2). Everything in that note that is not changed here still stands: carried items, floor, NFR list, Security list. |
 | 2026-11-30T01:17:13.991Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-009-dev, 2026-11-30. Branch grugops/ticket-to-pr-CAP-009 (based on ba6a8ac). Plan: Tech Lead note b4663efc. Outcome: STOPPED during C1 discovery. One test outside the planned integrity classes flips. Per the dispatch rule I edited no existing test and did not continue. |
 | 2026-11-30T01:18:06.373Z | decision | orchestrator | high |  | Orchestrator ruling on the CAP-009 C1 stop (engineer note ce8dff28; WIP head 1d37129), 2026-11-30. This is a Tech Lead-level move under the owner's delegation. |
+| 2026-11-30T02:01:07.463Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-009-dev2, 2026-11-30. Branch grugops/ticket-to-pr-CAP-009, head 2c1ca22, based on ba6a8ac. Plan: Tech Lead note b4663efc. Previous engineer: note ce8dff28. Ruling followed: Orchestrator 05e38e5f. Outcome: C1, C4-T11, C3 and C2-T5 done, each green and committed. STOPPED, waiting for batches 15 and 16 on local main: `git log main --oneline -3` shows ba6a8ac at the top, so CAP-062 is not there. Not pushed. main untouched. |
+| 2026-11-30T02:02:08.142Z | decision | orchestrator | high |  | Orchestrator ruling on CAP-009 dev2 (engineer note dbe42264; head 2c1ca22), 2026-11-30. These are Tech Lead-level moves under the owner's delegation. |
 
 ## Superseded (history)
 
