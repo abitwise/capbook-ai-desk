@@ -36,6 +36,13 @@ const FORMS: readonly RegExp[] = [
   /\b(?:skip|only|todo)\s*:\s*true\b/,
   // The test context's skip taken out by destructuring (a parameter or a const).
   /\{\s*(?:[\w$]+\s*,\s*)*skip\s*(?:,\s*[\w$]+\s*)*\}\s*(?:\)|=(?!=)|:)/,
+  // CAP-099 (owner ruling: a platform condition is a skip): the run-if call and chain, a
+  // bare property access, and a computed access with a string key.
+  /\.runIf\(/,
+  /\.runIf\./,
+  // The group keeps this line from matching its own text, as in the skip form above.
+  /\.(?:runIf)(?:\s+\(|\s*[;,)\]}]|\s*$)/,
+  /\[\s*["'`]runIf["'`]\s*\]/,
 ];
 const SCRIPT = /\.(?:ts|mts|cts|js|mjs|cjs)$/;
 
@@ -105,6 +112,17 @@ const planted: readonly string[] = [
   `it("a", async ({ expect, ${K} }) => {`,
   `it("a", ({ ${K} }: TestContext) => {`,
   `const { ${K} } = ctx;`,
+  // CAP-099 (owner ruling: a platform condition is a skip): the run-if forms, and the
+  // skip-if form pinned for it and test.
+  `it${D}runIf(c)("a", f)`,
+  `describe${D}runIf(c)("a", f)`,
+  `test${D}runIf(c)("a", f)`,
+  `it${D}runIf(c)${D}each([1])("a", f)`,
+  `it${D}runIf ("a", f)`,
+  `const r = it${D}runIf;`,
+  `it[${Q}runIf${Q}](c)`,
+  `it${D}skipIf(c)("a", f)`,
+  `test${D}skipIf(c)("a", f)`,
 ];
 
 describe("no skipped, only or todo test under test/", () => {
@@ -130,6 +148,10 @@ describe("no skipped, only or todo test under test/", () => {
     "walk({ skip: [x] });",
     "x.skipped;",
     'it("a", { timeout: 30_000 }, f);',
+    // CAP-099: names that only start with the run-if word.
+    "runIfNeeded(c);",
+    "const runIf = 1;",
+    "x.runIfReady();",
   ])("the text %s is not reported", (text) => {
     expect(formLines(`ok\n${text}\n`)).toEqual([]);
   });
