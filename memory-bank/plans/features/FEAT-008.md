@@ -38,7 +38,7 @@ Feature-level outcomes. Tickets refine these in Workflow 03; this feature is not
 FEAT-007.
 
 ## Open items
-- Harness facts were read on 2026-11-27 and must be re-verified against current vendor documentation (design section 12). (gf-plan77, gf-arch74) Claude Code: verified 2026-11-30 on Claude Code 2.1.332, Linux (CAP-002 note 3ad8e6d6; ADR-0005 amended), with no layout change. Antigravity CLI: pending; not installed, so none of its checks ran, and every Antigravity fact stays `UNKNOWN - verify`.
+- Harness facts were read on 2026-11-27 and must be re-verified against current vendor documentation (design section 12). (gf-plan77, gf-arch74) Claude Code: verified 2026-11-30 on Claude Code 2.1.332, Linux (CAP-002 note 3ad8e6d6; ADR-0005 amended), with no layout change. Antigravity CLI: pending; not installed, so none of its checks ran, and every Antigravity fact stays `UNKNOWN - verify`. (gf-plan78) CAP-110 (Harness spike on Antigravity CLI) verifies them, replacing CAP-002's Antigravity half (owner decision 31db8be3).
 
 
 ## Behavior
