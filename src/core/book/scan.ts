@@ -43,7 +43,7 @@ export interface ScanResult {
 }
 
 const CHAIN_HINT =
-  "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again";
+  "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again";
 // A hint names `capdesk ledger adopt` only where adopt can take that finding at
 // that path (ADR-0011 gf-arch58 "Remedy hints").
 const MODIFIED_ADOPT_HINT =

@@ -45,7 +45,7 @@ const { bookA, ledgerLine } = await import("../../helpers/doctor.js");
 
 const LEDGER = ".capdesk/ledger.jsonl";
 const CHAIN_HINT =
-  "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again";
+  "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again";
 const TOO_SHORT = {
   code: "CHAIN_BROKEN",
   message:

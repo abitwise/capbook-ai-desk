@@ -354,7 +354,7 @@ describe("core files", () => {
         message:
           "the ledger is not a regular file in a real .capdesk directory",
         file: LEDGER_FILE,
-        hint: "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again",
+        hint: "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again",
         blocking: true,
       },
     ]);

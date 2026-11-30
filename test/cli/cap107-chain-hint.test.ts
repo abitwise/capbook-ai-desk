@@ -21,8 +21,8 @@ import { describe, expect, it } from "vitest";
 
 const { OUT_OF_BAND_PENDING, applyChanges } =
   await import("../../src/core/book/writer.js");
-const { git, HOST, NOW, tempDir } = await import("../helpers/book.js");
-const { fullSnapshot } = await import("../helpers/doctor.js");
+const { git, HOST, NOW, snapshot, tempDir } =
+  await import("../helpers/book.js");
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 const BIN = path.join(repo, "dist/cli/index.js");
@@ -162,7 +162,7 @@ describe("CAP-107 B3 and B4: the G3 case", () => {
     () => {
       const { root } = g3Book();
       writeFileSync(path.join(root, "strategy.md"), "# strategy\n");
-      const before = fullSnapshot(root);
+      const before = snapshot(root);
       const head = git(root, "rev-parse", "HEAD").trim();
       const r = cli([
         "ledger",
@@ -178,7 +178,7 @@ describe("CAP-107 B3 and B4: the G3 case", () => {
       expect(r.status).toBe(2);
       expect(errorsOf(r.stdout)).toEqual([brokenAt(NEW_HINT)]);
       expect(git(root, "rev-parse", "HEAD").trim()).toBe(head);
-      expect(fullSnapshot(root)).toEqual(before);
+      expect(snapshot(root)).toEqual(before);
     },
     TIMEOUT,
   );
@@ -187,7 +187,7 @@ describe("CAP-107 B3 and B4: the G3 case", () => {
     "a guarded applyChanges write in-process is refused with the new hint, and writes nothing",
     () => {
       const { root } = g3Book();
-      const before = fullSnapshot(root);
+      const before = snapshot(root);
       const written = applyChanges(
         root,
         {
@@ -202,7 +202,7 @@ describe("CAP-107 B3 and B4: the G3 case", () => {
       );
       expect(written.ok).toBe(false);
       expect(written.ok ? [] : written.errors).toEqual([brokenAt(NEW_HINT)]);
-      expect(fullSnapshot(root)).toEqual(before);
+      expect(snapshot(root)).toEqual(before);
     },
     TIMEOUT,
   );
@@ -234,7 +234,7 @@ describe("CAP-107 B6: the docs", () => {
   const lines = docs.split("\n");
 
   it("the CHAIN_BROKEN line of the doctor hint list holds the new hint verbatim", () => {
-    const line = lines.filter((l) => l.startsWith("- `CHAIN_BROKEN`"));
+    const line = lines.filter((l) => l.startsWith("- `CHAIN_BROKEN` (`file:"));
     expect(line).toHaveLength(1);
     expect(line[0]).toContain(`\`${NEW_HINT}\``);
   });

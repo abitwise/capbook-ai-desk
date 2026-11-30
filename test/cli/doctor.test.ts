@@ -224,7 +224,7 @@ describe("CAP-008 doctor: the chain (criteria 3, 8 to 13)", () => {
               message: "the ledger chain is broken at this line",
               file: LEDGER,
               line: k,
-              hint: "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again",
+              hint: "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again",
             },
           ],
         ]);
@@ -372,7 +372,7 @@ describe("CAP-008 doctor: entries that are not regular files (criteria 14 to 18)
           message:
             "the ledger is not a regular file in a real .capdesk directory",
           file: LEDGER,
-          hint: "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again",
+          hint: "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again",
         },
       ],
     ]);
