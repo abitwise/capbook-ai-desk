@@ -9,7 +9,9 @@ import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { CODES, type ErrorCode, type WarningCode } from "../core/codes.js";
 import type { ApprovalInput } from "../core/book/approval.js";
 import { loadConfig } from "../core/book/config.js";
+import { outOfBandScan } from "../core/book/doctor.js";
 import { notABook, notABookEntry } from "../core/book/open.js";
+import type { Finding } from "../core/book/scan.js";
 import { profileDenied } from "../core/book/writer.js";
 import { canonicalJson } from "../core/model/canonical.js";
 import { isIsoDate } from "../core/model/date.js";
@@ -171,24 +173,41 @@ function bookGate(
   spec: CommandSpec,
   book: string,
   profile: Profile,
-): Errors | undefined {
+): { errors?: Errors; warnings: Problem<WarningCode>[] } {
   // doctor: the existence form only; it reports every other fault itself (ADR-0026 gf-arch26).
-  if (spec.diagnoses) return notABookEntry(book);
+  if (spec.diagnoses) return { errors: notABookEntry(book), warnings: [] };
   if (spec.opensBook) {
     const notBook = notABook(book);
-    if (notBook) return notBook;
+    if (notBook) return { errors: notBook, warnings: [] };
   }
   if (spec.mutates) {
     // The writer runs the same check again under the lock (step 1).
     const denied = profileDenied(profile);
-    if (denied) return denied;
+    if (denied) return { errors: denied, warnings: [] };
   }
   if (spec.opensBook && !spec.mutates) {
-    // CAP-009 inserts the read-side out-of-band scan here, before the config.
+    // The read-side out-of-band scan (ADR-0011 "Read commands", gf-arch52 Q1),
+    // before the config: each blocking finding is one warning, in scan order,
+    // no cap. A config refusal keeps them (ADR-0026 gf-arch10).
+    const warnings = outOfBandScan(book)
+      .findings.filter((f) => f.blocking)
+      .map(readWarning);
     const loaded = loadConfig(book);
-    if (!loaded.ok) return loaded.errors;
+    if (!loaded.ok) return { errors: loaded.errors, warnings };
+    return { warnings };
   }
-  return undefined;
+  return { warnings: [] };
+}
+
+/** A blocking finding as a read's OUT_OF_BAND_PENDING warning (ADR-0011 gf-arch52 Q1). */
+function readWarning(finding: Finding): Problem<WarningCode> {
+  return {
+    code: "OUT_OF_BAND_PENDING",
+    message: `${finding.code}: ${finding.message}`,
+    ...(finding.file === undefined ? {} : { file: finding.file }),
+    ...(finding.line === undefined ? {} : { line: finding.line }),
+    ...(finding.hint === undefined ? {} : { hint: finding.hint }),
+  };
 }
 
 interface Outcome {
@@ -424,8 +443,13 @@ async function evaluate(
 
   // Stage 5: the handler, behind the book gate. A throw is INTERNAL_ERROR, exit 1.
   try {
-    const refused = bookGate(spec, book, profile);
-    if (refused) return { spec, result: fail(name, asOf, refused) };
+    const gate = bookGate(spec, book, profile);
+    if (gate.errors) {
+      return {
+        spec,
+        result: { ...fail(name, asOf, gate.errors), warnings: gate.warnings },
+      };
+    }
     const raw: unknown = await spec.run({
       book,
       asOf,
@@ -437,7 +461,12 @@ async function evaluate(
       pid: io.pid,
       ...(approval === undefined ? {} : { approval }),
     });
-    return { spec, result: checkResult(raw, name, asOf) };
+    const result = checkResult(raw, name, asOf);
+    // The scan warnings come before the command's own (ADR-0011 gf-arch52).
+    if (gate.warnings.length > 0) {
+      result.warnings = [...gate.warnings, ...result.warnings];
+    }
+    return { spec, result };
   } catch (err) {
     return { spec, ...internal(name, asOf, err) };
   }

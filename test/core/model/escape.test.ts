@@ -2,12 +2,14 @@
 // ADR-0007 Output, gf-arch15). Characters are written as \u{...} or built from
 // their code point, and escape text from a backslash character, so this file
 // holds no raw member of the set (CAP-055 criterion 19).
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   ESCAPE_SET,
   escapeDocument,
   escapeValue,
   inEscapeSet,
+  replaceEscapeSet,
 } from "../../../src/core/model/escape.js";
 
 const BS = String.fromCharCode(92);
@@ -95,5 +97,89 @@ describe("the document pass (ADR-0007 Output, level 2)", () => {
     expect(escapeDocument(input)).toBe(
       `a\tb\nc${BS}x0d${BS}x1b${BS}x9b${BS}u{202e}${BS}u{e0041}${BS}`,
     );
+  });
+});
+
+// ADR-0002 gf-arch54: replaceEscapeSet may find members with one regular
+// expression built from ESCAPE_SET. The oracle is a test-local copy of the loop
+// it replaced (escape.ts at 2c1ca22), over the ADR's own ranges; the new pass
+// must give the same string on every input (Architect note e1ded031).
+function oldLoop(s: string, write: (c: string) => string): string {
+  const member = (cp: number) =>
+    ADR_RANGES.some(([first, last]) => cp >= first && cp <= last);
+  let out = "";
+  for (const c of s) out += member(c.codePointAt(0) as number) ? write(c) : c;
+  return out;
+}
+
+// Shows each member's code units, so a member above U+FFFF must reach `write`
+// whole, as its two code units, as the loop gave it.
+const mark = (c: string) =>
+  `<${String(c.length)}:${Array.from({ length: c.length }, (_, i) =>
+    c.charCodeAt(i).toString(16),
+  ).join(",")}>`;
+
+describe("the regular-expression pass equals the old loop (ADR-0002 gf-arch54)", () => {
+  it("on every code point 0 to 0x10FFFF as a one-code-point string, lone surrogates included", () => {
+    const bad: string[] = [];
+    for (let cp = 0; cp <= 0x10ffff; cp++) {
+      const s = ch(cp);
+      if (replaceEscapeSet(s, mark) !== oldLoop(s, mark))
+        bad.push(cp.toString(16));
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("on each range bound plus or minus 1, and U+E0000, U+E007F, U+E0080, U+DFFFF", () => {
+    const cps = [
+      ...ADR_RANGES.flatMap(([a, b]) => [a - 1, a, a + 1, b - 1, b, b + 1]),
+      0xe0000,
+      0xe007f,
+      0xe0080,
+      0xdffff,
+    ];
+    for (const cp of cps) {
+      const s = `a${ch(cp)}b${ch(cp)}`;
+      expect(replaceEscapeSet(s, mark), cp.toString(16)).toBe(oldLoop(s, mark));
+    }
+    expect(replaceEscapeSet(ch(0xe0001), mark)).toBe("<2:db40,dc01>");
+    expect(replaceEscapeSet(ch(0xdffff), mark)).toBe(ch(0xdffff));
+  });
+
+  it("on random full-Unicode strings, strings of lone surrogates, and strings built from the members", () => {
+    const pool = [
+      ...ADR_SET,
+      ...NEIGHBOURS,
+      ...ADR_RANGES.flatMap(([a, b]) => [a - 1, b + 1]),
+      0xd800,
+      0xdbff,
+      0xdc00,
+      0xdfff,
+      0x1f600,
+      0xdffff,
+      0x41,
+    ].map(ch);
+    const strings = fc.oneof(
+      fc.string({ unit: "binary", maxLength: 64 }),
+      fc
+        .array(fc.integer({ min: 0, max: 0xffff }), { maxLength: 64 })
+        .map((units) => String.fromCharCode(...units)),
+      fc
+        .array(fc.constantFrom(...pool), { maxLength: 64 })
+        .map((cs) => cs.join("")),
+    );
+    fc.assert(
+      fc.property(strings, (s) => {
+        expect(replaceEscapeSet(s, mark)).toBe(oldLoop(s, mark));
+      }),
+      { numRuns: 2000 },
+    );
+  });
+
+  it("gives the same string on repeated calls (the global pattern keeps no state)", () => {
+    const s = `x${ch(0xad)}y${ch(0x2028)}`;
+    const first = replaceEscapeSet(s, mark);
+    expect(replaceEscapeSet(s, mark)).toBe(first);
+    expect(first).toBe(oldLoop(s, mark));
   });
 });

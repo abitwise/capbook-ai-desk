@@ -18,7 +18,27 @@ const rec = vi.hoisted(() => ({
   lstat: new Map<string, string>(),
   open: new Map<string, string>(),
   opened: [] as string[],
+  // CAP-009 class A: lstat faults armed only once step 2a's scan has run, so
+  // the write's own read meets them (the hand edit moved after step 2a).
+  afterScan: new Map<string, string>(),
 }));
+
+vi.mock("../../../src/core/book/doctor.js", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("../../../src/core/book/doctor.js")>();
+  return {
+    ...real,
+    outOfBandScan: (...args: Parameters<typeof real.outOfBandScan>) => {
+      const scanned = real.outOfBandScan(...args);
+      if (rec.afterScan.size > 0) {
+        for (const [p, code] of rec.afterScan) rec.lstat.set(p, code);
+        rec.afterScan.clear();
+        rec.opened.length = 0; // the scan's opens
+      }
+      return scanned;
+    },
+  };
+});
 
 vi.mock("node:fs", async (importOriginal) => {
   const real = await importOriginal<RealFs>();
@@ -50,7 +70,7 @@ const { nextNumber, readHeads, readVersion } =
 const { doctor } = await import("../../../src/core/book/doctor.js");
 const { storeScopedVersion } =
   await import("../../../src/core/positions/store.js");
-const { HOST, makeBook, NOW, snapshot, tempDir } =
+const { HOST, makeBook, NOW, recordHandEdit, snapshot, tempDir } =
   await import("../../helpers/book.js");
 const { installFixture } = await import("../../helpers/doctor.js");
 const { importOrigin, put, storeVersion, v1, writeState } =
@@ -65,6 +85,7 @@ beforeEach(() => {
   rec.lstat.clear();
   rec.open.clear();
   rec.opened.length = 0;
+  rec.afterScan.clear();
 });
 
 /** The result holds no marker, no thrown text and no absolute path. */
@@ -357,7 +378,7 @@ describe("storeScopedVersion through the guarded writer", () => {
       stored(root, "A", "2026-11-01");
       const head = stored(root, "B", "2026-11-02");
       const before = snapshot(root);
-      rec.lstat.set(path.join(root, head.file), code);
+      rec.afterScan.set(path.join(root, head.file), code);
       const result = storeScopedVersion(root, ctx, change("A", "2026-11-03"));
       rec.lstat.clear();
       expect(result).toEqual({
@@ -381,6 +402,8 @@ describe("storeScopedVersion through the guarded writer", () => {
     const root = makeBook();
     const head = stored(root, "A", "2026-11-01");
     rmSync(path.join(root, head.file));
+    // CAP-009 class A: the hand delete is recorded, so step 2a passes.
+    recordHandEdit(root, head.file);
     const before = snapshot(root);
     const result = storeScopedVersion(root, ctx, change("A", "2026-11-03"));
     expect(result).toMatchObject({
@@ -397,7 +420,10 @@ describe("storeScopedVersion through the guarded writer", () => {
     expect(head.file.startsWith("positions/0001-")).toBe(true);
     const stray = `positions/0002-${"2".repeat(16)}.yaml`;
     put(root, stray, "stray");
-    rec.lstat.set(path.join(root, stray), "EACCES");
+    // CAP-009 class A: the stray is recorded, so step 2a passes, and its lstat
+    // fault is armed after step 2a's scan.
+    recordHandEdit(root, stray);
+    rec.afterScan.set(path.join(root, stray), "EACCES");
     const result = storeScopedVersion(root, ctx, change("B", "2026-11-02"));
     rec.lstat.clear();
     expect(result.ok).toBe(true);

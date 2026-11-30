@@ -9,7 +9,7 @@ import type { ApprovalInput } from "../core/book/approval.js";
 import { doctor } from "../core/book/doctor.js";
 import { initBook } from "../core/book/init.js";
 import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
-import type { Profile } from "../core/book/writer.js";
+import { adoptPaths, type Profile } from "../core/book/writer.js";
 
 export type { Profile };
 
@@ -206,11 +206,65 @@ export const doctorCommand: CommandSpec = {
     `no findings (${String(result.data.entries)} ledger entries, ${String(result.data.paths)} ledgered paths)\n`,
 };
 
+/**
+ * `capdesk ledger adopt <path>...` (CAP-009, ADR-0011 gf-arch52 Q3): records
+ * allowed edits made outside capdesk. Always gated (ADR-0012); exempt from step
+ * 2a but refused on CHAIN_BROKEN; takes no --run, so its entry has run: null
+ * (ADR-0024). The paths are book-relative and never opened by the CLI.
+ */
+export const ledgerAdoptCommand: CommandSpec = {
+  name: "ledger adopt",
+  summary: "Record allowed edits made outside capdesk",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: true,
+  options: {},
+  positionals: { min: 1, max: Number.MAX_SAFE_INTEGER },
+  gated: () => true,
+  run: (args) => {
+    const result = adoptPaths(
+      args.book,
+      {
+        command: "ledger adopt",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+        approval: { input: args.approval, items: () => [] },
+      },
+      args.positionals,
+    );
+    if (!result.ok) {
+      return {
+        ...fail("ledger adopt", args.asOf, result.errors),
+        warnings: result.warnings,
+      };
+    }
+    return succeed(
+      "ledger adopt",
+      args.asOf,
+      {
+        seq: result.entry.seq,
+        adopted: result.entry.files.map((f) => f.path),
+      },
+      result.warnings,
+    );
+  },
+  text: (result) => {
+    const adopted = Array.isArray(result.data.adopted)
+      ? result.data.adopted.map(String)
+      : [];
+    return `adopted ${String(adopted.length)} ${adopted.length === 1 ? "path" : "paths"} in ledger entry ${String(result.data.seq)}\n${adopted.map((p) => `  path: ${escapeValue(p)}\n`).join("")}`;
+  },
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
 export const DEFAULT_COMMANDS: Registry = [
   initCommand,
   doctorCommand,
   positionsDiffCommand,
+  ledgerAdoptCommand,
 ];
 
 function readVersion(): string {

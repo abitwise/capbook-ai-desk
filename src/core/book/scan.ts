@@ -26,8 +26,11 @@ export interface Finding extends Problem<ErrorCode> {
 export interface ScanInput {
   /** The ledger as the book read returned it (no bound: ADR-0004 gf-arch32). */
   ledger: ReadBookFileResult;
-  /** HEAD's ledger blob, or null (rule f passes). */
-  headBytes: Uint8Array | null;
+  /**
+   * HEAD's ledger blob, or null (rule f passes), or "too-short": HEAD's ledger
+   * is too much longer than the disk to read (ADR-0004 gf-arch52 step 5).
+   */
+  headBytes: Uint8Array | null | "too-short";
   /** Paths listed in .capdesk/install.json whose bytes are unchanged. */
   installIgnored: ReadonlySet<string>;
 }
@@ -56,6 +59,8 @@ const UNTRACKED_LOCK_HINT =
   ".capdesk/lock is not a regular file: if no capdesk process is running, remove it";
 
 const NOT_REGULAR = "the ledgered path is not a regular file";
+const TOO_SHORT =
+  "the ledger is more than 67108864 bytes shorter than the ledger in git HEAD";
 const UNTRACKED = "the entry is not in the ledger";
 const STRATEGY = "strategy.md";
 
@@ -238,7 +243,14 @@ export function scanBook(root: string, input: ScanInput): ScanResult {
         : "the ledger is not a regular file in a real .capdesk directory";
     return { findings: [chainBroken(message)], chain: null };
   }
-  const chain = checkChain(ledger.bytes, input.headBytes);
+  const head = input.headBytes;
+  const tooShort = head === "too-short";
+  const chain = checkChain(ledger.bytes, tooShort ? null : head);
+  // A1 (Tech Lead b4663efc): rules a to e on the disk first; only an otherwise
+  // intact disk gets the no-line finding.
+  if (chain.ok && tooShort) {
+    return { findings: [chainBroken(TOO_SHORT)], chain: null };
+  }
   if (!chain.ok) {
     return {
       findings: [
@@ -272,6 +284,17 @@ export function scanBook(root: string, input: ScanInput): ScanResult {
     if (found !== undefined) findings.push(found);
   }
   return { findings, chain: { entries: chain.entries } };
+}
+
+/** A finding as a result carries it: `blocking` and `raw` dropped (ADR-0011 gf-arch52). */
+export function stripFinding({
+  blocking: _b,
+  raw: _r,
+  ...problem
+}: Finding): Problem<ErrorCode> {
+  void _b;
+  void _r;
+  return problem;
 }
 
 /**

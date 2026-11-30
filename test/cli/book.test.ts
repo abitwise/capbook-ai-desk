@@ -24,6 +24,7 @@ import {
   ledger,
   makeBook,
   NOW,
+  recordHandEdit,
   snapshot,
   tempDir,
 } from "../helpers/book.js";
@@ -155,6 +156,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["init", false, true],
       ["doctor", true, false],
       ["positions diff", true, false],
+      ["ledger adopt", true, true],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
@@ -197,7 +199,11 @@ describe("book gate (ADR-0026 refusal order)", () => {
   });
 
   it("criterion 5: every mutating command with --profile readonly on a book gives PROFILE_DENIED, book unchanged", async () => {
-    expect(mutates.map((s) => s.name)).toEqual(["init", "test write"]);
+    expect(mutates.map((s) => s.name)).toEqual([
+      "init",
+      "ledger adopt",
+      "test write",
+    ]);
     for (const spec of mutates) {
       const root = makeBook();
       const before = snapshot(root);
@@ -267,6 +273,9 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ]) {
         const root = makeBook();
         editConfig(root, stringifyBook(config));
+        // CAP-009 class A: the hand edit is recorded, so step 2a passes and
+        // the config check under test runs.
+        recordHandEdit(root, ".capdesk/config.yaml");
         const before = snapshot(root);
         const { code, body } = await runJson(argv(root));
         expect(code).toBe(2);

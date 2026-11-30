@@ -21,7 +21,14 @@ import { stringifyBook } from "../../../src/core/model/yaml.js";
 import type { Problem } from "../../../src/core/result.js";
 import { storeScopedVersion } from "../../../src/core/positions/store.js";
 import type { ScopedChange } from "../../../src/core/positions/version.js";
-import { HOST, ledger, makeBook, NOW, snapshot } from "../../helpers/book.js";
+import {
+  HOST,
+  ledger,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  snapshot,
+} from "../../helpers/book.js";
 import { importOrigin } from "../../helpers/versions.js";
 
 const children: { kill(): void }[] = [];
@@ -99,6 +106,9 @@ describe("applyChangesOrUnchanged: the checks before group 4 still win (M1)", ()
         extra: 1,
       }),
     );
+    // CAP-009 class A: the hand edit is recorded, so step 2a passes and the
+    // config check under test runs.
+    recordHandEdit(root, ".capdesk/config.yaml");
     const before = snapshot(root);
     const build = vi.fn(() => ({ unchanged: NO_CHANGE }));
     const result = applyChangesOrUnchanged(root, gated(undefined), build);
@@ -224,6 +234,9 @@ describe("storeScopedVersion: group 4 before the build reads the head (M1)", () 
   it("a missing head file, no approval: APPROVAL_REQUIRED only, no FILE_MISSING and no data", () => {
     const { root, file } = bookWithHead();
     rmSync(path.join(root, file));
+    // CAP-009 class A: the hand delete is recorded, so step 2a passes and
+    // group 4 runs before the build would read the missing head.
+    recordHandEdit(root, file);
     const before = snapshot(root);
     const result = storeScopedVersion(root, gated(undefined), change);
     expect(result.ok).toBe(false);

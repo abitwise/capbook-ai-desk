@@ -77,6 +77,9 @@ export const CODES = {
   VERSION_TOO_LARGE: usage,
   // ADR-0026 gf-arch22 item 3 (CAP-062).
   REF_AMBIGUOUS: usage,
+  // ADR-0011 (gf-arch52 Q1, Q3): out-of-band edits and ledger adopt (CAP-009).
+  OUT_OF_BAND_PENDING: { kind: "warning", exit: null },
+  NOT_ADOPTABLE: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

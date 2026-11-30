@@ -15,7 +15,7 @@ import {
   type WriteContext,
 } from "../../../src/core/book/writer.js";
 import { canonicalJson } from "../../../src/core/model/canonical.js";
-import { HOST, makeBook, NOW } from "../../helpers/book.js";
+import { HOST, ledger, makeBook, NOW } from "../../helpers/book.js";
 
 vi.mock("../../../src/core/book/ledger.js", async (importOriginal) => {
   const real =
@@ -95,9 +95,14 @@ describe("canonicalJson per write (perf ruling 80b00245)", () => {
     ["ungated", undefined],
     ["gated", { input: { text: "yes" }, items: () => [] }],
   ] as const)(
-    "%s applyChanges calls canonicalJson exactly twice: the hash body and the line",
+    "%s applyChanges calls canonicalJson exactly twice for the new entry (the hash body and the line), plus step 2a's two per existing line",
     (_, approval) => {
       const root = makeBook();
+      // CAP-009 integrity edit (Orchestrator ruling 05e38e5f): step 2a's chain
+      // check (ADR-0011) runs rule c and rule d, one canonicalJson each, over
+      // every existing line. Was exactly 2; now exactly 2 + 2 x existing lines.
+      const existing = ledger(root).length;
+      expect(existing).toBe(1);
       canon.mockClear();
       const result = applyChanges(
         root,
@@ -112,7 +117,7 @@ describe("canonicalJson per write (perf ruling 80b00245)", () => {
         const o = v as Record<string, unknown>;
         return typeof o === "object" && o !== null && "seq" in o;
       });
-      expect(ledgerCalls).toHaveLength(2);
+      expect(ledgerCalls).toHaveLength(2 + 2 * existing);
       expect(ledgerCalls.filter(([v]) => v === result.entry)).toHaveLength(1);
     },
   );

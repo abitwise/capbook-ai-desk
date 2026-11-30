@@ -38,6 +38,11 @@ const changes =
       Object.entries(files).map(([p, s]) => [p, new TextEncoder().encode(s)]),
     );
 
+// CAP-009 class A: step 2a refuses a ledger tampered before the write
+// (CHAIN_BROKEN, out-of-band-write.test.ts), so the tamper lands in the build,
+// after step 2a, where the writer's own ledger read must still refuse it.
+let tamper: { file: string; bytes: Buffer } | null = null;
+
 /** Test-only write command: it reads the ledger through applyChanges. */
 const ledgerWrite: CommandSpec = {
   name: "ledger write",
@@ -48,11 +53,10 @@ const ledgerWrite: CommandSpec = {
   options: {},
   positionals: { min: 0, max: 0 },
   run: (args) => {
-    const result = applyChanges(
-      args.book,
-      ctx,
-      changes({ "notes/a.txt": "1" }),
-    );
+    const result = applyChanges(args.book, ctx, (config) => {
+      if (tamper !== null) writeFileSync(tamper.file, tamper.bytes);
+      return changes({ "notes/a.txt": "1" })(config);
+    });
     return result.ok
       ? succeed("ledger write", args.asOf, { seq: result.entry.seq })
       : fail("ledger write", args.asOf, result.errors);
@@ -71,11 +75,12 @@ function badBook(): { root: string; bytes: Buffer; before: Snap } {
   const root = makeBook();
   const genesis = readFileSync(path.join(root, LEDGER), "utf8");
   writeFileSync(path.join(root, LEDGER), `${genesis}${MARKER}-more\n`);
-  return {
-    root,
-    bytes: readFileSync(path.join(root, LEDGER)),
-    before: snapshot(root),
-  };
+  const bytes = readFileSync(path.join(root, LEDGER));
+  const before = snapshot(root);
+  // The book as the build leaves it is `before`; the disk is clean until then.
+  tamper = { file: path.join(root, LEDGER), bytes };
+  writeFileSync(path.join(root, LEDGER), genesis);
+  return { root, bytes, before };
 }
 
 function expectNothingChanged(root: string, bytes: Buffer, before: Snap): void {
