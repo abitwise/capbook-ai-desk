@@ -23,6 +23,7 @@ import {
   type WriteContext,
 } from "../book/writer.js";
 import type { WarningCode } from "../codes.js";
+import { PARSE_WORK_MAX, parseWork } from "../model/yaml.js";
 import {
   fail,
   succeed,
@@ -129,12 +130,28 @@ type Plan =
       changes: ChangeSet;
     };
 
+/** VERSION_TOO_LARGE: no file, line, field or data (ADR-0026 gf-arch39, gf-arch50). */
+function tooLarge(message: string): Plan {
+  return {
+    kind: "refused",
+    errors: [
+      {
+        code: "VERSION_TOO_LARGE",
+        message,
+        hint: `a version holds every account's rows, or the whole policy; the limit is ${VERSION_FILE_MAX_BYTES} bytes (16 MiB)`,
+      },
+    ],
+    data: {},
+  };
+}
+
 /** Group 5 of `policy set`, shared by the apply (under the lock) and the dry run. */
 function plan(
   root: string,
   given: string,
   absPath: string,
   maxVersionBytes: number,
+  parseWorkBudget: number,
 ): Plan {
   const checked = checkPolicyFile(root, given, absPath);
   if (!checked.ok) {
@@ -150,17 +167,17 @@ function plan(
   // The write cap (ADR-0006, ADR-0026 gf-arch39): on the built bytes, before the
   // self-parse, the lookup and NO_CHANGE. The message names the real constant.
   if (bytes.length > maxVersionBytes) {
-    return {
-      kind: "refused",
-      errors: [
-        {
-          code: "VERSION_TOO_LARGE",
-          message: `the new version would be larger than ${VERSION_FILE_MAX_BYTES} bytes`,
-          hint: `a version holds every account's rows, or the whole policy; the limit is ${VERSION_FILE_MAX_BYTES} bytes (16 MiB)`,
-        },
-      ],
-      data: {},
-    };
+    return tooLarge(
+      `the new version would be larger than ${VERSION_FILE_MAX_BYTES} bytes`,
+    );
+  }
+  // P4 (ADR-0006, ADR-0026 gf-arch50): the core never stores a version its read
+  // would refuse for parse work. After the byte check, so a version over both
+  // limits gets the byte message; before the self-parse, the lookup and NO_CHANGE.
+  if (parseWork(text, parseWorkBudget) > parseWorkBudget) {
+    return tooLarge(
+      "the new version would need more parse work than the read limit allows",
+    );
   }
   // The core never writes what its own read refuses: the built bytes must read
   // back as schema 1 and rebuild themselves. Fixed text (store.ts precedent).
@@ -213,13 +230,17 @@ export function setPolicy(
   approval: ApprovalInput | undefined,
   given: string,
   absPath: string,
-  /** `maxVersionBytes` is for tests only; its default is the read bound (criterion 23). */
-  opts: { dryRun: boolean; maxVersionBytes?: number },
+  /**
+   * `maxVersionBytes` and `parseWorkBudget` are for tests only; their defaults are
+   * the read bound (criterion 23) and PARSE_WORK_MAX (P4), both imported.
+   */
+  opts: { dryRun: boolean; maxVersionBytes?: number; parseWorkBudget?: number },
 ): CliResult {
   const command = "policy set";
   const max = opts.maxVersionBytes ?? VERSION_FILE_MAX_BYTES;
+  const budget = opts.parseWorkBudget ?? PARSE_WORK_MAX;
   if (opts.dryRun) {
-    const p = plan(root, given, absPath, max);
+    const p = plan(root, given, absPath, max, budget);
     if (p.kind === "refused") return fail(command, asOf, p.errors, p.data);
     return succeed(
       command,
@@ -245,7 +266,7 @@ export function setPolicy(
       },
     },
     () => {
-      last = plan(root, given, absPath, max);
+      last = plan(root, given, absPath, max, budget);
       if (last.kind === "refused") return { errors: last.errors };
       // A fresh object per result: the exported NO_CHANGE stays untouched.
       if (last.kind === "unchanged") return { unchanged: { ...NO_CHANGE } };

@@ -14,7 +14,7 @@ import {
 import type { ErrorCode } from "../codes.js";
 import { sha256 } from "../model/hash.js";
 import { byCodeUnit } from "../model/order.js";
-import { parseBook, stringifyBook } from "../model/yaml.js";
+import { PARSE_WORK_REASON, parseBook, stringifyBook } from "../model/yaml.js";
 import type { Problem } from "../result.js";
 
 export interface Vehicle {
@@ -376,7 +376,18 @@ export function readStoredPolicy(
   const decoded = decodeUtf8(bytes);
   if (decoded === null) return refuse();
   const parsed = parseBook(decoded);
-  if (!parsed.ok) return refuse();
+  if (!parsed.ok) {
+    // P4 (ADR-0026 gf-arch50): an intact version over the parse-work budget.
+    return parsed.reason === PARSE_WORK_REASON
+      ? {
+          ok: false,
+          error: fileModified(
+            file,
+            "the stored version needs more parse work than the limit allows",
+          ),
+        }
+      : refuse();
+  }
   const shaped = checkShape(parsed.value);
   if (!shaped.ok) return refuse();
   return { ok: true, policy: shaped.policy };

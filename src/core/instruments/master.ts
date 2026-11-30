@@ -12,7 +12,7 @@ import {
   HINT_MISSING,
   type VersionProblem,
 } from "../book/versions.js";
-import { parseBook } from "../model/yaml.js";
+import { PARSE_WORK_REASON, parseBook } from "../model/yaml.js";
 
 export const INSTRUMENTS_FILE = "instruments.yaml";
 
@@ -90,7 +90,14 @@ export function readInstruments(root: string): InstrumentsResult {
   if (text === null)
     return modified("the instrument master is not valid UTF-8");
   const parsed = parseBook(text);
-  if (!parsed.ok) return modified("the instrument master is not valid YAML");
+  if (!parsed.ok) {
+    // P4 (ADR-0006, ADR-0026 gf-arch50): over the parse-work budget.
+    return modified(
+      parsed.reason === PARSE_WORK_REASON
+        ? "the instrument master needs more parse work than the limit allows"
+        : "the instrument master is not valid YAML",
+    );
+  }
   const checked = z.array(instrument).safeParse(parsed.value);
   if (!checked.success) {
     return modified(
