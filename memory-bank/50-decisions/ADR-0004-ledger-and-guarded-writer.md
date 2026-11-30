@@ -35,6 +35,11 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch54). Rules the cost of step
 - The cost is cut in the escape pass that canonical JSON uses (ADR-0002, gf-arch54). The output is the same bytes.
 - Skipping rules c and d over the HEAD-proven prefix would weaken a tamper guarantee. It is an owner proposal in context `gf-arch54`, not part of this ADR.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch55). Rules CAP-090, which comes from CAP-087 Security/NFR R1 (context `cap-087`, note 20261130T022544Z-security-nfr-decision-2313b288; BA/PM context `gf-plan59`, note 20261130T022855Z-ba-pm-decision-8ca941de). Step 6 gains one sentence. Alternatives, Consequences and Rollback each gain lines. All are marked "(gf-arch55)".
+- The release removes our own lock when the root or `.capdesk` can be searched but not listed. This is option (b).
+- No new code, no new message or hint, and the ADR-0026 refusal order is unchanged. The write refuses as it does today; only the leftover lock goes.
+- How a lock is taken, judged stale, broken or kept when it is not ours is unchanged.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -59,7 +64,11 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch54). Rules the cost of step
 3. Validate the whole change set before writing anything (schemas, immutability: refuse to rewrite an existing content-addressed file with different bytes).
 4. Write each file to a temp file in the same directory, fsync, rename. Then append the ledger entry and fsync.
 5. If `git.autocommit` is on (default): `git add` and `git commit` limited to the ledger file and the paths of every ledger entry not yet committed, with message `capdesk: <command>` and trailer `Capdesk-Ledger-Seq: <seq>`. The user's git identity is used; with none configured, the commit passes `-c user.name=capdesk -c user.email=capdesk@localhost.invalid`. (gf-arch21) `git add` passes `-f`, so an ignore rule never keeps a ledgered path out of the commit. (gf-arch24) Step 5 reads `git.autocommit` from the config loaded at the head of step 3 for the same write, before its change set is applied, as CAP-007 builds it. So an adopt that sets it to `false` is itself committed, and one that sets it to `true` is not; the next write commits it.
-6. Release the lock.
+6. Release the lock. (gf-arch55) The release reads the lock through the book read (gf-arch24 item 2) and removes it only when it holds exactly the bytes this process wrote. When that read returns `unreadable`, it reads the lock once more by the same rules, but without listing any directory. That happens when the root or `.capdesk` can be searched but not listed, as at mode 0100 or 0300.
+   - The second read: `lstat` finds `.capdesk` a real directory and the lock a regular file. The lock is opened with `O_RDONLY | O_NONBLOCK | O_NOFOLLOW`, `fstat` finds a regular file, and at most the lock's 4096-byte bound plus 1 byte is read.
+   - The lock is removed only when those bytes are exactly ours. Any other result keeps it: missing, a link, not a regular file, over the bound, unreadable, or other bytes. Nothing is reported either way.
+   - Step 2's stale-lock judgment still reads through the book read alone.
+   - Residual: the same as the book read's (a parent swapped for a link between the `lstat` and the open is not detected). Without the listing, a name is not matched byte for byte. That match adds nothing for the fixed ASCII path that step 2 created through the same path string without a listing.
 
 A crash between step 4's renames and the ledger append leaves files the ledger does not know; `doctor` reports them as out-of-band and the owner reverts with git or adopts. A failed commit (step 5) leaves files and ledger consistent and is retried by the next successful commit, because commit scope is "every ledger entry not yet committed".
 
@@ -373,6 +382,15 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - Its effect also depends on git state. Under `git.autocommit: false` HEAD may never move, so no line is in the prefix and nothing is saved.
 - (gf-arch54) **A memo of the last verified ledger** (a hash or a line count stored in the book). Rejected. It is a new stored format. A hand edit can change the memo too, because everything in the book is out-of-band editable, and the core never writes `.git` (item 5).
 - (gf-arch54) **Compute rule d from rule c's text,** so each line takes one canonical pass instead of two. Allowed by the rules, but not chosen. Once rule c has passed, the line is the canonical JSON of its entry, and removing the `"hash"` member gives the canonical JSON of the entry without `hash`. It would save about 0.1 s on 20,000 entries, at the cost of a second derivation of the canonical form to prove and test.
+- (gf-arch55) **Option (a): list the root and `.capdesk` before the lock and refuse with the errno** (Security/NFR's preference in R1). Not chosen for CAP-090. No code fits it within the rules:
+  - `NOT_A_BOOK` is wrong because the book check has passed: `.capdesk` and the ledger are there. CAP-087's QE test also pins that no command gives `NOT_A_BOOK` at 0100. That covers doctor, a read and a write.
+  - `CONFIG_INVALID` before the lock would put one code at two places in the order, naming a file that is not the fault.
+  - A new code would be for writes only, while a read and doctor give their own results at the same modes.
+
+  Whether a permission fault becomes a named refusal is a question across commands. It is already open with CAP-079 (Security/NFR R2). And (a) checks at one moment, while the lock leaks at the release.
+- (gf-arch55) **Both (a) and (b).** Rejected. (b) alone ends the leftover lock. (a) would add a code only for naming the fault.
+- (gf-arch55) **Read without listing on every release, not only after an `unreadable` result.** Rejected. It would change the read path of every release, which the CAP-064 tests pin. The fallback changes only the case that leaks today.
+- (gf-arch55) **Let step 2 judge a stale lock with the unlisted read too.** Rejected. It changes how a stale lock is broken, which CAP-090 leaves out. At these modes a held lock stays `BOOK_LOCKED`, which fails safe.
 
 ## Consequences
 
@@ -453,6 +471,16 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - Each line still costs two canonical passes and a hash (rules c and d). Under full-suite load the times rise, as the engineer's did (3.3 s and 5.1 s before). The after times under load were not measured (`UNKNOWN - verify`); CAP-009 measures them.
   - No NFR names a write-latency target. A proposed one is in context `gf-arch54` for the owner.
 - (gf-arch54) Tamper coverage is unchanged, because no line is skipped. A committed hand edit (made with `git commit`) and an uncommitted one are both checked by rules a to e. An edit to a committed line that was not committed also fails rule f. A whole chain rewritten with every hash recomputed and then committed passes rules a to f, before and after. The chain uses no key, so it does not authenticate the ledger against someone who can rewrite it and commit. That limit is not new.
+- (gf-arch55) CAP-090. BA/PM rewords criteria 1 and 2; this ADR edits no ticket.
+  - Root at 0100, and `.capdesk` at 0300: the write refuses as it does today, and `.capdesk/lock` is absent afterwards. In the same process, once the modes are restored, the next write succeeds with no `LOCK_BROKEN` and no `BOOK_LOCKED`.
+  - The refusal is the first failing check, unchanged:
+    - on ba6a8ac, `CONFIG_INVALID` with `the config file cannot be read (EACCES)` (Security/NFR, probed);
+    - with CAP-009, step 2a's `CHAIN_BROKEN` with `the ledger cannot be read (EACCES)` and the `OUT_OF_BAND_PENDING` warning (measured by gf-arch55 at 354b30f).
+
+    So a test pins `EACCES` in a message, not the code.
+  - NFR-10: no file's bytes change. The lock is created and removed, so the mtime of `.capdesk` changes, as for every refusal after step 2.
+  - Not covered: `.capdesk` at 0100. The lock's create fails with `EACCES` and the write ends in `INTERNAL_ERROR`, with no lock left (measured at 354b30f). That case stays with CAP-079.
+  - Step 2a's hint, "restore .capdesk/ledger.jsonl from git", is wrong for a permission fault. It is doctor's existing hint, and it goes to Security/NFR with CAP-079's question.
 
 ## Rollback
 
@@ -469,3 +497,5 @@ The ledger is append-only JSONL with a format carried by its fields; a new forma
 (gf-arch48) The variable is one line in `src/cli/index.ts`, and the limit is two options plus the timed-out flag in `gitRead`, with no stored format. To undo either, drop it and its CAP-008 tests. S-1 or S-2 then reopens.
 
 (gf-arch54) Nothing to roll back here: no rule and no stored format changed. The escape pass rolls back under ADR-0002 (gf-arch54).
+
+(gf-arch55) The second read is code in `src/core/book`, with no stored format. Dropping it brings back the leftover lock at these modes (R1, LOW).

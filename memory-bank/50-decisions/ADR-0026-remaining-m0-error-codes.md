@@ -67,6 +67,11 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch52). Places `ledger adopt`'
 
 Amended 2026-11-30 (Architect/Design, subtask gf-arch53). Answers line B of CAP-087 (CAP-008 QE gap A; BA/PM note 20261130T005355Z-ba-pm-decision-d7e8f153, context `gf-plan57`) and points the adopt order at the ADR-0011 (gf-arch53) class codes for CAP-086. One sub-bullet under the gf-arch26 bullet and one bullet after the gf-arch52 bullet are marked "(gf-arch53)", plus one entry each in Alternatives and Consequences. No new code. `NOT_A_BOOK` keeps its code, its exit and its place in the refusal order, and the table row is unchanged. A book check that cannot search the directory names the system error code, with its own message and hint.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch55). Two points from the CAP-087 Security/NFR review (context `cap-087`, note 20261130T022544Z-security-nfr-decision-2313b288), routed by BA/PM (context `gf-plan59`, note 20261130T022855Z-ba-pm-decision-8ca941de):
+- R3 (CAP-091): the gf-arch21 section gains a bullet, "(gf-arch55) A target that cannot be searched or read". Alternatives, Consequences and Rollback each gain lines. No new code: the refusal is `INIT_TARGET_NOT_EMPTY` with its own message and hint, and `init`'s order keeps its five steps.
+- R4: a wording correction in the gf-arch53 sub-bullet on `<dir>`. `<dir>` is the resolved `--book` path, not the argv text. No rule and no output changes.
+- The R1 ruling (CAP-090) is in ADR-0004 (gf-arch55). It adds no code and does not change the refusal order.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -110,7 +115,7 @@ Every code below exits 2 and leaves the book unchanged (NFR-10). Each goes into 
        - **An absence.** The errno is `ENOENT` or `ENOTDIR`, the book read's "missing" (`src/core/book/read.ts`, ADR-0004 gf-arch24 item 2). An entry of the wrong type counts too: a `.capdesk` that is not a real directory, or, in the H1 form, a ledger that is not a regular file. The result is today's, unchanged: `NOT_A_BOOK`, message `not a book: <dir>`, hint `run capdesk init there, or pass --book <dir>`.
        - **Any other errno** (`EACCES`, `ELOOP`, `ENAMETOOLONG`, `EIO` and the rest). The result is `NOT_A_BOOK`, exit 2, message `cannot check for a book (<ERRNO>): <dir>`, hint `check that the directory and its .capdesk folder can be searched, then run the command again`.
          - `<ERRNO>` is the system error code from Node, fixed ASCII, as doctor names it (ADR-0004, gf-arch24).
-         - `<dir>` is the same argv text as today and comes last, so the code before it parses whatever `<dir>` holds. No other path text is added.
+         - `<dir>` is ~~the same argv text as today~~ (gf-arch55) the resolved `--book` path, as today: the `--book` argument, or `.` by default, joined to the working directory with `path.resolve`, which also normalizes `..` and drops a trailing slash. It is the same text the absence message `not a book: <dir>` prints. It comes last, so the code before it parses whatever `<dir>` holds. No other path text is added.
          - The hint does not name `init`, because the directory may already hold a book.
        - `ELOOP` and `ENAMETOOLONG` are not absences. The path cannot be resolved, so whether a book is there is unknown, and `init` there would fail as well.
        - The code, the exit and the place in the order do not change. Codes are stable and messages may improve (ADR-0007), so no published contract changes. Only the text for a non-absence errno changes.
@@ -370,6 +375,26 @@ It does not cover a book file the core has already ledgered and reads itself. Th
   - The ticket scope and this ADR's table row already say "neither empty nor only an empty git repository".
   - The remedy is the same as for a directory that is not empty: choose another directory. So the existing code serves.
   - A book whose genesis entry is not its first commit would mix the owner's earlier history into the book's.
+- **(gf-arch55) A target that cannot be searched or read (CAP-091, CAP-087 R3).**
+  - **Where in the order.** No new step. Steps 4 and 5 each decide only what they can.
+    - Step 4 is decided by `lstat` of `<dir>/.capdesk`. When it succeeds, the result is `BOOK_EXISTS`, as today, whatever the target's modes, so a book at 0100 keeps it. `ENOENT` or `ENOTDIR` means no book, and the check goes on. Any other errno means nobody can tell whether a book is there, so `init` refuses here with the refusal below. This covers a target at 000, 0600 or 0644 (no search) and an existing book whose root is at 000.
+    - Step 5 lists the target. When the listing fails, `init` refuses here with the same refusal. This covers a target at 0100 or 0300 (search, no read).
+    - The `.git` history check runs only after both, on a target that has been searched and listed.
+    - Nothing is written and no directory is created (gf-arch21 order notes). git is never run, so no `GIT_FAILED` names `.git` for a permission fault.
+  - **The refusal.**
+    - Exactly one error, `INIT_TARGET_NOT_EMPTY`, exit 2.
+    - `data.entries` is `[]` because the entries are not known, as for a target that is not a directory. Text mode prints no `  entry:` line.
+    - Message: `cannot check the target directory (<ERRNO>): <dir>`.
+      - `<ERRNO>` is the system error code, validated as in gf-arch53 (`^[A-Z][A-Z0-9_]*$`, else `UNKNOWN`).
+      - No text from Node's error is used: no message, no path, no syscall. So no `scandir` text and no stack appear.
+      - `<dir>` is the target as `init`'s other messages print it: the resolved `--book` path. It comes last, as in gf-arch53.
+    - Hint: `check that the directory can be read and searched, then run the command again`. It names neither `.git` nor `init`.
+  - **Why this code.** It is `init`'s target-check code. The remedy lies in the target directory: fix its modes, or choose another directory. That is the same as for a target that is not a directory, which already uses this code with an empty `data.entries` (Q5). The errno in the message names the fault, as in gf-arch53.
+  - **One visible change, same code.** A non-empty target at 0644 or 0600 now gets this message with an empty `data.entries`. Today it lists the entries, because it can be read without search. The code and the exit do not change.
+  - **Not covered (CAP-091 scope):**
+    - A target whose `stat` fails for a reason other than absence, such as a parent that cannot be searched. It is still taken as missing and ends in `INTERNAL_ERROR` at the create, under the missing-target rule above.
+    - An empty target that can be read and searched but not written (0500). It still reaches git and `GIT_FAILED`.
+  - On macOS, the errno for these modes is `UNKNOWN - verify` until a macOS leg runs.
 
 **(gf-arch22) Heads, stored versions, references and `NO_CHANGE`.**
 
@@ -621,6 +646,13 @@ Reasons:
 - (gf-arch25) **Policy-specific codes (`POLICY_INVALID`, `TARGETS_SUM_INVALID` and the like).** Rejected. The generic codes were named for reuse ("Generic names on purpose", above), and the remedy is the one `VALUE_INVALID` already gives. The message states the rule.
 - (gf-arch25) **`SLEEVE_UNKNOWN` for an instrument sleeve the policy lacks when no earlier policy had it (setup).** Rejected. ADR-0009 gives the policy side `SLEEVE_IN_USE`. Two codes for one check on one command would make the agent branch on history it cannot see.
 - (gf-arch53) **A new code for a directory the book check cannot search (for example `BOOK_UNREADABLE`).** Rejected. Every command would gain a code in its refusal docs, and its place and exit 2 would be `NOT_A_BOOK`'s. The errno in the message names the fault, as doctor's do. Also rejected: `INPUT_FILE_UNREADABLE`, which is a code for an argv input file, and the errno in `field`, which names a field of a file (ADR-0007).
+- (gf-arch55) **A new code for a target `init` cannot search or read (for example `INIT_TARGET_UNREADABLE`).** Rejected. The remedy is the target-check remedy, an existing code is preferred, and the errno in the message names the fault, as in gf-arch15 and gf-arch53. These codes do not fit either:
+  - `BOOK_EXISTS`: no book is known to be there;
+  - `NOT_A_BOOK`: `init` is exempt from it (gf-arch21);
+  - `GIT_FAILED`: it names git, and its exit is 1;
+  - `INPUT_FILE_UNREADABLE`: it is for an argv input file, as gf-arch53 found.
+- (gf-arch55) **A separate first target check, "the target can be searched and listed", before step 4.** Rejected. An existing book at 0100 would lose `BOOK_EXISTS`, which can be decided there.
+- (gf-arch55) **Keep `INTERNAL_ERROR` and only clean its text (CAP-079).** Rejected for `init`. The caller named the target, so a refusal names the fault. ADR-0007's exit 1 class is for faults in the book, git and the program (gf-arch15).
 - (gf-arch25) **A new code for a broken `instruments.yaml` (`INSTRUMENTS_INVALID`).** Rejected. It is a ledgered core file holding what the core did not write, which is the `FILE_MODIFIED` row. The remedy is the same.
 - (gf-arch25) **List the faults of a broken `instruments.yaml` field by field.** Rejected. It cannot be adopted, so the only remedy is to restore it, and `doctor` already names the path.
 - (gf-arch25) **Read `instruments.yaml` before S1.** It would report a broken book before any input fault, like the head check. Not chosen. `policy validate <file>` reads no head, the master is needed only by D4 and D5, and the owner can fix the draft's syntax while the book waits for a restore.
@@ -693,6 +725,12 @@ Reasons:
   - With the root, and then `.capdesk`, at mode 0644 and at 000 (skipped as root), doctor, a read and a write each give exactly 1 `NOT_A_BOOK` with the message `cannot check for a book (EACCES): <dir>` and the hint above. The book is byte-identical.
   - A missing directory, a file given as `--book` (`ENOTDIR`), a directory with no `.capdesk`, a `.capdesk` that is a file, and a `.capdesk` with no ledger all give today's text. So does a symlinked ledger in the H1 form.
   - The tests assert the errno code, not Node's wording.
+  - (gf-arch55) R4: where the CAP-087 criteria call `<dir>` "today's argv text", read "the resolved `--book` path". BA/PM corrects the wording. No test changes.
+- (gf-arch55) CAP-091. BA/PM rewords criteria 1 and 2; this ADR edits no ticket.
+  - Targets at 000, 0100, 0600 and 0644, each empty, and an existing book whose root is at 000 all give the gf-arch55 refusal, in text mode and with `--json`. That is exit 2, exactly one `INIT_TARGET_NOT_EMPTY`, the message and hint above, and an empty `data.entries`. Nothing is created.
+  - An existing book at 0100 still gives `BOOK_EXISTS`.
+  - `docs/commands.md` (the `init` paragraph) gains the case.
+  - CAP-087's QE `init` tests keep passing. The new message does not hold "cannot check for a book".
 - (gf-arch39, owner-approved 2026-11-29) Tickets. BA/PM adds the criteria; this ADR edits no ticket. The positions writer-cap ticket registers `VERSION_TOO_LARGE` unless CAP-010 lands first. CAP-010 criterion 23 holds without its condition. CAP-017 and CAP-020 reach the cap through `storeScopedVersion` and run it on their dry run.
 - (gf-arch42, owner-approved 2026-11-29) Tickets. The alias ticket adds no code. CAP-007's config tests, CAP-015's heads and version tests and the first `instruments.yaml` reader (CAP-010) keep their codes. Each file gains one alias case.
 
@@ -711,3 +749,5 @@ Codes are additive until M7. Renaming one before M7 means updating the registry,
 (gf-arch25) The policy check's codes, paths and stage order change by an amendment here, plus the CAP-010 tests and golden files. A refusal writes nothing. The `null` rule is the one change that reaches stored data: a policy accepted with `monitoring: null` is stored with its defaults explicit. A stricter rule later refuses such an input but leaves every stored version valid.
 
 (gf-arch39, owner-approved 2026-11-29) Removing `VERSION_TOO_LARGE` goes with removing the write cap (ADR-0006 Rollback) and needs the owner. The refusal writes nothing, so no book data changes.
+
+(gf-arch55) The `init` refusal changes by an amendment here, plus the CAP-091 tests and `docs/commands.md`. It writes nothing, so no book data changes.
