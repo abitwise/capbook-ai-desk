@@ -169,7 +169,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 0/6)
 
 ## In Development (WIP 2/3)
-- [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test (R5 follow-up)  (owner: Software Engineer, since: 2026-11-30)
+- [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test  (owner: Software Engineer, since: 2026-11-30)
 - [CAP-100] src/core lint: no call, apply or bind on Date, WeakRef or FinalizationRegistry; no Date subclass  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Review (WIP 1/3)
