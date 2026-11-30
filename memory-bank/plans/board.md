@@ -174,10 +174,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: software-engineer-senior, since: 2026-11-30)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: software-engineer-senior, since: 2026-11-30)
 
-## In Review (WIP 1/3)
-- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: QE/E2E, since: 2026-11-30)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
+## In Security/NFR (WIP 2/2)
+- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Security/NFR, since: 2026-11-30)
 - [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 4/4)
