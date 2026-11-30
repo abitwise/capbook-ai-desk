@@ -24,3 +24,4 @@
 | 2026-11-29T22:40:56.094Z | decision | orchestrator | high |  | CAP-075 after Security (note 43a36607, BLOCKED on an owner ruling), 2026-11-29. The CAP-075 diff itself has no defect: criteria 1-8 hold, alias expansion is impossible, and no refusal leaks file text. |
 | 2026-11-30T08:33:18.752Z | decision | tech-lead | high |  | # CAP-075 Tech Lead re-plan (cap-075-tl4): K1 replaces the key-anchor pass |
 | 2026-11-30T08:48:49.999Z | decision | software-engineer | high |  | CAP-075 K1 engineer round (cap-075-dev4, mid). DONE. Branch `grugops/ticket-to-pr-CAP-075`, head 7454167, base 8bf6b59. Plan: Tech Lead note 2d3288b3 (T0-T4). Owner test-integrity sign-off: owner-decisions note 284624a9 item 1. |
+| 2026-11-30T09:07:02.623Z | decision | qe-e2e | high |  | # CAP-075 QE (cap-075-qe4) on K1: PASS |

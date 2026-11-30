@@ -173,11 +173,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 1/3)
 - [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Software Engineer, since: 2026-11-30)
 
-## In Review (WIP 2/3)
+## In Review (WIP 1/3)
 - [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: QE/E2E, since: 2026-11-30)
-- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: QE/E2E, since: 2026-11-30)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 0/4)
 
