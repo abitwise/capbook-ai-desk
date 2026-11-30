@@ -78,7 +78,9 @@ export function V2(base: PositionVersion, baseId: string): PositionVersion {
 /** Stores `v` as the next `positions/<NNNN>-<id16>.yaml` and makes it the head. */
 export function storeLedgered(root: string, v: PositionVersion): Stored {
   const { bytes, id } = serializeVersion(v);
-  const file = `positions/${nextNumber(root, "positions")}-${id.slice(7, 23)}.yaml`;
+  const next = nextNumber(root, "positions");
+  if (typeof next !== "string") throw new Error("storeLedgered: unlistable");
+  const file = `positions/${next}-${id.slice(7, 23)}.yaml`;
   const result = applyChanges(
     root,
     {

@@ -102,18 +102,24 @@ function diffRefs(
     ["a", a],
     ["b", b],
   ] as const;
-  // The reference check for a then b; nothing is read while one fails.
+  // The reference check for a then b; nothing is read while one fails. A file is
+  // reported once, at its first reference, in both loops.
+  const reported = new Set<string>();
   const checked: Problem<ErrorCode>[] = [];
   for (const [field, arg] of pairs) {
     const c = checkRef(root, "positions", arg, field);
-    if (!c.ok) checked.push(c.error);
+    if (c.ok) continue;
+    if (c.error.code === "FILE_MODIFIED" && c.error.file !== undefined) {
+      if (reported.has(c.error.file)) continue;
+      reported.add(c.error.file);
+    }
+    checked.push(c.error);
   }
   const checkErrors = nonEmpty(checked);
   if (checkErrors) return fail(DIFF_COMMAND, asOf, checkErrors, { refs });
 
-  // The read check for a then b. A file is reported once, at its first reference.
+  // The read check for a then b.
   const read: Problem<ErrorCode>[] = [];
-  const reported = new Set<string>();
   const candidates: Partial<Record<"a" | "b", string[]>> = {};
   const found: { id: string; file: string; bytes: Uint8Array }[] = [];
   for (const [field, arg] of pairs) {
