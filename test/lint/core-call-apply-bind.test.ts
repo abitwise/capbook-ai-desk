@@ -134,3 +134,108 @@ describe("C4", () => {
     },
   );
 });
+
+// QE (cap-100-qe): further forms of the same two selectors. Six places: the four
+// every-tier paths, the src/core root (tier a only) and codes.ts (tier b contract module).
+const qePlaces = [...everyTier, "src/core/x.ts", "src/core/codes.ts"];
+const qeRefused1 = [
+  "export const s = Date.call?.(null);",
+  "export const s = Date?.call?.(null);",
+  "export const s = ((Date)).call(null);",
+  'export const s = Date[("call")](null);',
+  "export const s = Date['apply'](null, []);",
+  "export const s = Date.bind(null).call(null);",
+  "export const s = (x: []) => Date.apply(null, ...[x]);",
+  "export const s = D\\u0061te.call(null);",
+  "export const s = Date.c\\u0061ll(null);",
+  'export const s = Date["c\\u0061ll"](null);',
+  "export const s = Date[`c\\u0061ll`](null);",
+  "export const s = Date.call`x`;",
+  "export const s = (0, Date.call)(null);",
+  "export const s = new Date.call();",
+  "export const f = { f: Date.bind(null) };",
+  "export const g = Date.bind.bind;",
+  "export class X extends Date.bind(null) {}",
+  "export class X extends WeakRef.bind(null) {}",
+];
+const qeRefused2 = [
+  "class D extends (Date) {}\nexport const d = new D();",
+  "export class D extends Date<number> {}",
+  "let C: unknown;\nC = class extends Date {};\nexport { C };",
+  "export const o = { C: class extends Date {} };",
+  "export class X {\n  static C = class extends Date {};\n}",
+  "export abstract class D extends Date {}",
+  "export class D extends Date {\n  constructor() {\n    super();\n  }\n}",
+  "export class D extends Date {\n  m() {\n    return super.getTime();\n  }\n}",
+];
+// Already refused by an older entry: exactly that one report, no gf-arch63 one.
+const qeOlderOnly: [string, string][] = [
+  ["export const s = Date!.call(null);", R62],
+  ["export const s = (<any>Date).bind(null);", R62],
+  ['export const s = (Date as DateConstructor)["call"](null);', R62],
+  ["export class X extends Date! {}", R62],
+  [
+    "export const s = WeakRef.prototype.deref.call(new WeakRef({}));",
+    "ADR-0002 rule 1, gf-arch46",
+  ],
+];
+const qeOlderRule = [
+  "export const s = Date.now.call(null);",
+  "export const s = (globalThis.Date).call(null);",
+  "export class X extends globalThis.Date {}",
+];
+const qeControls = [
+  "export const f = (x: { Date: Function }) => x.Date.call(null);",
+  "export const f = (obj: { Date: { bind: () => 0 } }) => obj.Date.bind();",
+  "export type T = typeof Date.bind;",
+  'export type T = (typeof Date)["call"];',
+  "export const f = (d: typeof Date.apply) => d;",
+  "export class P implements Date {\n  [Symbol.toPrimitive]: never;\n}",
+  "export const o = { call: 1, apply: 2, bind: 3 };",
+  "export class C {\n  call() {\n    return 0;\n  }\n}",
+  "export function Date2() {}\nexport const s = Date2.call(null);",
+  "export enum E { call, apply, bind }",
+  'export const s = "Date.call(null)";',
+  "export const t = (d: Date) => d.toISOString();",
+  "export type R = Date extends object ? 1 : 0;",
+  'export const t = "call" in Date;',
+  "export const s = Date.toString.call(Date);",
+];
+describe("QE refused", () => {
+  it.each([
+    ...cross(qeRefused1, qePlaces).map(([t, p]) => [t, p, M1]),
+    ...cross(qeRefused2, qePlaces).map(([t, p]) => [t, p, M2]),
+  ])("%j at %s", async (t, p, m) => {
+    expect(await reports(t, p)).toEqual([
+      { rule: "no-restricted-syntax", message: m },
+    ]);
+  });
+  it.each([...qeRefused1, ...qeRefused2])("%j at src/cli", async (t) => {
+    expect(await reports(t, "src/cli/x.ts")).toEqual([]);
+  });
+});
+describe("QE no double report", () => {
+  it.each(
+    qeOlderOnly.flatMap(([t, tag]) =>
+      qePlaces.map((p): [string, string, string] => [t, p, tag]),
+    ),
+  )("%j at %s", async (t, p, tag) => {
+    const found = await reports(t, p);
+    expect(found.map((m) => m.rule)).toEqual(["no-restricted-syntax"]);
+    expect(found[0]?.message).toContain(tag);
+    expect(found[0]?.message).not.toContain(R63);
+  });
+  it.each(cross(qeOlderRule, qePlaces))("%j at %s", async (t, p) => {
+    const found = await reports(t, p);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.rule).not.toBe("no-restricted-syntax");
+  });
+});
+describe("QE controls", () => {
+  it.each(cross(qeControls, ["src/core/book/x.ts", "src/core/model/x.ts"]))(
+    "%j at %s",
+    async (t, p) => {
+      expect(await reports(t, p)).toEqual([]);
+    },
+  );
+});
