@@ -84,15 +84,62 @@ export function hasHistory(root: string): boolean {
   return succeeds(root, ["rev-parse", "--verify", "-q", "HEAD"]);
 }
 
-/** The number of ledger entries in HEAD; 0 with no HEAD or no ledger in it. */
-function committedCount(root: string): number {
-  let text: string;
+/** Like git(), but stdout as bytes, with an output limit of `maxBuffer` bytes. */
+function gitBytes(
+  root: string,
+  args: readonly string[],
+  maxBuffer: number,
+): Buffer {
+  return execFileSync(
+    "git",
+    [
+      "--literal-pathspecs",
+      `--git-dir=${path.join(root, ".git")}`,
+      `--work-tree=${root}`,
+      ...args,
+    ],
+    { cwd: root, stdio: ["ignore", "pipe", "pipe"], maxBuffer },
+  );
+}
+
+const BLOB_SIZE = /^[0-9]+\n?$/;
+
+/**
+ * The size `cat-file -s` printed (ADR-0004 gf-arch52 rule f step 2): ASCII
+ * digits and an optional LF, a safe integer; otherwise undefined.
+ */
+export function parseBlobSize(bytes: Uint8Array): number | undefined {
+  const text = Buffer.from(bytes).toString("latin1");
+  if (!BLOB_SIZE.test(text)) return undefined;
+  const size = Number(text.trimEnd());
+  return Number.isSafeInteger(size) ? size : undefined;
+}
+
+/**
+ * The number of ledger entries in HEAD; 0 with no HEAD, no ledger blob in it, or
+ * any failed read (CAP-088). `cat-file -s` gives the size N, then the blob is
+ * read with an output limit of N + 1 and counted as bytes: one copy, at any size
+ * (NFR-15). The commit path has no time limit (ADR-0004 gf-arch48).
+ */
+export function committedCount(root: string): number {
+  const spec = `HEAD:${LEDGER_FILE}`;
+  let blob: Buffer;
   try {
-    text = git(root, ["show", `HEAD:${LEDGER_FILE}`]);
+    const size = parseBlobSize(gitBytes(root, ["cat-file", "-s", spec], 64));
+    if (size === undefined) return 0;
+    blob = gitBytes(root, ["cat-file", "blob", spec], size + 1);
   } catch {
     return 0;
   }
-  return text.split("\n").filter((line) => line !== "").length;
+  // The non-empty LF-separated segments, as split("\n") without "" would give.
+  let count = 0;
+  for (let start = 0; start < blob.length;) {
+    let end = blob.indexOf(0x0a, start);
+    if (end === -1) end = blob.length;
+    if (end > start) count++;
+    start = end + 1;
+  }
+  return count;
 }
 
 /** `-c` pairs for each identity key the owner has not configured. */
