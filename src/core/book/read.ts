@@ -235,23 +235,31 @@ function readPath(path: string, maxBytes: number): ReadBookFileResult {
   if (!opened.ok) return opened;
   const { fd } = opened;
   try {
+    // One full-size copy (CAP-008 J7): a buffer of the fstat size plus one
+    // byte, read in place; the extra byte sees growth or EOF. A file that grew
+    // since the fstat gets a larger buffer, never past maxBytes + 1. Buffer.alloc
+    // is zero-filled and never pooled, so no scratch memory is reachable
+    // through .buffer.
     const limit = maxBytes + 1;
-    const chunks: Buffer[] = [];
+    let buf = Buffer.alloc(Math.min(fstatSync(fd).size + 1, limit));
     let total = 0;
-    while (total < limit) {
-      const want = Math.min(CHUNK, limit - total);
-      const buf = Buffer.allocUnsafe(want);
-      const n = readSync(fd, buf, 0, want, null);
+    for (;;) {
+      if (total === buf.length) {
+        if (buf.length >= limit) break;
+        const grown = Buffer.alloc(
+          Math.min(limit, Math.max(2 * buf.length, buf.length + CHUNK)),
+        );
+        buf.copy(grown, 0, 0, total);
+        buf = grown;
+      }
+      const n = readSync(fd, buf, total, buf.length - total, null);
       if (n === 0) break;
-      chunks.push(buf.subarray(0, n));
       total += n;
     }
     if (total > maxBytes) return { ok: false, reason: "too-large" };
-    const hash = createHash("sha256");
-    for (const chunk of chunks) hash.update(chunk);
-    // An exact-size copy, so no pooled scratch memory is reachable through .buffer.
-    const bytes = new Uint8Array(Buffer.concat(chunks));
-    return { ok: true, bytes, sha256: `sha256:${hash.digest("hex")}` };
+    const bytes = new Uint8Array(buf.buffer, buf.byteOffset, total);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    return { ok: true, bytes, sha256: `sha256:${hash}` };
   } catch (err) {
     return { ok: false, reason: "unreadable", errno: errnoOf(err) };
   } finally {
