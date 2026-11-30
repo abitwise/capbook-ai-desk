@@ -20,6 +20,14 @@
 // do not count. A positional file filter is read from vitest's filenamePattern; if a
 // vitest upgrade drops that field, the rule also applies to a file filter plus -t, which is
 // stricter, never weaker (test/build/skip-guard-name.test.ts control (k) names it).
+//
+// CAP-102 R-3a (CAP-099 QE G2): in GitHub Actions (GITHUB_ACTIONS=true) it also writes the
+// run's total of registered tests, skipped and todo included (vitest's numTotalTests), to
+// test-total.json in the config root, before the guard lines. Each CI leg uploads it, and
+// scripts/check-test-totals.mjs fails the workflow unless every leg reports the same total.
+// A missing total means the guard did not run, and the comparison fails closed on it.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type {
   Reporter,
   TestModule,
@@ -77,8 +85,10 @@ export default class SkipGuardReporter implements Reporter {
 
   onTestRunEnd(testModules: readonly TestModule[]): void {
     const lines: string[] = [];
+    let total = 0;
     for (const testModule of testModules) {
       for (const test of testModule.children.allTests()) {
+        total += 1;
         if (test.result().state !== "skipped") continue;
         const mode = test.options.mode;
         const named =
@@ -90,6 +100,12 @@ export default class SkipGuardReporter implements Reporter {
           `  ${state}: ${testModule.relativeModuleId} > ${test.fullName}`,
         );
       }
+    }
+    if (process.env["GITHUB_ACTIONS"] === "true" && this.vitest !== undefined) {
+      writeFileSync(
+        join(this.vitest.config.root, "test-total.json"),
+        `${JSON.stringify({ total })}\n`,
+      );
     }
     if (lines.length === 0) return;
     process.stderr.write(`${SKIP_GUARD_LINE}\n${lines.join("\n")}\n`);
