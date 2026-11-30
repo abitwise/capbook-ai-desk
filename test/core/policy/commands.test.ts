@@ -11,7 +11,14 @@ import type { LedgerEntry } from "../../../src/core/book/ledger.js";
 import { parseWork } from "../../../src/core/model/yaml.js";
 import { setPolicy } from "../../../src/core/policy/commands.js";
 import { checkShape, policyVersion } from "../../../src/core/policy/schema.js";
-import { HOST, ledger, makeBook, NOW, snapshot } from "../../helpers/book.js";
+import {
+  HOST,
+  ledger,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  snapshot,
+} from "../../helpers/book.js";
 import { basePolicy, policyText } from "../../helpers/policy.js";
 
 type RealFs = typeof import("node:fs");
@@ -85,6 +92,10 @@ describe("setPolicy: a broken file named with the built id16 (A2, ADR-0006 gf-ar
       const file = input(root);
       const broken = `policy/0001-${built().id.slice(7, 23)}.yaml`;
       writeFileSync(path.join(root, broken), "not the version\n");
+      // The apply runs CAP-009's step 2a first, which refuses an untracked file
+      // (the row below). Recorded in the ledger, the file passes step 2a and the
+      // A2 same-id16 check is what refuses. A dry run has no step 2a.
+      if (!dryRun) recordHandEdit(root, broken);
       const before = snapshot(root);
       const r = setPolicy(root, AS_OF, ctx, { text: "yes" }, "p.yaml", file, {
         dryRun,
@@ -102,6 +113,36 @@ describe("setPolicy: a broken file named with the built id16 (A2, ADR-0006 gf-ar
       expect(snapshot(root)).toEqual(before);
     });
   }
+
+  it("apply, the file not in the ledger: step 2a refuses it with FILE_UNTRACKED before the A2 check, nothing written", () => {
+    const root = makeBook();
+    const file = input(root);
+    const broken = `policy/0001-${built().id.slice(7, 23)}.yaml`;
+    writeFileSync(path.join(root, broken), "not the version\n");
+    const before = snapshot(root);
+    const r = setPolicy(root, AS_OF, ctx, { text: "yes" }, "p.yaml", file, {
+      dryRun: false,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.errors).toEqual([
+      {
+        code: "FILE_UNTRACKED",
+        message: "the entry is not in the ledger",
+        file: broken,
+        hint: "the core manages this location: record it with capdesk ledger adopt, or remove it",
+      },
+    ]);
+    expect(r.warnings).toEqual([
+      {
+        code: "OUT_OF_BAND_PENDING",
+        message:
+          "nothing was written: changes made outside capdesk are pending",
+        hint: "run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again",
+      },
+    ]);
+    expect(r.data).toEqual({});
+    expect(snapshot(root)).toEqual(before);
+  });
 });
 
 describe("setPolicy: the approval item (R-a)", () => {
