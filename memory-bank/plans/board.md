@@ -167,19 +167,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: Software Engineer, since: 2026-11-30)
+## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: QE/E2E, since: 2026-11-30)
 - [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test  (owner: QE/E2E, since: 2026-11-30)
 
-## In Security/NFR (WIP 2/2)
+## In Security/NFR (WIP 1/2)
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Security/NFR, since: 2026-11-30)
-- [CAP-100] src/core lint: no call, apply or bind on Date, WeakRef or FinalizationRegistry; no Date subclass  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 3/4)
+## In UAT (WIP 4/4)
+- [CAP-100] src/core lint: no call, apply or bind on Date, WeakRef or FinalizationRegistry; no Date subclass  (owner: Human owner, since: 2026-11-30)
 - [CAP-098] src/core lint: no type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry; require pin  (owner: Human owner, since: 2026-11-30)
 - [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-096] src/core lint: no import-equals alias, no wrapped or renamed process, no WeakRef subclass  (owner: Human owner, since: 2026-11-30)
