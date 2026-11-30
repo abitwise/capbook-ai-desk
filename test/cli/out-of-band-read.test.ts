@@ -4,8 +4,9 @@
 // finding is one OUT_OF_BAND_PENDING warning, `<CODE>: <message>`, the finding's
 // file, line (only when it has one) and hint, in scan order, no cap. A config
 // refusal keeps them with data {}; scan warnings come before the command's own.
-// Criteria 10 and 11, the registry iteration and NFR-14. No read command is
-// registered yet, so a test read joins through run()'s registry argument.
+// Criteria 10 and 11, the registry iteration and NFR-14. `positions diff`
+// (CAP-062) is the one registered read so far; a test read with its own warning
+// joins through run()'s registry argument.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
