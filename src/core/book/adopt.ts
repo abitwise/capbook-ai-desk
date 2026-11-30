@@ -3,8 +3,10 @@
 // with byCodeUnit. Any refused path means nothing is adopted. An argv path is
 // compared with each finding's `file` code unit for code unit and never opened;
 // the only bytes read are strategy.md's (rule 6) and the config bytes the config
-// check already read (rule 7). Every message and hint is fixed ASCII text copied
-// from the ADR's rows: no path text and no file byte (NFR-14).
+// check already read (rule 7). Rule 5 lets a strategy.md with OWNER_EDIT or
+// FILE_UNTRACKED (proposal A, ADR-0011 gf-arch64) through to rule 6. Every
+// message and hint is fixed ASCII text copied from the ADR's rows: no path text
+// and no file byte (NFR-14).
 import type { ErrorCode } from "../codes.js";
 import { byCodeUnit } from "../model/order.js";
 import type { Problem } from "../result.js";
@@ -38,7 +40,7 @@ export const ADOPT_ROWS = {
   },
   policy: {
     message: "policy.yaml cannot be adopted",
-    hint: "restore it from git; change the policy with capdesk policy set",
+    hint: "restore it from git, or move it out of the book if it is new; change the policy with capdesk policy set",
   },
   master: {
     message: "instruments.yaml cannot be adopted",
@@ -63,7 +65,7 @@ export const ADOPT_ROWS = {
   },
   notRegular: {
     message: "strategy.md is not a regular file that can be read",
-    hint: "restore it from git, then run the command again",
+    hint: "restore it from git, or move it out of the book if it is new, then run the command again",
   },
   tooLarge: {
     message: `strategy.md is larger than ${String(INPUT_FILE_MAX_BYTES)} bytes`,
@@ -83,6 +85,22 @@ export const NOTHING_TO_ADOPT_TEXT: Row = {
 
 const PRICES = /^prices\/[0-9]{4}-[0-9]{2}-[0-9]{2}\.yaml$/;
 const MAPPINGS = /^imports\/mappings\/[^/]+\.yaml$/;
+
+/** An adoptable class, matched by shape. */
+export type AdoptClass = "strategy" | "config" | "prices" | "mappings";
+
+/**
+ * The class of `p` by shape (rule 3), or undefined outside the four classes.
+ * The one definition: doctor's hint choice (scan.ts) uses it too, so the two
+ * cannot drift (ADR-0011 gf-arch58).
+ */
+export function adoptClass(p: string): AdoptClass | undefined {
+  if (p === STRATEGY) return "strategy";
+  if (p === CONFIG_FILE) return "config";
+  if (PRICES.test(p)) return "prices";
+  if (MAPPINGS.test(p)) return "mappings";
+  return undefined;
+}
 
 /** The class row of a path outside the four adoptable classes (rule 3). */
 function classRow(p: string): Row {
@@ -150,19 +168,24 @@ export function checkAdoptPaths(
       continue;
     }
     // 3. Outside the four classes, matched by shape.
-    const isStrategy = p === STRATEGY;
-    const isConfig = p === CONFIG_FILE;
-    if (!isStrategy && !isConfig && !PRICES.test(p) && !MAPPINGS.test(p)) {
+    const cls = adoptClass(p);
+    if (cls === undefined) {
       errors.push(refused(p, classRow(p)));
       continue;
     }
+    const isStrategy = cls === "strategy";
+    const isConfig = cls === "config";
     // 4. Prices and mappings: the B1 interim (CAP-086 builds their checks).
     if (!isStrategy && !isConfig) {
       errors.push(refused(p, ADOPT_ROWS.interim));
       continue;
     }
-    // 5. A finding the class does not adopt.
-    if (isStrategy && codes.some((c) => c !== "OWNER_EDIT")) {
+    // 5. A finding the class does not adopt. An untracked strategy.md goes on
+    // to rule 6 (proposal A); a FILE_MODIFIED one is not a regular file.
+    if (
+      isStrategy &&
+      codes.some((c) => c !== "OWNER_EDIT" && c !== "FILE_UNTRACKED")
+    ) {
       errors.push(refused(p, ADOPT_ROWS.notRegular));
       continue;
     }

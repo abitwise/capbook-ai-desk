@@ -44,7 +44,7 @@ describe("the class rows, exact text (criterion 18)", () => {
     [
       "policy.yaml",
       "policy.yaml cannot be adopted",
-      "restore it from git; change the policy with capdesk policy set",
+      "restore it from git, or move it out of the book if it is new; change the policy with capdesk policy set",
     ],
     [
       "instruments.yaml",
@@ -99,7 +99,7 @@ describe("the class rows, exact text (criterion 18)", () => {
     });
     expect(ADOPT_ROWS.notRegular).toEqual({
       message: "strategy.md is not a regular file that can be read",
-      hint: "restore it from git, then run the command again",
+      hint: "restore it from git, or move it out of the book if it is new, then run the command again",
     });
     expect(ADOPT_ROWS.tooLarge).toEqual({
       message: "strategy.md is larger than 1048576 bytes",
@@ -138,7 +138,7 @@ describe("the first rule that applies", () => {
     }
   });
 
-  it("rule 5: strategy.md untracked or FILE_MODIFIED is not-regular; the config untracked is core-file", () => {
+  it("rule 5: strategy.md FILE_MODIFIED is not-regular, and FILE_UNTRACKED goes on to rule 6 (absent here, so not-regular); the config untracked is core-file", () => {
     for (const code of ["FILE_UNTRACKED", "FILE_MODIFIED"] as const) {
       expect(refusal("strategy.md", [finding(code, "strategy.md")])).toEqual([
         {

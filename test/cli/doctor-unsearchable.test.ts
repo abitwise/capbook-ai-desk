@@ -38,9 +38,9 @@ const FORGED = `a${LF}capdesk: OK: forged`;
 const OTHER_HINT =
   "the core never reads this path: move it out of the book, or leave it";
 const MODIFIED_HINT =
-  "restore it from git, or record it with capdesk ledger adopt";
+  "restore it from git; ledger adopt cannot record a change to this file";
 const MISSING_HINT =
-  "restore it from git, or record the removal with capdesk ledger adopt";
+  "restore it from git; ledger adopt cannot record a deletion";
 const LOCK_HINT =
   ".capdesk/lock is not a regular file: if no capdesk process is running, remove it";
 const TIMEOUT = 30_000;

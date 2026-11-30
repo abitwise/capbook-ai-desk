@@ -90,13 +90,13 @@ const modified = (file: string): Problem => ({
   code: "OUT_OF_BAND_PENDING",
   message: "FILE_MODIFIED: the file differs from its ledger entry",
   file,
-  hint: "restore it from git, or record it with capdesk ledger adopt",
+  hint: "restore it from git; ledger adopt cannot record a change to this file",
 });
 const untracked = (file: string): Problem => ({
   code: "OUT_OF_BAND_PENDING",
   message: "FILE_UNTRACKED: the entry is not in the ledger",
   file,
-  hint: "the core manages this location: record it with capdesk ledger adopt, or remove it",
+  hint: "the core manages this location and ledger adopt cannot record a new file here: move it out of the book, then run the command again",
 });
 const DIFF_KEYS = ["accounts", "cash", "from", "positions", "to"];
 const LIST_KEYS = ["added", "changed", "removed"];

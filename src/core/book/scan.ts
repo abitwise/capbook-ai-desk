@@ -7,6 +7,7 @@
 import type { ErrorCode } from "../codes.js";
 import { byCodeUnit } from "../model/order.js";
 import type { Problem } from "../result.js";
+import { adoptClass } from "./adopt.js";
 import { checkChain, replay } from "./chain.js";
 import type { LedgerEntry } from "./ledger.js";
 import { BREAK_FILE, LEDGER_FILE, LOCK_FILE, SCRATCH_DIR } from "./paths.js";
@@ -43,13 +44,19 @@ export interface ScanResult {
 
 const CHAIN_HINT =
   "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again";
-const MODIFIED_HINT =
+// A hint names `capdesk ledger adopt` only where adopt can take that finding at
+// that path (ADR-0011 gf-arch58 "Remedy hints").
+const MODIFIED_ADOPT_HINT =
   "restore it from git, or record it with capdesk ledger adopt";
+const MODIFIED_HINT =
+  "restore it from git; ledger adopt cannot record a change to this file";
 const MISSING_HINT =
-  "restore it from git, or record the removal with capdesk ledger adopt";
+  "restore it from git; ledger adopt cannot record a deletion";
 const OWNER_EDIT_HINT = "record the edit with capdesk ledger adopt";
+const UNTRACKED_ADOPT_HINT =
+  "the core manages this location: record it with capdesk ledger adopt, or move it out of the book";
 const UNTRACKED_CORE_HINT =
-  "the core manages this location: record it with capdesk ledger adopt, or remove it";
+  "the core manages this location and ledger adopt cannot record a new file here: move it out of the book, then run the command again";
 const UNTRACKED_OTHER_HINT =
   "the core never reads this path: move it out of the book, or leave it";
 // The BOOK_LOCKED guard hint, word for word (lock.ts, ADR-0004 gf-arch21 item 4).
@@ -92,10 +99,17 @@ function blocks(file: string): boolean {
   );
 }
 
-function untrackedHint(file: string): string {
+/** The FILE_UNTRACKED hint at `file`, chosen by path (the entry is never opened). */
+export function untrackedHint(file: string): string {
   if (file === LOCK_FILE) return UNTRACKED_LOCK_HINT;
   if (file === BREAK_FILE) return UNTRACKED_GUARD_HINT;
+  if (adoptClass(file) === "strategy") return UNTRACKED_ADOPT_HINT;
   return blocks(file) ? UNTRACKED_CORE_HINT : UNTRACKED_OTHER_HINT;
+}
+
+/** The FILE_MODIFIED hint at `file`: adopt takes an edit only of the config. */
+export function modifiedHint(file: string): string {
+  return adoptClass(file) === "config" ? MODIFIED_ADOPT_HINT : MODIFIED_HINT;
 }
 
 function chainBroken(message: string, line?: number): Finding {
@@ -187,11 +201,11 @@ function atLedgered(
       "FILE_MODIFIED",
       `the ledgered file cannot be read (${entry.errno})`,
       file,
-      MODIFIED_HINT,
+      modifiedHint(file),
     );
   }
   if (entry.kind !== "file") {
-    return finding("FILE_MODIFIED", NOT_REGULAR, file, MODIFIED_HINT);
+    return finding("FILE_MODIFIED", NOT_REGULAR, file, modifiedHint(file));
   }
   const hashed = hashBookFile(root, file);
   if (hashed.ok) {
@@ -207,7 +221,7 @@ function atLedgered(
           "FILE_MODIFIED",
           "the file differs from its ledger entry",
           file,
-          MODIFIED_HINT,
+          modifiedHint(file),
         );
   }
   if (hashed.reason === "missing") {
@@ -219,13 +233,13 @@ function atLedgered(
     );
   }
   if (hashed.reason === "not-regular") {
-    return finding("FILE_MODIFIED", NOT_REGULAR, file, MODIFIED_HINT);
+    return finding("FILE_MODIFIED", NOT_REGULAR, file, modifiedHint(file));
   }
   return finding(
     "FILE_MODIFIED",
     `the ledgered file cannot be read (${hashed.errno ?? "UNKNOWN"})`,
     file,
-    MODIFIED_HINT,
+    modifiedHint(file),
   );
 }
 

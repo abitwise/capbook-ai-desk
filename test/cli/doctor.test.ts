@@ -585,7 +585,7 @@ describe("CAP-008 doctor: git (criteria 19, 20, 24)", () => {
             code: "FILE_MODIFIED",
             message: "the file differs from its ledger entry",
             file: "instruments.yaml",
-            hint: "restore it from git, or record it with capdesk ledger adopt",
+            hint: "restore it from git; ledger adopt cannot record a change to this file",
           },
         ]);
         expect(r.stderr).toBe("");
