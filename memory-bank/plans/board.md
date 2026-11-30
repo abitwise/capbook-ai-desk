@@ -170,10 +170,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 1/3)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Software Engineer, since: 2026-11-30)
 
-## In Review (WIP 1/3)
-- [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: QE/E2E, since: 2026-11-30)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 3/4)
 - [CAP-081] Load-stable tests: config-bounds and approval-qe timeouts, cap076-qe fd count  (owner: Human owner, since: 2026-11-29)
