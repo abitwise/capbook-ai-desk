@@ -73,7 +73,7 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 
 ### Test
 
-- Test (all, with coverage): `npm test` (runs `vitest run --coverage`; the threshold lives in `vitest.config.ts`)
+- Test (all, with coverage): `npm test` (runs `vitest run --coverage`; the threshold and the reporter list, which adds the CAP-099 skip guard `test/helpers/skip-guard.ts`, live in `vitest.config.ts`). CI's unit step runs it; the gate also runs it on its own (exit 0).
 - Test (single file): `npx vitest run <file>`, e.g. `npx vitest run test/cli/main.test.ts`
 
 ### Acceptance
@@ -82,8 +82,10 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 
 ### Test integrity
 
-- Skip-count capture: `npx vitest run --reporter=json --outputFile=<file>`, then N = `numPendingTests + numTodoTests` from that file (without `--outputFile` the JSON goes to stdout)
-- Skip registry check: `node tools/grugops/skip-integrity.js .grugops/test-skips.md --skip-count <N>` (a factory tool)
+- Gate test run (CAP-099 form, owner-approved R-1; `<scratch>` is an absolute directory outside the repo): `timeout -s KILL 600 node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run --coverage --coverage.reportOnFailure=true --reporter=default --reporter=./test/helpers/skip-guard.ts --reporter=json --outputFile=<scratch>/vitest.json` (`gtimeout` on macOS). No filter in the gate run: no `-t`, file, `file:line`, `--project` or `--config`. A CLI `--reporter` replaces the config reporters, so `--reporter=default` alone drops the guard; name it as above.
+- Skip-count capture: `N=$(node -e 'const j=require(process.argv[1]);process.stdout.write(String(j.numPendingTests+j.numTodoTests))' <scratch>/vitest.json)`. A missing or unparseable JSON is `UNKNOWN - verify`, never 0.
+- Skip registry check: `node tools/grugops/skip-integrity.js .grugops/test-skips.md --skip-count "$N"` (a factory tool)
+- The gate passes only when the vitest run exits 0, N is 0 with no guard line, the registry check exits 0 and `npm test` alone exits 0. On a tree cut before CAP-099 (no `test/helpers/skip-guard.ts`), drop that one `--reporter` flag. Security ran this form as probe R4 on `171d76b` (CAP-099 note fe3a2acf); the Orchestrator ran it at local `main` `898d3c3` (integration batch 27): 6402/6402, N = 0, registry clean, `npm test` alone 6402/6402.
 <!-- the host runner's reported skipped-test COUNT (an integer) for the gate's test-integrity step. Examples by runner — verify against yours, never fabricate: vitest `vitest run --reporter=json | jq '.numPendingTests + .numTodoTests'`; jest `jest --json | jq '.numPendingTests'`; pytest `pytest --json-report --json-report-file=- | jq '.summary.skipped'`; go `go test -json ./... | jq -s '[.[]|select(.Action=="skip")]|length'` — examples only, never a hard command. If the count cannot be determined, record `UNKNOWN - verify`, never a silent 0. -->
 
 ### Lint
@@ -123,6 +125,7 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 - Do not run destructive commands.
 - Never merge a protected branch, with one owner-approved exception: while `checkpoints.protected_branch_merge` is `notify` (owner decision 2026-11-28, context `owner-decisions`), the Orchestrator may merge a branch into the LOCAL `main` when the ticket passed its gates and the owner accepted it, and it records each merge in a note. Agents never push, never force-push and never rewrite `main` history; the owner pushes. Never deploy prod without human confirmation.
 - Do not change dependencies without reason. No unrelated refactors. No fake results.
+- Bound every exploratory command: a probe, fuzzer, stress loop or benchmark. Run it under `timeout 300` (`gtimeout` on macOS), and run `node` with `--max-old-space-size=4096`. A command moved to the background keeps running past its tool timeout, so stop every background command you started before you hand back. On 2026-11-29 an unbounded YAML probe grew to 24 GB, and the kernel OOM kill took the Orchestrator's session with it.
 - Enforcement: the git host (branch protection, deployment environments when every production deploy runs as a job that references them and the deploy credentials live solely in them: a stored deploy secret lives only in their secrets and an OIDC trust policy accepts only tokens whose subject names this repository and the environment) is the hard floor; the installer's Claude Code ask rules are a speed bump; see `install/README.md` §5.
 
 <!-- generated: guarantees-pointer -->
