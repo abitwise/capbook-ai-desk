@@ -121,6 +121,9 @@ describe("parseBook's duplicate pass against yaml's uniqueKeys check (criterion 
       }),
       { seed: 93, numRuns: 3000 },
     );
+    console.info(
+      `H3: ${String(seen.duplicate)} duplicate files, ${String(seen.accepted)} accepted`,
+    );
     // The property is not vacuous: both branches ran many times.
     expect(seen.duplicate).toBeGreaterThan(300);
     expect(seen.accepted).toBeGreaterThan(300);
