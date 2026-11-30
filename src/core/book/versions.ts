@@ -177,21 +177,48 @@ export function readHeads(root: string): HeadsResult {
     : { ok: false, errors: [first, ...rest] };
 }
 
+/** A store folder that exists but cannot be listed: refused, never "empty" (CAP-082). */
+export interface Unlisted {
+  ok: false;
+  errors: VersionProblems;
+}
+
 /**
  * The entries of `<kind>/` named `<NNNN>-<id16>.yaml`, in name order, with their
- * lstat kind. An entry whose lstat failed is kept, with its errno. A missing,
- * unlistable or linked directory holds no candidates.
+ * lstat kind. An entry whose lstat failed is kept, with its errno. A missing or
+ * linked directory holds no candidates; one that exists but cannot be listed is
+ * `Unlisted`: FILE_MODIFIED naming the folder, so no caller counts it as empty.
  */
-export function candidates(root: string, kind: VersionKind): DirEntry[] {
+export function candidates(
+  root: string,
+  kind: VersionKind,
+): DirEntry[] | Unlisted {
   const listed = listDir(root, kind);
-  if (!listed.ok) return [];
+  if (!listed.ok) {
+    return listed.reason === "unreadable"
+      ? {
+          ok: false,
+          errors: [
+            fileModified(
+              kind,
+              `the directory cannot be listed (${listed.errno ?? "UNKNOWN"})`,
+            ),
+          ],
+        }
+      : [];
+  }
   return listed.entries.filter((e) => VERSION_NAME.test(e.name));
 }
 
-/** The next `<NNNN>` of `<kind>/`: highest stored plus 1, at least 4 digits. */
-export function nextNumber(root: string, kind: VersionKind): string {
+/**
+ * The next `<NNNN>` of `<kind>/`: highest stored plus 1, at least 4 digits. A
+ * folder that cannot be listed gives no number, only the refusal.
+ */
+export function nextNumber(root: string, kind: VersionKind): string | Unlisted {
+  const listed = candidates(root, kind);
+  if (!Array.isArray(listed)) return listed;
   let max = 0n;
-  for (const e of candidates(root, kind)) {
+  for (const e of listed) {
     const n = BigInt((VERSION_NAME.exec(e.name) as RegExpExecArray)[1] ?? "0");
     if (n > max) max = n;
   }
@@ -215,10 +242,10 @@ function readCandidates(
   opts: { sha256?: (bytes: Uint8Array) => string },
   onIntact: OnIntact,
 ): VersionProblem[] {
+  const listed = candidates(root, kind);
+  if (!Array.isArray(listed)) return listed.errors;
   const errors: VersionProblem[] = [];
-  const named = candidates(root, kind).filter(
-    (e) => e.name.slice(-21, -5) === id16,
-  );
+  const named = listed.filter((e) => e.name.slice(-21, -5) === id16);
   for (const entry of named) {
     if (errors.length === CHECK_ERRORS_MAX) {
       errors.push(
@@ -333,7 +360,8 @@ export type RefCode = Extract<
 >;
 export type RefProblem = Problem<RefCode>;
 
-export type CheckRefResult = { ok: true } | { ok: false; error: RefProblem };
+export type CheckRefResult =
+  { ok: true } | { ok: false; error: RefProblem | VersionProblem };
 
 export type ResolveRefResult =
   | { ok: true; id: string; file: string; bytes: Uint8Array }
@@ -367,7 +395,8 @@ function id16Of(arg: string): string {
 /**
  * The reference check: REF_MALFORMED unless `arg` is a full id or an id16 in lower
  * case, else REF_NOT_FOUND when no listed `<NNNN>-<id16>.yaml` carries its id16.
- * It opens no file; whether a candidate is intact is resolveRef's question.
+ * It opens no file; whether a candidate is intact is resolveRef's question. A
+ * folder that cannot be listed gives its one FILE_MODIFIED instead of a REF_*.
  */
 export function checkRef(
   root: string,
@@ -388,7 +417,9 @@ export function checkRef(
     };
   }
   const id16 = id16Of(arg);
-  return candidates(root, kind).some((e) => e.name.slice(-21, -5) === id16)
+  const listed = candidates(root, kind);
+  if (!Array.isArray(listed)) return { ok: false, error: listed.errors[0] };
+  return listed.some((e) => e.name.slice(-21, -5) === id16)
     ? { ok: true }
     : { ok: false, error: refNotFound(kind, field) };
 }

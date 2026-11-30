@@ -82,7 +82,10 @@ export function storeScopedVersion(
         ],
       };
     }
-    const file = `positions/${nextNumber(root, "positions")}-${id.slice(7, 23)}.yaml`;
+    // A folder that cannot be listed gives no number: refuse before any write.
+    const next = nextNumber(root, "positions");
+    if (typeof next !== "string") return { errors: next.errors };
+    const file = `positions/${next}-${id.slice(7, 23)}.yaml`;
     // Refuse what a later read would refuse, before anything is written. The
     // message is fixed: no row value, account or path (CAP-015 T8).
     if (!parseVersion(bytes, file).ok) {
