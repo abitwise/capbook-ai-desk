@@ -88,6 +88,11 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch60). This answers the CAP-0
 - Rule 1, Q5: no subclass of `WeakRef` or `FinalizationRegistry`. It is construction by another name.
 - Not adopted: Q4 (a write to or `delete` of `process.kill`) stays a review item.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch62). This answers the CAP-096 Security/NFR follow-up (context `cap-096`, note 20261130T095915Z-security-nfr-decision-c4a9f2a5, G1, G2 and I1), on the QE gaps in note 20261130T095426Z-qe-e2e-decision-2bad3f9d. The edited text is marked "(gf-arch62)". It adds one check and pins one existing control, and it relaxes nothing. It refuses no `src/core` blob on any of the 111 local branches, and no existing test changes. So this is not a `Fundamental:` change.
+- Rule 1, G2 and G1: no type wrapper around `Date`, `Math`, `Atomics`, `WeakRef` or `FinalizationRegistry`, in every tier. A wrapper is `as`, `satisfies`, `!`, `<T>` or a type-argument instantiation. It is the gf-arch60 Q2 rule applied to the built-ins every tier allows by name, where a rule bans a member, the call, construction or a subclass by name.
+- Rule 2, I1: the gf-arch60 Q1 sentence on the `.cts` `import x = require("…")` form is corrected. The import-name allow-lists for `node:process` (tier (a)) and `node:crypto` (every tier) do not see that form. Only `@typescript-eslint/no-require-imports` refuses it. Lint cases pin that rule, and no selector is added.
+- Repair: the gf-arch60 edit dropped the first words of the rule 2 sentence on the M2 price provider. They are restored.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -369,7 +374,7 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
   - **No import-equals alias with an entity name in `src/core` (Q1, required).**
     - **Why.** `import F = globalThis.File;` is a TypeScript import-equals declaration. It emits `var F = globalThis.File;`. ESLint's scope analyser makes no reference for `globalThis` inside its entity name, so `no-restricted-globals` (gf-arch11) never sees it, and `no-undef` has nothing to report. So it reaches `fetch` (NFR-08) and `Date` (`D.now()`, past the `Date.now` property ban) in every tier, and `process` in tiers (b) and (c). It is not A1. An A1 alias starts from a name the tier allows. This line reaches names the tier bans, as the ambient declaration did (gf-arch46 R1), so it is the same class as R1.
     - **The entry.** One `no-restricted-syntax` selector in `coreSyntax`, so every tier inherits it (`modelSyntax` spreads `coreSyntax`): `TSImportEqualsDeclaration[moduleReference.type!='TSExternalModuleReference']`. It also matches `export import G = globalThis.fetch`, because the declaration sits inside the export.
-    - **Not refused by it:** the `.cts` form `import x = require("…")`, which has an external module reference. Each specifier is a static import, so the `no-restricted-imports` lists and the import-boundary checker read it. `@typescript-eslint/no-require-imports` reports it too. `import type T = globalThis.File` is a parse error, so it is no route. `import p = process` fails tsc (TS2503).
+    - **Not refused by it:** the `.cts` form `import x = require("…")`, which has an external module reference. ~~Each specifier is a static import, so the `no-restricted-imports` lists and the import-boundary checker read it. `@typescript-eslint/no-require-imports` reports it too.~~ (gf-arch62) Correction, measured on CAP-096 399d398. The import-boundary checker reads the specifier. `no-restricted-imports` reads it as a whole-module import with no names. So it refuses a module a tier bans outright, such as `node:http` in every tier, or `node:process` and `node:fs` in tiers (b) and (c). An import-name allow-list does not see it, because the form binds the whole module: `import p = require("node:process")` in tier (a), and `import c = require("node:crypto"); c.randomUUID()` in every tier, give no policy message. The only rule that refuses them is `@typescript-eslint/no-require-imports`. It is error-level in the recommended set, `noInlineConfig` stops an inline disable, and it refuses every import-equals `require` in `src/core`, a local `./m.cjs` included. The gf-arch62 bullet below pins it with lint cases. `const p = require("process")` is a different form: the gf-arch14 `require` global ban refuses it. `import type T = globalThis.File` is a parse error, so it is no route. `import p = process` fails tsc (TS2503).
     - No core code needs one. A namespace alias would also need `@typescript-eslint/no-namespace` lifted, which needs an amendment.
   - **Tier (a): no type wrapper around `process` (Q2, required).**
     - **Why.** `(process as { pid: number }).pid`, `(process satisfies object).cwd()`, `(<any>process).pid`, `process!.pid` and `const { env } = process as …` pass both gf-arch46 selectors and the named `env` and `cwd` entries, because the member object is no longer the identifier. A type wrapper changes no value: it is the same identifier, a syntax variant like the computed key that gf-arch46 closed. It is not an alias.
@@ -395,7 +400,69 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
     - Q1 and Q5 forms in `src/core/book/x.ts`, `src/core/context/x.mts`, `src/core/artifacts/x.cts` and `src/core/model/x.ts`;
     - Q2 and Q3 forms in `src/core/book/x.ts` and `src/core/positions/x.ts`, with one tier (b) and one tier (c) case each showing exactly one report, from the gf-arch14 rule;
     - the allowed controls above, giving no report in `src/core/book/x.ts`.
- will live in `src/core/prices/providers/` with its own lint exception for network imports, recorded in that milestone's ADR.
+- (gf-arch62) **Type-wrapped `Date`, `Math`, `Atomics`, `WeakRef` and `FinalizationRegistry` (CAP-096 Security/NFR G2 and G1), and the import-equals `require` pin (I1).** Dated 2026-11-30. It adds one check and pins one existing control. It relaxes nothing. The new lint message carries the tag `ADR-0002 rule 1, gf-arch62`, as the G7 and Q5 entries carry rule 1.
+  - **No type wrapper around the five built-ins (G2 LOW and G1 INFO, required).**
+    - **Why.** These forms pass every policy rule in every tier:
+      - `(Date satisfies DateConstructor).now()` and `new (Date satisfies DateConstructor)()`;
+      - `(Math as Math).random()` and `Math!.random()`;
+      - `(Math satisfies Math).sin(1)`, in tier (c);
+      - `(Atomics as any).wait`;
+      - `class X extends (WeakRef satisfies WeakRefConstructor)<object> {}`;
+      - `new (FinalizationRegistry as any)(…)` and `new (WeakRef<object>)({})`.
+    - The bans that should refuse them key on a name. `no-restricted-properties` keys on `object.name`. The `Date`, `new WeakRef` and Q5 selectors key on `callee.name` or `superClass.name`. A wrapper moves the identifier one node down.
+    - A wrapper changes no value. tsc erases it. At run time the forms give a clock number, a random number, the current date and real WeakRef instances (Security/NFR, and this measurement). By the gf-arch60 Q2 definition, a wrapper is a syntax variant, not an alias, so it is not A1.
+    - The reach equals the A1 alias `const D = Date; D.now()`. That is why Security/NFR rated it LOW. Unlike an alias, one selector closes it.
+    - **The entry.** One `no-restricted-syntax` selector in `coreSyntax`, right after the gf-arch60 import-equals entry. Every tier inherits it: tier (a) spreads `coreSyntax` before `processSyntax`, tier (b) takes `coreSyntax`, and `modelSyntax` spreads it. The selector:
+      `:matches(TSAsExpression, TSSatisfiesExpression, TSNonNullExpression, TSTypeAssertion, TSInstantiationExpression)[expression.type='Identifier'][expression.name=/^(Date|Math|Atomics|WeakRef|FinalizationRegistry)$/]`
+      - It is the Security/NFR selector plus `TSInstantiationExpression`. Measured: the Security/NFR selector misses three forms, `new (WeakRef<object>)({})`, `class X extends (WeakRef<object>) {}` and `new (FinalizationRegistry<string>)(…)`. They also pass tsc and the type-aware `eslint`, where not even `no-unnecessary-type-assertion` reports them. Run under Node, they give real WeakRef instances.
+      - `Date<never>`, `Math<number>` and `Atomics<number>` fail tsc (TS2635), as `process<number>` does. So the gf-arch60 Q2 selector does not need the extra node type.
+      - It refuses the wrapped identifier in any position, not only as a member object, a superclass or a `new` target. So `const D = Date as DateConstructor` is refused too. A nested wrapper is caught at the inner one.
+      - Suggested message: "No type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry in src/core; it hides the clock, randomness, timer and GC bans (ADR-0002 rule 1, gf-arch62, NFR-01)."
+    - **Why these five names.** These are the names that every tier allows and that a rule bans by name in some position. The other name-keyed bans need no entry:
+      - `performance` and `crypto` are banned globals, and `no-restricted-globals` sees the identifier inside any wrapper;
+      - `process` has the gf-arch60 Q2 entry in tier (a) and is a banned global in tiers (b) and (c);
+      - the locale bans (`localeCompare` and the rest) name no object.
+      - If a name later joins a name-keyed ban on an allowed built-in, the same amendment adds it to this regular expression.
+    - **No double report.** None of the five is in `coreGlobals` or `dataOnlyGlobals`, and no other rule matches the wrapped form. So each refused form gives exactly one policy message in every tier.
+    - **Not refused by it:** a wrapper around anything but the bare identifier. Examples: `x as Date`, `new Date(0) as Date`, `Date.UTC(…) satisfies number`, `Date.prototype as object`, `Math.max as (…) => number`, and the `{ … } as const satisfies Record<…>` shape of `src/core/codes.ts:83` and `src/core/book/adopt.ts:76`. A wrapped local binding named `Math` or `Date` is refused, by the same name match as the Q2 local `process`. That is not a false positive.
+    - **Still A1, as before:**
+      - an alias (`const D = Date; D.now()`);
+      - value passing (`(c ? Math : Math).random()`, `id(Date).now()`);
+      - `Reflect.construct(WeakRef, …)`;
+      - a computed key (`Atomics[k]`).
+  - **I1: pin `@typescript-eslint/no-require-imports` for the import-equals `require` form (INFO, required in the same ticket).** The rule 2 Q1 sentence is corrected above (gf-arch62).
+    - **Why.** The control works today, but it is not a policy rule and no test names it. Turning it off, or setting `allowAsImport`, would silently reopen two routes: `node:process` under another name in tier (a), and the whole `node:crypto` namespace in every tier.
+    - **The cases.** The ticket adds lint cases. Each asserts the rule id `@typescript-eslint/no-require-imports` and no policy message:
+      - `import p = require("node:process");\nexport const e = p.env;` in `src/core/book/x.cts`;
+      - `import c = require("node:crypto");\nexport const r = c.randomUUID();` in `src/core/book/x.cts` and `src/core/model/x.cts`.
+    - These cases pass on today's config by design. They are a pin, not red first. To red-check them, remove the rule in a scratch copy of the config: each case then fails.
+    - **No selector.** Measured: `no-require-imports` already refuses every import-equals `require` in `src/core`, a local `./m.cjs` included. Two selectors were possible: a `processSyntax` twin of Q3 for `TSImportEqualsDeclaration`, or a `coreSyntax` entry for the external form. Either would add a second report to every such line. That is the reason the gf-arch60 Q1 alternative gives.
+  - **Measured 2026-11-30 (gf-arch62).** ESLint 10.16.0, typescript-eslint 8.74.0, Node v26.12.1.
+    - Setup: a detached worktree of CAP-096 399d398, outside the repository and removed afterwards, with this checkout's `node_modules`. 399d398 is local main 3c2a883 plus the CAP-096 config and test file, with no `src` diff. The candidate config is the 399d398 config plus exactly the entry above. Nothing was written to the repository.
+    - Type-aware `npx eslint src eslint.config.js` exits 0: 36 files, 31 of them in `src/core`, 0 messages.
+    - `test/lint` and `test/build`: 33 files, 1692 tests, all pass unedited.
+    - Lint-test harness (`disableTypeChecked`, `lintText`), over all 90 distinct `src/core` blobs on the 111 local branches: 0 gf-arch62 reports, 0 fatal. So the entry refuses nothing in `src` today.
+    - **Refused.** Each of 20 forms gives exactly one policy message, the gf-arch62 one, in eight places. Seven are `src/core` places: `book`, `positions`, the `src/core` root, `context` (`.mts`), `artifacts` (`.cts`), `codes.ts` and `model`. In the eighth, `src/cli`, nothing is reported. The 20 forms:
+      - the 7 Security/NFR G1 forms: the superclass wrapped by `satisfies`, `as`, `!` and `<T>`; the `FinalizationRegistry` class expression with `satisfies`; `new (WeakRef satisfies WeakRefConstructor)({})`; and `new (FinalizationRegistry as any)(…)`;
+      - the 8 Security/NFR G2 forms: `(Date satisfies DateConstructor).now()`, `new (Date satisfies DateConstructor)()`, `(Date satisfies DateConstructor)()`, `(Math satisfies Math).random()`, `(Math as Math).random()`, `Math!.random()`, `(Math satisfies Math).sin(1)` and `(Atomics satisfies typeof Atomics).wait`;
+      - 5 more: `(Atomics as any).wait`, `(<any>Atomics).waitAsync`, `(Date as unknown as DateConstructor).now()`, `new (WeakRef<object>)({})` and `class X extends (WeakRef<object>) {}`.
+    - **Clean** in the same eight places:
+      - `{ a: 1 } as const satisfies Record<string, number>`, `[1] as number[]` and `{ Date: 1 } satisfies object`;
+      - `new Date(0) as Date`, `x as Date`, `Date.UTC(2020, 0, 1) satisfies number` and `Date.prototype as object`;
+      - `Math.max(1, 2) as number`, `Math.max as (a: number, b: number) => number` and `Atomics.load as unknown`;
+      - `new Date(0)`, `Math.floor(1.5)`, `WeakRef.prototype`, `type W = WeakRef<object>` and `x instanceof WeakRef`;
+      - the A1 alias `const D = Date; D.now()`.
+    - **Red first.** On the unchanged 399d398 config, none of the 20 refused forms gives a policy message in any of the eight places.
+    - **I1, per tier, in `.cts`** (`book`, `artifacts`, `model`):
+      - `node:process` import-equals: only `no-require-imports` in `book`; `no-restricted-imports` and `no-require-imports` in `artifacts` and `model`;
+      - `node:crypto` import-equals: only `no-require-imports` in all three;
+      - `import h = require("node:http")`: `no-restricted-imports` in all three;
+      - `const p = require("process")`: `no-restricted-globals`, `no-undef` and `no-require-imports` in all three.
+  - **Lint cases (BA/PM words them).** In a new file under `test/lint/`, with the CAP-096 harness:
+    - each of the 20 refused forms in `src/core/book/x.ts`, `src/core/context/x.mts`, `src/core/artifacts/x.cts` and `src/core/model/x.ts`. Each gives exactly one policy message, the `no-restricted-syntax` one with the gf-arch62 tag. The same text in `src/cli/x.ts` gives none;
+    - the clean controls above in `src/core/book/x.ts` and `src/core/model/x.ts`, giving no policy message;
+    - the three I1 pin cases above.
+- The price provider (M2) will live in `src/core/prices/providers/` with its own lint exception for network imports, recorded in that milestone's ADR. (gf-arch62) Repair: the gf-arch60 edit dropped the first five words of this sentence, and they are restored. The wording is otherwise unchanged.
   - (gf-arch14) **How it interacts with the CAP-052 bans.**
     - The exception covers that directory only, with the `{ts,mts,cts}` set (gf-arch11). It lifts only the network bans the provider needs: named network modules and/or `fetch`.
     - It never lifts:
@@ -405,6 +472,7 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
       - (gf-arch26) the `node:process` and `node:crypto` allow-lists and the `node:perf_hooks` ban;
       - (gf-arch46) the ambient-declaration ban, the tier (a) `process` property allow-list, and the optional G6 and G7 entries if they land. The provider directory is tier (a). So if its block sets `no-restricted-syntax`, for example to lift `ImportExpression`, it re-lists all of `coreSyntax` except that entry, plus `processSyntax`. The CAP-020 `decimal.ts` block builds its list from `coreSyntax`, so it inherits the gf-arch46 selectors.
       - (gf-arch60) the import-equals and `WeakRef` subclass entries in `coreSyntax`, and the three gf-arch60 entries in `processSyntax`. A provider block that sets `no-restricted-syntax` re-lists them with the rest of `coreSyntax` and `processSyntax`. The import-equals entry matters most there. It reaches any host global, so without it a provider block that lifts only `fetch` would also reach `Date`, `File` and `process`. Its lint test shows that `import F = globalThis.File` is still refused in the provider directory.
+      - (gf-arch62) the type-wrapper entry in `coreSyntax`, re-listed with the rest; and `@typescript-eslint/no-require-imports`, which the provider block leaves at the recommended error level.
     - If the provider needs a dynamic `import()`, the M2 ADR states why and lifts the `ImportExpression` selector for that directory only.
     - Flat config replaces a rule's options. So the exception block re-lists every other entry of each rule it touches: all of `coreGlobals` except `fetch`, and every other banned module. This is the same pattern as the CAP-020 `decimal.ts` exception. A lint test proves that the other entries still fire in that directory.
     - CAP-052 lands before the M2 exception (Security/NFR), so the exception is drawn against the full list.
@@ -755,12 +823,18 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch46) For R2, put the selectors in `coreSyntax`. Rejected. Tiers (b) and (c) already ban the name, so each form would be reported twice there.
 - (gf-arch46) For G7, ban the names `WeakRef` and `FinalizationRegistry` in `coreGlobals`. Rejected. That refuses the `.prototype` brand checks in `src/core/model/canonical.ts`.
 - (gf-arch46) For G6, ban only `import.meta.dirname`, `filename` and `url`. Rejected. That is a list of property names, and it falls behind as Node adds more.
-- (gf-arch60) For Q1, refuse every `TSImportEqualsDeclaration`, the `.cts` `require` form included. Not chosen. The external form is a static specifier that `no-restricted-imports` and the checker already read, so this would only add a second report there.
+- (gf-arch60) For Q1, refuse every `TSImportEqualsDeclaration`, the `.cts` `require` form included. Not chosen. The external form is a static specifier that `no-restricted-imports` and the checker already read, so this would only add a second report there. (gf-arch62) Correction: the allow-list part of that reason does not hold. For `node:process` in tier (a) and `node:crypto` in every tier, the rule that refuses the form is `@typescript-eslint/no-require-imports` (rule 2, Q1, corrected). The choice stands: that rule refuses every such line, so a selector still only adds a second report.
 - (gf-arch60) For Q1, ban only `import x = globalThis.…`. Rejected. Any entity name that tsc resolves to a host value is the same route. No core code needs an import-equals, so the whole entity-name form goes.
 - (gf-arch60) For Q2, also refuse value-passing wrappers such as `(c ? process : process)`, or every reference to `process` except `.kill` (the QE whole-identifier option). Rejected. A selector for each expression that yields a value is a list that falls behind. The whole-identifier form depends on AST positions, so a new position can be a false positive. Both stay A1.
 - (gf-arch60) For Q3, the QE selector `> :matches(ImportDefaultSpecifier[local.name!='process'], ImportSpecifier)`. Rejected. It matches every named import of `node:process`, which `no-restricted-imports` already refuses, so each would be reported twice. It also refuses `import { default as process }`, which binds the allowed name.
 - (gf-arch60) For Q3, ban `node:process` as a whole module in tier (a). Rejected for the gf-arch26 reason: it refuses the CAP-001 pinned default import and changes an existing test.
 - (gf-arch60) For Q4, add the QE write selector (`AssignmentExpression > MemberExpression.left` and `delete`). Rejected. It misses compound, update, destructuring and `for…of` targets, so it would look complete without being complete. The write reaches no host read.
+- (gf-arch62) For G2, ban `satisfies`, or every type assertion, in `src/core`. Rejected. `src/core/codes.ts:83` and `src/core/book/adopt.ts:76` need `as const satisfies Record<…>`, and core code uses type assertions widely.
+- (gf-arch62) For G1 and G2, one selector for each name-keyed position: the wrapped member object, the wrapped `new` callee, and the wrapped superclass (the QE G1 idea). Rejected. That is three entries or more for one route, and each new name-keyed position would need one more. The wrapped identifier is the node the forms share.
+- (gf-arch62) For G2, add the five names to `coreGlobals`. Rejected. Core code uses `new Date(0)`, `Math.floor` and `WeakRef.prototype`.
+- (gf-arch62) Adopt the Security/NFR selector as measured, without `TSInstantiationExpression`. Rejected. `new (WeakRef<object>)({})` and `class X extends (WeakRef<object>) {}` pass it, tsc and the type-aware lint (measured in rule 2).
+- (gf-arch62) For I1, add a `processSyntax` twin of Q3 for `TSImportEqualsDeclaration`, or a `coreSyntax` entry for the external form. Rejected. `no-require-imports` already refuses every such line, so the selector would report each line a second time. The pinned cases guard the one real risk, that the rule is loosened.
+- (gf-arch62) For I1, set `@typescript-eslint/no-require-imports` explicitly in the `src/core` tier blocks. Not chosen. It already applies at error level through the recommended set. An explicit line guards nothing more than the pinned cases do.
 
 ## Consequences
 
@@ -880,6 +954,13 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
   - Deadline: before EPIC-001 closes, before the M2 provider exception lands (Q1 reaches `fetch`), or before the first import-equals or type-wrapped `process` in `src/core`, whichever comes first.
   - Until it merges, each `src/core` review greps the diff for `import <name> =`, `process as`, `process satisfies`, `process!`, `<…>process`, a `node:process` or `process` default import under another name, `export { default` from `node:process`, and `extends WeakRef` or `FinalizationRegistry`. The gf-arch46 grep for `process.` misses `(process as any).env`.
   - Security/NFR reviews it. It closes CAP-077 Q1, Q2, Q3 and the Q5 subclass. Q4 and Q6 stay accepted, as Security/NFR rated them.
+- (gf-arch62) **One follow-up ticket carries G2, G1 and the I1 pin (CAP-096 Security/NFR).** BA/PM cuts and numbers it, at P2 (G2 LOW drives it, as CAP-077 Q2 did). This ADR edits no ticket.
+  - It touches `eslint.config.js` only: one `coreSyntax` entry, right after the gf-arch60 import-equals entry.
+  - It adds a new test file under `test/lint/` with the gf-arch62 cases of rule 2. The entry's cases are red first. The I1 cases are a pin, red-checked by removing the rule in a scratch copy. No existing test changes, and no `src` file changes.
+  - It builds on the CAP-096 config. So it branches from local `main` after CAP-096 merges. If it is cut earlier, it stacks on `grugops/ticket-to-pr-CAP-096` (399d398).
+  - Deadline: before EPIC-001 closes, or before the first type-wrapped `Date`, `Math`, `Atomics`, `WeakRef` or `FinalizationRegistry` appears in `src/core`, whichever comes first.
+  - Until it merges, each `src/core` review greps the diff for these five names next to a wrapper: followed by `as`, `satisfies`, `!` or `<…>)`, or preceded by `<…>`. It also checks any change to `@typescript-eslint/no-require-imports` in `eslint.config.js`.
+  - Security/NFR reviews it. It closes CAP-096 G2, G1 and I1.
 - (gf-arch54) Both callers of the escape pass get faster: `canonicalJson` and `stringifyBook`. Their output does not change. The text-mode escapes (`escapeValue`, `escapeDocument`) keep their own loop; they are not on the ledger path. CAP-009 makes the change with a test that compares the new pass with the old loop (ADR-0011, gf-arch54).
 
 ## Rollback
@@ -899,6 +980,7 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 - (gf-arch40) To undo the folder-case rule or the data-only import rule, remove its checker condition and its cases, and amend rule 2. To undo the host-global allow-list, remove the `no-undef` and `globals` block and its cases, and amend rules 1 and 2. The three named entries can stay or go on their own. No code or data depends on any of them.
 - (gf-arch46) To undo the ambient-declaration ban, the `process` allow-list, or an optional entry, remove the selector, the `processSyntax` list, the property entries or the two `files` entries, together with their cases, and amend rule 2. The planned fixture can stay as `process.kill`. No code or data depends on them.
 - (gf-arch60) To undo an entry, remove its selector from `coreSyntax` or `processSyntax` with its cases, and amend rule 2. To undo Q3, also restore the gf-arch26 A1 sentence. No code or data depends on them.
+- (gf-arch62) To undo the type-wrapper entry, remove its selector from `coreSyntax` with its cases, and amend rule 2. To undo the I1 pin, remove its cases. The corrected Q1 sentence stays, because it states measured behaviour. No code or data depends on them.
 - (gf-arch11) To undo the global-object ban or the wider globs, edit `coreGlobals` or the four `files` values in `eslint.config.js`, and the `tsconfig.json` include, then amend rule 2. No code or data depends on them.
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.
