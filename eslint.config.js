@@ -162,6 +162,19 @@ const coreSyntax = [
     message:
       "No type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry in src/core; it hides the clock, randomness, timer and GC bans (ADR-0002 rule 1, gf-arch62, NFR-01).",
   },
+  // .call, .apply, .bind and a Date subclass keep the name out of callee position.
+  {
+    selector:
+      "MemberExpression[object.type='Identifier'][object.name=/^(Date|WeakRef|FinalizationRegistry)$/]:matches([computed=false][property.name=/^(call|apply|bind)$/], [computed=true][property.value=/^(call|apply|bind)$/], [computed=true][property.quasis.length=1][property.quasis.0.value.cooked=/^(call|apply|bind)$/])",
+    message:
+      "No call, apply or bind on Date, WeakRef or FinalizationRegistry in src/core; it hides the Date() and construction bans (ADR-0002 rule 1, gf-arch63, NFR-01).",
+  },
+  {
+    selector:
+      ":matches(ClassDeclaration, ClassExpression)[superClass.type='Identifier'][superClass.name='Date']",
+    message:
+      "No Date subclass in src/core; its constructor reads the clock under another name (ADR-0002 rule 1, gf-arch63, NFR-01).",
+  },
 ];
 
 // Tier (a) only: the process properties are an allow-list, `kill` only. Not in coreSyntax,
