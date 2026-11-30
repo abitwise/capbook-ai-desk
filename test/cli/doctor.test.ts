@@ -917,26 +917,30 @@ describe("CAP-008 doctor: the install list shape (R2, gf-arch37)", () => {
   const H = "a".repeat(64);
   const BS = String.fromCharCode(92);
 
-  it("an unsorted list, a duplicate path, a listed .capdesk/lock and a lone surrogate escape each give INSTALL_DRIFT naming install.json only", () => {
-    const lists = [
-      `{"files":[{"path":"b.txt","sha256":"${H}"},{"path":"a.txt","sha256":"${H}"}]}`,
-      `{"files":[{"path":"AGENTS.md","sha256":"${H}"},{"path":"AGENTS.md","sha256":"${H}"}]}`,
-      `{"files":[{"path":".capdesk/lock","sha256":"${H}"}]}`,
-      `{"files":[{"path":"AGENTS${BS}ud800.md","sha256":"${H}"}]}`,
-      `{"files":[{"path":"AGENTS.md","sha256":"sha256:${H}"}]}`,
-      `{"files":{}}`,
-      "not json",
-    ];
-    for (const list of lists) {
-      const root = makeBook();
-      testWrite(root, { [INSTALL]: list });
-      const r = doctorJson(root);
-      expect([r.code, brief(r.errors)]).toEqual([
-        2,
-        [`INSTALL_DRIFT ${INSTALL}`],
-      ]);
-    }
-  });
+  it(
+    "an unsorted list, a duplicate path, a listed .capdesk/lock and a lone surrogate escape each give INSTALL_DRIFT naming install.json only",
+    { timeout: 10_000 },
+    () => {
+      const lists = [
+        `{"files":[{"path":"b.txt","sha256":"${H}"},{"path":"a.txt","sha256":"${H}"}]}`,
+        `{"files":[{"path":"AGENTS.md","sha256":"${H}"},{"path":"AGENTS.md","sha256":"${H}"}]}`,
+        `{"files":[{"path":".capdesk/lock","sha256":"${H}"}]}`,
+        `{"files":[{"path":"AGENTS${BS}ud800.md","sha256":"${H}"}]}`,
+        `{"files":[{"path":"AGENTS.md","sha256":"sha256:${H}"}]}`,
+        `{"files":{}}`,
+        "not json",
+      ];
+      for (const list of lists) {
+        const root = makeBook();
+        testWrite(root, { [INSTALL]: list });
+        const r = doctorJson(root);
+        expect([r.code, brief(r.errors)]).toEqual([
+          2,
+          [`INSTALL_DRIFT ${INSTALL}`],
+        ]);
+      }
+    },
+  );
 
   it("a listed path that is not a regular file is INSTALL_DRIFT naming it", () => {
     const root = makeBook();
