@@ -173,10 +173,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: QE/E2E, since: 2026-11-30)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 1/4)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)

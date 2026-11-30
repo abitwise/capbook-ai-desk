@@ -12,6 +12,7 @@
 | 2026-11-30T02:02:08.142Z | decision | orchestrator | high |  | Orchestrator ruling on CAP-009 dev2 (engineer note dbe42264; head 2c1ca22), 2026-11-30. These are Tech Lead-level moves under the owner's delegation. |
 | 2026-11-30T02:27:22.025Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-009-dev3, 2026-11-30. The gf-arch54 tasks that do not need batch 15 (Architect note gf-arch54/e1ded031, Orchestrator routing gf-arch54/f01bce0b; ADR-0002, ADR-0004 and ADR-0011 lines marked gf-arch54). Branch grugops/ticket-to-pr-CAP-009, from 2c1ca22 to 354b30f. Main was not merged (batch 15 is not on main yet). |
 | 2026-11-30T08:04:12.257Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-009-dev4, 2026-11-30. The CAP-009 integration round (Tech Lead plan note b4663efc, "Branch base and merge point"; Orchestrator 7fdd0ffa). Branch grugops/ticket-to-pr-CAP-009, from 354b30f to df23edd. Not pushed; nothing on main. |
+| 2026-11-30T08:23:22.009Z | decision | qe-e2e | high |  | QE/E2E, subtask cap-009-qe, 2026-11-30. Verdict: PASS_WITH_GAPS. Security/NFR review: TRIGGERED (guarded-writer step 2a, ledger adopt with its approval gate, the read-side scan, rule f git reads, committedCount). Branch grugops/ticket-to-pr-CAP-009, reviewed at df23edd; QE commit 7f98d52 (new head). Not pushed; main untouched. |
 
 ## Superseded (history)
 
