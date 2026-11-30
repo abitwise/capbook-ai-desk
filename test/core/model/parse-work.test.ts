@@ -1,9 +1,9 @@
 // CAP-094 criteria 1 and 5: the P4 parse-work counter (ADR-0001 "YAML parse
-// work (P4)"). The weights below are the ADR-0001 table written out, block /
-// flow, in 1/100 KiB of parse heap; each expected sum is spelled out token by
-// token, so the test is an oracle independent of src. Tokens are pinned on yaml
-// 2.9.1 (`new Lexer().lex(text)`). Nothing here parses a large text: the counter
-// builds no CST and no nodes.
+// work (P4)"), with the P4b parts a to e (CAP-103, gf-arch65). The weights below
+// are the ADR-0001 table written out, block / flow, in 1/100 KiB of parse heap;
+// each expected sum is spelled out token by token, so the test is an oracle
+// independent of src. Tokens are pinned on yaml 2.9.1 (`new Lexer().lex(text)`).
+// Nothing here parses a large text: the counter builds no CST and no nodes.
 import fc from "fast-check";
 import { Lexer } from "yaml";
 import { describe, expect, it } from "vitest";
@@ -12,12 +12,16 @@ import { PARSE_WORK_MAX, parseWork } from "../../../src/core/model/yaml.js";
 // ADR-0001 weights, [block, flow].
 const WS = [15, 20] as const;
 const SCALAR = [12, 90] as const;
-const OPEN = [30, 110] as const;
+const OPEN = [55, 110] as const; // P4b b: a block-mode open adds 55
 const CLOSE = [6, 10] as const;
 const DASH = [65, 90] as const;
 const QMARK = [70, 90] as const;
 const COLON = [90, 90] as const;
 const COMMA = [15, 30] as const;
+// P4b a (alias 40 / 110) and d (long double quotes) meet no row of this table;
+// their rows are in parse-work-p4b.test.ts.
+const LINE = 22; // P4b c: each \n inside a scalar
+const BARE = 65; // P4b e: per node token on a depth-0 line with no -, ? or :
 const B = 0;
 const F = 1;
 
@@ -39,19 +43,19 @@ const TABLE: Row[] = [
     name: "block plain scalar: ws, scalar (marker and body once), ws",
     text: "a\n",
     tokens: [DOC, SC, "a", "\n"],
-    parts: [WS[B], SCALAR[B], WS[B]],
+    parts: [WS[B], SCALAR[B], WS[B], BARE],
   },
   {
     name: "a double-quoted token is one scalar",
     text: '"a"\n',
     tokens: [DOC, '"a"', "\n"],
-    parts: [WS[B], SCALAR[B], WS[B]],
+    parts: [WS[B], SCALAR[B], WS[B], BARE],
   },
   {
     name: "a single-quoted token is one scalar",
     text: "'a'\n",
     tokens: [DOC, "'a'", "\n"],
-    parts: [WS[B], SCALAR[B], WS[B]],
+    parts: [WS[B], SCALAR[B], WS[B], BARE],
   },
   {
     name: "block colon",
@@ -94,6 +98,7 @@ const TABLE: Row[] = [
       SCALAR[F],
       CLOSE[B],
       WS[B],
+      BARE,
     ],
   },
   {
@@ -109,13 +114,23 @@ const TABLE: Row[] = [
       SCALAR[F],
       CLOSE[B],
       WS[B],
+      BARE,
     ],
   },
   {
     name: "nested open (flow 110) and nested close (flow 10)",
     text: "[[a]]\n",
     tokens: [DOC, "[", "[", SC, "a", "]", "]", "\n"],
-    parts: [WS[B], OPEN[B], OPEN[F], SCALAR[F], CLOSE[F], CLOSE[B], WS[B]],
+    parts: [
+      WS[B],
+      OPEN[B],
+      OPEN[F],
+      SCALAR[F],
+      CLOSE[F],
+      CLOSE[B],
+      WS[B],
+      BARE,
+    ],
   },
   {
     name: "flow qmark, flow dash, quoted scalars in flow",
@@ -163,13 +178,14 @@ const TABLE: Row[] = [
       SCALAR[F],
       CLOSE[B],
       WS[B],
+      BARE,
     ],
   },
   {
     name: "a dash inside a flow seq is a flow dash",
     text: "[- a]\n",
     tokens: [DOC, "[", "-", " ", SC, "a", "]", "\n"],
-    parts: [WS[B], OPEN[B], DASH[F], WS[F], SCALAR[F], CLOSE[B], WS[B]],
+    parts: [WS[B], OPEN[B], DASH[F], WS[F], SCALAR[F], CLOSE[B], WS[B], BARE],
   },
   {
     name: "quoted tokens in flow are flow scalars",
@@ -184,6 +200,7 @@ const TABLE: Row[] = [
       SCALAR[F],
       CLOSE[B],
       WS[B],
+      BARE,
     ],
   },
   {
@@ -196,7 +213,7 @@ const TABLE: Row[] = [
     name: "one close too many: the depth never goes below 0",
     text: "[a]]\n",
     tokens: [DOC, "[", SC, "a", "]", "]", "\n"],
-    parts: [WS[B], OPEN[B], SCALAR[F], CLOSE[B], CLOSE[B], WS[B]],
+    parts: [WS[B], OPEN[B], SCALAR[F], CLOSE[B], CLOSE[B], WS[B], BARE],
   },
   {
     name: "flow-error-end resets the depth to 0 and adds the block ws (gf-arch58)",
@@ -231,10 +248,10 @@ const TABLE: Row[] = [
     ],
   },
   {
-    name: "block-scalar header is ws; its body is one scalar",
+    name: "block-scalar header is ws and a bare node; its body is one scalar with one line",
     text: "|\n  x\n",
     tokens: [DOC, "|", "\n", SC, "  x\n"],
-    parts: [WS[B], WS[B], WS[B], SCALAR[B]],
+    parts: [WS[B], WS[B], WS[B], BARE, SCALAR[B], LINE],
   },
   {
     name: "a comment is ws",
@@ -246,19 +263,19 @@ const TABLE: Row[] = [
     name: "an anchor is ws",
     text: "&x a\n",
     tokens: [DOC, "&x", " ", SC, "a", "\n"],
-    parts: [WS[B], WS[B], WS[B], SCALAR[B], WS[B]],
+    parts: [WS[B], WS[B], WS[B], SCALAR[B], WS[B], BARE],
   },
   {
     name: "a tag is ws",
     text: "!t a\n",
     tokens: [DOC, "!t", " ", SC, "a", "\n"],
-    parts: [WS[B], WS[B], WS[B], SCALAR[B], WS[B]],
+    parts: [WS[B], WS[B], WS[B], SCALAR[B], WS[B], BARE],
   },
   {
     name: "a BOM is ws",
     text: "\ufeffa\n",
     tokens: ["\ufeff", DOC, SC, "a", "\n"],
-    parts: [WS[B], WS[B], SCALAR[B], WS[B]],
+    parts: [WS[B], WS[B], SCALAR[B], WS[B], BARE],
   },
   {
     name: "the empty text counts 0",
@@ -303,18 +320,19 @@ describe("criterion 1: the counter, token by token (ADR-0001 weights)", () => {
         "",
       ].map((t) => parseWork(t)),
     ).toEqual([
-      42, 159, 122, 259, 296, 356, 276, 36, 162, 357, 57, 30, 72, 72, 57, 0,
+      107, 159, 122, 259, 386, 446, 366, 36, 252, 382, 144, 30, 137, 137, 122,
+      0,
     ]);
   });
 });
 
 describe("criterion 1: the count stops at the first token over the budget", () => {
-  it("returns the sum at the token that crosses the budget: 15, 45, then 135", () => {
-    expect(parseWork("[a, b]\n", 100)).toBe(135);
+  it("returns the sum at the token that crosses the budget: 15, 70, then 160", () => {
+    expect(parseWork("[a, b]\n", 100)).toBe(160);
   });
 
   it("a sum equal to the budget is not over it", () => {
-    expect(parseWork("a\n", 42)).toBe(42);
+    expect(parseWork("a\n", 107)).toBe(107);
     expect(parseWork("a\n", 41)).toBe(42);
     expect(parseWork("a: 1\n", 42)).toBe(117);
   });
@@ -327,12 +345,15 @@ describe("criterion 1: the count stops at the first token over the budget", () =
   }, 60_000);
 
   it("the default budget is PARSE_WORK_MAX: the full sum under it, the crossing sum over it", () => {
-    // 15 + 30 + 110 x (n - 1): n = 1310720 is 144179135, at most PARSE_WORK_MAX;
-    // n = 1310721 is 144179245, the first sum over it.
-    expect(parseWork("[".repeat(1310720))).toBe(144179135);
-    expect(parseWork("[".repeat(1310721))).toBe(144179245);
-    expect(parseWork("[".repeat(1310800))).toBe(144179245);
-    expect(parseWork("[".repeat(1310721), PARSE_WORK_MAX)).toBe(144179245);
+    // 15 + 55 + 110 x (n - 1), then the end-of-text bare 65: n = 1310719 is
+    // 144179115, at most PARSE_WORK_MAX; n = 1310720 is 144179225, over it at
+    // the end-of-text addition; n = 1310721 crosses at its last [, 15 + 55 +
+    // 110 x 1310720 = 144179270.
+    expect(parseWork("[".repeat(1310719))).toBe(144179115);
+    expect(parseWork("[".repeat(1310720))).toBe(144179225);
+    expect(parseWork("[".repeat(1310721))).toBe(144179270);
+    expect(parseWork("[".repeat(1310800))).toBe(144179270);
+    expect(parseWork("[".repeat(1310721), PARSE_WORK_MAX)).toBe(144179270);
   }, 60_000);
 });
 
@@ -363,15 +384,15 @@ const ALPHABET = [
 ];
 
 describe("criterion 5: inputs of at most 1 MiB and 64 KiB files cannot reach the budget", () => {
-  it("1048576 bytes of [ count 15 + 30 + 110 x 1048575 = 115343295, at most PARSE_WORK_MAX", () => {
+  it("1048576 bytes of [ count 15 + 55 + 110 x 1048575 + 65 = 115343385, at most PARSE_WORK_MAX", () => {
     const n = parseWork("[".repeat(1048576));
-    expect(n).toBe(115343295);
+    expect(n).toBe(115343385);
     expect(n).toBeLessThanOrEqual(PARSE_WORK_MAX);
   }, 60_000);
 
-  it("65536 bytes of [ count 15 + 30 + 110 x 65535 = 7208895", () => {
+  it("65536 bytes of [ count 15 + 55 + 110 x 65535 + 65 = 7208985", () => {
     const n = parseWork("[".repeat(65536));
-    expect(n).toBe(7208895);
+    expect(n).toBe(7208985);
     expect(n).toBeLessThanOrEqual(PARSE_WORK_MAX);
   }, 60_000);
 
