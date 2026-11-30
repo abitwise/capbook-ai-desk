@@ -1,5 +1,5 @@
 import {
-  isPair,
+  isCollection,
   isScalar,
   LineCounter,
   parseDocument,
@@ -74,10 +74,9 @@ const REASONS: Record<string, string> = {
  * surrogate escape such as `"\uD83D"`) fails, naming its line (ADR-0001 "YAML
  * strings"). Then any alias (`*name`) fails, naming its line, before `toJS`, so
  * nothing is expanded (ADR-0001 "YAML aliases", gf-arch42 and gf-arch43). The
- * caller decodes the bytes (fatal UTF-8) first. An anchor whose name yaml's
- * writer rejects, inside a map key that is a list or map, fails, naming its
- * line, after the alias check. A stack overflow anywhere in the parse is
- * refused with `the file is not valid YAML` and no line; any other error
+ * caller decodes the bytes (fatal UTF-8) first. Then any map key that is a
+ * list or map fails, naming the key's line (ADR-0001 "YAML map keys", K1). A
+ * stack overflow anywhere in the parse is refused with `the file is not valid YAML` and no line; any other error
  * propagates.
  */
 export function parseBook(text: string): ParseBookResult {
@@ -91,12 +90,6 @@ export function parseBook(text: string): ParseBookResult {
     return { ok: false, reason: "the file is not valid YAML" };
   }
 }
-
-// yaml's own anchor-name rule, /[\x00-\x19\s,[\]{}]/ in `anchorIsValid`
-// (yaml/dist/doc/anchors.js): a character below U+001A, or one of these. The
-// control range is a code-unit test below because lint forbids control
-// characters in a regex.
-const ANCHOR_NAME_REJECTED = /[\s,[\]{}]/;
 
 function parseBookPasses(text: string): ParseBookResult {
   const lineCounter = new LineCounter();
@@ -168,26 +161,22 @@ function parseBookPasses(text: string): ParseBookResult {
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
-  // A fourth pass: toJS turns a map key that is a list or map into text, and
-  // yaml throws on an anchor name inside it that its writer rejects.
-  let badAnchor: Node | undefined;
+  // A fourth pass (ADR-0001 "YAML pass order" step 8, K1): toJS turns a map key
+  // that is a list or map into text, super-linearly when keys nest, so such a
+  // key is refused before any value is built. The visit reaches an outer pair
+  // before the pairs inside its key.
+  let collectionKey: Node | undefined;
   visit(doc, {
-    Node(_, node, path) {
-      if (
-        node.anchor !== undefined &&
-        (ANCHOR_NAME_REJECTED.test(node.anchor) ||
-          [...node.anchor].some((c) => c < "\u001a")) &&
-        path.some((p, i) => isPair(p) && path[i + 1] === p.key)
-      ) {
-        badAnchor = node;
+    Pair(_, pair) {
+      if (isCollection(pair.key)) {
+        collectionKey = pair.key;
         return visit.BREAK;
       }
     },
   });
-  if (badAnchor !== undefined) {
-    const reason =
-      "an anchor name in a map key holds whitespace or a control character";
-    const offset = badAnchor.range?.[0];
+  if (collectionKey !== undefined) {
+    const reason = "a map key is a list or map";
+    const offset = collectionKey.range?.[0];
     return offset === undefined
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
