@@ -33,7 +33,6 @@ const { hashBookFile, readBookFile, walkBook } =
   await import("../../../src/core/book/read.js");
 const { tempDir } = await import("../../helpers/book.js");
 
-const isRoot = process.getuid?.() === 0;
 const LF = "\n";
 const FORGED = `a${LF}capdesk: OK: forged`;
 const WALK = {
@@ -76,27 +75,24 @@ function unsearchable(): string {
 }
 
 describe("walkBook reports an entry whose lstat fails (gap 1, T1-A)", () => {
-  it.skipIf(isRoot)(
-    "yields notes (a dir, no errno) and notes/secret.txt as kind other with EACCES in a 0644 directory",
-    () => {
-      const root = unsearchable();
-      expect(walkBook(root, WALK)).toEqual([
-        {
-          path: "notes",
-          raw: Buffer.from("notes"),
-          utf8: true,
-          kind: "dir",
-        },
-        {
-          path: "notes/secret.txt",
-          raw: Buffer.from("notes/secret.txt"),
-          utf8: true,
-          kind: "other",
-          errno: "EACCES",
-        },
-      ]);
-    },
-  );
+  it("yields notes (a dir, no errno) and notes/secret.txt as kind other with EACCES in a 0644 directory", () => {
+    const root = unsearchable();
+    expect(walkBook(root, WALK)).toEqual([
+      {
+        path: "notes",
+        raw: Buffer.from("notes"),
+        utf8: true,
+        kind: "dir",
+      },
+      {
+        path: "notes/secret.txt",
+        raw: Buffer.from("notes/secret.txt"),
+        utf8: true,
+        kind: "other",
+        errno: "EACCES",
+      },
+    ]);
+  });
 
   it("yields u.txt as kind other with EIO, drops it on ENOENT, and gives UNKNOWN for a code that is not an ASCII errno", () => {
     const root = tempDir();
@@ -125,15 +121,12 @@ describe("walkBook reports an entry whose lstat fails (gap 1, T1-A)", () => {
 });
 
 describe("readBookFile and hashBookFile give unreadable on a failed lstat (gap 1, T1-A)", () => {
-  it.skipIf(isRoot)(
-    "gives unreadable EACCES for notes/secret.txt in a 0644 directory",
-    () => {
-      const root = unsearchable();
-      const want = { ok: false, reason: "unreadable", errno: "EACCES" };
-      expect(hashBookFile(root, "notes/secret.txt")).toEqual(want);
-      expect(readBookFile(root, "notes/secret.txt")).toEqual(want);
-    },
-  );
+  it("gives unreadable EACCES for notes/secret.txt in a 0644 directory", () => {
+    const root = unsearchable();
+    const want = { ok: false, reason: "unreadable", errno: "EACCES" };
+    expect(hashBookFile(root, "notes/secret.txt")).toEqual(want);
+    expect(readBookFile(root, "notes/secret.txt")).toEqual(want);
+  });
 
   it("gives unreadable EIO for an lstat EIO, and missing for an lstat ENOENT", () => {
     const root = tempDir();

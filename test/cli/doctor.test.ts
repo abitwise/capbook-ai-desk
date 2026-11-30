@@ -40,7 +40,6 @@ import {
   testWrite,
 } from "../helpers/doctor.js";
 
-const isRoot = process.getuid?.() === 0;
 const linux = process.platform === "linux";
 const LF = "\n";
 const LEDGER = ".capdesk/ledger.jsonl";
@@ -476,37 +475,31 @@ describe("CAP-008 doctor: entries that are not regular files (criteria 14 to 18)
     TIMEOUT,
   );
 
-  it.skipIf(isRoot)(
-    "criterion 18: a mode-000 directory is FILE_UNTRACKED with EACCES; a mode-000 ledgered file is FILE_MODIFIED with EACCES",
-    () => {
-      const dir = makeBook();
-      mkdirSync(path.join(dir, "locked"));
-      edit(dir, "locked/f.txt");
-      chmodSync(path.join(dir, "locked"), 0o000);
-      const file = makeBook();
-      chmodSync(path.join(file, "instruments.yaml"), 0o000);
-      try {
-        const d = doctorJson(dir);
-        expect([d.code, brief(d.errors)]).toEqual([
-          2,
-          ["FILE_UNTRACKED locked"],
-        ]);
-        expect(d.errors[0]?.message).toBe(
-          "the directory cannot be listed (EACCES)",
-        );
-        const f = doctorJson(file);
-        expect([f.code, brief(f.errors)]).toEqual([
-          2,
-          ["FILE_MODIFIED instruments.yaml"],
-        ]);
-        expect(f.errors[0]?.message).toBe(
-          "the ledgered file cannot be read (EACCES)",
-        );
-      } finally {
-        chmodSync(path.join(dir, "locked"), 0o700);
-      }
-    },
-  );
+  it("criterion 18: a mode-000 directory is FILE_UNTRACKED with EACCES; a mode-000 ledgered file is FILE_MODIFIED with EACCES", () => {
+    const dir = makeBook();
+    mkdirSync(path.join(dir, "locked"));
+    edit(dir, "locked/f.txt");
+    chmodSync(path.join(dir, "locked"), 0o000);
+    const file = makeBook();
+    chmodSync(path.join(file, "instruments.yaml"), 0o000);
+    try {
+      const d = doctorJson(dir);
+      expect([d.code, brief(d.errors)]).toEqual([2, ["FILE_UNTRACKED locked"]]);
+      expect(d.errors[0]?.message).toBe(
+        "the directory cannot be listed (EACCES)",
+      );
+      const f = doctorJson(file);
+      expect([f.code, brief(f.errors)]).toEqual([
+        2,
+        ["FILE_MODIFIED instruments.yaml"],
+      ]);
+      expect(f.errors[0]?.message).toBe(
+        "the ledgered file cannot be read (EACCES)",
+      );
+    } finally {
+      chmodSync(path.join(dir, "locked"), 0o700);
+    }
+  });
 });
 
 describe("CAP-008 doctor: git (criteria 19, 20, 24)", () => {
@@ -987,27 +980,24 @@ describe("CAP-008 doctor: the gate and containment", () => {
     expect(lines.some((l) => l.startsWith("capdesk: OK: forged"))).toBe(false);
   });
 
-  it.skipIf(isRoot)(
-    "S1 trigger 4: a mode-000 directory whose name holds LF is escaped the same way",
-    () => {
-      const root = makeBook();
-      mkdirSync(path.join(root, FORGED));
-      chmodSync(path.join(root, FORGED), 0o000);
-      try {
-        const json = doctorJson(root);
-        expect(brief(json.errors)).toEqual([`FILE_UNTRACKED ${FORGED}`]);
-        const text = runDoctor(root, []);
-        expect(problemLines(text.stderr)).toHaveLength(1);
-        expect(
-          text.stderr
-            .split("\n")
-            .some((l) => l.startsWith("capdesk: OK: forged")),
-        ).toBe(false);
-      } finally {
-        chmodSync(path.join(root, FORGED), 0o700);
-      }
-    },
-  );
+  it("S1 trigger 4: a mode-000 directory whose name holds LF is escaped the same way", () => {
+    const root = makeBook();
+    mkdirSync(path.join(root, FORGED));
+    chmodSync(path.join(root, FORGED), 0o000);
+    try {
+      const json = doctorJson(root);
+      expect(brief(json.errors)).toEqual([`FILE_UNTRACKED ${FORGED}`]);
+      const text = runDoctor(root, []);
+      expect(problemLines(text.stderr)).toHaveLength(1);
+      expect(
+        text.stderr
+          .split("\n")
+          .some((l) => l.startsWith("capdesk: OK: forged")),
+      ).toBe(false);
+    } finally {
+      chmodSync(path.join(root, FORGED), 0o700);
+    }
+  });
 
   it("doctor never creates or removes the lock or the guard", () => {
     const root = makeBook();

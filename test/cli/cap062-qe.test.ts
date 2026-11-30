@@ -38,7 +38,6 @@ const io: Io = {
   pid: process.pid,
 };
 const bin = fileURLToPath(new URL("../../dist/cli/index.js", import.meta.url));
-const isRoot = process.getuid?.() === 0;
 const HINT_MODIFIED =
   "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted";
 
@@ -346,35 +345,32 @@ describe("refusals: a stored version that cannot be used", () => {
     if (before !== null) expect(snapshot(root)).toEqual(before);
   }
 
-  it.skipIf(isRoot)(
-    "an unreadable V1 is exactly 1 FILE_MODIFIED with the errno, in both forms",
-    async () => {
-      const { root, s1, s2 } = bookV1V2();
-      const file = path.join(root, s1.file);
-      // The snapshot reads every file, so it is taken while V1 is readable.
-      const before = snapshot(root);
-      chmodSync(file, 0o000);
-      try {
-        await bothForms(
-          root,
-          s1,
-          s2,
-          [
-            {
-              code: "FILE_MODIFIED",
-              message: "the stored version cannot be read (EACCES)",
-              file: s1.file,
-              hint: HINT_MODIFIED,
-            },
-          ],
-          false,
-        );
-      } finally {
-        chmodSync(file, 0o644);
-      }
-      expect(snapshot(root)).toEqual(before);
-    },
-  );
+  it("an unreadable V1 is exactly 1 FILE_MODIFIED with the errno, in both forms", async () => {
+    const { root, s1, s2 } = bookV1V2();
+    const file = path.join(root, s1.file);
+    // The snapshot reads every file, so it is taken while V1 is readable.
+    const before = snapshot(root);
+    chmodSync(file, 0o000);
+    try {
+      await bothForms(
+        root,
+        s1,
+        s2,
+        [
+          {
+            code: "FILE_MODIFIED",
+            message: "the stored version cannot be read (EACCES)",
+            file: s1.file,
+            hint: HINT_MODIFIED,
+          },
+        ],
+        false,
+      );
+    } finally {
+      chmodSync(file, 0o644);
+    }
+    expect(snapshot(root)).toEqual(before);
+  });
 
   it("a V1 larger than the read bound is exactly 1 FILE_MODIFIED, in both forms", async () => {
     const { root, s1, s2 } = bookV1V2();

@@ -96,7 +96,6 @@ const { hashBookFile, readBookFile, walkBook } =
 const { sha256 } = await import("../../../src/core/model/hash.js");
 const { tempDir } = await import("../../helpers/book.js");
 
-const isRoot = process.getuid?.() === 0;
 const LF = "\n";
 const FORGED = `a${LF}capdesk: OK: forged`;
 const LOCK = ".capdesk/lock";
@@ -184,7 +183,7 @@ describe("hashBookFile streams a regular file (CAP-008 T1)", () => {
     expect(rec.opened).toEqual([]);
   });
 
-  it.skipIf(isRoot)("gives unreadable EACCES for a mode-000 file", () => {
+  it("gives unreadable EACCES for a mode-000 file", () => {
     const root = tempDir();
     write(root, "locked.txt", "x");
     chmodSync(path.join(root, "locked.txt"), 0o000);
@@ -361,27 +360,24 @@ describe("walkBook (CAP-008 T1)", () => {
     },
   );
 
-  it.skipIf(isRoot)(
-    "yields a directory it cannot list with its errno and nothing below it",
-    () => {
-      const root = tempDir();
-      write(root, "locked/f.txt", "x");
-      chmodSync(path.join(root, "locked"), 0o000);
-      try {
-        expect(walkBook(root, WALK)).toEqual([
-          {
-            path: "locked",
-            raw: Buffer.from("locked"),
-            utf8: true,
-            kind: "dir",
-            errno: "EACCES",
-          },
-        ]);
-      } finally {
-        chmodSync(path.join(root, "locked"), 0o700);
-      }
-    },
-  );
+  it("yields a directory it cannot list with its errno and nothing below it", () => {
+    const root = tempDir();
+    write(root, "locked/f.txt", "x");
+    chmodSync(path.join(root, "locked"), 0o000);
+    try {
+      expect(walkBook(root, WALK)).toEqual([
+        {
+          path: "locked",
+          raw: Buffer.from("locked"),
+          utf8: true,
+          kind: "dir",
+          errno: "EACCES",
+        },
+      ]);
+    } finally {
+      chmodSync(path.join(root, "locked"), 0o700);
+    }
+  });
 
   it("keeps a leading byte-order mark in a name", () => {
     const root = tempDir();

@@ -33,7 +33,6 @@ const { run } = await import("../../src/cli/main.js");
 const { HOST, makeBook, NOW } = await import("../helpers/book.js");
 const { doctorJson, testWrite } = await import("../helpers/doctor.js");
 
-const isRoot = process.getuid?.() === 0;
 const LF = "\n";
 const FORGED = `a${LF}capdesk: OK: forged`;
 const OTHER_HINT =
@@ -90,7 +89,7 @@ async function both(root: string) {
 }
 
 describe("a directory that can be listed but not searched (QE gap 1)", () => {
-  it.skipIf(isRoot)(
+  it(
     "QE repro: notes/secret.txt under a 0644 notes is exactly 1 FILE_UNTRACKED with EACCES, exit 2",
     () => {
       const root = makeBook();
@@ -111,7 +110,7 @@ describe("a directory that can be listed but not searched (QE gap 1)", () => {
     TIMEOUT,
   );
 
-  it.skipIf(isRoot)(
+  it(
     "a ledgered prices/2026-01-02.yaml under a 0644 prices is exactly 1 FILE_MODIFIED with EACCES, no FILE_MISSING",
     () => {
       const root = makeBook();
@@ -131,7 +130,7 @@ describe("a directory that can be listed but not searched (QE gap 1)", () => {
     TIMEOUT,
   );
 
-  it.skipIf(isRoot)(
+  it(
     "a ledgered docs/sub/x.txt under a 0644 docs is FILE_UNTRACKED docs/sub, then FILE_MISSING with the errno",
     () => {
       const root = makeBook();
@@ -157,7 +156,7 @@ describe("a directory that can be listed but not searched (QE gap 1)", () => {
     TIMEOUT,
   );
 
-  it.skipIf(isRoot)(
+  it(
     "a ledgered locked/x.txt under a 000 locked is FILE_UNTRACKED locked, then FILE_MISSING with the errno",
     () => {
       const root = makeBook();
