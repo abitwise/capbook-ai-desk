@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-104-qe | claude-code | claude-code |  | 2026-11-30T12:39:45.058Z |
+| cap-104-sec | claude-code | claude-code |  | 2026-11-30T12:54:34.552Z |
