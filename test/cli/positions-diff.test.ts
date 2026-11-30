@@ -1,8 +1,9 @@
 // CAP-062 T6: `capdesk positions diff [<a> <b>]` acceptance, criteria 1 to 12,
 // through the real run() with a fixed clock. Every case takes the NFR-10 snapshot
 // (file hashes, git HEAD and commit count) before and after and finds it equal.
-// The [scan] clauses (criteria 6, 7 and 12) wait for CAP-009, which carries their
-// tests (Dependencies, CAP-055 pattern); nothing here is skipped for them.
+// The [scan] clauses (criterion 6 second case, criterion 7 bullet 1, criterion 12
+// bullets 5 and 6) are carried by CAP-009, which merged second (Dependencies,
+// CAP-055 pattern): the tests named "[scan]" assert them through run().
 import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -82,6 +83,21 @@ function flipByte(root: string, s: Stored) {
 }
 
 const id16 = (s: Stored) => s.id.slice(7, 23);
+
+// The read-side scan's warnings (CAP-009, ADR-0011 gf-arch52 Q1): the finding's
+// `<CODE>: <message>`, file and hint, word for word from src/core/book/scan.ts.
+const modified = (file: string): Problem => ({
+  code: "OUT_OF_BAND_PENDING",
+  message: "FILE_MODIFIED: the file differs from its ledger entry",
+  file,
+  hint: "restore it from git, or record it with capdesk ledger adopt",
+});
+const untracked = (file: string): Problem => ({
+  code: "OUT_OF_BAND_PENDING",
+  message: "FILE_UNTRACKED: the entry is not in the ledger",
+  file,
+  hint: "the core manages this location: record it with capdesk ledger adopt, or remove it",
+});
 const DIFF_KEYS = ["accounts", "cash", "from", "positions", "to"];
 const LIST_KEYS = ["added", "changed", "removed"];
 
@@ -303,6 +319,17 @@ describe("criterion 6, second case: a byte-identical copy is one version", () =>
     expect((body.data as unknown as DiffData).from?.id).toBe(s1.id);
     expect(snapshot(root)).toEqual(before);
   });
+
+  it("[scan] warnings[] holds exactly 1 OUT_OF_BAND_PENDING for the scan's FILE_UNTRACKED on the copy", async () => {
+    const { root, s1, s2 } = bookV1V2();
+    const copy = `positions/0009-${id16(s1)}.yaml`;
+    put(root, copy, s1.bytes);
+    const before = snapshot(root);
+    const { code, body } = await diffJson(root, id16(s1), id16(s2));
+    expect(code).toBe(0);
+    expect(body.warnings).toEqual([untracked(copy)]);
+    expect(snapshot(root)).toEqual(before);
+  });
 });
 
 describe("criterion 7: the book's own references (no argument)", () => {
@@ -321,6 +348,19 @@ describe("criterion 7: the book's own references (no argument)", () => {
       },
     ]);
     expect(body.data).toEqual({});
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("[scan] a changed V1: warnings[] holds exactly 1 OUT_OF_BAND_PENDING for V1's path", async () => {
+    const { root, s1 } = bookV1V2();
+    flipByte(root, s1);
+    const before = snapshot(root);
+    const { code, body } = await diffJson(root);
+    expect(code).toBe(2);
+    expect(body.errors.map((e) => [e.code, e.file])).toEqual([
+      ["FILE_MODIFIED", s1.file],
+    ]);
+    expect(body.warnings).toEqual([modified(s1.file)]);
     expect(snapshot(root)).toEqual(before);
   });
 
@@ -704,6 +744,33 @@ describe("criterion 12: flags, profile and the book's state", () => {
     const d = body.data as unknown as DiffData;
     expect(d.from).toBeNull();
     expect(d.to.id).toBe(s1.id);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("[scan] an untracked file in a core-managed path exits 0 with exactly 1 OUT_OF_BAND_PENDING", async () => {
+    const { root } = bookV1V2();
+    const plain = await diffJson(root);
+    expect(plain.body.warnings).toEqual([]);
+    put(root, "prices/2026-11-27.yaml", new TextEncoder().encode("x: 1\n"));
+    const before = snapshot(root);
+    const { code, body } = await diffJson(root);
+    expect(code).toBe(0);
+    expect(body.data).toEqual(plain.body.data);
+    expect(body.warnings).toEqual([untracked("prices/2026-11-27.yaml")]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("[scan] the state.yaml hand edit: warnings[] holds exactly 1 OUT_OF_BAND_PENDING for its FILE_MODIFIED", async () => {
+    const { root, s1 } = bookV1V2();
+    writeFileSync(
+      path.join(root, STATE),
+      `policy: null\npositions: "${s1.id}"\n`,
+    );
+    const before = snapshot(root);
+    const { code, body } = await diffJson(root);
+    expect(code).toBe(0);
+    expect((body.data as unknown as DiffData).from).toBeNull();
+    expect(body.warnings).toEqual([modified(STATE)]);
     expect(snapshot(root)).toEqual(before);
   });
 });
