@@ -1,4 +1,8 @@
 ## Done (WIP unlimited)
+- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-005] Determinism primitives for canonical output and hashing  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-004] CI pipeline on the Node and OS matrix  (owner: Orchestrator, since: 2026-11-28)
