@@ -220,44 +220,52 @@ describe("QE CAP-070: more swap targets are refused and never read", () => {
     expect(h.bytesRead).toBe(0);
   });
 
-  it("never reads or follows a socket swapped in: the open error is rethrown, as other errnos are", async () => {
+  it("never reads or follows a socket swapped in: it is not a regular file (CAP-008 criterion 30)", async () => {
     // open(2) on a Unix socket fails (ENXIO on Linux, EOPNOTSUPP on macOS);
-    // the ticket rethrows every errno other than ELOOP and ENOENT.
+    // CAP-008 criterion 30 maps both to the not-regular problem.
     const dir = tempDir();
     const sock = path.join(dir, "s");
     const server = createServer();
     servers.push(server);
     await new Promise<void>((resolve) => server.listen(sock, resolve));
     const root = armed((p) => renameSync(sock, p));
-    let thrown: unknown;
-    let result: unknown;
-    try {
-      result = loadConfig(root);
-    } catch (err) {
-      thrown = err;
-    }
-    expect(result).toBeUndefined();
-    expect(["ENXIO", "EOPNOTSUPP"]).toContain(
-      (thrown as { code?: unknown }).code,
-    );
+    expect(loadConfig(root)).toEqual(REFUSED);
     expect(h.fds.size).toBe(0);
     expect(h.bytesRead).toBe(0);
   });
 });
 
 describe("QE CAP-070: the descriptor is closed on every path after the open", () => {
-  it("closes it when fstat throws, and rethrows that error", () => {
+  it("closes it when fstat throws", () => {
     const root = watched();
     h.fstatThrows = Object.assign(new Error("io"), { code: "EIO" });
-    expect(() => loadConfig(root)).toThrow(h.fstatThrows);
+    expect(loadConfig(root)).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: "CONFIG_INVALID",
+          message: "the config file cannot be read (EIO)",
+          file: CONFIG_FILE,
+        },
+      ],
+    });
     expect(h.opens).toBe(1);
     expect(h.closes).toBe(1);
   });
 
-  it("closes it when the read throws, and rethrows that error", () => {
+  it("closes it when the read throws", () => {
     const root = watched();
     h.readThrows = Object.assign(new Error("io"), { code: "EIO" });
-    expect(() => loadConfig(root)).toThrow(h.readThrows);
+    expect(loadConfig(root)).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: "CONFIG_INVALID",
+          message: "the config file cannot be read (EIO)",
+          file: CONFIG_FILE,
+        },
+      ],
+    });
     expect(h.opens).toBe(1);
     expect(h.closes).toBe(1);
   });

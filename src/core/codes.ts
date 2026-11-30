@@ -67,6 +67,16 @@ export const CODES = {
   APPROVAL_MODE_UNSUPPORTED: usage,
   APPROVAL_NOT_APPLICABLE: usage,
   APPROVAL_REQUIRED: usage,
+  // ADR-0004 gf-arch24 item 7, doctor (CAP-008).
+  CHAIN_BROKEN: usage,
+  FILE_UNTRACKED: usage,
+  INSTALL_DRIFT: usage,
+  OWNER_EDIT: usage,
+  UNCOMMITTED: usage,
+  // The version write cap (CAP-074): ADR-0006 "The write cap", ADR-0026 gf-arch39.
+  VERSION_TOO_LARGE: usage,
+  // ADR-0026 gf-arch22 item 3 (CAP-062).
+  REF_AMBIGUOUS: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

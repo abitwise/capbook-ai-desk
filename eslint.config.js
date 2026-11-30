@@ -32,7 +32,37 @@ const coreGlobals = [
     message:
       "Temporal.Now reads the clock; pass the time in (ADR-0002 rule 1, gf-arch13).",
   },
+  {
+    name: "WebSocket",
+    message: "No network in src/core (ADR-0002 rule 2, gf-arch26, NFR-08).",
+  },
+  {
+    name: "navigator",
+    message:
+      "Reads the locale and the host; pass values in (ADR-0002 rule 2, gf-arch26, NFR-01).",
+  },
+  {
+    name: "crypto",
+    message:
+      "Web Crypto global; hash with createHash from node:crypto (ADR-0002 rule 2, gf-arch26).",
+  },
+  ...[
+    ["File", "File.lastModified reads the clock"],
+    ["Event", "Event.timeStamp reads the clock"],
+    ["URL", "URL.createObjectURL makes a random value"],
+  ].map(([name, why]) => ({
+    name,
+    message: `${why}; banned in src/core (ADR-0002 rule 1, gf-arch40).`,
+  })),
 ];
+// The only host globals src/core may name (ADR-0002 rule 2, gf-arch40), declared for
+// no-undef. Refused unless listed; a new name needs an ADR-0002 amendment line.
+const coreHostGlobals = {
+  Buffer: "readonly",
+  TextEncoder: "readonly",
+  TextDecoder: "readonly",
+  process: "readonly",
+};
 const coreProperties = [
   ...[
     ["Date", "now"],
@@ -255,6 +285,16 @@ export default defineConfig(
     files: ["src/core/**/*.{ts,mts,cts}"],
     imports: [...coreImportsBase, ...processNamedImports],
   }),
+  // Host-global allow-list (ADR-0002 rule 2, gf-arch40): tseslint turns no-undef off for
+  // TypeScript, so it is turned on again for src/core only. tsconfig has no DOM lib, so
+  // host globals come only from @types/node, which the scope analyser does not read: a
+  // name not listed here is refused. A new name needs an ADR-0002 amendment line. The
+  // process ban in tiers (b) and (c) stays (gf-arch14); this only declares the name.
+  {
+    files: ["src/core/**/*.{ts,mts,cts}"],
+    languageOptions: { globals: coreHostGlobals },
+    rules: { "no-undef": "error" },
+  },
   tier({
     files: ["src/core/{context,artifacts}/**/*.{ts,mts,cts}"],
     imports: dataOnlyImports,

@@ -81,6 +81,23 @@ const APPROVAL = [
   "APPROVAL_REQUIRED",
 ];
 
+// The 5 doctor codes CAP-008 adds (ADR-0004 gf-arch24 item 7), each an exit-2
+// error. FILE_MODIFIED and FILE_MISSING are CAP-015's, reused.
+const CAP008 = [
+  "CHAIN_BROKEN",
+  "FILE_UNTRACKED",
+  "INSTALL_DRIFT",
+  "OWNER_EDIT",
+  "UNCOMMITTED",
+];
+
+// The version write cap (ADR-0006 "The write cap", ADR-0026 gf-arch39, CAP-074):
+// one exit-2 error.
+const WRITE_CAP = ["VERSION_TOO_LARGE"];
+
+// The ambiguous short reference (ADR-0026 gf-arch22 item 3, CAP-062): one exit-2 error.
+const CAP062 = ["REF_AMBIGUOUS"];
+
 interface Row {
   code: string;
   kind: string;
@@ -113,16 +130,41 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes and the 3 approval codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code and the CAP-062 code", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
     expect(CAP015).toHaveLength(4);
     expect(APPROVAL).toHaveLength(3);
-    expect(keys).toHaveLength(49);
+    expect(CAP008).toHaveLength(5);
+    expect(WRITE_CAP).toHaveLength(1);
+    expect(CAP062).toHaveLength(1);
+    expect(keys).toHaveLength(56);
     expect([...keys].sort()).toEqual(
-      [...SEED, ...CAP007, ...INPUT_FILE, ...CAP015, ...APPROVAL].sort(),
+      [
+        ...SEED,
+        ...CAP007,
+        ...INPUT_FILE,
+        ...CAP015,
+        ...APPROVAL,
+        ...CAP008,
+        ...WRITE_CAP,
+        ...CAP062,
+      ].sort(),
     );
+  });
+
+  it("criterion 27: has the 7 doctor codes as exit-2 errors, each documented once, and GIT_FAILED keeps exit 1", () => {
+    for (const code of [...CAP008, "FILE_MODIFIED", "FILE_MISSING"]) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        { code, kind: "error", exit: "2" },
+      ]);
+    }
+    expect(CODES.GIT_FAILED).toEqual({ kind: "error", exit: 1 });
   });
 
   it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
@@ -153,6 +195,33 @@ describe("code registry (criterion 5)", () => {
         { code, kind: "error", exit: "2" },
       ]);
     }
+  });
+
+  it("has VERSION_TOO_LARGE as an exit-2 error, documented once with its ADR-0026 hint", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    expect(CODES.VERSION_TOO_LARGE).toEqual({ kind: "error", exit: 2 });
+    expect(docRows().filter((r) => r.code === "VERSION_TOO_LARGE")).toEqual([
+      { code: "VERSION_TOO_LARGE", kind: "error", exit: "2" },
+    ]);
+    expect(doc).toContain(
+      "\n- `VERSION_TOO_LARGE`: a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)\n",
+    );
+    const line = doc
+      .split("\n")
+      .find((l) => l.startsWith("| `VERSION_TOO_LARGE` "));
+    const commands = (line ?? "").split("|")[4]?.trim();
+    expect(commands).toMatch(/^every command that writes a stored version/);
+    expect(line).toContain("ADR-0026 (gf-arch39)");
+  });
+
+  it("has REF_AMBIGUOUS as an exit-2 error, documented exactly once for positions diff", () => {
+    expect(CODES.REF_AMBIGUOUS).toEqual({ kind: "error", exit: 2 });
+    expect(docRows().filter((r) => r.code === "REF_AMBIGUOUS")).toEqual([
+      { code: "REF_AMBIGUOUS", kind: "error", exit: "2" },
+    ]);
   });
 
   it("has the 3 input-file codes as exit-2 errors with their ADR-0026 hints documented", () => {

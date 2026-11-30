@@ -6,7 +6,9 @@ import { fail, succeed, type CliResult } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
 import { escapeValue } from "../core/model/escape.js";
 import type { ApprovalInput } from "../core/book/approval.js";
+import { doctor } from "../core/book/doctor.js";
 import { initBook } from "../core/book/init.js";
+import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
 import type { Profile } from "../core/book/writer.js";
 
 export type { Profile };
@@ -49,9 +51,20 @@ export interface CommandSpec {
   mutates: boolean;
   /** The command's own flags; the globals are added by the CLI. */
   options: ParseArgsOptionsConfig;
-  positionals: { min: number; max: number };
+  /**
+   * The positional count: `min..max`, and when `counts` is given, only those
+   * counts (ADR-0007 gf-arch22). A count inside `min..max` that is not in
+   * `counts` is ARGUMENT_MISSING, checked in usage stage 3 from argv alone.
+   */
+  positionals: { min: number; max: number; counts?: readonly number[] };
   /** Unconditionally required flags, names without dashes (ADR-0007 gf-arch10). */
   requiredFlags?: readonly string[];
+  /**
+   * The command diagnoses the book (doctor, ADR-0026 gf-arch26): the book gate
+   * runs only the existence form of the book check, so no profile, scan or config
+   * check stops it; the command reports those faults itself.
+   */
+  diagnoses?: boolean;
   /**
    * The gf-arch20 predicate on the command's own parsed flags: true when this run
    * is a gated apply that needs the owner's approval (ADR-0012). Absent means not
@@ -110,8 +123,95 @@ export const initCommand: CommandSpec = {
   },
 };
 
+type Row = Record<string, string>;
+type Lists = { added: Row[]; removed: Row[]; changed: Row[] };
+
+/**
+ * One text line per field: `<name>: <value>`, or `<name>: <from> -> <to>` on a
+ * changed entry when the field changed. Every value goes through the value escape.
+ */
+function fieldsText(fields: readonly string[], row: Row, to?: Row): string {
+  return fields
+    .map((f) => {
+      const from = escapeValue(String(row[f]));
+      return to === undefined || to[f] === row[f]
+        ? `${f}: ${from}`
+        : `${f}: ${from} -> ${escapeValue(String(to[f]))}`;
+    })
+    .join(", ");
+}
+
+const DIFF_LISTS: readonly [string, readonly string[]][] = [
+  [
+    "positions",
+    ["account", "instrument", "quantity", "cost_basis", "currency"],
+  ],
+  ["cash", ["account", "currency", "amount"]],
+  ["accounts", ["account", "as_of"]],
+];
+
+/**
+ * `capdesk positions diff [<a> <b>]` (CAP-062): what changed between two position
+ * versions; with no argument, the head against its parent (ADR-0007 gf-arch22,
+ * ADR-0026 gf-arch22). A read: no lock, no --as-of, not gated.
+ */
+export const positionsDiffCommand: CommandSpec = {
+  name: DIFF_COMMAND,
+  summary: "Show what changed between two position versions",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  options: {},
+  positionals: { min: 0, max: 2, counts: [0, 2] },
+  run: (args) => diffPositions(args.book, args.asOf, args.positionals),
+  // One line per change in data order (positions, cash, accounts; added, removed,
+  // changed), each starting with fixed literal text. An empty diff is one line.
+  text: (result) => {
+    const lines: string[] = [];
+    for (const [list, fields] of DIFF_LISTS) {
+      const diff = result.data[list] as Lists;
+      for (const row of diff.added) {
+        lines.push(`${list} added: ${fieldsText(fields, row)}\n`);
+      }
+      for (const row of diff.removed) {
+        lines.push(`${list} removed: ${fieldsText(fields, row)}\n`);
+      }
+      for (const entry of diff.changed) {
+        const { from, to } = entry as unknown as { from: Row; to: Row };
+        lines.push(`${list} changed: ${fieldsText(fields, from, to)}\n`);
+      }
+    }
+    return lines.length === 0 ? "no changes\n" : lines.join("");
+  },
+};
+
+/** `capdesk doctor` (CAP-008): every change made around the core, with its code. */
+export const doctorCommand: CommandSpec = {
+  name: "doctor",
+  summary: "Report changes made to the book outside the core",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  diagnoses: true,
+  options: {},
+  positionals: { min: 0, max: 0 },
+  run: (args) => {
+    const { errors, data } = doctor(args.book);
+    const [first, ...rest] = errors;
+    return first === undefined
+      ? succeed("doctor", args.asOf, { ...data })
+      : fail("doctor", args.asOf, [first, ...rest], { ...data });
+  },
+  text: (result) =>
+    `no findings (${String(result.data.entries)} ledger entries, ${String(result.data.paths)} ledgered paths)\n`,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
-export const DEFAULT_COMMANDS: Registry = [initCommand];
+export const DEFAULT_COMMANDS: Registry = [
+  initCommand,
+  doctorCommand,
+  positionsDiffCommand,
+];
 
 function readVersion(): string {
   // Same relative path from src/cli and dist/cli.

@@ -173,10 +173,19 @@ describe("CAP-070: a swap after lstat is refused, never followed or blocked on",
     expect(h.closes).toBe(h.opens);
   });
 
-  it("any other open error is rethrown", () => {
+  it("any other open error is CONFIG_INVALID with its errno (CAP-008 R3)", () => {
     const root = book();
     h.openThrows = Object.assign(new Error("io"), { code: "EIO" });
-    expect(() => loadConfig(root)).toThrow(h.openThrows);
+    expect(loadConfig(root)).toEqual({
+      ok: false,
+      errors: [
+        {
+          code: "CONFIG_INVALID",
+          message: "the config file cannot be read (EIO)",
+          file: CONFIG_FILE,
+        },
+      ],
+    });
   });
 
   it("a regular config loads as before with one open and one close", () => {
