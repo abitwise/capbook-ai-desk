@@ -155,7 +155,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 7/8)
+## Ready (WIP 8/8)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
@@ -163,6 +163,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-102] Skip guard counts name-matched skips under -t, and every CI leg must report the same test total  (owner: BA/PM, since: 2026-11-30)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, host-time-zone Date methods  (owner: BA/PM, since: 2026-11-30)
 
 ## In Analysis (WIP 0/2)
 
@@ -170,10 +171,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Software Engineer, since: 2026-11-30)
+## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: QE/E2E, since: 2026-11-30)
 
 ## In Security/NFR (WIP 0/2)
 
