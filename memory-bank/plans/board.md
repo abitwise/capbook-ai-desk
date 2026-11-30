@@ -155,14 +155,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 7/8)
+## Ready (WIP 6/8)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-088] The commit step counts HEAD's ledger past 1 MiB - no hand edit swept into a capdesk commit (committedCount)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: BA/PM, since: 2026-11-30)
-- [CAP-098] src/core lint: no type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry; no-require-imports pin  (owner: BA/PM, since: 2026-11-30)
 
 ## In Analysis (WIP 0/2)
 
@@ -172,11 +171,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Development (WIP 1/3)
-- [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Software Engineer, since: 2026-11-30)
+- [CAP-098] src/core lint: no type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry; no-require-imports pin  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 1/4)
 - [CAP-096] src/core lint: no import-equals alias, no wrapped or renamed process, no WeakRef subclass  (owner: Human owner, since: 2026-11-30)

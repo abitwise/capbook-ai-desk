@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-093-dev2 | claude-code | claude-code | senior | 2026-11-30T10:12:25.247Z |
-| cap-098-tl | claude-code | claude-code |  | 2026-11-30T10:14:36.746Z |
+| cap-093-sec2 | claude-code | claude-code |  | 2026-11-30T10:20:17.420Z |
+| cap-098-dev | claude-code | claude-code | mid | 2026-11-30T10:20:17.454Z |
