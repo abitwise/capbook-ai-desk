@@ -71,6 +71,15 @@ export function escapeValue(s: string): string {
   return textEscape(s, false);
 }
 
+/**
+ * The quoted form, for a free-text value in a text line with more than one
+ * `label: value` field (ADR-0007 Output, gf-arch51): `"`, the value escape of the
+ * value after each `\` is written `\\` and each `"` is written `\"`, then `"`.
+ */
+export function quoteValue(s: string): string {
+  return `"${escapeValue(s.replaceAll("\\", "\\\\").replaceAll('"', '\\"'))}"`;
+}
+
 /** The document pass, over a whole stdout or stderr text: the value escape, keeping LF and tab. */
 export function escapeDocument(s: string): string {
   return textEscape(s, true);

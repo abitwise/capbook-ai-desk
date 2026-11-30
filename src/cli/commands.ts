@@ -5,7 +5,7 @@ import path from "node:path";
 import type { ParseArgsOptionsConfig } from "node:util";
 import { fail, succeed, type CliResult } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
-import { escapeValue } from "../core/model/escape.js";
+import { escapeValue, quoteValue } from "../core/model/escape.js";
 import type { ApprovalInput } from "../core/book/approval.js";
 import { CHECK_ERRORS_MAX } from "../core/book/config.js";
 import { doctor } from "../core/book/doctor.js";
@@ -276,7 +276,8 @@ export const ledgerAdoptCommand: CommandSpec = {
 
 /**
  * Refusal data of the capped policy check (ADR-0007 gf-arch42): the cut line
- * directly after the last error line, then each kept SLEEVE_IN_USE pair.
+ * directly after the last error line, then each kept SLEEVE_IN_USE pair, both
+ * values in the quoted form (gf-arch51).
  */
 function policyRefusalText(result: CliResult): string {
   const { errors_total: total, sleeves_in_use: pairs } = result.data;
@@ -288,7 +289,7 @@ function policyRefusalText(result: CliResult): string {
     ? pairs
         .map(
           (p: { instrument?: unknown; sleeve?: unknown }) =>
-            `  instrument: ${escapeValue(String(p.instrument))}, sleeve: ${escapeValue(String(p.sleeve))}\n`,
+            `  instrument: ${quoteValue(String(p.instrument))}, sleeve: ${quoteValue(String(p.sleeve))}\n`,
         )
         .join("")
     : "";
