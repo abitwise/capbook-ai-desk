@@ -39,8 +39,14 @@ import {
   socketAt,
   testWrite,
 } from "../helpers/doctor.js";
+import {
+  createNonUtf8Names,
+  entriesStartingWithF,
+  fakeNamesEnv,
+  FE,
+  FF,
+} from "../helpers/non-utf8.js";
 
-const linux = process.platform === "linux";
 const LF = "\n";
 const LEDGER = ".capdesk/ledger.jsonl";
 const CONFIG = ".capdesk/config.yaml";
@@ -701,15 +707,31 @@ describe("CAP-008 doctor: the result (criteria 21 to 23)", () => {
     TIMEOUT,
   );
 
-  it.runIf(linux)(
+  it(
     "criterion 23: names that are not UTF-8 are FILE_UNTRACKED with U+FFFD, ordered by raw bytes",
     () => {
       const root = makeBook();
-      for (const b of [0xff, 0xfe]) {
-        writeFileSync(
-          Buffer.concat([Buffer.from(`${root}/`), Buffer.from([0x66, b])]),
-          "x",
+      const outcome = createNonUtf8Names(root);
+      // CAP-099: on every leg, the same claim through the fake-names seam, where a fresh
+      // book lists 66 FF then 66 FE with no such file on disk.
+      const seam = makeBook();
+      const s = doctorJson(seam, fakeNamesEnv(seam, [FF, FE]));
+      const fffd = `f${String.fromCodePoint(0xfffd)}`;
+      expect(s.errors.map((e) => [e.code, e.file])).toEqual([
+        ["FILE_UNTRACKED", fffd],
+        ["FILE_UNTRACKED", fffd],
+      ]);
+      for (const e of s.errors) {
+        expect(e.message).toBe(
+          "the entry is not in the ledger; its name is not valid UTF-8",
         );
+      }
+      expect(doctorJson(seam, fakeNamesEnv(seam, [FE])).errors).toEqual([
+        s.errors[0],
+      ]);
+      if (outcome === "refused") {
+        expect(entriesStartingWithF(root)).toEqual([]);
+        return;
       }
       const r = doctorJson(root);
       const shown = `f${String.fromCodePoint(0xfffd)}`;
@@ -727,7 +749,10 @@ describe("CAP-008 doctor: the result (criteria 21 to 23)", () => {
         Buffer.concat([Buffer.from(`${root}/`), Buffer.from([0x66, 0xff])]),
       );
       expect(doctorJson(root).errors).toEqual([r.errors[0]]);
+      // On a volume that accepts the names, the seam gives exactly the real findings.
+      expect(s.errors).toEqual(r.errors);
     },
+    TIMEOUT,
   );
 
   it("criterion 23: the name is only in file, and the three untracked hints differ", () => {
