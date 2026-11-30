@@ -170,10 +170,13 @@ function readFault(read: Exclude<ReadBookFileResult, { ok: true }>): string {
  * the book read (ADR-0004 gf-arch24 item 2): each component listed and lstat-ed,
  * opened without following a link or blocking, bounded. Also gives the
  * `git.autocommit` doctor uses: the parsed boolean, otherwise true (item 4).
+ * A valid config also gives the bytes read, so `ledger adopt` records the
+ * bytes this check validated with no second read (ADR-0011 gf-arch52 rule 7).
  */
 export function readConfig(root: string): {
   result: ConfigResult;
   autocommit: boolean;
+  bytes?: Uint8Array;
 } {
   const read = readBookFile(root, CONFIG_FILE, BOOK_FILE_MAX_BYTES);
   if (!read.ok) return { result: fileFault(readFault(read)), autocommit: true };
@@ -200,9 +203,11 @@ export function readConfig(root: string): {
   const autocommit = has(value, ["git", "autocommit"])
     ? (value as { git: { autocommit: unknown } }).git.autocommit
     : undefined;
+  const result = checkConfig(value);
   return {
-    result: checkConfig(value),
+    result,
     autocommit: typeof autocommit === "boolean" ? autocommit : true,
+    ...(result.ok ? { bytes: read.bytes } : {}),
   };
 }
 

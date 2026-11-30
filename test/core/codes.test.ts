@@ -98,6 +98,10 @@ const WRITE_CAP = ["VERSION_TOO_LARGE"];
 // The ambiguous short reference (ADR-0026 gf-arch22 item 3, CAP-062): one exit-2 error.
 const CAP062 = ["REF_AMBIGUOUS"];
 
+// Out-of-band edits and ledger adopt (ADR-0011 gf-arch52 Q1 and Q3, CAP-009):
+// one warning and one exit-2 error.
+const CAP009 = ["OUT_OF_BAND_PENDING", "NOT_ADOPTABLE"];
+
 interface Row {
   code: string;
   kind: string;
@@ -130,7 +134,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code and the CAP-062 code", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code and the 2 CAP-009 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -139,7 +143,8 @@ describe("code registry (criterion 5)", () => {
     expect(CAP008).toHaveLength(5);
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
-    expect(keys).toHaveLength(56);
+    expect(CAP009).toHaveLength(2);
+    expect(keys).toHaveLength(58);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -150,6 +155,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP008,
         ...WRITE_CAP,
         ...CAP062,
+        ...CAP009,
       ].sort(),
     );
   });
@@ -257,7 +263,12 @@ describe("code registry (criterion 5)", () => {
     const warnings = keys.filter(
       (k) => CODES[k as keyof typeof CODES].kind === "warning",
     );
-    expect(warnings).toEqual(["DISPATCH_FORCED", "LOCK_BROKEN", "NO_CHANGE"]);
+    expect(warnings).toEqual([
+      "DISPATCH_FORCED",
+      "LOCK_BROKEN",
+      "NO_CHANGE",
+      "OUT_OF_BAND_PENDING",
+    ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
     expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);
   });

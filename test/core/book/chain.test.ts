@@ -344,3 +344,70 @@ describe("checkChain rule f, the HEAD prefix (CAP-008 T2)", () => {
     expect(three()[0]?.prev).toBe(GENESIS_PREV);
   });
 });
+
+// ADR-0002 and ADR-0004 gf-arch54 (Architect note e1ded031, tests c to e): rule
+// c through the escape pass. The good line is entryLine's, the member escaped;
+// the bad line holds the member raw, and its hash is still that of the
+// canonical body, so only rule c fails. These go red if the pass drops a range
+// or the u flag. Members are built from their code point (CAP-055).
+describe("rule c through the escape pass (gf-arch54)", () => {
+  const cases: [
+    string,
+    number,
+    string,
+    (raw: string) => Partial<Pick<LedgerEntry, "approval" | "command">>,
+  ][] = [
+    [
+      "(c) U+00AD in command",
+      0xad,
+      `${BS}u00ad`,
+      (raw) => ({ command: `test${raw}write` }),
+    ],
+    [
+      "(d) U+E0001 in command",
+      0xe0001,
+      `${BS}udb40${BS}udc01`,
+      (raw) => ({ command: `test${raw}write` }),
+    ],
+    [
+      "(e) U+2028 in an approval instruction",
+      0x2028,
+      `${BS}u2028`,
+      (raw) => ({
+        approval: buildApproval(
+          `yes${raw}go`,
+          [{ kind: "positions", id: "a" }],
+          "chat",
+        ),
+      }),
+    ],
+  ];
+  for (const [label, cp, escaped, extra] of cases) {
+    it(`${label}: escaped gives no finding; raw gives CHAIN_BROKEN at line 3 only`, () => {
+      const raw = String.fromCodePoint(cp);
+      const [e1, e2] = three();
+      const e3 = entry(e2, [file("b.txt")], extra(raw));
+      const good = entryLine(e3).slice(0, -1);
+      expect(good).toContain(escaped);
+      expect(good).not.toContain(raw);
+      const ok = checkChain(withLine3(good), null);
+      expect(ok.ok).toBe(true);
+      expect(text([e1 as LedgerEntry, e2 as LedgerEntry, e3])).toBe(
+        `${text([e1 as LedgerEntry, e2 as LedgerEntry])}${good}\n`,
+      );
+      const bad = good.replace(escaped, raw);
+      expect(bad).not.toBe(good);
+      // The same value, so rule d (the hash of the canonical body) still holds.
+      expect(JSON.parse(bad)).toEqual(JSON.parse(good));
+      expect(checkChain(withLine3(bad), null)).toEqual({ ok: false, line: 3 });
+      // A fourth good line after it does not move the finding.
+      const e4 = entry(e3, [file("c.txt")]);
+      expect(
+        checkChain(
+          enc(`${text([e1, e2] as LedgerEntry[])}${bad}\n${entryLine(e4)}`),
+          null,
+        ),
+      ).toEqual({ ok: false, line: 3 });
+    });
+  }
+});

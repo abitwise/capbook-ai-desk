@@ -8,11 +8,18 @@ import { byCodeUnit } from "../model/order.js";
 import type { Problem } from "../result.js";
 import { replay } from "./chain.js";
 import { BOOK_FILE_MAX_BYTES, readConfig } from "./config.js";
-import { headBlob, headState } from "./git.js";
-import { bareSha256 } from "./ledger.js";
+import {
+  HEAD_LEDGER_SLACK_BYTES,
+  headBlob,
+  headLedger,
+  headState,
+} from "./git.js";
+import { bareSha256, type LedgerEntry } from "./ledger.js";
 import { LEDGER_FILE, spellingFault } from "./paths.js";
 import { hashBookFile, readBookFile } from "./read.js";
-import { orderFindings, scanBook, type Finding } from "./scan.js";
+import { orderFindings, scanBook, stripFinding, type Finding } from "./scan.js";
+
+type HeadState = ReturnType<typeof headState>["state"];
 
 export const INSTALL_FILE = ".capdesk/install.json";
 
@@ -160,43 +167,78 @@ function uncommitted(file: string): Finding {
   };
 }
 
-/** Diagnoses the book at `root`. Takes no lock, writes nothing, never throws on book content. */
-export function doctor(root: string): DoctorResult {
-  // 1. git: HEAD's state and its ledger blob.
+export interface OutOfBandScan {
+  head: HeadState;
+  /** A git read failed or timed out; rule f was skipped. */
+  gitFailed: boolean;
+  /** The intact chain's entries, or null when CHAIN_BROKEN was found. */
+  chain: { entries: LedgerEntry[] } | null;
+  /** CHAIN_BROKEN first, then every other finding (INSTALL_DRIFT included) by orderFindings. */
+  findings: Finding[];
+}
+
+/**
+ * The doctor scan that doctor, step 2a, the read-side hook and `ledger adopt`
+ * share (ADR-0004 gf-arch24 and gf-arch52; ADR-0011 gf-arch24). No config
+ * check and no UNCOMMITTED. Reads only; never throws on book content. `slack`
+ * is rule f's threshold (step 5).
+ */
+export function outOfBandScan(
+  root: string,
+  slack: number = HEAD_LEDGER_SLACK_BYTES,
+): OutOfBandScan {
+  // 1. git: HEAD's state.
   const head = headState(root);
   let gitFailed = head.state === "failed";
-  let headBytes: Uint8Array | null = null;
-  if (head.state === "commit") {
-    const blob = headBlob(root, LEDGER_FILE);
-    if (blob.state === "blob") headBytes = blob.bytes;
-    if (blob.state === "failed") gitFailed = true;
-  }
-  // 2. The config, through the book read.
-  const config = readConfig(root);
-  const configFindings = config.result.ok ? [] : config.result.errors;
-  // 3. The install list.
-  const install = checkInstall(root);
-  // 4. The ledger and the scan. ADR-0004 gf-arch32: the ledger keeps no bound,
-  // because it grows by design, so the largest bound the reader takes is passed.
+  // 2. The ledger. ADR-0004 gf-arch32: it keeps no bound, because it grows by
+  // design, so the largest bound the reader takes is passed. Read before HEAD's
+  // ledger, because the prefix proof needs its bytes.
   const ledger = readBookFile(root, LEDGER_FILE, Number.MAX_SAFE_INTEGER);
+  // 3. Rule f (gf-arch52). A2: a ledger the read could not return counts as
+  // 0 bytes here; the scan reports it first.
+  let headBytes: Uint8Array | null | "too-short" = null;
+  if (head.state === "commit") {
+    const disk = ledger.ok ? ledger.bytes : new Uint8Array();
+    const at = headLedger(root, disk, slack);
+    if (at.state === "blob") headBytes = at.bytes;
+    else if (at.state === "too-short") headBytes = "too-short";
+    else if (at.state === "failed") gitFailed = true;
+  }
+  // 4. The install list, then the scan.
+  const install = checkInstall(root);
   const scan = scanBook(root, {
     ledger,
     headBytes,
     installIgnored: install.ignored,
   });
-  const chainFindings = scan.findings.filter((f) => f.code === "CHAIN_BROKEN");
-  const rest = [
-    ...scan.findings.filter((f) => f.code !== "CHAIN_BROKEN"),
-    ...install.findings,
+  const findings = [
+    ...scan.findings.filter((f) => f.code === "CHAIN_BROKEN"),
+    ...orderFindings([
+      ...scan.findings.filter((f) => f.code !== "CHAIN_BROKEN"),
+      ...install.findings,
+    ]),
   ];
-  // 5. UNCOMMITTED: only on an intact chain, under autocommit, when git can read.
+  return { head: head.state, gitFailed, chain: scan.chain, findings };
+}
+
+/** Diagnoses the book at `root`. Takes no lock, writes nothing, never throws on book content. */
+export function doctor(root: string): DoctorResult {
+  // 1. The shared scan: git, the ledger, rule f, the install list.
+  const scan = outOfBandScan(root);
+  let gitFailed = scan.gitFailed;
+  // 2. The config, through the book read.
+  const config = readConfig(root);
+  const configFindings = config.result.ok ? [] : config.result.errors;
+  const chainFindings = scan.findings.filter((f) => f.code === "CHAIN_BROKEN");
+  const rest = scan.findings.filter((f) => f.code !== "CHAIN_BROKEN");
+  // 3. UNCOMMITTED: only on an intact chain, under autocommit, when git can read.
   const state = scan.chain === null ? null : replay(scan.chain.entries);
   if (state !== null && config.autocommit && !gitFailed) {
     const pass: Finding[] = [];
     for (const file of [...state.keys()].sort(byCodeUnit)) {
       const want = state.get(file);
       if (want === undefined) continue;
-      if (head.state === "unborn") {
+      if (scan.head === "unborn") {
         if (want.op === "write") pass.push(uncommitted(file));
         continue;
       }
@@ -214,21 +256,12 @@ export function doctor(root: string): DoctorResult {
     }
     rest.push(...pass);
   }
-  // 6. The result, in item 6's order; `blocking` and `raw` are dropped.
-  const strip = ({
-    blocking: _b,
-    raw: _r,
-    ...problem
-  }: Finding): Problem<ErrorCode> => {
-    void _b;
-    void _r;
-    return problem;
-  };
+  // 4. The result, in item 6's order; `blocking` and `raw` are dropped.
   const errors: Problem<ErrorCode>[] = [
     ...(gitFailed ? [GIT_FAILED] : []),
-    ...chainFindings.map(strip),
+    ...chainFindings.map(stripFinding),
     ...configFindings,
-    ...orderFindings(rest).map(strip),
+    ...orderFindings(rest).map(stripFinding),
   ];
   const paths =
     state === null

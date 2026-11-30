@@ -23,7 +23,9 @@ import {
   type ApprovalInput,
   type ApprovalItem,
 } from "./approval.js";
-import { loadConfig, type Config } from "./config.js";
+import { checkAdoptPaths } from "./adopt.js";
+import { readConfig, type Config } from "./config.js";
+import { outOfBandScan } from "./doctor.js";
 import { commitBook } from "./git.js";
 import {
   appendEntry,
@@ -38,6 +40,7 @@ import {
 import { releaseLock, takeLock } from "./lock.js";
 import { notABook } from "./open.js";
 import { pathProblems } from "./paths.js";
+import { stripFinding, type Finding } from "./scan.js";
 
 /** M0 profiles; M2 adds `monitor` and the design 10.4 path table. */
 export type Profile = "interactive" | "readonly";
@@ -271,6 +274,13 @@ export type BuildOrUnchanged = (
   config: Config,
 ) => ChangeSet | { errors: Errors } | { unchanged: Problem<WarningCode> };
 
+/** The one warning of a write refused at step 2a (ADR-0011 gf-arch52 Q1). */
+export const OUT_OF_BAND_PENDING: Problem<WarningCode> = {
+  code: "OUT_OF_BAND_PENDING",
+  message: "nothing was written: changes made outside capdesk are pending",
+  hint: "run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again",
+};
+
 /** The warning for a change equal to the head: nothing is written. CAP-010 reuses it. */
 export const NO_CHANGE: Problem<WarningCode> = {
   code: "NO_CHANGE",
@@ -294,6 +304,34 @@ function onLockedBook<R>(
     instruction: string | undefined,
   ) => R,
 ): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
+  return onLocked(root, ctx, "write", (locked) =>
+    step(locked.config, locked.warnings, locked.instruction),
+  );
+}
+
+/** What a locked step gets: the checked config and approval, and the scan. */
+interface Locked {
+  config: Config;
+  warnings: Problem<WarningCode>[];
+  instruction: string | undefined;
+  /** The step 2a scan's findings (adopt mode: every finding, chain intact). */
+  findings: Finding[];
+  /** The bytes the config check read and validated. */
+  configBytes: Uint8Array;
+}
+
+/**
+ * onLockedBook's body. "write" refuses on any blocking finding at step 2a.
+ * "adopt" (ADR-0011 gf-arch52 Q3, ADR-0026 order) skips that refusal, refuses
+ * on CHAIN_BROKEN alone with no OUT_OF_BAND_PENDING, always runs the approval
+ * check (adopt is always gated), and hands the step every finding.
+ */
+function onLocked<R>(
+  root: string,
+  ctx: WriteContext,
+  mode: "write" | "adopt",
+  step: (locked: Locked) => R,
+): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
   const notBook = notABook(root);
   if (notBook) return { ok: false, errors: notBook, warnings: [] };
   const denied = profileDenied(ctx.profile);
@@ -302,18 +340,42 @@ function onLockedBook<R>(
   if (!locked.ok) return { ok: false, errors: locked.errors, warnings: [] };
   const { warnings } = locked;
   try {
-    // CAP-009 inserts ADR-0011 step 2a (the out-of-band scan) here.
-    const loaded = loadConfig(root);
-    if (!loaded.ok) return { ok: false, errors: loaded.errors, warnings };
+    // Step 2a (ADR-0011 gf-arch24, gf-arch52 Q1): the doctor scan. Any blocking
+    // finding refuses the write, in doctor's order with no cap; a git failure
+    // never refuses (rule f is skipped).
+    const { findings } = outOfBandScan(root);
+    const [pending, ...more] = findings
+      .filter((f) =>
+        mode === "adopt" ? f.code === "CHAIN_BROKEN" : f.blocking,
+      )
+      .map(stripFinding);
+    if (pending !== undefined) {
+      return {
+        ok: false,
+        errors: [pending, ...more],
+        warnings:
+          mode === "adopt" ? warnings : [...warnings, OUT_OF_BAND_PENDING],
+      };
+    }
+    const read = readConfig(root);
+    if (!read.result.ok) {
+      return { ok: false, errors: read.result.errors, warnings };
+    }
     // Group 4 (ADR-0026 gf-arch13): the approval check, before the build. It
     // sits here so every writer on this path runs it (Security/NFR M1).
     let instruction: string | undefined;
-    if (ctx.approval !== undefined) {
-      const read = readInstruction(ctx.approval.input);
-      if (!read.ok) return { ok: false, errors: [read.error], warnings };
-      instruction = read.instruction;
+    if (ctx.approval !== undefined || mode === "adopt") {
+      const checked = readInstruction(ctx.approval?.input);
+      if (!checked.ok) return { ok: false, errors: [checked.error], warnings };
+      instruction = checked.instruction;
     }
-    return step(loaded.config, warnings, instruction);
+    return step({
+      config: read.result.config,
+      warnings,
+      instruction,
+      findings,
+      configBytes: read.bytes ?? new Uint8Array(),
+    });
   } finally {
     releaseLock(locked.lock);
   }
@@ -380,5 +442,40 @@ export function applyChangesOrUnchanged(
       };
     }
     return writeBuilt(root, ctx, config, warnings, instruction, built);
+  });
+}
+
+/**
+ * `ledger adopt` (ADR-0011 gf-arch52 Q3): onLockedBook in adopt mode, then the
+ * path check, then steps 3 to 5 with exactly the bytes the check read and
+ * validated, and one adopt item per path from those bytes (ADR-0012). The
+ * caller's approval items are not used.
+ */
+export function adoptPaths(
+  root: string,
+  ctx: WriteContext,
+  paths: readonly string[],
+): WriteResult {
+  return onLocked(root, ctx, "adopt", (locked) => {
+    const checked = checkAdoptPaths(
+      root,
+      paths,
+      locked.findings,
+      locked.configBytes,
+    );
+    if (!checked.ok) {
+      return { ok: false, errors: checked.errors, warnings: locked.warnings };
+    }
+    return writeBuilt(
+      root,
+      {
+        ...ctx,
+        approval: { input: ctx.approval?.input, items: () => checked.items },
+      },
+      locked.config,
+      locked.warnings,
+      locked.instruction,
+      checked.changes,
+    );
   });
 }

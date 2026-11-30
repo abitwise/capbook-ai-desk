@@ -8,7 +8,7 @@ import type { CommandSpec } from "../../src/cli/commands.js";
 import { run, type Io } from "../../src/cli/main.js";
 import { configYaml, loadConfig } from "../../src/core/book/config.js";
 import { succeed } from "../../src/core/result.js";
-import { HOST, makeBook, NOW } from "../helpers/book.js";
+import { HOST, makeBook, NOW, recordHandEdit } from "../helpers/book.js";
 
 const io: Io = {
   now: new Date(NOW),
@@ -53,6 +53,9 @@ interface Envelope {
 function bookWith(text: string) {
   const book = makeBook();
   writeFileSync(path.join(book, ".capdesk/config.yaml"), text);
+  // CAP-009 class B: the hand edit is recorded, so the read-side scan adds no
+  // OUT_OF_BAND_PENDING warning and the rendering under test is unchanged.
+  recordHandEdit(book, ".capdesk/config.yaml");
   const loaded = loadConfig(book);
   if (loaded.ok) throw new Error("expected a refusal");
   return { book, expected: loaded.errors };

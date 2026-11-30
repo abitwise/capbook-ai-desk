@@ -32,6 +32,22 @@ export function unapprovedEntries(
   return entries.filter((entry) => {
     // init's layout entry holds no owner content (ADR-0012).
     if (entry.seq === 1 && entry.command === "init") return false;
+    // G1 (CAP-009, ADR-0011 gf-arch52): a `ledger adopt` entry needs an adopt
+    // item `<path>@sha256:<hex>` for every path it writes, whatever the path's
+    // class; an item of another kind does not count, and a delete is never adopted.
+    if (entry.command === "ledger adopt") {
+      const adopted = new Set(
+        (entry.approval?.items ?? [])
+          .filter((i) => i.kind === "adopt")
+          .map((i) => i.id),
+      );
+      return entry.files.some(
+        (file) =>
+          file.op !== "write" ||
+          file.sha256 === null ||
+          !adopted.has(`${file.path}@sha256:${file.sha256}`),
+      );
+    }
     const named = new Set((entry.approval?.items ?? []).map((i) => i.id));
     return entry.files.some((file) => {
       const name = nameFor(file);

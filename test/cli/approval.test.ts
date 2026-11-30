@@ -20,6 +20,7 @@ import {
   ledger,
   makeBook,
   NOW,
+  recordHandEdit,
   snapshot,
   tempDir,
 } from "../helpers/book.js";
@@ -208,6 +209,9 @@ describe("criterion 4: approval_mode other than chat", () => {
         git: { autocommit: true },
       }),
     );
+    // CAP-009 class A: the hand edit is recorded, so step 2a passes and the
+    // config check under test runs.
+    recordHandEdit(root, ".capdesk/config.yaml");
     return root;
   }
   const expected = {

@@ -106,7 +106,8 @@ const { readHeads, readVersion, STATE_YAML } =
   await import("../../../src/core/book/versions.js");
 const { storeScopedVersion } =
   await import("../../../src/core/positions/store.js");
-const { makeBook, HOST, NOW, git } = await import("../../helpers/book.js");
+const { makeBook, HOST, NOW, git, recordHandEdit } =
+  await import("../../helpers/book.js");
 const { put, writeState, storeVersion, v1, importOrigin } =
   await import("../../helpers/versions.js");
 
@@ -375,6 +376,8 @@ describe("too-large through every caller", { timeout: 30_000 }, () => {
           const first = storeScopedVersion(book, ctx, change("2026-11-01"));
           if (!first.ok || first.file === undefined) throw new Error("setup");
           truncateSync(join(book, first.file), 64 * 1024 * 1024);
+          // CAP-009 class A: the hand edit is recorded, so step 2a passes.
+          recordHandEdit(book, first.file);
           const before = stamp(book);
           const r = storeScopedVersion(book, ctx, change("2026-11-02"));
           expect(r).toMatchObject({
@@ -402,6 +405,8 @@ describe("too-large through every caller", { timeout: 30_000 }, () => {
         const book = makeBook();
         try {
           truncateSync(join(book, STATE_YAML), 65537);
+          // CAP-009 class A: the hand edit is recorded, so step 2a passes.
+          recordHandEdit(book, STATE_YAML);
           const before = stamp(book);
           const r = storeScopedVersion(book, ctx, change("2026-11-01"));
           expect(r).toMatchObject({

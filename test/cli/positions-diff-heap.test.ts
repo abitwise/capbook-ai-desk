@@ -21,10 +21,12 @@ const DIST = (rel: string) =>
   pathToFileURL(path.resolve(import.meta.dirname, "../../dist", rel)).href;
 
 // The fixture builder runs in its own child (heap 4096 MiB), so the test worker
-// never holds a 16 MiB version. It places the files by hand.
+// never holds a 16 MiB version. It places the files by hand and records them in
+// the ledger (CAP-009).
 const BUILDER = `
-const [{ serializeVersion }, fs, path] = await Promise.all([
+const [{ serializeVersion }, ledger, fs, path] = await Promise.all([
   import(${JSON.stringify(DIST("core/positions/version.js"))}),
+  import(${JSON.stringify(DIST("core/book/ledger.js"))}),
   import("node:fs"), import("node:path")]);
 const { root, bound, smallBound } = JSON.parse(process.argv[1]);
 const L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -74,6 +76,15 @@ put(f2, v2.bytes);
 const pad = (text) => text + "#" + "x".repeat(smallBound - Buffer.byteLength(text) - 2) + "\\n";
 put(".capdesk/state.yaml", pad('policy: null\\npositions: "' + v2.id + '"\\n'));
 put(".capdesk/config.yaml", pad(fs.readFileSync(path.join(root, ".capdesk/config.yaml"), "utf8")));
+// The hand-placed files are recorded as one ledger entry (command "test record",
+// as test/helpers/book.ts recordHandEdit does), so CAP-009's read-side scan finds
+// the book consistent and adds no warning. It runs here, so the worker never holds
+// a 16 MiB version.
+const files = [f1, f2, ".capdesk/state.yaml", ".capdesk/config.yaml"].map((rel) =>
+  ({ op: "write", path: rel, sha256: ledger.bareSha256(fs.readFileSync(path.join(root, rel))) }));
+ledger.appendEntry(root, ledger.makeEntry(ledger.readLedger(root).at(-1), {
+  at: "2026-11-28T12:00:00.000Z", command: "test record", profile: "interactive",
+  run: null, files }));
 process.stdout.write(JSON.stringify({ v1: { id: v1.id, file: f1, rows: v1.rows,
   accounts: v1.accounts, row: v1.row }, v2: { id: v2.id, file: f2, rows: v2.rows,
   accounts: v2.accounts, row: v2.row } }));

@@ -11,7 +11,13 @@ import type { CommandSpec } from "../../src/cli/commands.js";
 import { run, type Io } from "../../src/cli/main.js";
 import { readHeads, STATE_YAML } from "../../src/core/book/versions.js";
 import { fail, succeed } from "../../src/core/result.js";
-import { HOST, makeBook, NOW, snapshot } from "../helpers/book.js";
+import {
+  HOST,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  snapshot,
+} from "../helpers/book.js";
 
 const io: Io = {
   now: new Date(NOW),
@@ -55,6 +61,9 @@ const FIXTURE =
 function bookWith(text: string): string {
   const book = makeBook();
   writeFileSync(path.join(book, STATE_YAML), text);
+  // CAP-009 class B: the hand edit is recorded, so the read-side scan adds no
+  // OUT_OF_BAND_PENDING warning and the rendering under test is unchanged.
+  recordHandEdit(book, STATE_YAML);
   return book;
 }
 

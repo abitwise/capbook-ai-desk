@@ -5,6 +5,11 @@
 // into a result is seen. EACCES stands for mode 0300 (Security's probe fails at
 // readdir of the folder with EACCES), plus EIO and ESTALE, and malformed codes that
 // must become UNKNOWN. A seam, not a permission fixture: no chmod, no skip.
+// A guarded write runs CAP-009's step 2a scan before the store's own logic, and
+// that scan lists the folder too (its walk, and the locate of each ledgered file
+// it hashes). Criterion 1 is about the store's own listings, so its arm lets the
+// scan's listings pass first (armAfterScan); the scan's own refusal on a folder
+// that stays unlistable is pinned in cap009-cap082.test.ts.
 // Callers: storeScopedVersion, nextNumber, readVersion, checkRef, resolveRef and
 // `positions diff` (no argument and two arguments), in-process through `run`.
 import { describe, expect, it, vi, beforeEach } from "vitest";
@@ -13,14 +18,27 @@ import { readdirSync, rmSync, symlinkSync } from "node:fs";
 
 type RealFs = typeof import("node:fs");
 
-const rec = vi.hoisted(() => ({ readdir: new Map<string, string>() }));
+const rec = vi.hoisted(() => ({
+  readdir: new Map<string, string>(),
+  /** Listings of the path that still pass through before the fault starts. */
+  pass: new Map<string, number>(),
+  /** When set, listings of `key` are counted (see scanListings). */
+  count: undefined as { key: string; n: number } | undefined,
+}));
 
 vi.mock("node:fs", async (importOriginal) => {
   const real = await importOriginal<RealFs>();
   const wrapped = {
     ...real,
     readdirSync: ((p: string, ...rest: unknown[]) => {
-      const code = rec.readdir.get(String(p));
+      const key = String(p);
+      if (rec.count?.key === key) rec.count.n += 1;
+      const pass = rec.pass.get(key) ?? 0;
+      if (pass > 0) {
+        rec.pass.set(key, pass - 1);
+        return (real.readdirSync as (...a: unknown[]) => unknown)(p, ...rest);
+      }
+      const code = rec.readdir.get(key);
       if (code !== undefined) {
         throw Object.assign(
           new Error(`a\ncapdesk: OK: forged ${code}: scandir '${String(p)}'`),
@@ -38,7 +56,8 @@ const { candidates, checkRef, nextNumber, readVersion, resolveRef } =
   await import("../../../src/core/book/versions.js");
 const { storeScopedVersion } =
   await import("../../../src/core/positions/store.js");
-const { HOST, makeBook, NOW, snapshot, tempDir } =
+const { outOfBandScan } = await import("../../../src/core/book/doctor.js");
+const { HOST, makeBook, NOW, recordHandEdit, snapshot, tempDir } =
   await import("../../helpers/book.js");
 const { bookV1V2 } = await import("../../helpers/positions-book.js");
 const { ID_A, importOrigin, put, storeVersion, v1, writeState } =
@@ -66,6 +85,8 @@ const ctx = {
 
 beforeEach(() => {
   rec.readdir.clear();
+  rec.pass.clear();
+  rec.count = undefined;
 });
 
 /** The one error every unlistable folder gives. */
@@ -79,6 +100,21 @@ const unlisted = (kind: string, code: string) => ({
 /** Arms the seam for `<root>/<kind>` only; the snapshot is taken disarmed. */
 function arm(root: string, kind: string, code: string): void {
   rec.readdir.set(path.join(root, kind), code);
+}
+
+/** How many times the step 2a scan (outOfBandScan) lists `<root>/<kind>`, measured. */
+function scanListings(root: string, kind: string): number {
+  rec.count = { key: path.join(root, kind), n: 0 };
+  outOfBandScan(root);
+  const { n } = rec.count;
+  rec.count = undefined;
+  return n;
+}
+
+/** As arm, once the step 2a scan's own listings of the folder have passed. */
+function armAfterScan(root: string, kind: string, code: string): void {
+  rec.pass.set(path.join(root, kind), scanListings(root, kind));
+  arm(root, kind, code);
 }
 
 /** The result holds no marker, no thrown text and no absolute path; messages are ASCII. */
@@ -118,7 +154,7 @@ describe("criterion 1: storeScopedVersion refuses on an unlistable positions/", 
       const { root } = bookV1V2();
       const before = snapshot(root);
       const files = names(root, "positions");
-      arm(root, "positions", code);
+      armAfterScan(root, "positions", code);
       const result = storeScopedVersion(root, ctx, change("C", "2026-11-09"));
       rec.readdir.clear();
       expect(result).toEqual({
@@ -137,8 +173,11 @@ describe("criterion 1: storeScopedVersion refuses on an unlistable positions/", 
     (code) => {
       const root = makeBook();
       const placed = storeVersion(root, v1(), "0001");
+      // Recorded, so step 2a finds no untracked file (the class B precedent);
+      // state.yaml still says positions: null.
+      recordHandEdit(root, placed.file);
       const before = snapshot(root);
-      arm(root, "positions", code);
+      armAfterScan(root, "positions", code);
       const result = storeScopedVersion(root, ctx, change("C", "2026-11-09"));
       rec.readdir.clear();
       expect(result).toEqual({

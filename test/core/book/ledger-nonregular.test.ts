@@ -66,12 +66,15 @@ const env = process.env;
 const root = env.C76_ROOT;
 const ledgerPath = root + "/.capdesk/ledger.jsonl";
 let seamFired = false;
+// CAP-009 class A: matching opens let through first (step 2a's scan read).
+let skip = Number(env.C76_SKIP || "0");
 if (env.C76_SEAM) {
   const realOpen = fs.openSync;
   const wantWrite = env.C76_SEAM === "append";
   fs.openSync = (p, flags, ...rest) => {
     if (!seamFired && p === ledgerPath &&
         ((flags & fs.constants.O_WRONLY) !== 0) === wantWrite) {
+      if (skip > 0) { skip -= 1; return realOpen(p, flags, ...rest); }
       seamFired = true;
       fs.renameSync(ledgerPath, env.C76_SAVED);
       fs.renameSync(env.C76_PREPARED, ledgerPath);
@@ -191,7 +194,12 @@ function runNode(
 interface ActOptions {
   mode: "read" | "append" | "apply";
   root: string;
-  seam?: { kind: "read" | "append"; saved: string; prepared: string };
+  seam?: {
+    kind: "read" | "append";
+    saved: string;
+    prepared: string;
+    skip?: number;
+  };
   entry?: LedgerEntry;
 }
 
@@ -206,6 +214,7 @@ async function act(o: ActOptions): Promise<Act> {
       C76_SEAM: o.seam?.kind ?? "",
       C76_SAVED: o.seam?.saved ?? "",
       C76_PREPARED: o.seam?.prepared ?? "",
+      C76_SKIP: String(o.seam?.skip ?? 0),
       C76_ENTRY: o.entry === undefined ? "" : JSON.stringify(o.entry),
       C76_NOW: NOW,
       C76_HOST: HOST,
@@ -447,7 +456,14 @@ describe.each(["read", "append"] as const)(
           const seen = await act({
             mode: "apply",
             root,
-            seam: { kind: phase, saved: f.saved, prepared: f.prepared },
+            seam: {
+              kind: phase,
+              saved: f.saved,
+              prepared: f.prepared,
+              // CAP-009 class A: the swap lands at the writer's own ledger
+              // read, after step 2a's scan read of the ledger.
+              skip: phase === "read" ? 1 : 0,
+            },
           });
           expect(seen.seamFired).toBe(true);
           quickRefusal(seen);
