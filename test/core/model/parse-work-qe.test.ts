@@ -98,8 +98,8 @@ const ROWS: { name: string; text: string; tokens: string[]; sum: number }[] = [
   {
     // BOM 15, \x02 15, --- 15, \n 15
     name: "a BOM before a document marker",
-    text: "﻿---\n",
-    tokens: ["﻿", "\x02", "---", "\n"],
+    text: "\ufeff---\n",
+    tokens: ["\ufeff", "\x02", "---", "\n"],
     sum: 60,
   },
 ];
