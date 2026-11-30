@@ -1,4 +1,5 @@
 import {
+  isCollection,
   isScalar,
   LineCounter,
   parseDocument,
@@ -67,13 +68,31 @@ const REASONS: Record<string, string> = {
 };
 
 /**
- * Reads book YAML under the ADR-0001 options. Any parser error or warning, any
- * explicit tag (`!foo`, `!!binary`) and any `<<` key fails, naming the line.
- * Then any string scalar, key or value, that is not well-formed (an unpaired
- * surrogate escape such as `"\uD83D"`) fails, naming its line (ADR-0001 "YAML
- * strings"). The caller decodes the bytes (fatal UTF-8) first.
+ * Reads book YAML under the ADR-0001 options. The caller decodes the bytes
+ * (fatal UTF-8) first. Any parser error or warning, any explicit tag (`!foo`,
+ * `!!binary`) and any `<<` key fails, naming the line. Then any string scalar,
+ * key or value, that is not well-formed (an unpaired surrogate escape such as
+ * `"\uD83D"`) fails, naming its line (ADR-0001 "YAML strings"). Then any alias
+ * (`*name`) fails, naming its line, before `toJS`, so nothing is expanded
+ * (ADR-0001 "YAML aliases", gf-arch42 and gf-arch43). Then any map key that is a
+ * list or map fails, naming the key's line (ADR-0001 "YAML map keys", K1). A
+ * stack overflow anywhere in the parse is refused with `the file is not valid
+ * YAML` and no line; any other error propagates.
  */
 export function parseBook(text: string): ParseBookResult {
+  try {
+    return parseBookPasses(text);
+  } catch (err) {
+    // A file nested too deep can overflow the stack in yaml's parser, in a
+    // visit pass or while building values (deeply nested values; a collection
+    // used as a key is refused by K1 before any value is built); refuse it like
+    // a compose overflow. Any other error is a bug and propagates.
+    if (!(err instanceof RangeError)) throw err;
+    return { ok: false, reason: "the file is not valid YAML" };
+  }
+}
+
+function parseBookPasses(text: string): ParseBookResult {
   const lineCounter = new LineCounter();
   const doc = parseDocument(text, { ...BOOK_PARSE_OPTIONS, lineCounter });
   const first = doc.errors[0] ?? doc.warnings[0];
@@ -128,10 +147,40 @@ export function parseBook(text: string): ParseBookResult {
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
-  try {
-    return { ok: true, value: doc.toJS() };
-  } catch {
-    // yaml throws a ReferenceError past its alias-count limit (an alias bomb).
-    return { ok: false, reason: "the file uses too many YAML aliases" };
+  // A third pass, so a tag, merge-key or surrogate refusal wins when both appear.
+  let alias: Node | undefined;
+  visit(doc, {
+    Alias(_, node) {
+      alias = node;
+      return visit.BREAK;
+    },
+  });
+  if (alias !== undefined) {
+    const reason = "YAML aliases (*name) are not allowed";
+    const offset = alias.range?.[0];
+    return offset === undefined
+      ? { ok: false, reason }
+      : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
+  // A fourth pass (ADR-0001 "YAML pass order" step 8, K1): toJS turns a map key
+  // that is a list or map into text, super-linearly when keys nest, so such a
+  // key is refused before any value is built. The visit reaches an outer pair
+  // before the pairs inside its key.
+  let collectionKey: Node | undefined;
+  visit(doc, {
+    Pair(_, pair) {
+      if (isCollection(pair.key)) {
+        collectionKey = pair.key;
+        return visit.BREAK;
+      }
+    },
+  });
+  if (collectionKey !== undefined) {
+    const reason = "a map key is a list or map";
+    const offset = collectionKey.range?.[0];
+    return offset === undefined
+      ? { ok: false, reason }
+      : { ok: false, reason, line: lineCounter.linePos(offset).line };
+  }
+  return { ok: true, value: doc.toJS() };
 }
