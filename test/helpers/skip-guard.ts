@@ -11,6 +11,15 @@
 // test that skipped itself while running (mode "run") counts: counting the left-out
 // tests would fail every filtered developer run. npm test, CI and the gate pass no filter,
 // so there every skip and todo counts.
+//
+// CAP-102 R-2 (CAP-099 Security/NFR G6): when the only filter is a test name pattern (-t,
+// no file, file:line, test id or tag filter), a skipped or todo test whose full name the
+// pattern matches also counts, in any mode. vitest matches -t against the same full name
+// (describe titles and the test title joined with " > ", no file name), so `-t .` matches
+// every test and every skip and todo counts again. The tests the pattern leaves out still
+// do not count. A positional file filter is read from vitest's filenamePattern; if a
+// vitest upgrade drops that field, the rule also applies to a file filter plus -t, which is
+// stricter, never weaker (test/build/skip-guard-name.test.ts control (k) names it).
 import type {
   Reporter,
   TestModule,
@@ -32,6 +41,7 @@ interface FilterFields {
 export default class SkipGuardReporter implements Reporter {
   private vitest: Vitest | undefined;
   private filtered = false;
+  private namePattern: RegExp | undefined;
 
   onInit(vitest: Vitest): void {
     this.vitest = vitest;
@@ -40,19 +50,29 @@ export default class SkipGuardReporter implements Reporter {
   onTestRunStart(specifications: readonly TestSpecification[]): void {
     const tags = (this.vitest?.config as { tagsFilter?: readonly string[] })
       .tagsFilter;
+    const pattern = this.vitest?.getGlobalTestNamePattern();
+    const files = (
+      this.vitest as { filenamePattern?: readonly string[] } | undefined
+    )?.filenamePattern;
+    const specFiltered = specifications.some((spec) => {
+      const s = spec as FilterFields;
+      return (
+        (s.testLines?.length ?? 0) > 0 ||
+        (s.testIds?.length ?? 0) > 0 ||
+        (s.testNames?.length ?? 0) > 0 ||
+        s.testNamePattern !== undefined ||
+        (s.testTagsFilter?.length ?? 0) > 0
+      );
+    });
     this.filtered =
-      this.vitest?.getGlobalTestNamePattern() !== undefined ||
-      (tags?.length ?? 0) > 0 ||
-      specifications.some((spec) => {
-        const s = spec as FilterFields;
-        return (
-          (s.testLines?.length ?? 0) > 0 ||
-          (s.testIds?.length ?? 0) > 0 ||
-          (s.testNames?.length ?? 0) > 0 ||
-          s.testNamePattern !== undefined ||
-          (s.testTagsFilter?.length ?? 0) > 0
-        );
-      });
+      pattern !== undefined || (tags?.length ?? 0) > 0 || specFiltered;
+    this.namePattern =
+      pattern !== undefined &&
+      (tags?.length ?? 0) === 0 &&
+      !specFiltered &&
+      (files?.length ?? 0) === 0
+        ? pattern
+        : undefined;
   }
 
   onTestRunEnd(testModules: readonly TestModule[]): void {
@@ -61,7 +81,10 @@ export default class SkipGuardReporter implements Reporter {
       for (const test of testModule.children.allTests()) {
         if (test.result().state !== "skipped") continue;
         const mode = test.options.mode;
-        if (this.filtered && mode !== "run") continue;
+        const named =
+          this.namePattern !== undefined &&
+          test.fullName.match(this.namePattern) !== null;
+        if (this.filtered && mode !== "run" && !named) continue;
         const state = mode === "todo" ? "todo" : "skipped";
         lines.push(
           `  ${state}: ${testModule.relativeModuleId} > ${test.fullName}`,
