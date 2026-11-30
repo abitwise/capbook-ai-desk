@@ -167,11 +167,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-082] A store folder that cannot be listed refuses the read and the next number - no duplicate 0001 (S80-1)  (owner: Software Engineer, since: 2026-11-29)
 
-## In Development (WIP 2/3)
+## In Development (WIP 1/3)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Software Engineer, since: 2026-11-30)
-- [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: Software Engineer, since: 2026-11-30)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: QE/E2E, since: 2026-11-30)
 
 ## In Security/NFR (WIP 0/2)
 
