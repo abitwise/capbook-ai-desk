@@ -168,21 +168,21 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: SE mid, since: 2026-11-30)
+## In Development (WIP 0/3)
 
 ## In Review (WIP 1/3)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-11-30)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 4/4)
-- [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: Orchestrator, since: 2026-11-30)
-- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-30)
-- [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Orchestrator, since: 2026-11-30)
+## Ready for UAT (WIP 1/4)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Human owner, since: 2026-11-30)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 4/4)
+- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: Human owner, since: 2026-11-30)
+- [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: Human owner, since: 2026-11-30)
+- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Human owner, since: 2026-11-30)
+- [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-11-30)
 
 ## Ready to Release (WIP 0/4)
 
