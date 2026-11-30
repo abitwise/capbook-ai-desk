@@ -708,7 +708,7 @@ describe("CAP-008 doctor: the result (criteria 21 to 23)", () => {
   );
 
   it(
-    "criterion 23: names that are not UTF-8 are FILE_UNTRACKED with U+FFFD, ordered by raw bytes",
+    "criterion 23: names that are not UTF-8 are FILE_UNTRACKED with U+FFFD, one error per name",
     () => {
       const root = makeBook();
       const outcome = createNonUtf8Names(root);
@@ -744,7 +744,7 @@ describe("CAP-008 doctor: the result (criteria 21 to 23)", () => {
           "the entry is not in the ledger; its name is not valid UTF-8",
         );
       }
-      // The 66 FE one comes first: the same runs on a book holding only it.
+      // With only 66 FE left, doctor reports one error, equal to one of the two above; the two are identical, so the order is not observable here (read-walk.test.ts proves it).
       rmSync(
         Buffer.concat([Buffer.from(`${root}/`), Buffer.from([0x66, 0xff])]),
       );
