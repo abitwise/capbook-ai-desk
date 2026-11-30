@@ -1,0 +1,8 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-105
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30T18:38:57.705Z | decision | tech-lead | high |  | Tech Lead plan, CAP-105, subtask cap-105-tl, 2026-11-30. Base: local main 898d3c3 (CAP-097 merged at d82815c). Plan branch `grugops/ticket-to-pr-CAP-105` from 898d3c3; the engineer creates it in its own worktree. The plan builds on ADR-0011 "Remedy hints" gf-arch67 (H1, G2), Alternatives, Consequences and Rollback (gf-arch67), the gf-arch58/gf-arch64 rule and the count of four; Architect note e35e945b (context gf-arch67); CAP-097 Security/NFR note a406d14a (H1) and QE note d000e758 (G2); owner-decisions note f620ae8d item 5 (E-1 to E-6 signed by name). |
