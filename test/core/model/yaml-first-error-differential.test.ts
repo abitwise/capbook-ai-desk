@@ -53,7 +53,7 @@ const ATOMS = [
   "%YAML 1.2\n",
   "%TAG ! x\n",
   "%FOO\n",
-  "﻿",
+  "\ufeff",
   "\\",
   "x: y\n",
   "  k: v\n",
