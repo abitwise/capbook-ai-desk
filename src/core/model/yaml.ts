@@ -247,9 +247,11 @@ type OnError = (
  * second `document` token is MULTIPLE_DOCS at its offset, and the parse stops.
  * (5) An error or warning after the first document while a directive is
  * pending belongs to a later document: it is held, dropped when a second
- * document starts, and counts only when the text ends first. Returns the first
- * error, else the first warning, with its line (none for offset -1), or the
- * composed document. Exported for the differential test only; not in
+ * document starts, and counts only when the text ends first. (6) Fail closed
+ * (gf-arch73): a composed document whose own `errors` or `warnings` list is
+ * not empty is refused with its first entry, an error before a warning, at
+ * `pos[0]`. Returns the first error, else the first warning, with its line
+ * (none for offset -1), or the composed document. Exported for the differential test only; not in
  * src/index.ts.
  */
 export function firstErrorParse(
@@ -329,7 +331,14 @@ export function firstErrorParse(
     return refuse(error);
   }
   const first = heldError ?? warning ?? heldWarning;
-  return first === undefined ? { ok: true, doc } : refuse(first);
+  if (first !== undefined) return refuse(first);
+  // "Fail closed" (gf-arch73): with the callback live, yaml's own lists stay
+  // empty. Should a yaml release stop reading it, yaml records its errors and
+  // warnings here again; refuse with the first, an error before a warning.
+  const listed = doc.errors[0] ?? doc.warnings[0];
+  return listed === undefined
+    ? { ok: true, doc }
+    : refuse({ code: listed.code, offset: listed.pos[0] });
 }
 
 /**
