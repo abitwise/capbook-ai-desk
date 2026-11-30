@@ -171,11 +171,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
-- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: software-engineer-mid, since: 2026-11-30)
+## In Development (WIP 1/3)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: software-engineer-senior, since: 2026-11-30)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: QE/E2E, since: 2026-11-30)
 
 ## In Security/NFR (WIP 1/2)
 - [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Security/NFR, since: 2026-11-30)
