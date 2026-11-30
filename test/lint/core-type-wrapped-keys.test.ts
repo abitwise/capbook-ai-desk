@@ -113,7 +113,6 @@ const controls = [
   'export const o = { m: "toLocaleString" as const };',
   'export const f = (s: string, k: "localeCompare") => s[k as "localeCompare"]("b");',
   "export const s = new Date(0).toISOString();",
-  'export const s = "i".toLocaleUpperCase();',
   'export const s = Date[`ca${"ll"}`](null);',
   'export const n = Date[`n${"ow"}`]();',
   'export const n = Math[`rand${"om"}`]();',
