@@ -26,6 +26,10 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch45). Answers CAP-008 QE gap
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch48). Gives the fix direction for CAP-008 Security/NFR S-1 and S-2 (context `cap-008`, note 20261129T211226Z-security-nfr-decision-316927bd), ruled FIX by the Orchestrator (note 20261129T211341Z-orchestrator-decision-5db0f63f). gf-arch24 item 5 gains two bullets, "No lazy fetch" and "A time limit". Alternatives, Consequences and Rollback each gain lines. The edits are marked "(gf-arch48)". No new error code, no new hint, and no git version floor. A git version floor is an owner proposal in context `gf-arch48`, not part of this ADR.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch52). Rules CAP-009 Q4 (context `cap-009`, note 20261130T003010Z-tech-lead-decision-a1757f4f): the HEAD-ledger half of CAP-008 QE gap 3 (context `cap-008`, QE note 20261129T201517Z-qe-e2e-observation-0beb91ac, Security/NFR note 20261129T211226Z-security-nfr-decision-316927bd, Orchestrator notes 20261129T202734Z-orchestrator-decision-7702dfdf and 20261129T230515Z-orchestrator-decision-511a6494). Rule f (item 3f) gains one bullet, and Consequences gains lines, all marked "(gf-arch52)".
+- The bullet says how rule f is computed, so that gitRead's 64 MiB output limit no longer turns a healthy book into a failed git read. The rule itself is not changed.
+- No new code and no new hint. Item 5's allowed reads are unchanged: `cat-file -s` is `cat-file`.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -197,6 +201,17 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
      - This catches a tail cut from committed entries (QE gap 9). It also catches a committed entry that was rewritten, even when every later hash was recomputed.
      - It holds whatever `git.autocommit` says, and it does not need the commit to be a capdesk commit.
      - With no HEAD commit, or no ledger in HEAD, this rule passes. Item 5 says how HEAD is read.
+     - (gf-arch52) **Comparing with HEAD's ledger at any size (CAP-009 Q4, CAP-008 QE gap 3).** gitRead holds at most 64 MiB of output. On main, a healthy book whose HEAD ledger is larger than that gets a failed read: doctor gives `GIT_FAILED` on every run, and step 2a (ADR-0011) would skip this rule without a word. The rule is computed in this order, in the scan that doctor and step 2a share:
+       1. `ls-tree` gives HEAD's ledger record, as now. Absent: the rule passes. Not a blob, or a failed read: as now.
+       2. `cat-file -s <id>` gives the blob's size `N`. Output other than ASCII digits and an optional LF, or a value that is not a safe integer, is a failed read.
+       3. **The prefix proof.** `N` is at most the disk ledger's length, and the git blob id of the disk's first `N` bytes equals `<id>`. The id is the hash of `blob <N>`, a NUL byte, then those bytes: SHA-1 for a 40-hex id, SHA-256 for a 64-hex id. Then HEAD's bytes are a byte prefix of the disk, every HEAD line is on disk at its number, and the rule passes. HEAD's bytes are not read. This is the healthy case, at every size.
+       4. Otherwise HEAD's bytes are read with `cat-file blob <id>`, with an output limit of `N` + 1 for that one call, when `N` is at most the disk ledger's length plus 67108864. The rule is then checked line by line, as now.
+       5. When `N` is larger than that, the disk lacks more than 64 MiB of HEAD's bytes, and they are not read. The rule fails, giving one `CHAIN_BROKEN` with `file: .capdesk/ledger.jsonl`, no `line`, the message `the ledger is more than 67108864 bytes shorter than the ledger in git HEAD` and the usual hint. This and a ledger that is not a regular file are the two cases with no `line`.
+       - **Memory.** At most the disk ledger plus HEAD's blob (the J7 bound). A blob more than 64 MiB larger than the disk ledger is never held. Every other gitRead call keeps the 64 MiB limit.
+       - **Failures are unchanged.** A failed or timed-out read in step 1, 2 or 4 is a failed git read, as before: doctor gives `GIT_FAILED`, and step 2a skips this rule (ADR-0011). Step 4 runs only when the proof failed.
+       - **Cost.** Step 2 adds one git call, and step 4's blob read runs only when the proof fails. So the healthy path makes as many git calls as now, and the failing path makes one more.
+       - **Where it differs from the line check as built.** Step 5 fails a HEAD whose bytes past the disk are one unterminated tail of more than 64 MiB, which the line check ignores. capdesk appends whole lines and commits after the append, so such a HEAD is not a ledger the core wrote. Rule b says that every line ends with LF.
+       - **Residual: the proof trusts the blob id.** A SHA-1 collision between the disk prefix and HEAD's blob would pass it. The disk's bytes must still pass rules a to e, and collision blocks are not canonical UTF-8 JSON lines. Accepted, owner architect-design.
    - **One finding (SA-C08-4).**
      - The finding is `CHAIN_BROKEN`, with `file: .capdesk/ledger.jsonl` and `line` = the smallest line number that fails any of rules a to f.
      - Up to the bad line the ledger is good, so line `k` holds `seq` `k`. So `line` is the first bad `seq` that CAP-008 criterion 3 names.
@@ -405,6 +420,15 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - `SIGKILL` stops git itself. A process git started is not killed and can outlive the run (measured with a shell child: `execFileSync` returned at the limit while the shell's own child kept running). Under the variable, the read calls start no process; on a git that ignores the variable, a lazy-fetch shell is such a process.
   - Step 5's git calls and `init`'s keep S-2's hang, reads included (`show`, `ls-files`, `ls-tree`, `config`): a FIFO in the config hangs a write as it hung doctor. Security/NFR named this exposure, and it is not ruled here.
 - (gf-arch48) CAP-009 inherits both bullets through step 2a. A lock held during a hung read is held for at most one limit.
+- (gf-arch52) CAP-009 builds the rule f bullet in the shared scan, so doctor gets it too. doctor's output changes in two cases only, both of which give `GIT_FAILED` (exit 1) on main: a healthy book whose HEAD ledger is over 64 MiB now gets no git finding, and step 5 of the bullet now gives `CHAIN_BROKEN`. CAP-009 tests, with the 64 MiB constant passed to the shared function as a parameter, so that a test can use a small value with real git:
+  - a healthy disk, where HEAD is a byte prefix: no finding, and no `cat-file blob` call;
+  - a tail cut from such a HEAD: `CHAIN_BROKEN` at the first missing line, through step 4;
+  - a disk shorter than HEAD by more than the limit: `CHAIN_BROKEN` with no `line`;
+  - each of `ls-tree`, `cat-file -s` and `cat-file blob` failing or timing out: doctor gives `GIT_FAILED`, and step 2a does not refuse on that ground.
+- (gf-arch52) The other half of QE gap 3 is not changed: a committed ledgered file other than the ledger, over 64 MiB, gives `GIT_FAILED` in doctor's `UNCOMMITTED` check.
+  - Step 2a computes no `UNCOMMITTED`, so writes are not affected, and doctor stays loud.
+  - No core writer writes a ledgered file that large: versions are capped at 16 MiB (`VERSION_TOO_LARGE`), and input files at 1 MiB.
+  - The decision note (context `gf-arch52`) recommends re-accepting it as LOW past CAP-009's merge, with the deadline Security/NFR named: before a core writer can write a ledgered file over 64 MiB.
 - (gf-arch48) NFR-01: doctor's output depends on timing only when one git read takes more than 10 s. A 60 MiB blob read through `execFileSync` took 43 to 55 ms with a warm cache (three runs, 2.53.0). A cold-cache time was not measured (`UNKNOWN - verify`).
 
 ## Rollback

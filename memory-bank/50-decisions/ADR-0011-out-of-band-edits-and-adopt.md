@@ -22,6 +22,12 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch24). Answers the CAP-008 Sy
 - A `FILE_UNTRACKED` finding at exactly `.capdesk/lock.break`, the break guard, does not block. doctor still reports it (CAP-008 criterion 7).
 - Step 2a and the read commands run the doctor scan of ADR-0004 (gf-arch24), limited to the blocking findings.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch52). Answers Q1 to Q3 and B1 of the CAP-009 Tech Lead plan (context `cap-009`, note 20261130T003010Z-tech-lead-decision-a1757f4f). The edits are marked "(gf-arch52)".
+- Q1: the kind and the wire shape of `OUT_OF_BAND_PENDING`, on a refused write, on a read and for `ledger adopt`'s `CHAIN_BROKEN` refusal.
+- Q3: the `ledger adopt` path check, its order and the outcomes this ADR left without a code.
+- Q2 and B1: where "additions only" finds the recorded price entries, and the interim refusal of the prices and mappings classes if BA/PM splits them out.
+- No new code. `OUT_OF_BAND_PENDING` and `NOT_ADOPTABLE` are this ADR's codes; this amendment fixes their kinds and shapes. The registry's one-kind rule and the problem shape (ADR-0007) are unchanged. Q4 (HEAD's ledger over 64 MiB) is ruled in ADR-0004 (gf-arch52).
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
@@ -64,6 +70,20 @@ This covers every mutating command, including `run start`. An interactive run th
 - `ledger adopt`'s `CHAIN_BROKEN` refusal uses the same chain check.
 - A read command's `OUT_OF_BAND_PENDING` warnings come from the same scan, in the same order.
 
+(gf-arch52) **The shape of `OUT_OF_BAND_PENDING` (CAP-009 Q1).**
+- It is a **warning** code in the registry (`kind: warning`, `exit: null`). The read side must carry it in `warnings[]`, and the registry gives each code one kind (ADR-0007, CAP-006), so it cannot also be an error. A refused write still exits 2, because its findings are errors with exit 2.
+- **A refused write (step 2a).** `ok: false`, exit 2, `data: {}`. Nothing is written, and the lock is released.
+  - `errors[]` holds exactly the blocking findings, each one as the scan gives it to doctor: `{code, message, file, line?, hint}`, with the doctor code and doctor's fixed message and hint. They are in doctor's order and have no cap. Nothing else goes in `errors[]`. So "exactly 1 error, `CHAIN_BROKEN`" (CAP-009 criteria 14 and 15) and "exactly 250 `FILE_UNTRACKED`" (criterion 17) count these entries only.
+  - `warnings[]` holds the lock's warnings first, if any (`LOCK_BROKEN`), then exactly one `OUT_OF_BAND_PENDING`. Its message is `nothing was written: changes made outside capdesk are pending`, and its hint is `run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again`. It has no `file`, `line` or `field`.
+  - "Refused with `OUT_OF_BAND_PENDING`", here and in ADR-0024, ADR-0026, the features and the tickets, means this result: exit 2, the findings in `errors[]`, and that one warning.
+- **A read.** Each blocking finding becomes one `OUT_OF_BAND_PENDING` warning, in the scan's order, with no cap.
+  - `message` is the finding's code, then `: `, then the finding's own fixed message. Example: `OWNER_EDIT: strategy.md was edited outside the core`. The leading code is a registered code and is part of this code's contract: a client reads the doctor code as the text before the first `: `. The text after it may improve, like any message.
+  - `file` is the finding's `file`. `line` is the finding's `line`, present only when the finding has one (`CHAIN_BROKEN`). `hint` is the finding's own hint. There is no `field`.
+  - The scan warnings come before the read's own warnings. A config refusal keeps them, with `data: {}` (ADR-0026, gf-arch10). A clean book gives no scan warning.
+- **`ledger adopt`'s `CHAIN_BROKEN` refusal.** `errors[]` holds exactly the one `CHAIN_BROKEN` finding, in the same form. There is no `OUT_OF_BAND_PENDING` warning, because adopt skips step 2a.
+- A finding's internal fields (`blocking`, a name's raw bytes) never reach the result.
+- `message` and `hint` hold only fixed text and registered codes, as ADR-0007 (gf-arch15) allows. `file` stays a data slot (ADR-0007, gf-arch24).
+
 Exempt from step 2a:
 - `init`, because no book exists yet.
 - `adapter generate`, which writes only install files (ADR-0005).
@@ -92,6 +112,73 @@ Exempt from step 2a:
 
 Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a refused path is to revert it with git (or delete an untracked file) and run the proper command.
 
+(gf-arch52) **The `ledger adopt` path check (CAP-009 Q3).**
+- **Order** (ADR-0026, gf-arch13 and gf-arch52):
+  1. usage: at least 1 path (`ARGUMENT_MISSING` with none); no command-level maximum;
+  2. `NOT_A_BOOK`, `PROFILE_DENIED`, `BOOK_LOCKED`;
+  3. the `CHAIN_BROKEN` refusal (Q1 shape above);
+  4. the config check;
+  5. `APPROVAL_REQUIRED` (group 4);
+  6. the path check (group 5).
+
+  Groups 2, 3 and 6 hold nothing for adopt (ADR-0024 exemptions).
+- **One check.** The path check is one check. It lists every refused path together, with at most one error per distinct path, in path order with `byCodeUnit`. When any path is refused, nothing is adopted.
+- **Paths.**
+  - An argv path is compared with each finding's `file`, code unit for code unit, with no normalisation. A repeated path counts once.
+  - An argv path is never opened. The only bytes the check reads are those of `strategy.md` (rule 6 below) and the config bytes the config check already read.
+  - "A pending finding" is any finding the step 2a scan computes at the path, blocking or not. `UNCOMMITTED` and `INSTALL_DRIFT` are not computed, so a path whose only finding would be one of them has none.
+  - With an intact chain the ledger file carries no finding, so `ledger adopt .capdesk/ledger.jsonl` gives `NOTHING_TO_ADOPT`.
+- **Each path gets the first rule that applies:**
+  1. no finding: `NOTHING_TO_ADOPT` (ADR-0026), with `file`;
+  2. `FILE_MISSING`: `NOT_ADOPTABLE`, deletion row;
+  3. a path outside the four adoptable classes: `NOT_ADOPTABLE`, its class row. The classes are matched by shape: `strategy.md`; `.capdesk/config.yaml`; `prices/` followed by `NNNN-NN-NN.yaml` in ASCII digits (whether the date is valid is that class's own check); `imports/mappings/` followed by one segment ending `.yaml`;
+  4. the prices or mappings class while the B1 interim holds (below): `NOT_ADOPTABLE`, interim row;
+  5. `strategy.md` with any finding other than `OWNER_EDIT` (it is a `FILE_MODIFIED` that is not a regular file, or cannot be read; or it is untracked): `NOT_ADOPTABLE`, not-regular row. `.capdesk/config.yaml` with any finding other than `FILE_MODIFIED`: `NOT_ADOPTABLE`, core-file row;
+  6. `strategy.md` with `OWNER_EDIT`: read once through the book read (ADR-0004, gf-arch24 item 2), with a bound of 1048576 bytes. This is the input-file cap (ADR-0026, gf-arch15, `INPUT_FILE_MAX_BYTES`), so adopt can record any `strategy.md` that `artifact submit` could write. The gf-arch32 rule gives every read that returns bytes a bound.
+     - A read that is not a regular file, or fails: not-regular row.
+     - More than the bound: too-large row.
+     - Not valid UTF-8, by the WHATWG decoder with `fatal` set (a BOM is valid UTF-8): encoding row.
+     - Otherwise it is accepted;
+  7. `.capdesk/config.yaml` with `FILE_MODIFIED`: accepted. The config check (step 4) already read and validated it. This is one validation, so a field code is reported once (ADR-0026, gf-arch10), and the bytes recorded are the bytes the config check validated.
+- **What an accepted adopt records.** The change set maps each path to the exact bytes that were read and validated. The approval's items hold one `{kind: adopt, id: <path>@sha256:<hex>}` per path, with the hex of those bytes (ADR-0012). So the bytes validated, hashed and written are the same bytes.
+- **`NOT_ADOPTABLE` rows.** Each message and hint is fixed ASCII text. No path text appears in either; the path is in `file`. Each error has `file` and no `line` or `field`.
+
+  | Row | Paths | `message` | `hint` |
+  |---|---|---|---|
+  | deletion | any path with `FILE_MISSING` | `a deletion cannot be adopted` | `restore the file from git, then run the command again` |
+  | stored version | `policy/**`, `positions/**` | `a stored version cannot be adopted` | `restore it from git, or remove it if it is new; a new version comes only from its capdesk command` |
+  | import | `imports/**`, except the mappings class | `an imported file cannot be adopted` | `restore it from git, or remove it if it is new; imports come only from capdesk positions import` |
+  | policy | `policy.yaml` | `policy.yaml cannot be adopted` | `restore it from git; change the policy with capdesk policy set` |
+  | master | `instruments.yaml` | `instruments.yaml cannot be adopted` | `restore it from git; change the master with capdesk instruments set` |
+  | core file | `unknowns.yaml`; `.capdesk/**` other than an adoptable config change (`state.yaml`, the lock, the guard and anything else) | `this file is maintained by the core and cannot be adopted` | `restore it from git, or remove it if it is new and no capdesk process is running` |
+  | record | `reports/**`, `runs/**` | `a report or run record cannot be adopted` | `restore it from git, or remove it if it is new; reports and run records come only from capdesk commands` |
+  | other | every other path, `.gitignore`, `.gitattributes`, a misnamed `prices/` file and a root export included | `this path cannot be adopted` | `restore it from git, or move it out of the book` |
+  | interim | the prices and mappings classes, while the B1 interim holds | `adopting prices and mapping files is not supported in this version` | `restore it from git, or move it out of the book, then run the command again` |
+  | not regular | `strategy.md`, rule 5 or a failed read in rule 6 | `strategy.md is not a regular file that can be read`; when the read failed with a system error code, ` (<ERRNO>)` is added, as doctor does | `restore it from git, then run the command again` |
+  | too large | `strategy.md`, rule 6 | `strategy.md is larger than 1048576 bytes` | `the limit is 1048576 bytes (1 MiB); shorten it, or restore it from git` |
+  | encoding | `strategy.md`, rule 6 | `strategy.md is not valid UTF-8` | `save it as UTF-8, or restore it from git, then run the command again` |
+
+  The class rows cover the "everything else" list above, and each names its class and its remedy, as the table requires. The deletion, not-regular, too-large and encoding rows reuse `NOT_ADOPTABLE` rather than adding codes: each has one remedy that the hint carries (ADR-0004, gf-arch29 precedent).
+
+(gf-arch52) **Prices "additions only": where the recorded entries come from (CAP-009 Q2).** The ticket that builds the prices class builds this rule.
+- Only a prices file with `FILE_MODIFIED` needs them. A new file (`FILE_UNTRACKED`) has no recorded entries, so every entry in it is an addition.
+- **The source.** The recorded bytes are HEAD's blob at the path. They are read by `ls-tree` then `cat-file blob` through `gitRead`, with its time limit and no lazy fetch (ADR-0004, item 5 and gf-arch48). They are used only when their SHA-256 equals the path's ledgered `sha256`. The read has the price-file bound that the prices ticket names for the file on disk; a larger blob counts as not available.
+- **Not available.** In these cases the additions-only check cannot be made, and it fails closed:
+  - git cannot read the repository, or a read timed out;
+  - HEAD is unborn, or holds no blob at the path;
+  - the blob's SHA-256 differs from the ledger, for example under `git.autocommit: false` or after an entry whose commit failed;
+  - the blob is over the bound.
+
+  The result is `NOT_ADOPTABLE`, with the message `the recorded version of this prices file is not in git HEAD, so the edit cannot be checked` and the hint `undo the hand edit, then add new prices with capdesk prices set`. It is not `PRICE_CONFLICT`, which says that an entry changed, and that is not known here.
+- **Why HEAD.** The ledger keeps only the hash. HEAD is the one copy the core can read with the allowed git reads, and the hash check proves the bytes are the recorded ones.
+
+(gf-arch52) **B1: the prices and mappings classes before their ticket lands.** If BA/PM moves these two classes to their own ticket, CAP-009 refuses both in the meantime, with the interim row above.
+- This adds no rule and loosens none. Each class's checks need readers that are not built yet: the price schema (CAP-021), the instrument master (CAP-011) and the mapping schema (CAP-018, ADR-0014). Adopting without those checks would be looser than this ADR. Until then, the classes are unbuilt, like their commands.
+- Conditions:
+  - the new ticket is on the M0 exit path, so no M0 release carries the interim refusal;
+  - this ADR's table is unchanged;
+  - the new ticket replaces the interim tests and registers `PRICE_CONFLICT`.
+
 **Crash recovery (amends ADR-0004).** A crash between the file renames and the ledger append leaves files that `doctor` reports. The recovery is revert and re-run, not adopt. Every M0 command is safe to repeat, and most of what a crash leaves behind is not adoptable anyway.
 
 To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `doctor` again, then revert or adopt what remains. These steps belong in the user docs.
@@ -105,6 +192,15 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
 - (gf-arch24) **A leftover guard blocks writes**, as the `.capdesk/` class gave before. Rejected. A live break makes another writer's step 2a refuse for no fault, and the guard does no harm until a stale lock must be broken. The break then names it.
 - (gf-arch24) **Step 2a skips the guard only while the scanner holds the lock** (the System Analyst's form). Rejected. The writer that sees a breaker's guard is exactly the one holding the lock, so this is the same rule with a condition that is always true.
 - (gf-arch24) **Ignore the guard entirely**, like `.capdesk/lock`. Rejected. ADR-0004 (gf-arch21 item 4) put it outside the ignored paths so that the owner can find a leftover one.
+- (gf-arch52) **`OUT_OF_BAND_PENDING` as an error, listed first in `errors[]`.** Rejected. "Exactly 1 error, `CHAIN_BROKEN`" would become 2 errors, and reads would need a second code for their warnings, under a name that the ADRs, features and tickets do not use.
+- (gf-arch52) **Two codes, an error for writes and a warning for reads.** Rejected for the same reason: it renames the read code everywhere it is named.
+- (gf-arch52) **The doctor code in `field`.** Rejected. `field` names a field of a file (ADR-0007), and a client would have to know that one code uses it differently.
+- (gf-arch52) **`data.findings[]` on reads.** Rejected. `data` is each command's own slot, and a config refusal carries `data: {}` (CAP-007 criterion 13).
+- (gf-arch52) **Allow an error code in `warnings[]`.** Rejected. It changes the registry's one-kind rule and the CLI check of every result (ADR-0007), for one code.
+- (gf-arch52) **One warning per finding on a refused write too.** Rejected. It doubles an uncapped list, and `errors[]` already names every finding with its own code.
+- (gf-arch52) **Adopt's per-path faults as ordered checks** (`NOTHING_TO_ADOPT` first, then the class faults). Rejected. The paths do not depend on each other, so one pass that lists every fault saves round trips. ADR-0026 (gf-arch13) orders checks only where one depends on another.
+- (gf-arch52) **`BOOK_FILE_MAX_BYTES` (65536) for `strategy.md`.** Rejected. `artifact submit` may write a `strategy.md` of up to the 1 MiB input cap, and adopt must be able to record what the core itself can write.
+- (gf-arch52) **Prices "additions only" from git history: any commit whose blob has the recorded SHA-256.** Rejected. git ids are not SHA-256 of the content, and a history walk needs git commands outside the allowed reads (ADR-0004, item 5). **Keep a copy of each price file:** rejected, because it is a new stored format.
 
 ## Consequences
 
@@ -124,8 +220,15 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
   - An emptied ledger: refused `CHAIN_BROKEN` at line 1, so no second genesis is written (CAP-007 QE gap 9).
   - A tail cut from committed entries: refused.
   - `.git` removed under `git.autocommit: true`: the write is not refused at step 2a, and it ends `GIT_FAILED` at step 5.
+- (gf-arch52) CAP-009 tests for Q1 and Q3. BA/PM may align criterion wording; this ADR edits no ticket.
+  - A refused write: `errors[]` equals the scan's blocking findings, byte for byte as doctor gives them; `warnings[]` ends with exactly one `OUT_OF_BAND_PENDING` with the fixed message and hint; exit 2; `data` is `{}`.
+  - A read: one `OUT_OF_BAND_PENDING` per blocking finding, with `message` starting `<CODE>: `, and the finding's `file`, `line` and `hint`.
+  - Adopt with a broken chain: exactly one `CHAIN_BROKEN` error and no `OUT_OF_BAND_PENDING`.
+  - Each rule of the path check, in order. Among them: a deletion; a non-UTF-8 `strategy.md`; a `strategy.md` of 1048577 bytes (and one of exactly 1048576 bytes, accepted); a FIFO `strategy.md`; `ledger adopt .capdesk/ledger.jsonl` giving `NOTHING_TO_ADOPT`; a mix of `NOTHING_TO_ADOPT` and `NOT_ADOPTABLE` listed together in path order; a repeated path counted once.
 - (gf-arch24) Neither the `errors[]` of step 2a nor the warnings of the reads is capped. Blocking findings come only from hand edits, and each one blocks every write. Whether a real book ever lists hundreds is `UNKNOWN - verify`. A cap would change NFR-04's wording, so it would go to the owner (ADR-0004, gf-arch24 item 6).
 
 ## Rollback
 
 Before M7: loosen or tighten the blocking set or the adopt table, and supersede this ADR. The rules are code in `src/core/book`, with no stored format attached.
+
+(gf-arch52) The shape of `OUT_OF_BAND_PENDING` becomes a published output contract once CAP-009 merges. Changing it after that is an amendment here, plus a docs/commands.md change and new tests. The path check and its rows are code, with no stored format attached. The adopt items record bytes that were validated under these rules, and a later change to the rules does not touch entries already written.

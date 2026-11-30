@@ -74,6 +74,11 @@ Amended 2026-11-29 (Architect/Design, subtask gf-arch42). The gf-arch33 rule app
 
 Amended 2026-11-30 (Architect/Design, subtask gf-arch51). Answers CAP-084 (CAP-062 Security/NFR R62-3 and QE G3, context `cap-062`, notes 20261129T235119Z-security-nfr-decision-5e1168e7 and 20261129T234510Z-qe-e2e-observation-9b6af4e8). A free-text value in a text line that holds more than one `label: value` field is written in a new quoted form, so it cannot read as another field. It applies to the `positions diff` lines (gf-arch22) and the `SLEEVE_IN_USE` pairs (gf-arch42). Neither is on main d9339e0 (CAP-062 and CAP-010 are unmerged), so no published output changes. One-value lines, problem lines and `--json` do not change. The edits are marked "(gf-arch51)". No new code. No owner-approved line changes. CAP-079 (CAP-076 R-076-1) is not ruled here: it changes gf-arch33 lines that the owner approved, so it is an owner proposal in the gf-arch51 decision note (context `gf-arch51`). This text is not changed for it.
 
+Pointer (Architect/Design, subtask gf-arch52, 2026-11-30). `OUT_OF_BAND_PENDING` is registered as a warning (ADR-0011, gf-arch52).
+- A write refused at step 2a carries the findings in `errors[]`, each with its own doctor code, and one `OUT_OF_BAND_PENDING` in `warnings[]`.
+- A read carries one `OUT_OF_BAND_PENDING` warning per finding. Its `message` starts with the finding's code and `: `, and that prefix is part of the code's contract.
+- The registry's one-kind rule, the problem shape and the CLI result check are unchanged. The text below is not edited.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
