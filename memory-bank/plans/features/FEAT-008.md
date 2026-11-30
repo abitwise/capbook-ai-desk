@@ -38,7 +38,7 @@ Feature-level outcomes. Tickets refine these in Workflow 03; this feature is not
 FEAT-007.
 
 ## Open items
-- Harness facts were read on 2026-11-27 and must be re-verified against current vendor documentation (design section 12).
+- Harness facts were read on 2026-11-27 and must be re-verified against current vendor documentation (design section 12). (gf-plan77, gf-arch74) Claude Code: verified 2026-11-30 on Claude Code 2.1.332, Linux (CAP-002 note 3ad8e6d6; ADR-0005 amended), with no layout change. Antigravity CLI: pending; not installed, so none of its checks ran, and every Antigravity fact stays `UNKNOWN - verify`.
 
 
 ## Behavior
@@ -74,5 +74,5 @@ Role-load mode: the Desk Lead reads the role file from `.capdesk/kit/` and that 
 | `adapter generate` on a book whose config holds an unknown key | exit `2` `CONFIG_INVALID` naming the field; no install file and no `.capdesk/install.json` written. It skips the step 2a scan and runs the config check at the head of step 3 (ADR-0026 gf-arch10; CAP-041 criterion 5) |
 | an installed kit or adapter file edited in the book | `doctor` reports `INSTALL_DRIFT`; non-blocking, writes proceed (ADR-0011) |
 | owner text in `AGENTS.md` outside the adapter markers | untouched |
-| agent-evaluation run (ADR-0019) | `prepare` builds the book in a temp directory outside the repository through core commands only, then generates the adapter there; the maintainer drives the harness; unattended driving is `UNKNOWN - verify` until CAP-002 |
+| agent-evaluation run (ADR-0019) | `prepare` builds the book in a temp directory outside the repository through core commands only, then generates the adapter there; the maintainer drives the harness; unattended driving is not required in M0. (gf-plan77, gf-arch74) Answered for Claude Code only: on 2.1.332 `claude -p --output-format stream-json --allowedTools <list>` drives it non-interactively, and a narrow allowlist denies a compound command (CAP-002 note 3ad8e6d6). Antigravity stays `UNKNOWN - verify` |
 | platform | Linux and macOS; Windows through WSL 2 as Linux; native Windows later (owner decision 3, ADR-0016, FEAT-040) |
