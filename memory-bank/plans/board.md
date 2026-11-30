@@ -155,13 +155,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 6/8)
+## Ready (WIP 5/8)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: BA/PM, since: 2026-11-30)
-- [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test (R5 follow-up)  (owner: BA/PM, since: 2026-11-30)
 
 ## In Analysis (WIP 0/2)
 
@@ -169,7 +168,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
+- [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test (R5 follow-up)  (owner: Software Engineer, since: 2026-11-30)
 - [CAP-100] src/core lint: no call, apply or bind on Date, WeakRef or FinalizationRegistry; no Date subclass  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Review (WIP 1/3)
