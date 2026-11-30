@@ -3,7 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| gf-arch58 | claude-code | claude-code |  | 2026-11-30T08:32:36.753Z |
 | gf-plan62 | claude-code | claude-code |  | 2026-11-30T08:32:36.803Z |
 | cap-075-dev4 | claude-code | claude-code | mid | 2026-11-30T08:34:14.189Z |
 | cap-009-dev6 | claude-code | claude-code | senior | 2026-11-30T08:37:30.368Z |

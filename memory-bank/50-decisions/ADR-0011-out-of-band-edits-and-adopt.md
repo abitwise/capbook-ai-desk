@@ -37,6 +37,12 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch54). Answers the CAP-009 st
 - Step 2a stays doctor's full chain check. Its cost is cut in the escape pass (ADR-0002, gf-arch54), and no line is skipped (ADR-0004, gf-arch54).
 - The `NOTHING_TO_ADOPT` message and hint, and the success output of `ledger adopt`. The engineer's text and data shape are confirmed. Each adopted path's text line gains the label `path: `.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch58). Answers CAP-009 Security/NFR R1 and QE G2 (context `cap-009`, notes 20261130T082947Z-security-nfr-decision-30f9417e and 20261130T082322Z-qe-e2e-decision-b66f1027). The edits are marked "(gf-arch58)".
+- Every fixed hint that names `capdesk ledger adopt` must be true for its path. The `FILE_UNTRACKED`, `FILE_MODIFIED` and `FILE_MISSING` hints change, and so do the step 2a warning hint and two `NOT_ADOPTABLE` rows. An untracked `strategy.md` gets a row of its own in place of the not-regular row.
+- These are message and hint corrections within the rules. Nothing new is refused or accepted. Codes, exits and the order stay the same, and every text stays fixed ASCII (NFR-14).
+- The `FILE_UNTRACKED` hint list of ADR-0004 item 6 (gf-arch29) is amended here, and this ADR wins. ADR-0004 is not edited in this subtask.
+- Whether a new `strategy.md` may be adopted is a rule change. It is proposed to the owner (proposal A below) and not ruled here.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
@@ -67,7 +73,7 @@ These findings do not block:
 
 `doctor` itself is unchanged: it reports every finding and exits 2 on any. (gf-arch24) Its exit is 1 when git cannot read the repository (ADR-0004, gf-arch24 item 5).
 
-**Guarded writer, new step 2a (after the lock, before validation).** Run the doctor scan. If it finds a blocking finding, refuse with exit 2 `OUT_OF_BAND_PENDING`. Each finding goes in `errors[]` with its doctor code and `file`, and the hint names `capdesk ledger adopt <path>` or reverting with git. The book is unchanged.
+**Guarded writer, new step 2a (after the lock, before validation).** Run the doctor scan. If it finds a blocking finding, refuse with exit 2 `OUT_OF_BAND_PENDING`. Each finding goes in `errors[]` with its doctor code and `file`, and the hint names `capdesk ledger adopt <path>` or reverting with git. The book is unchanged. (gf-arch58) Each finding's hint names adopt only where adopt can take that finding. The hints are listed under "Remedy hints" below.
 
 This covers every mutating command, including `run start`. An interactive run therefore cannot start while an edit is pending, which answers SA-Q10 as "refuse until adopt or revert", for the whole book and not only the edited path.
 
@@ -85,6 +91,7 @@ This covers every mutating command, including `run start`. An interactive run th
 - **A refused write (step 2a).** `ok: false`, exit 2, `data: {}`. Nothing is written, and the lock is released.
   - `errors[]` holds exactly the blocking findings, each one as the scan gives it to doctor: `{code, message, file, line?, hint}`, with the doctor code and doctor's fixed message and hint. They are in doctor's order and have no cap. Nothing else goes in `errors[]`. So "exactly 1 error, `CHAIN_BROKEN`" (CAP-009 criteria 14 and 15) and "exactly 250 `FILE_UNTRACKED`" (criterion 17) count these entries only.
   - `warnings[]` holds the lock's warnings first, if any (`LOCK_BROKEN`), then exactly one `OUT_OF_BAND_PENDING`. Its message is `nothing was written: changes made outside capdesk are pending`, and its hint is `run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again`. It has no `file`, `line` or `field`.
+  - (gf-arch58) The hint is replaced, because "restore the path from git" does not fit a new file. See "Remedy hints" below. The message is unchanged.
   - "Refused with `OUT_OF_BAND_PENDING`", here and in ADR-0024, ADR-0026, the features and the tickets, means this result: exit 2, the findings in `errors[]`, and that one warning.
 - **A read.** Each blocking finding becomes one `OUT_OF_BAND_PENDING` warning, in the scan's order, with no cap.
   - `message` is the finding's code, then `: `, then the finding's own fixed message. Example: `OWNER_EDIT: strategy.md was edited outside the core`. The leading code is a registered code and is part of this code's contract: a client reads the doctor code as the text before the first `: `. The text after it may improve, like any message.
@@ -143,7 +150,7 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
   2. `FILE_MISSING`: `NOT_ADOPTABLE`, deletion row;
   3. a path outside the four adoptable classes: `NOT_ADOPTABLE`, its class row. The classes are matched by shape: `strategy.md`; `.capdesk/config.yaml`; `prices/` followed by `NNNN-NN-NN.yaml` in ASCII digits (whether the date is valid is that class's own check); `imports/mappings/` followed by one segment ending `.yaml`;
   4. the prices or mappings class while the B1 interim holds (below): `NOT_ADOPTABLE`, interim row;
-  5. `strategy.md` with any finding other than `OWNER_EDIT` (it is a `FILE_MODIFIED` that is not a regular file, or cannot be read; or it is untracked): `NOT_ADOPTABLE`, not-regular row. `.capdesk/config.yaml` with any finding other than `FILE_MODIFIED`: `NOT_ADOPTABLE`, core-file row;
+  5. `strategy.md` with any finding other than `OWNER_EDIT` (it is a `FILE_MODIFIED` that is not a regular file, or cannot be read; or it is untracked): `NOT_ADOPTABLE`, not-regular row. `.capdesk/config.yaml` with any finding other than `FILE_MODIFIED`: `NOT_ADOPTABLE`, core-file row. (gf-arch58) A `strategy.md` with `FILE_UNTRACKED` gets the new-strategy row ("Remedy hints", below), not the not-regular row. The not-regular row stays for a `FILE_MODIFIED` `strategy.md`;
   6. `strategy.md` with `OWNER_EDIT`: read once through the book read (ADR-0004, gf-arch24 item 2), with a bound of 1048576 bytes. This is the input-file cap (ADR-0026, gf-arch15, `INPUT_FILE_MAX_BYTES`), so adopt can record any `strategy.md` that `artifact submit` could write. The gf-arch32 rule gives every read that returns bytes a bound.
      - A read that is not a regular file, or fails: not-regular row.
      - More than the bound: too-large row.
@@ -167,6 +174,8 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
   | not regular | `strategy.md`, rule 5 or a failed read in rule 6 | `strategy.md is not a regular file that can be read`; when the read failed with a system error code, ` (<ERRNO>)` is added, as doctor does | `restore it from git, then run the command again` |
   | too large | `strategy.md`, rule 6 | `strategy.md is larger than 1048576 bytes` | `the limit is 1048576 bytes (1 MiB); shorten it, or restore it from git` |
   | encoding | `strategy.md`, rule 6 | `strategy.md is not valid UTF-8` | `save it as UTF-8, or restore it from git, then run the command again` |
+
+  (gf-arch58) The policy row's hint changes, and a new-strategy row is added, under "Remedy hints" below. The other rows stand.
 
   The class rows cover the "everything else" list above, and each names its class and its remedy, as the table requires. The deletion, not-regular, too-large and encoding rows reuse `NOT_ADOPTABLE` rather than adding codes: each has one remedy that the hint carries (ADR-0004, gf-arch29 precedent).
 - (gf-arch54) **`NOTHING_TO_ADOPT` text** (rule 1). `message`: `there is no pending change at this path to adopt`. `hint`: `run capdesk doctor to list the pending changes`. Both are fixed ASCII text, as for the rows above. The path is in `file`, and there is no `line` or `field`.
@@ -252,6 +261,52 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
   While nothing reads a mapping file, a hand-made one changes no output. The interim row's remedy, to move the file out, is the same remedy as for a stray file. The refusal is stricter than the table, never looser.
 - **When the prices class lands first,** the interim row covers the mappings class only. Its message becomes `adopting mapping files is not supported in this version`, because messages may improve (ADR-0007). The hint is unchanged.
 
+(gf-arch58) **Remedy hints (CAP-009 Security R1, QE G2).**
+- **The problem.** A hand-made `strategy.md` in a book with none ledgered is an untracked file under a core-managed location, and it blocks every write. Three texts tell the owner what to do, and they disagree:
+  - doctor's hint says to record it with `ledger adopt`, or remove it;
+  - the step 2a warning says to adopt it or restore it from git;
+  - adopt itself refuses with `strategy.md is not a regular file that can be read` and the hint `restore it from git`. Both are untrue for a new regular file.
+
+  Only moving the file out works. The same doctor hint names adopt for every untracked file under `policy/`, `positions/`, `imports/`, `reports/`, `runs/` and `.capdesk/`. Adopt refuses those for good, not only until CAP-086. The `FILE_MODIFIED` hint names adopt for every edited path, but adopt takes an edit only of the config. The `FILE_MISSING` hint offers to "record the removal" with adopt, but adopt refuses every deletion.
+- **The rule.** A fixed hint names `capdesk ledger adopt` only when adopt, in the same version, can accept that finding at that path. Every other hint names the remedy that works.
+- **What adopt can take.** The path check above decides this. The hints follow it.
+
+  | Finding | After CAP-009 | After CAP-086 (prices class) | After CAP-089 (mappings class) |
+  |---|---|---|---|
+  | `OWNER_EDIT` (`strategy.md`) | accepted, after the rule 6 checks | same | same |
+  | `FILE_MODIFIED` | `.capdesk/config.yaml` only, when the config check passes | also a prices path (stages 1 to 7) | also a mapping path (stages 1 to 5) |
+  | `FILE_UNTRACKED` | never | a prices path (stages 1 to 5) | also a mapping path |
+  | `FILE_MISSING` | never | never | never |
+  | `CHAIN_BROKEN` | never; adopt refuses it | never | never |
+
+  An untracked file is refused for good at these paths: anything under `policy/`, `positions/`, `reports/`, `runs/` or `.capdesk/`; anything under `imports/` outside the mappings class; `policy.yaml`, `instruments.yaml`, `unknowns.yaml`, `.gitignore` and `.gitattributes`; any `prices/` path outside the class shape; and `strategy.md`, unless the owner approves proposal A.
+- **The doctor hints** (`src/core/book/scan.ts`). Step 2a's `errors[]` and the read warnings carry the same hints. Each is fixed ASCII and holds no path text.
+  - `FILE_UNTRACKED`, under a core-managed location where adopt cannot take a new file (every core-managed path today). The hint is `the core manages this location and ledger adopt cannot record a new file here: move it out of the book, then run the command again`. It replaces `the core manages this location: record it with capdesk ledger adopt, or remove it`.
+  - `FILE_UNTRACKED`, under a core-managed location where adopt can take a new file. The hint is `the core manages this location: record it with capdesk ledger adopt, or move it out of the book`. It is for the prices class shape from CAP-086 on, and the mappings class shape from CAP-089 on. The ticket that builds a class moves that class's paths to this hint. No path gets it before then, so the hint ticket does not add it.
+  - The guard, lock and other `FILE_UNTRACKED` hints are unchanged. So `FILE_UNTRACKED` keeps four hints until CAP-086 and has five after it. This amends ADR-0004 item 6 (gf-arch29), which lists four.
+  - `FILE_MODIFIED` at `.capdesk/config.yaml`, and at the prices and mappings class shapes once their tickets land. The hint `restore it from git, or record it with capdesk ledger adopt` is unchanged.
+  - `FILE_MODIFIED` at every other path, a `strategy.md` that is not a regular file included. The hint is `restore it from git; ledger adopt cannot record a change to this file`.
+  - `FILE_MISSING`, at every path. The hint is `restore it from git; ledger adopt cannot record a deletion`. It replaces `restore it from git, or record the removal with capdesk ledger adopt`.
+  - `OWNER_EDIT` and `CHAIN_BROKEN` are unchanged. Adopt takes an owner edit; a file that is too large or not UTF-8 gets its own row, which says what to do.
+  - Doctor matches a class with the same shape test as rule 3 of the path check. One definition serves both, so the two cannot drift. A path that matches the shape but fails a later stage still gets the adopt hint. For example, `prices/2026-02-30.yaml` fails stage 1. Adopt's own error then names the fault and its remedy, so the two texts still agree.
+- **The step 2a warning** (`OUT_OF_BAND_PENDING` on a refused write, `src/core/book/writer.ts`). Its hint becomes `run capdesk doctor and follow the hint of each listed path: record an allowed edit with capdesk ledger adopt <path>, restore a changed or deleted file from git, or move a new file out of the book; then run the command again`. The message, the kind and the shape are unchanged. The read warnings carry each finding's own hint, so they change only through the hints above.
+- **The `NOT_ADOPTABLE` rows** (`ADOPT_ROWS` in `src/core/book/adopt.ts`). The gf-arch52 row rules apply: fixed ASCII text, the path in `file`, and no `line` or `field`.
+
+  | Row | Paths | `message` | `hint` |
+  |---|---|---|---|
+  | new strategy (new) | `strategy.md` with `FILE_UNTRACKED`, whatever its type (rule 5) | `strategy.md is not in the ledger, and only an edit of a recorded strategy.md can be adopted` | `move it out of the book, then run the command again; a new strategy.md comes only from capdesk artifact submit --kind strategy` |
+  | policy (hint changed) | `policy.yaml` | `policy.yaml cannot be adopted` (unchanged) | `restore it from git, or move it out of the book if it is new; change the policy with capdesk policy set` |
+
+  - The not-regular row keeps its text, and now covers a `FILE_MODIFIED` `strategy.md` (rule 5) and a failed read in rule 6. `ADOPT_ROWS` goes from 12 rows to 13. The code stays `NOT_ADOPTABLE`, as gf-arch52 rules for each one-remedy row.
+  - The policy hint changes because `init` does not write `policy.yaml`. A hand-copied one in a new book is untracked (ADR-0026 has that case), so `restore it from git` alone has nothing to restore.
+  - The master and core-file rows need no change. `init` ledgers `instruments.yaml`, `unknowns.yaml`, `.gitignore`, `.gitattributes`, the config and `state.yaml`, and adopt never records a deletion, so none of them can be untracked in a book that `init` made. The stored-version, import, core-file, record, other and interim rows already offer to remove or move a new file.
+- **Within the rules.** Every change is a message or hint (ADR-0007: messages may improve), or the split of one `NOT_ADOPTABLE` row into two with the same code. The set of refused and accepted inputs, the codes, the exits, the check order and the result shapes are unchanged. NFR-14 holds: every text is fixed ASCII and holds no path or file byte. The gf-arch52 rollback says a change to the published `OUT_OF_BAND_PENDING` text is an amendment here, plus docs and new tests; this is that amendment.
+- **Proposal A, for the owner (not ruled): adopt a new `strategy.md`.**
+  - Under A, rule 5 no longer refuses a `strategy.md` with `FILE_UNTRACKED`. It goes to rule 6: the same bounded no-follow read, the 1048576-byte bound and the fatal UTF-8 decode. A file that is not regular gets the not-regular row there. The table's `strategy.md` row reads "modified (`OWNER_EDIT`) or new". The new-strategy row is dropped, and `strategy.md` moves to the adoptable `FILE_UNTRACKED` hint.
+  - For: design §9 makes `strategy.md` the one file the owner may write by hand, "the owner then adopts or reverts it". `init` writes no `strategy.md`, so an owner who writes one before the first `artifact submit --kind strategy` hits this case. The approval still records the owner's acceptance, and the checks are the ones an edit already gets.
+  - Against: it accepts a file the table refuses today, so it is a rule change and the owner's call. `UNKNOWN - verify`: whether `artifact submit --kind strategy`, the strategy digest or ADR-0023's artifact chain expects a prior strategy entry in the ledger. None of them is built at local main 8d13e89.
+  - The Architect recommends A. If the owner approves it before the hint ticket is planned, BA/PM folds it into that ticket. If not, the ticket ships the new-strategy row.
+
 **Crash recovery (amends ADR-0004).** A crash between the file renames and the ledger append leaves files that `doctor` reports. The recovery is revert and re-run, not adopt. Every M0 command is safe to repeat, and most of what a crash leaves behind is not adoptable anyway.
 
 To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `doctor` again, then revert or adopt what remains. These steps belong in the user docs.
@@ -282,6 +337,11 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
 - (gf-arch53) **Leave out the close currency check**, because the table does not name it. Rejected. ADR-0017 (gf-arch8) values a close in its own currency on the premise that it equals the master currency. Adopt would be the one route that breaks that premise.
 - (gf-arch53) **Require the mappings class in M0.** Rejected. It would pull CAP-018 (size M) onto the exit path, for a file that no M0 command reads.
 - (gf-arch54) **Step 2a skips rules c and d over HEAD's proven prefix.** Not chosen here: it changes "the same chain rules" above and weakens a tamper guarantee, so it is an owner proposal in context `gf-arch54` (ADR-0004, gf-arch54 Alternatives).
+- (gf-arch58) **Drop adopt from every hint and say only "run capdesk doctor".** Rejected. The owner's common case, an edited `strategy.md` or config, would lose the one remedy that records the edit.
+- (gf-arch58) **Let adopt take every untracked core-managed file that passes a schema check.** Rejected. It would bypass the commands that own those files, as the "Let adopt accept any schema-valid file" alternative above says. A new `strategy.md` alone is proposal A.
+- (gf-arch58) **"Remove it" in the new hints, as before.** Not chosen. Moving the file out keeps the owner's text or data, and it clears the finding just as well. The existing row hints that say "remove it if it is new" are not wrong, so they stay.
+- (gf-arch58) **Doctor runs adopt's path check to pick each hint.** Rejected. Doctor would then read `strategy.md` and depend on the config check. A shared class-shape test gives the same answer without either.
+- (gf-arch58) **A new code for an untracked `strategy.md`.** Rejected. `NOT_ADOPTABLE` with its own row carries the one remedy (the gf-arch29 and gf-arch52 precedent).
 - (gf-arch54) **Adopt text lines as a bare indented path** (`  <path>`, as first built). Replaced by `  path: <path>`, for the reason above. JSON is unchanged.
 
 ## Consequences
@@ -314,6 +374,16 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
   - while the mappings interim holds: a mapping path gives the interim row with the narrowed message;
   - mappings, in their own ticket: an invalid source segment (other row), a repeated `(kind, value)`, and an unknown target (`INSTRUMENT_UNKNOWN`, `entries[i].instrument`).
 - (gf-arch24) Neither the `errors[]` of step 2a nor the warnings of the reads is capped. Blocking findings come only from hand edits, and each one blocks every write. Whether a real book ever lists hundreds is `UNKNOWN - verify`. A cap would change NFR-04's wording, so it would go to the owner (ADR-0004, gf-arch24 item 6).
+- (gf-arch58) The hint ticket. BA/PM cuts it after CAP-009 merges and puts it on the M0 exit path (Security R1: fix before the M0 release). This ADR edits no ticket.
+  - Code: `src/core/book/scan.ts` (`MODIFIED_HINT`, `MISSING_HINT`, `UNTRACKED_CORE_HINT`, `untrackedHint`, and a hint choice by path for `FILE_MODIFIED`); `src/core/book/writer.ts` (the `OUT_OF_BAND_PENDING` hint); `src/core/book/adopt.ts` (`ADOPT_ROWS`: the new-strategy row and the policy hint; the rule 5 split; the class shape exported for scan.ts). `src/core/book/doctor.ts` needs no change, because the hints live in scan.ts.
+  - Docs: `docs/commands.md`. That covers the doctor hint list (the `FILE_MODIFIED`, `FILE_MISSING` and `FILE_UNTRACKED` lines), the step 2a write paragraph with the warning hint, and the `ledger adopt` table (the new row, the policy hint, and the not-regular row's paths cell).
+  - Tests whose pinned text changes: `test/core/book/adopt.test.ts` (the rule 5 test, the row pins, and the row count 12 to 13); `test/cli/cap009-qe.test.ts` (its docs drift guard walks `ADOPT_ROWS`, so the docs table must hold the new row); `test/cli/out-of-band-write.test.ts` and `test/core/book/rule-f.test.ts` (the warning hint); `test/cli/doctor.test.ts`, `test/cli/cap008-doctor-qe.test.ts`, `test/cli/cap008-doctor-qe2.test.ts`, `test/cli/doctor-unsearchable.test.ts`, `test/cli/out-of-band-read.test.ts` and `test/cli/positions-diff.test.ts` (the doctor hint literals). The Tech Lead confirms the list with `git grep` at the plan.
+  - New tests:
+    - a new book with a hand-made `strategy.md`. doctor gives `FILE_UNTRACKED` with the new core hint. A write is refused with the new warning hint. Adopt gives exactly one `NOT_ADOPTABLE`, the new-strategy row, `file: strategy.md`. After the file is moved out, the write exits 0;
+    - an untracked file under each of `policy/`, `positions/`, `imports/`, `reports/`, `runs/` and `.capdesk/` gives the new core hint, and adopt gives its class row unchanged. An untracked `prices/2026-01-02.yaml` gives the new core hint and the interim row until CAP-086;
+    - a hand-edited `instruments.yaml` gives the new `FILE_MODIFIED` hint. A hand-edited config keeps the adopt hint. A deleted ledgered file gives the new `FILE_MISSING` hint. A hand-copied `policy.yaml` in a new book gets the changed policy hint from adopt;
+    - a pin: no fixed hint in scan.ts or writer.ts names `ledger adopt` except the config and class `FILE_MODIFIED` hint, `OWNER_EDIT`, the warning, and (from CAP-086) the adoptable `FILE_UNTRACKED` hint. A docs drift guard for the doctor hints, like the cap009-qe one, is recommended.
+  - CAP-086 and CAP-089 each gain one criterion. Their class shape moves to the adoptable `FILE_UNTRACKED` hint and the adopt `FILE_MODIFIED` hint, with a test for each.
 - (gf-arch54) CAP-009 tasks and red-first tests are in the decision note in context `gf-arch54`. The adopt text line changes in `test/cli/ledger-adopt.test.ts` (the `  strategy.md` line becomes `  path: strategy.md`) and in docs/commands.md. This ADR edits no ticket.
 
 ## Rollback
@@ -323,3 +393,5 @@ Before M7: loosen or tighten the blocking set or the adopt table, and supersede 
 (gf-arch52) The shape of `OUT_OF_BAND_PENDING` becomes a published output contract once CAP-009 merges. Changing it after that is an amendment here, plus a docs/commands.md change and new tests. The path check and its rows are code, with no stored format attached. The adopt items record bytes that were validated under these rules, and a later change to the rules does not touch entries already written.
 
 (gf-arch53) The class checks, their codes and the bound are code with no stored format attached. Changing a code after a class ticket merges is an amendment here, a docs/commands.md change and new tests. Raising the bound only refuses less, and it needs an amendment here.
+
+(gf-arch58) The hint and row texts are fixed strings with no stored format attached. To undo them, restore the old strings in scan.ts, writer.ts and adopt.ts, the docs and the tests. Proposal A, if approved, is undone by restoring rule 5's refusal of an untracked `strategy.md`. Entries already adopted under A stay valid, because each records bytes that rule 6 checked.
