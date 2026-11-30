@@ -10,6 +10,7 @@ export const HEAVY_TEST_FILES = [
   "test/core/model/parse-work-calibration-p4b.test.ts",
   "test/core/model/parse-work-calibration.test.ts",
   "test/core/model/parse-work-p4b-children.test.ts",
+  "test/core/model/parse-work-p4b-qe.test.ts",
   "test/core/positions/cap074-qe.test.ts",
   "test/core/positions/parse-work-read.test.ts",
   "test/core/positions/parse-work-write-p4b.test.ts",
