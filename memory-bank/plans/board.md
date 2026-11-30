@@ -152,6 +152,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: BA/PM, since: 2026-11-30)
+- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: BA/PM, since: 2026-11-30)
 
 ## Ready (WIP 5/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
@@ -172,17 +174,17 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 1/3)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-11-30)
 
-## In Security/NFR (WIP 2/2)
-- [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Security/NFR, since: 2026-11-30)
-- [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: Security/NFR, since: 2026-11-30)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 4/4)
+## Ready for UAT (WIP 2/4)
+- [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Orchestrator, since: 2026-11-30)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Human owner, since: 2026-11-30)
+
+## In UAT (WIP 4/4)
+- [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-034] Kit charter and five M0 role files  (owner: Human owner, since: 2026-11-30)
 - [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
 - [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Human owner, since: 2026-11-30)
-
-## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
