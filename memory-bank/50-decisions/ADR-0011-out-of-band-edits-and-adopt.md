@@ -58,6 +58,8 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch69). Rules CAP-104 QE G3 (c
 - **G3.** The `CHAIN_BROKEN` hint changes value. It now says to copy the disk ledger out of the book before restoring it from git, because the disk copy can be the only true one.
 - It is a hint change within the rules (ADR-0007: messages may improve). It is fixed ASCII with no path text beyond the fixed ledger name the hint already holds (NFR-14), and no code, exit, order, message or accepted input changes. The owner is needed only to sign off by name on the 5 existing test lines it moves (7 tests in 4 files, measured). It shares one follow-up ticket with ADR-0004 R-104-S1 (gf-arch69), after CAP-104 merges.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch77). The "Crash recovery" line gains one sentence, marked "(gf-arch77)": the docs recovery steps restore from HEAD and read with replacement refs off (CAP-107 QE G1 and G3, Security/NFR note 20261130T215604Z-security-nfr-decision-b133bd22). The `CHAIN_BROKEN` hint is unchanged. The text and the follow-up ticket are in ADR-0004 (gf-arch77).
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
@@ -359,7 +361,7 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
 
 **Crash recovery (amends ADR-0004).** A crash between the file renames and the ledger append leaves files that `doctor` reports. The recovery is revert and re-run, not adopt. Every M0 command is safe to repeat, and most of what a crash leaves behind is not adoptable anyway.
 
-To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `doctor` again, then revert or adopt what remains. These steps belong in the user docs. (gf-arch69) First copy the disk ledger out of the book, because it may hold entries that git lacks (G3 above).
+To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `doctor` again, then revert or adopt what remains. These steps belong in the user docs. (gf-arch69) First copy the disk ledger out of the book, because it may hold entries that git lacks (G3 above). (gf-arch77) In the docs, the restore is from HEAD, and both the restore and the compare read with replacement refs off, so they read what doctor reads. ADR-0004 Consequences (gf-arch77) gives the exact text.
 
 ## Alternatives
 
