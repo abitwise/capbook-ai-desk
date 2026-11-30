@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApprovalItem } from "../../../src/core/book/approval.js";
 import { outOfBandScan } from "../../../src/core/book/doctor.js";
 import type { LedgerEntry } from "../../../src/core/book/ledger.js";
+import { parseWork } from "../../../src/core/model/yaml.js";
 import { setPolicy } from "../../../src/core/policy/commands.js";
 import { checkShape, policyVersion } from "../../../src/core/policy/schema.js";
 import { HOST, ledger, makeBook, NOW, snapshot } from "../../helpers/book.js";
@@ -313,6 +314,101 @@ describe("T2: setPolicy with a policy/ that cannot be listed (S80-1)", () => {
       rec.pass.set(path.join(root, "policy"), before(root, dryRun) + 1);
       rec.fault.set(path.join(root, "policy"), "EACCES");
       expectRefused(call(root, file, dryRun), root, snap);
+    });
+  }
+});
+
+// T5a, the P4 policy half (CAP-094 criterion 8; ADR-0006, ADR-0026 gf-arch50):
+// policy set counts the built version's parse work right after the byte check,
+// before the self-parse, the same-id16 lookup and NO_CHANGE. No 1 MiB input
+// reaches the real budget (criterion 24), so the test passes a smaller budget;
+// its default is PARSE_WORK_MAX imported from yaml.ts (review item).
+describe("T5a: the parse-work count on policy set (P4)", () => {
+  const work = parseWork(built().text, Number.MAX_SAFE_INTEGER);
+  const size = built().bytes.length;
+  const p4 = {
+    code: "VERSION_TOO_LARGE",
+    message:
+      "the new version would need more parse work than the read limit allows",
+    hint: "a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)",
+  };
+
+  for (const dryRun of [true, false]) {
+    const form = dryRun ? "dry run" : "apply";
+
+    it(`${form}: budget = count - 1 is exactly VERSION_TOO_LARGE with the parse-work message, data {}, book byte-identical`, () => {
+      const root = makeBook();
+      const file = input(root);
+      const before = snapshot(root);
+      const r = setPolicy(root, AS_OF, ctx, { text: "x" }, "p.yaml", file, {
+        dryRun,
+        parseWorkBudget: work - 1,
+      });
+      expect(r.ok).toBe(false);
+      expect(r.errors).toEqual([p4]);
+      expect(r.data).toEqual({});
+      expect(r.warnings).toEqual([]);
+      expect(snapshot(root)).toEqual(before);
+    });
+
+    it(`${form}: budget = count is accepted`, () => {
+      const root = makeBook();
+      const r = setPolicy(
+        root,
+        AS_OF,
+        ctx,
+        { text: "x" },
+        "p.yaml",
+        input(root),
+        { dryRun, parseWorkBudget: work },
+      );
+      expect(r.ok).toBe(true);
+    });
+
+    it(`${form}: over both limits gets the byte message`, () => {
+      const root = makeBook();
+      const file = input(root);
+      const before = snapshot(root);
+      const r = setPolicy(root, AS_OF, ctx, { text: "x" }, "p.yaml", file, {
+        dryRun,
+        maxVersionBytes: size - 1,
+        parseWorkBudget: work - 1,
+      });
+      expect(r.errors.map((e) => [e.code, e.message])).toEqual([
+        [
+          "VERSION_TOO_LARGE",
+          "the new version would be larger than 16777216 bytes",
+        ],
+      ]);
+      expect(snapshot(root)).toEqual(before);
+    });
+
+    it(`${form}: a NO_CHANGE input over the budget is VERSION_TOO_LARGE, with no NO_CHANGE warning`, () => {
+      const root = makeBook();
+      const head = setPolicy(
+        root,
+        AS_OF,
+        ctx,
+        { text: "head" },
+        "p.yaml",
+        input(root),
+        { dryRun: false },
+      );
+      expect(head.ok).toBe(true);
+      const before = snapshot(root);
+      const r = setPolicy(
+        root,
+        AS_OF,
+        ctx,
+        { text: "x" },
+        "p.yaml",
+        input(root),
+        { dryRun, parseWorkBudget: work - 1 },
+      );
+      expect(r.errors).toEqual([p4]);
+      expect(r.warnings).toEqual([]);
+      expect(r.data).toEqual({});
+      expect(snapshot(root)).toEqual(before);
     });
   }
 });
