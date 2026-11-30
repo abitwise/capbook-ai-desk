@@ -253,12 +253,19 @@ function firstClash(
 /**
  * Step 4 (R2), yaml 2.9.1's `mapIncludes` in linear time: two scalar keys of one
  * map are equal when their values are `===` (a Set's SameValueZero, with NaN
- * equal to nothing). Exported for the linearity test only; not in src/index.ts.
+ * equal to nothing). A number is never a Set key itself: V8 hashes numbers
+ * unseeded, so crafted keys would share one bucket (Security F1). A non-NaN
+ * number is keyed by its shortest round-trip text, unique per double, with -0
+ * as "0" since -0 === 0; the prefixes keep numbers and strings apart.
+ * Exported for the linearity test only; not in src/index.ts.
  */
 export function firstDuplicateKey(doc: Document): Node | undefined {
-  return firstClash(doc, (v) =>
-    typeof v === "number" && Number.isNaN(v) ? undefined : v,
-  );
+  return firstClash(doc, (v) => {
+    if (typeof v === "number") {
+      return Number.isNaN(v) ? undefined : "n" + String(v);
+    }
+    return typeof v === "string" ? "s" + v : v;
+  });
 }
 
 /**
