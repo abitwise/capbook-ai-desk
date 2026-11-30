@@ -10,13 +10,15 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch13), answering System Analy
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch26). Confirms CAP-008 reading R2 (context `cap-008`, note 20261129T000235Z-tech-lead-decision-6bcd448b), the shape doctor reads in `.capdesk/install.json`, with two clauses taken from the ledger's `files` rule. The line is under rule 5, marked "(gf-arch26)".
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch71). The generator reads the kit role files' front matter under ADR-0028: seven keys, all required, no others. It refuses a kit that breaks them and writes nothing. Rule 1 gains one line marked "(gf-arch71)".
+
 ## Context
 
 This repository is built by a grugops factory whose own instruction files sit at the repo root: `AGENTS.md`, `CLAUDE.md`, `.claude/agents/`, `.claude/skills/`, `.claude/settings.json`, `.agents/agents/`, `.agents/skills/`. The product generates the same kind of files for a user's book (§12.2). Harnesses load instructions by walking directories: Claude Code reads `CLAUDE.md` from the working directory and its parents and picks up nested `CLAUDE.md` and `.claude/` content in subdirectories it works in. So product adapter output anywhere under this repo would be mixed with the factory's instructions (the factory's `CLAUDE.md` tells an agent to act as the grugops Orchestrator), and factory agents working on `examples/book/` would load the desk's roles. Separately, Claude Code has built-in slash commands named `/status` and `/init`, which collide with the design's workflow names `status` and (conceptually) `setup`.
 
 ## Decision
 
-1. **Generator is pure.** `src/adapters/<harness>.ts` maps the kit to a file set (`path → bytes`) with no I/O. One writer in `src/core/book` applies it.
+1. **Generator is pure.** `src/adapters/<harness>.ts` maps the kit to a file set (`path → bytes`) with no I/O. One writer in `src/core/book` applies it. (gf-arch71) It reads each role file's front matter under ADR-0028. It maps those kit keys to each harness's own subagent keys, so the kit keys never appear in a harness file as they are.
 2. **Output only into a book, never into this repository.** ~~The writer refuses (exit 2, `ADAPTER_TARGET_REFUSED`) unless the target directory contains `.capdesk/config.yaml`, and refuses if the target **or any ancestor up to the filesystem root** contains `.grugops/`. It warns (not refuses) when an ancestor contains `AGENTS.md` or `CLAUDE.md`, because those would also be loaded.~~ (gf-arch13) `adapter generate` follows the ADR-0026 refusal order, and three refusals together keep output out of anything that is not a book:
    - **Not a book.** A target without `.capdesk/ledger.jsonl` is `NOT_A_BOOK` (exit 2) at step 2, like every command. That covers this repository's root and every non-book directory in it.
    - **No config.** A book whose `.capdesk/config.yaml` is missing or invalid is `CONFIG_INVALID` (or the field's code) at the config check. `adapter generate` skips step 2a (ADR-0011), so the deleted file is not reported as `OUT_OF_BAND_PENDING` first.
