@@ -170,19 +170,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Software Engineer, since: 2026-11-30)
 
-## In Development (WIP 2/3)
-- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, budgets for 1 MiB tests (R5)  (owner: Software Engineer, since: 2026-11-30)
-- [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: Software Engineer, since: 2026-11-30)
+## In Development (WIP 1/3)
+- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Review (WIP 2/3)
+- [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: QE/E2E, since: 2026-11-30)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: QE/E2E, since: 2026-11-30)
-- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: QE/E2E, since: 2026-11-30)
 
 ## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 1/4)
+- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Human owner, since: 2026-11-30)
 
 ## Ready to Release (WIP 0/4)
 
