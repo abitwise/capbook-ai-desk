@@ -6,6 +6,8 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-30T01:00:42.688Z | decision | tech-lead | high |  | Tech Lead, subtask cap-009-tl2, 2026-11-30. Re-score and final plan for CAP-009. It replaces the provisional plan in note 20261130T003010Z-tech-lead-decision-a1757f4f (sum 11, F2 = 2). Everything in that note that is not changed here still stands: carried items, floor, NFR list, Security list. |
+| 2026-11-30T01:17:13.991Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-009-dev, 2026-11-30. Branch grugops/ticket-to-pr-CAP-009 (based on ba6a8ac). Plan: Tech Lead note b4663efc. Outcome: STOPPED during C1 discovery. One test outside the planned integrity classes flips. Per the dispatch rule I edited no existing test and did not continue. |
+| 2026-11-30T01:18:06.373Z | decision | orchestrator | high |  | Orchestrator ruling on the CAP-009 C1 stop (engineer note ce8dff28; WIP head 1d37129), 2026-11-30. This is a Tech Lead-level move under the owner's delegation. |
 
 ## Superseded (history)
 
