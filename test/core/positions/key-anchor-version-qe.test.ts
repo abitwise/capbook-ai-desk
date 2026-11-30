@@ -1,10 +1,9 @@
-// CAP-075 criterion 8, the stored-version caller (QE cap-075-qe3): a hand-made
-// stored position version holding an anchor name yaml's writer rejects, on a
-// node inside a map key that is a list, is refused on read and on the store
+// CAP-075 criterion 8, the stored-version caller (QE cap-075-qe3), re-pointed to
+// K1 (owner sign-off 2026-11-30): a hand-made stored position version whose map
+// key is a list, with an anchor inside it, is refused on read and on the store
 // path with one FILE_MODIFIED, writes nothing, and never echoes the anchor name.
 // The file is named from its own SHA-256, so the content-hash check passes and
-// parseBook's key-anchor pass is what refuses it. Before the fix (54d18ea)
-// parseBook threw here.
+// parseBook's K1 pass is what refuses it. Before 54d18ea parseBook threw here.
 import { createHash } from "node:crypto";
 import { parseDocument } from "yaml";
 import { describe, expect, it } from "vitest";
@@ -28,8 +27,7 @@ const ctx: WriteContext = {
   host: HOST,
 };
 const MESSAGE = "the stored version is not a valid position version";
-const REASON =
-  "an anchor name in a map key holds whitespace or a control character";
+const REASON = "a map key is a list or map";
 const NBSP = " ";
 
 /** serializeVersion output plus one top-level pair whose list key holds `&ZZMARK<NBSP>b`. */
@@ -49,7 +47,7 @@ function keyAnchorVersion(name = `ZZMARK${NBSP}b`) {
 }
 
 describe("a stored version with a rejected anchor name in a list key (criterion 8)", () => {
-  it("fixture guard: parseBook refuses it at the anchor's line; raw yaml toJS throws; a valid name parses", () => {
+  it("fixture guard: parseBook refuses it at the key's line; raw yaml toJS throws; a valid name is refused the same way", () => {
     const { text, line } = keyAnchorVersion();
     expect(text.match(/&ZZMARK/g)).toHaveLength(1);
     expect(text).not.toContain("*");
@@ -65,7 +63,11 @@ describe("a stored version with a rejected anchor name in a list key (criterion 
     expect(() => {
       raw.toJS();
     }).toThrow();
-    expect(parseBook(keyAnchorVersion("ZZMARKb").text).ok).toBe(true);
+    expect(parseBook(keyAnchorVersion("ZZMARKb").text)).toEqual({
+      ok: false,
+      reason: REASON,
+      line,
+    });
   });
 
   it("readVersion finds it intact, then parseVersion gives exactly the one FILE_MODIFIED", () => {

@@ -1,22 +1,21 @@
-// CAP-075 criterion 8 (gap 5): yaml turns a map key that is a list or map into
-// text while building values, and throws on an anchor name inside it that its
-// writer rejects. parseBook refuses that file before toJS. E1, E2, E5 and E6
-// fail before the fix (parseBook throws); E3 and E4 are guards, green before it.
+// CAP-075 criterion 8 (K1, re-pointed from the gf-arch47 key-anchor pass, owner
+// sign-off 2026-11-30): a map key that is a list or map is refused before toJS,
+// whatever anchors sit inside it, so no key is turned into text. The file keeps
+// its name so the diff stays reviewable. E1, E2 and E6 changed their reason, E3
+// two cases flipped to refused, and E5 (the library-rule oracle) was removed.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { parseDocument } from "yaml";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../../../src/core/book/config.js";
 import { readHeads } from "../../../src/core/book/versions.js";
 import { parseBook } from "../../../src/core/model/yaml.js";
 import { makeBook, snapshot } from "../../helpers/book.js";
 
-const REASON =
-  "an anchor name in a map key holds whitespace or a control character";
+const REASON = "a map key is a list or map";
 const NBSP = "\u00a0";
 
-describe("an anchor name yaml's writer rejects, inside a collection key", () => {
-  it("E1: a no-break space in an anchor inside a flow-sequence key is refused at its line", () => {
+describe("a collection key with an anchor name yaml's writer rejects (K1)", () => {
+  it("E1: a no-break space in an anchor inside a flow-sequence key is refused at the key's line", () => {
     expect(parseBook(`? [&a${NBSP}b x]\n: 1\n`)).toEqual({
       ok: false,
       reason: REASON,
@@ -42,11 +41,11 @@ describe("an anchor name yaml's writer rejects, inside a collection key", () => 
     }
     const marked = `a: 1\n? [\n  x,\n  &ZZMARK${NBSP}b y\n]\n: 1\n`;
     const result = parseBook(marked);
-    expect(result).toEqual({ ok: false, reason: REASON, line: 4 });
+    expect(result).toEqual({ ok: false, reason: REASON, line: 2 });
     expect(JSON.stringify(result)).not.toContain("ZZMARK");
   });
 
-  it("E3 (guard): files a5ee32c accepted with such an anchor still parse", () => {
+  it("E3: an anchor outside a collection key still parses; one on or inside a collection key is K1", () => {
     expect(parseBook(`a: &a${NBSP}b x\n`)).toEqual({
       ok: true,
       value: { a: "x" },
@@ -55,9 +54,17 @@ describe("an anchor name yaml's writer rejects, inside a collection key", () => 
       ok: true,
       value: { k: 1 },
     });
-    // An anchor on the key itself is not written into the key text by yaml.
-    expect(parseBook(`? &a${NBSP}b [x]\n: 1\n`).ok).toBe(true);
-    expect(parseBook("? [&a x]\n: 1\n").ok).toBe(true);
+    // The key is a list, so K1 refuses it, anchor or no anchor.
+    expect(parseBook(`? &a${NBSP}b [x]\n: 1\n`)).toEqual({
+      ok: false,
+      reason: REASON,
+      line: 1,
+    });
+    expect(parseBook("? [&a x]\n: 1\n")).toEqual({
+      ok: false,
+      reason: REASON,
+      line: 1,
+    });
   });
 
   it("E4 (guard): a tag, a surrogate and an alias are reported first", () => {
@@ -76,47 +83,6 @@ describe("an anchor name yaml's writer rejects, inside a collection key", () => 
       reason: "YAML aliases (*name) are not allowed",
       line: 2,
     });
-  });
-
-  it("E5: the refusal matches the library's own rule, character by character", () => {
-    const cps = [
-      ...Array.from({ length: 0x100 }, (_, i) => i),
-      0x1680,
-      0x2000,
-      0x2005,
-      0x200a,
-      0x2028,
-      0x2029,
-      0x202f,
-      0x205f,
-      0x3000,
-      0xfeff,
-      0x4e00,
-      0x1f600,
-    ];
-    for (const cp of cps) {
-      const text = `? [&a${String.fromCodePoint(cp)}b x]\n: 1\n`;
-      const result = parseBook(text);
-      const doc = parseDocument(text, {
-        schema: "core",
-        version: "1.2",
-        uniqueKeys: true,
-        merge: false,
-      });
-      if (doc.errors.length + doc.warnings.length > 0) {
-        expect(result.ok, cp.toString(16)).toBe(false);
-        continue;
-      }
-      let libraryThrows = false;
-      try {
-        doc.toJS();
-      } catch {
-        libraryThrows = true;
-      }
-      expect(!result.ok && result.reason === REASON, cp.toString(16)).toBe(
-        libraryThrows,
-      );
-    }
   });
 
   it("E6: callers keep their codes and echo no file text", () => {
