@@ -399,6 +399,37 @@ describe("the role-file checker can fail (negative cases)", () => {
       VALID.replace(/\n---\n\n/, "\n"),
       /not closed/,
     ],
+    // CAP-034 QE G5: one case per checker branch no case above pins.
+    [
+      "an alias",
+      swap('  - "context"', '  - &c "context"\n  - *c'),
+      /front matter holds an alias/,
+    ],
+    [
+      "a tag, at the lexer",
+      swap('"medium"', '!!str "medium"'),
+      /front matter holds a tag/,
+    ],
+    [
+      "a duplicate key, at parseBook",
+      swap("web: false", "web: false\nweb: true"),
+      /^parseBook: /m,
+    ],
+    [
+      "a merge key, at parseBook",
+      swap("web: false", 'web: false\n<<:\n  web: "x"'),
+      /^parseBook: merge keys/m,
+    ],
+    [
+      "a name that is not kebab-case",
+      swap('"desk-lead"', '"Desk_Lead"'),
+      /name: not a kebab-case string/,
+    ],
+    [
+      "a non-string list entry",
+      swap('  - "status"', "  - 1"),
+      /workflows: not a list of strings/,
+    ],
   ];
 
   for (const [label, text, want] of cases) {
@@ -410,6 +441,15 @@ describe("the role-file checker can fail (negative cases)", () => {
   it("refuses a listed command the body does not use", () => {
     expect(unusedCommands(VALID, ["context", "run finish"])).toEqual([
       "run finish",
+    ]);
+  });
+
+  it("does not count a longer word as a use of a command (CAP-034 QE G5)", () => {
+    const body = "Run `capdesk run start-all`, then `capdesk contexts`.";
+    const text = swap("Run `capdesk run start`, then `capdesk context`.", body);
+    expect(unusedCommands(text, ["context", "run start"])).toEqual([
+      "context",
+      "run start",
     ]);
   });
 });
