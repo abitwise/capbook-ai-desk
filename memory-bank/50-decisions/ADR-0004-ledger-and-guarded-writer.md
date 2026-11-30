@@ -40,6 +40,11 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch55). Rules CAP-090, which c
 - No new code, no new message or hint, and the ADR-0026 refusal order is unchanged. The write refuses as it does today; only the leftover lock goes.
 - How a lock is taken, judged stale, broken or kept when it is not ours is unchanged.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch67). Rules CAP-097 Security/NFR R-S4 (context `cap-097`, note 20261130T115357Z-security-nfr-decision-a406d14a; QE note 20261130T114432Z-qe-e2e-decision-d000e758, G4): the commit can hold bytes that differ from the ledger. A new section, "(gf-arch67) The commit holds what the ledger records", holds the rule. Step 5 gains one sentence, and Alternatives, Consequences and Rollback each gain lines. All are marked "(gf-arch67)".
+- Step 5 checks HEAD against the ledger after its commit, and a mismatch is `GIT_FAILED` with a second fixed message and hint.
+- Staging the written bytes does not close the window, and neither does a check of the staged blob before the commit, because a pathspec commit reads the work tree again (measured).
+- No new code, exit, stored format or product rule. Within the Architect's rules; it does not need the owner.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -63,7 +68,7 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch55). Rules CAP-090, which c
 2. Take the book lock: create `.capdesk/lock` with `O_EXCL` holding pid and host; a lock whose pid is not alive on the same host is broken with a warning. Held → exit 1, `BOOK_LOCKED`. (gf-arch21) A stale lock is broken only while the breaker holds the break guard `.capdesk/lock.break` (section below).
 3. Validate the whole change set before writing anything (schemas, immutability: refuse to rewrite an existing content-addressed file with different bytes).
 4. Write each file to a temp file in the same directory, fsync, rename. Then append the ledger entry and fsync.
-5. If `git.autocommit` is on (default): `git add` and `git commit` limited to the ledger file and the paths of every ledger entry not yet committed, with message `capdesk: <command>` and trailer `Capdesk-Ledger-Seq: <seq>`. The user's git identity is used; with none configured, the commit passes `-c user.name=capdesk -c user.email=capdesk@localhost.invalid`. (gf-arch21) `git add` passes `-f`, so an ignore rule never keeps a ledgered path out of the commit. (gf-arch24) Step 5 reads `git.autocommit` from the config loaded at the head of step 3 for the same write, before its change set is applied, as CAP-007 builds it. So an adopt that sets it to `false` is itself committed, and one that sets it to `true` is not; the next write commits it.
+5. If `git.autocommit` is on (default): `git add` and `git commit` limited to the ledger file and the paths of every ledger entry not yet committed, with message `capdesk: <command>` and trailer `Capdesk-Ledger-Seq: <seq>`. The user's git identity is used; with none configured, the commit passes `-c user.name=capdesk -c user.email=capdesk@localhost.invalid`. (gf-arch21) `git add` passes `-f`, so an ignore rule never keeps a ledgered path out of the commit. (gf-arch24) Step 5 reads `git.autocommit` from the config loaded at the head of step 3 for the same write, before its change set is applied, as CAP-007 builds it. So an adopt that sets it to `false` is itself committed, and one that sets it to `true` is not; the next write commits it. (gf-arch67) After `git commit` exits 0, step 5 checks that HEAD holds the ledgered state of every path in its scope; a mismatch is `GIT_FAILED` with its own fixed message and hint (section "(gf-arch67) The commit holds what the ledger records").
 6. Release the lock. (gf-arch55) The release reads the lock through the book read (gf-arch24 item 2) and removes it only when it holds exactly the bytes this process wrote. When that read returns `unreadable`, it reads the lock once more by the same rules, but without listing any directory. That happens when the root or `.capdesk` can be searched but not listed, as at mode 0100 or 0300.
    - The second read: `lstat` finds `.capdesk` a real directory and the lock a regular file. The lock is opened with `O_RDONLY | O_NONBLOCK | O_NOFOLLOW`, `fstat` finds a regular file, and at most the lock's 4096-byte bound plus 1 byte is read.
    - The lock is removed only when those bytes are exactly ours. Any other result keeps it: missing, a link, not a regular file, over the bound, unreadable, or other bytes. Nothing is reported either way.
@@ -332,6 +337,48 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
    - `git init -q` in the 0700 root leaves the root at 0700. `.git/` is 0755, 0777 and 0700, and an object file is 0444, 0444 and 0400, in that umask order.
    - macOS: `UNKNOWN - verify`. CAP-069 criterion 1 measures it on the CI macOS leg.
 
+**(gf-arch67) The commit holds what the ledger records (CAP-097 Security/NFR R-S4).**
+
+1. **The problem.**
+   - Step 5 stages by path from the disk (`git add -A -f -- <stage set>`) and then makes a pathspec commit.
+   - Security/NFR raced a busy-loop writer against `ledger adopt`. In 12 of 12 trials, the commit `capdesk: ledger adopt` held a `strategy.md` blob that differs from the ledger's `sha256` and from the approval item.
+   - doctor detects it (`OWNER_EDIT` and `UNCOMMITTED`), but the write itself exits 0.
+   - The cause is in `commitBook` (`src/core/book/git.ts`, read at local main 3b1fe93), so every writer has it, not only adopt. CAP-097 did not cause it.
+2. **Measured** 2026-11-30 (gf-arch67) with git 2.53.0 on Linux, in a scratch repository outside the product repository:
+   - The expected bytes were staged with `hash-object -w --stdin` and `update-index --cacheinfo`, and the file was then edited. `git --literal-pathspecs commit -- a` committed the edited bytes from the work tree, not the staged blob. Afterwards the index held the edited blob too.
+   - The same staging with a commit that has no pathspec committed the staged blob.
+   - A pre-commit hook that writes other bytes to the path and runs `git add` on it puts those bytes into a pathspec commit. A hook that only writes, with no `add`, does not.
+   - So, with a pathspec commit, git reads the work tree again at commit time. Staging the written bytes does not close the window, and neither does a check of the staged blob before the commit. Only a check after the commit sees what was committed.
+3. **The rule: a check after the commit.**
+   - When `git commit` exits 0, `commitBook` checks every path in its commit scope against the ledger. The scope is every path of every entry not yet committed. The ledger file is not checked here (item 6).
+   - Replay the entries `commitBook` was given, to get each path's last state.
+     - A `write` state passes when HEAD holds a blob at the path whose SHA-256 equals the ledger's `sha256`.
+     - A `delete` state passes when HEAD holds nothing at the path.
+   - This is doctor's `UNCOMMITTED` test (gf-arch24 item 5), run on the scope paths only. It reads the HEAD that git gives after the commit, so a post-commit hook that moves HEAD is checked as doctor would see it.
+   - The reads go through `gitRead` only (`ls-tree`, then `cat-file blob <id>`, as `headBlob` does). So they have the read list, the 10 s limit with `SIGKILL` (gf-arch48), and `GIT_NO_LAZY_FETCH=1` inherited from the CLI entry. The check runs no `add`, `update-index`, `status`, `reset` or second commit. The commit itself still has no time limit.
+   - Allowed shortcut, the Tech Lead's choice: for a path of this write's change set, compare the blob id that `ls-tree` gives with the git blob id of the bytes in hand. That is SHA-1 for a 40-hex id and SHA-256 for a 64-hex id, as rule f's prefix proof computes it (gf-arch52). It skips the `cat-file` and gives the same answer. It also keeps a large written file clear of `gitRead`'s 64 MiB output limit, which would otherwise fail the check closed. The largest bound gf-arch32 names is 16777216 bytes. Whether any written file can pass 64 MiB is `UNKNOWN - verify` (Tech Lead, at plan time).
+4. **On a mismatch.** A mismatch is any path that fails the check, or any check read that fails or times out. The check fails closed.
+   - `commitBook` returns one `GIT_FAILED` error (exit 1) with a second fixed pair:
+     - message: `git could not confirm that the commit matches the ledger`;
+     - hint: `a file may have changed while capdesk committed it; run capdesk doctor`.
+   - Both texts are fixed ASCII. They hold no path, sha or git output (NFR-14; gf-arch21 item 1). There is no `file`, as with the other `GIT_FAILED` pairs. `init` already has its own pair, so one code with more than one fixed pair is not new.
+   - The files, the ledger entry and the commit all stay. Nothing is reset, amended or committed again, because the owner's refs and hooks are the owner's.
+   - doctor then lists the path (`OWNER_EDIT` or `FILE_MODIFIED`, and `UNCOMMITTED`) with its own hint. Recovery is ADR-0011's: adopt an owner edit, or revert and re-run.
+   - The writer's result is the same as for a failed step 5 today: `{ok: false}` after the files and the ledger are written. The kind and exit of `GIT_FAILED` in `codes.ts` are unchanged.
+5. **Which writers.** `commitBook` has one caller, `writeChangeSet` (`src/core/book/writer.ts`), so the check covers every writer that commits:
+   - `init` (its genesis write);
+   - the guarded writes through `applyChanges` and `applyChangesOrUnchanged` (the positions store at 3b1fe93);
+   - `ledger adopt` (`adoptPaths`);
+   - each later writer built on these.
+
+   Under `git.autocommit: false` there is no commit and so no check. Tests that call `commitBook` directly get the check too.
+6. **Residual (accepted, LOW, owner architect-design).**
+   - The check detects; it does not prevent. A racing writer can still get its bytes into the capdesk commit. The command now says so at once, with exit 1, where before it exited 0.
+   - After a mismatch, the next capdesk write does not commit that path again. The commit scope counts HEAD's ledger lines, and they now include the entry. So the first half of the `UNCOMMITTED` hint ("the next write that commits includes it") is not true for this path; the second half ("or commit it with git") is. A hand commit that carries other bytes has the same gap (gf-arch24 item 5). It is not changed here (Alternatives).
+   - The ledger file's own committed bytes are left to the chain and rule f (doctor).
+   - A pre-commit hook that rewrites a ledgered file and stages it now gives this `GIT_FAILED`. That is true: the commit does not hold the ledgered bytes.
+7. **Within the rules.** These are the writer's internals, which this ADR owns. No new code, exit or stored format, and no product rule changes. `GIT_FAILED` gains one fixed pair, and the `GIT_FAILED` text in `docs/commands.md` gains it too. The owner is not needed.
+
 ## Alternatives
 
 - One ledger entry per file: more lines, and loses the grouping of one command's writes, which is what git commits and `doctor` reports need.
@@ -391,6 +438,13 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch55) **Both (a) and (b).** Rejected. (b) alone ends the leftover lock. (a) would add a code only for naming the fault.
 - (gf-arch55) **Read without listing on every release, not only after an `unreadable` result.** Rejected. It would change the read path of every release, which the CAP-064 tests pin. The fallback changes only the case that leaks today.
 - (gf-arch55) **Let step 2 judge a stale lock with the unlisted read too.** Rejected. It changes how a stale lock is broken, which CAP-090 leaves out. At these modes a held lock stays `BOOK_LOCKED`, which fails safe.
+- (gf-arch67) **Stage the written bytes** (`hash-object -w --stdin` plus `update-index --cacheinfo`), Security/NFR's first suggestion for R-S4. Rejected: the pathspec commit reads the work tree again and commits the racing bytes anyway (measured).
+- (gf-arch67) **Check the staged blob ids before the commit, then refuse or repair.** Rejected for the same reason. The check would pass, and the commit could still take other bytes.
+- (gf-arch67) **A private index** (`GIT_INDEX_FILE`) holding HEAD plus the expected blobs, committed with no pathspec. Rejected. The core would have to build the git child's environment from `process.env` (ADR-0002 rule 1), and gf-arch48 already rejected an `env` option on git children.
+- (gf-arch67) **`commit-tree` plus `update-ref`.** Rejected. It skips the owner's hooks, which step 5 never bypasses.
+- (gf-arch67) **Stage the expected blobs and commit with no pathspec when nothing outside the scope is staged.** Not chosen now. It means two commit modes, and an owner's staged change can still land between that test and the commit, so the check after the commit is needed anyway. It may come later as hardening, in its own amendment.
+- (gf-arch67) **On a mismatch, commit again or reset.** Rejected. A second commit needs the exact staging rejected above, and a reset rewrites the owner's refs.
+- (gf-arch67) **Widen the commit scope to every path doctor would report `UNCOMMITTED`**, so the next write heals the path. Not chosen. Step 2a's scan does not compute `UNCOMMITTED` (doctor does, after the scan), so every write would read the HEAD blob of every ledgered path, a cost that grows with the book. The residual is recorded in item 6 of the gf-arch67 section.
 
 ## Consequences
 
@@ -481,6 +535,18 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - NFR-10: no file's bytes change. The lock is created and removed, so the mtime of `.capdesk` changes, as for every refusal after step 2.
   - Not covered: `.capdesk` at 0100. The lock's create fails with `EACCES` and the write ends in `INTERNAL_ERROR`, with no lock left (measured at 354b30f). That case stays with CAP-079.
   - Step 2a's hint, "restore .capdesk/ledger.jsonl from git", is wrong for a permission fault. It is doctor's existing hint, and it goes to Security/NFR with CAP-079's question.
+- (gf-arch67) R-S4 becomes one ticket for BA/PM, P2, size S to M, with a deadline of before EPIC-001 (M0) closes. This ADR edits no ticket.
+  - It does not depend on CAP-097, which does not touch `git.ts` or `writer.ts`. It can branch from local main 3b1fe93 or later.
+  - Code: `src/core/book/git.ts` (`commitBook`, the check and the second `GIT_FAILED` pair). The replay doctor uses may move to `ledger.ts` if importing it into `git.ts` would make an import cycle. `writer.ts` does not change.
+  - Docs: the `GIT_FAILED` text in `docs/commands.md` gains the pair.
+  - New tests:
+    - a pre-commit hook that writes other bytes to a written path and runs `git add` on it. The write gives exit 1 with `GIT_FAILED` and the fixed pair, the files and the ledger entry stay, there is exactly one new commit, and doctor then lists `UNCOMMITTED` for that path;
+    - the same through `ledger adopt` on `strategy.md`, using a node:fs hook between the rename and the commit, as CAP-097 QE's close hook does. This is a deterministic form of the 12/12 race;
+    - a delete in scope that HEAD still holds after the commit gives the pair;
+    - a check read that fails or times out gives the pair (a stubbed `gitRead`);
+    - a clean write and an earlier failed commit retried are `ok` as today.
+  - Existing tests: no assertion should move. `UNKNOWN - verify`: if an existing test builds a ledger that names bytes the disk does not hold and expects a commit to succeed, it would move. The Tech Lead greps for that at plan time, and any such line needs the owner's sign-off by name.
+  - NFR-15 (heap): the check holds one HEAD blob at a time, under `gitRead`'s 64 MiB output limit, as doctor's `UNCOMMITTED` pass does. It adds one or two git reads per scope path to each committing write. No NFR sets a write-latency target (gf-arch54).
 
 ## Rollback
 
@@ -499,3 +565,5 @@ The ledger is append-only JSONL with a format carried by its fields; a new forma
 (gf-arch54) Nothing to roll back here: no rule and no stored format changed. The escape pass rolls back under ADR-0002 (gf-arch54).
 
 (gf-arch55) The second read is code in `src/core/book`, with no stored format. Dropping it brings back the leftover lock at these modes (R1, LOW).
+
+(gf-arch67) The check after the commit is code in `commitBook`, with no stored format. Dropping it, with its message pair, docs line and tests, brings back R-S4 as it was: detected by doctor only, and the write exits 0.
