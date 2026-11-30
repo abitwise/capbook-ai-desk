@@ -51,8 +51,6 @@ const ctx: WriteContext = {
   host: HOST,
 };
 
-const isRoot = process.getuid?.() === 0;
-
 const fileHash = (root: string, rel: string) =>
   `sha256:${createHash("sha256")
     .update(readFileSync(path.join(root, rel)))
@@ -280,43 +278,40 @@ describe("CAP-015 QE: the head read under the lock refuses and writes nothing", 
 });
 
 describe("CAP-015 QE: positions/ on disk (NFR-14)", () => {
-  it.skipIf(isRoot)(
-    "a head file it cannot read (mode 000) is one FILE_MODIFIED naming it, with the errno, no bytes; the store writes nothing",
-    () => {
-      const root = makeBook();
-      const v1 = store(root, change("A", "2026-11-01"));
-      chmodSync(path.join(root, v1.file), 0o000);
-      try {
-        const r = readVersion(root, "positions", v1.id, "positions");
-        expect(r).toEqual({
-          ok: false,
-          errors: [
-            {
-              code: "FILE_MODIFIED",
-              message: "the stored version cannot be read (EACCES)",
-              file: v1.file,
-              hint: "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted",
-            },
-          ],
-        });
-        // snapshot() cannot read a mode-000 file, so compare what a write would touch.
-        const state = () => ({
-          heads: stateText(root),
-          files: readdirSync(path.join(root, "positions")).sort(),
-          entries: ledger(root).length,
-          commits: commitCount(root),
-        });
-        const before = state();
-        const s = storeScopedVersion(root, ctx, change("A", "2026-11-02"));
-        expect(!s.ok && s.errors.map((e) => [e.code, e.file])).toEqual([
-          ["FILE_MODIFIED", v1.file],
-        ]);
-        expect(state()).toEqual(before);
-      } finally {
-        chmodSync(path.join(root, v1.file), 0o644);
-      }
-    },
-  );
+  it("a head file it cannot read (mode 000) is one FILE_MODIFIED naming it, with the errno, no bytes; the store writes nothing", () => {
+    const root = makeBook();
+    const v1 = store(root, change("A", "2026-11-01"));
+    chmodSync(path.join(root, v1.file), 0o000);
+    try {
+      const r = readVersion(root, "positions", v1.id, "positions");
+      expect(r).toEqual({
+        ok: false,
+        errors: [
+          {
+            code: "FILE_MODIFIED",
+            message: "the stored version cannot be read (EACCES)",
+            file: v1.file,
+            hint: "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted",
+          },
+        ],
+      });
+      // snapshot() cannot read a mode-000 file, so compare what a write would touch.
+      const state = () => ({
+        heads: stateText(root),
+        files: readdirSync(path.join(root, "positions")).sort(),
+        entries: ledger(root).length,
+        commits: commitCount(root),
+      });
+      const before = state();
+      const s = storeScopedVersion(root, ctx, change("A", "2026-11-02"));
+      expect(!s.ok && s.errors.map((e) => [e.code, e.file])).toEqual([
+        ["FILE_MODIFIED", v1.file],
+      ]);
+      expect(state()).toEqual(before);
+    } finally {
+      chmodSync(path.join(root, v1.file), 0o644);
+    }
+  });
 
   it("positions/ as a symlink out of the book is PATH_REFUSED: nothing written there or in the book", () => {
     const root = makeBook();

@@ -270,37 +270,31 @@ describe("QE CAP-008: an entry swapped between its lstat and its open", () => {
   });
 });
 
-const isRoot = process.getuid?.() === 0;
-
 describe("QE CAP-008: R3 at the CLI, a config read error is CONFIG_INVALID with its errno", () => {
-  // Skipped as root: root reads a mode-000 file (the criterion 18 platform skip).
-  it.skipIf(isRoot)(
-    "a mode-000 config gives exit 2, CONFIG_INVALID (EACCES) with no field or line, and FILE_MODIFIED (EACCES)",
-    async () => {
-      const root = makeBook();
-      chmodSync(path.join(root, CONFIG), 0o000);
-      try {
-        const r = await doctorIn(root);
-        expect(r.code).toBe(2);
-        expect(r.errors).toEqual([
-          {
-            code: "CONFIG_INVALID",
-            message: "the config file cannot be read (EACCES)",
-            file: CONFIG,
-          },
-          {
-            code: "FILE_MODIFIED",
-            message: "the ledgered file cannot be read (EACCES)",
-            file: CONFIG,
-            hint: "restore it from git, or record it with capdesk ledger adopt",
-          },
-        ]);
-        expect(rec.closes).toBe(rec.opens);
-      } finally {
-        chmodSync(path.join(root, CONFIG), 0o644);
-      }
-    },
-  );
+  it("a mode-000 config gives exit 2, CONFIG_INVALID (EACCES) with no field or line, and FILE_MODIFIED (EACCES)", async () => {
+    const root = makeBook();
+    chmodSync(path.join(root, CONFIG), 0o000);
+    try {
+      const r = await doctorIn(root);
+      expect(r.code).toBe(2);
+      expect(r.errors).toEqual([
+        {
+          code: "CONFIG_INVALID",
+          message: "the config file cannot be read (EACCES)",
+          file: CONFIG,
+        },
+        {
+          code: "FILE_MODIFIED",
+          message: "the ledgered file cannot be read (EACCES)",
+          file: CONFIG,
+          hint: "restore it from git, or record it with capdesk ledger adopt",
+        },
+      ]);
+      expect(rec.closes).toBe(rec.opens);
+    } finally {
+      chmodSync(path.join(root, CONFIG), 0o644);
+    }
+  });
 
   it("an EIO from the config open gives exit 2 and the fixed message, with every descriptor closed", async () => {
     const root = makeBook();

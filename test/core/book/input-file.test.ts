@@ -18,7 +18,6 @@ import {
 // CAP-057, ADR-0026 "Reading an input file". Every file is made at runtime.
 const MAX = 1048576;
 const RSS_LIMIT = 200 * 1024 * 1024;
-const isRoot = process.getuid?.() === 0;
 
 let dir = "";
 beforeAll(() => {
@@ -158,7 +157,7 @@ describe("readInputFile", () => {
       if (!result.ok) expect(result.error.message).toContain("ELOOP");
     });
 
-    it.skipIf(isRoot)("reports a mode 000 file as unreadable, EACCES", () => {
+    it("reports a mode 000 file as unreadable, EACCES", () => {
       const { abs, given } = target("locked");
       writeFileSync(abs, "x");
       chmodSync(abs, 0o000);
