@@ -2,6 +2,8 @@
 import { hostname } from "node:os";
 import { run } from "./main.js";
 
+// No git child fetches a missing object from a promisor remote (ADR-0004 gf-arch48).
+process.env.GIT_NO_LAZY_FETCH = "1";
 // The one place the process state is read (ADR-0002 rule 1).
 const result = await run(process.argv.slice(2), {
   now: new Date(),

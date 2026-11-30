@@ -184,6 +184,15 @@ describe("QE3: a config that is not a regular file, at the CLI (H2)", () => {
     file: CONFIG,
     message: "the config file is not a regular file",
   };
+  // CAP-009 class A: a write meets step 2a first, which refuses the
+  // not-regular ledgered config under the lock (ADR-0011 gf-arch52 Q1). A
+  // directory or a symlink cannot be recorded, so the write asserts that
+  // refusal; the config check's own text stays pinned by the read above.
+  const pending = {
+    code: "FILE_MODIFIED",
+    file: CONFIG,
+    message: "the ledgered path is not a regular file",
+  };
 
   it("read: a config path that is a directory gives exit 2 CONFIG_INVALID naming the file, no field, book unchanged", async () => {
     const root = makeBook();
@@ -210,7 +219,7 @@ describe("QE3: a config that is not a regular file, at the CLI (H2)", () => {
     const before = snapshot(root);
     const { code, body } = await runJson(["plain", "write", "--book", root]);
     expect(code).toBe(2);
-    expect(body.errors).toEqual([expect.objectContaining(notRegular)]);
+    expect(body.errors).toEqual([expect.objectContaining(pending)]);
     expect(existsSync(path.join(root, LOCK))).toBe(false);
     expect(snapshot(root)).toEqual(before);
   });
@@ -229,7 +238,7 @@ describe("QE3: a config that is not a regular file, at the CLI (H2)", () => {
       root,
     ]);
     expect(code).toBe(2);
-    expect(body.errors).toEqual([expect.objectContaining(notRegular)]);
+    expect(body.errors).toEqual([expect.objectContaining(pending)]);
     expect(out).not.toContain("qe3_key");
     expect(existsSync(path.join(root, LOCK))).toBe(false);
     expect(snapshot(root)).toEqual(before);

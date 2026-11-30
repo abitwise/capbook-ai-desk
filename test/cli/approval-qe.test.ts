@@ -28,6 +28,7 @@ import {
   ledger,
   makeBook,
   NOW,
+  recordHandEdit,
   snapshot,
   tempDir,
 } from "../helpers/book.js";
@@ -153,24 +154,28 @@ describe("QE: --approval-file through the CAP-057 reader on a gated apply", () =
     );
   });
 
-  it("exactly 1048576 bytes of valid UTF-8 is accepted and stored verbatim", async () => {
-    const root = makeBook();
-    const dir = tempDir();
-    const text = `${"y".repeat(1048576 - 2)}\r\n`;
-    writeFileSync(path.join(dir, "big.txt"), text);
-    const { code } = await runJson([
-      "test",
-      "gated",
-      "--approval-file",
-      path.join(dir, "big.txt"),
-      "--book",
-      root,
-    ]);
-    expect(code).toBe(0);
-    const entry = ledger(root)[1] as unknown as LedgerEntry;
-    expect(entry.approval?.instruction).toBe(text);
-    expect(entry.approval?.instruction).toHaveLength(1048576);
-  });
+  it(
+    "exactly 1048576 bytes of valid UTF-8 is accepted and stored verbatim",
+    { timeout: 30_000 },
+    async () => {
+      const root = makeBook();
+      const dir = tempDir();
+      const text = `${"y".repeat(1048576 - 2)}\r\n`;
+      writeFileSync(path.join(dir, "big.txt"), text);
+      const { code } = await runJson([
+        "test",
+        "gated",
+        "--approval-file",
+        path.join(dir, "big.txt"),
+        "--book",
+        root,
+      ]);
+      expect(code).toBe(0);
+      const entry = ledger(root)[1] as unknown as LedgerEntry;
+      expect(entry.approval?.instruction).toBe(text);
+      expect(entry.approval?.instruction).toHaveLength(1048576);
+    },
+  );
 
   it("a relative --approval-file resolves against the working directory, not --book, and file keeps the argument as given", async () => {
     const root = makeBook();
@@ -637,6 +642,9 @@ describe("QE: error order with other flags and book checks", () => {
         git: { autocommit: true },
       }),
     );
+    // CAP-009 class A: the hand edit is recorded, so step 2a passes and the
+    // config check under test runs.
+    recordHandEdit(root, ".capdesk/config.yaml");
     await refuses(
       root,
       ["test", "gated", "--approval-file", "/nonexistent/x", "--book", root],

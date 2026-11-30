@@ -81,18 +81,26 @@ const APPROVAL = [
   "APPROVAL_REQUIRED",
 ];
 
-// The 7 codes CAP-010 adds: the policy check's (ADR-0026 gf-arch25), five exit-2
-// errors and one warning, and the version write cap (ADR-0026 gf-arch39,
-// owner-approved 2026-11-29), an exit-2 error.
-const CAP010 = [
-  "YAML_MALFORMED",
-  "VALUE_MISSING",
-  "VALUE_INVALID",
-  "INSTRUMENT_UNKNOWN",
-  "SLEEVE_IN_USE",
-  "EXCESS_LABELS_UNAVAILABLE",
-  "VERSION_TOO_LARGE",
+// The 5 doctor codes CAP-008 adds (ADR-0004 gf-arch24 item 7), each an exit-2
+// error. FILE_MODIFIED and FILE_MISSING are CAP-015's, reused.
+const CAP008 = [
+  "CHAIN_BROKEN",
+  "FILE_UNTRACKED",
+  "INSTALL_DRIFT",
+  "OWNER_EDIT",
+  "UNCOMMITTED",
 ];
+
+// The version write cap (ADR-0006 "The write cap", ADR-0026 gf-arch39, CAP-074):
+// one exit-2 error.
+const WRITE_CAP = ["VERSION_TOO_LARGE"];
+
+// The ambiguous short reference (ADR-0026 gf-arch22 item 3, CAP-062): one exit-2 error.
+const CAP062 = ["REF_AMBIGUOUS"];
+
+// Out-of-band edits and ledger adopt (ADR-0011 gf-arch52 Q1 and Q3, CAP-009):
+// one warning and one exit-2 error.
+const CAP009 = ["OUT_OF_BAND_PENDING", "NOT_ADOPTABLE"];
 
 interface Row {
   code: string;
@@ -126,14 +134,17 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes and the 7 CAP-010 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code and the 2 CAP-009 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
     expect(CAP015).toHaveLength(4);
     expect(APPROVAL).toHaveLength(3);
-    expect(CAP010).toHaveLength(7);
-    expect(keys).toHaveLength(56);
+    expect(CAP008).toHaveLength(5);
+    expect(WRITE_CAP).toHaveLength(1);
+    expect(CAP062).toHaveLength(1);
+    expect(CAP009).toHaveLength(2);
+    expect(keys).toHaveLength(58);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -141,25 +152,25 @@ describe("code registry (criterion 5)", () => {
         ...INPUT_FILE,
         ...CAP015,
         ...APPROVAL,
-        ...CAP010,
+        ...CAP008,
+        ...WRITE_CAP,
+        ...CAP062,
+        ...CAP009,
       ].sort(),
     );
   });
 
-  it("has the 7 CAP-010 codes with their ADR kinds and exits, each documented once", () => {
-    for (const code of CAP010) {
-      const warning = code === "EXCESS_LABELS_UNAVAILABLE";
-      expect(CODES[code as keyof typeof CODES]).toEqual(
-        warning ? { kind: "warning", exit: null } : { kind: "error", exit: 2 },
-      );
+  it("criterion 27: has the 7 doctor codes as exit-2 errors, each documented once, and GIT_FAILED keeps exit 1", () => {
+    for (const code of [...CAP008, "FILE_MODIFIED", "FILE_MISSING"]) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
       expect(docRows().filter((row) => row.code === code)).toEqual([
-        {
-          code,
-          kind: warning ? "warning" : "error",
-          exit: warning ? "none" : "2",
-        },
+        { code, kind: "error", exit: "2" },
       ]);
     }
+    expect(CODES.GIT_FAILED).toEqual({ kind: "error", exit: 1 });
   });
 
   it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
@@ -190,6 +201,33 @@ describe("code registry (criterion 5)", () => {
         { code, kind: "error", exit: "2" },
       ]);
     }
+  });
+
+  it("has VERSION_TOO_LARGE as an exit-2 error, documented once with its ADR-0026 hint", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    expect(CODES.VERSION_TOO_LARGE).toEqual({ kind: "error", exit: 2 });
+    expect(docRows().filter((r) => r.code === "VERSION_TOO_LARGE")).toEqual([
+      { code: "VERSION_TOO_LARGE", kind: "error", exit: "2" },
+    ]);
+    expect(doc).toContain(
+      "\n- `VERSION_TOO_LARGE`: a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)\n",
+    );
+    const line = doc
+      .split("\n")
+      .find((l) => l.startsWith("| `VERSION_TOO_LARGE` "));
+    const commands = (line ?? "").split("|")[4]?.trim();
+    expect(commands).toMatch(/^every command that writes a stored version/);
+    expect(line).toContain("ADR-0026 (gf-arch39)");
+  });
+
+  it("has REF_AMBIGUOUS as an exit-2 error, documented exactly once for positions diff", () => {
+    expect(CODES.REF_AMBIGUOUS).toEqual({ kind: "error", exit: 2 });
+    expect(docRows().filter((r) => r.code === "REF_AMBIGUOUS")).toEqual([
+      { code: "REF_AMBIGUOUS", kind: "error", exit: "2" },
+    ]);
   });
 
   it("has the 3 input-file codes as exit-2 errors with their ADR-0026 hints documented", () => {
@@ -229,7 +267,7 @@ describe("code registry (criterion 5)", () => {
       "DISPATCH_FORCED",
       "LOCK_BROKEN",
       "NO_CHANGE",
-      "EXCESS_LABELS_UNAVAILABLE",
+      "OUT_OF_BAND_PENDING",
     ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
     expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);

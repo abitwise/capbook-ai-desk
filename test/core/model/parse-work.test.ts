@@ -1,0 +1,394 @@
+// CAP-094 criteria 1 and 5: the P4 parse-work counter (ADR-0001 "YAML parse
+// work (P4)"). The weights below are the ADR-0001 table written out, block /
+// flow, in 1/100 KiB of parse heap; each expected sum is spelled out token by
+// token, so the test is an oracle independent of src. Tokens are pinned on yaml
+// 2.9.1 (`new Lexer().lex(text)`). Nothing here parses a large text: the counter
+// builds no CST and no nodes.
+import fc from "fast-check";
+import { Lexer } from "yaml";
+import { describe, expect, it } from "vitest";
+import { PARSE_WORK_MAX, parseWork } from "../../../src/core/model/yaml.js";
+
+// ADR-0001 weights, [block, flow].
+const WS = [15, 20] as const;
+const SCALAR = [12, 90] as const;
+const OPEN = [30, 110] as const;
+const CLOSE = [6, 10] as const;
+const DASH = [65, 90] as const;
+const QMARK = [70, 90] as const;
+const COLON = [90, 90] as const;
+const COMMA = [15, 30] as const;
+const B = 0;
+const F = 1;
+
+const sum = (parts: readonly number[]) => parts.reduce((a, b) => a + b, 0);
+
+interface Row {
+  name: string;
+  text: string;
+  tokens: string[];
+  parts: number[];
+}
+
+const DOC = "\u0002"; // document start
+const SC = "\u001f"; // SCALAR marker; the next token is its body
+const FLOW_END = "\u0018"; // flow-error-end
+
+const TABLE: Row[] = [
+  {
+    name: "block plain scalar: ws, scalar (marker and body once), ws",
+    text: "a\n",
+    tokens: [DOC, SC, "a", "\n"],
+    parts: [WS[B], SCALAR[B], WS[B]],
+  },
+  {
+    name: "a double-quoted token is one scalar",
+    text: '"a"\n',
+    tokens: [DOC, '"a"', "\n"],
+    parts: [WS[B], SCALAR[B], WS[B]],
+  },
+  {
+    name: "a single-quoted token is one scalar",
+    text: "'a'\n",
+    tokens: [DOC, "'a'", "\n"],
+    parts: [WS[B], SCALAR[B], WS[B]],
+  },
+  {
+    name: "block colon",
+    text: "a: 1\n",
+    tokens: [DOC, SC, "a", ":", " ", SC, "1", "\n"],
+    parts: [WS[B], SCALAR[B], COLON[B], WS[B], SCALAR[B], WS[B]],
+  },
+  {
+    name: "block dash",
+    text: "- a\n",
+    tokens: [DOC, "-", " ", SC, "a", "\n"],
+    parts: [WS[B], DASH[B], WS[B], SCALAR[B], WS[B]],
+  },
+  {
+    name: "block qmark and colon",
+    text: "? a\n: b\n",
+    tokens: [DOC, "?", " ", SC, "a", "\n", ":", " ", SC, "b", "\n"],
+    parts: [
+      WS[B],
+      QMARK[B],
+      WS[B],
+      SCALAR[B],
+      WS[B],
+      COLON[B],
+      WS[B],
+      SCALAR[B],
+      WS[B],
+    ],
+  },
+  {
+    name: "flow seq: the first open in block mode, then scalar, comma, ws, close in flow",
+    text: "[a, b]\n",
+    tokens: [DOC, "[", SC, "a", ",", " ", SC, "b", "]", "\n"],
+    parts: [
+      WS[B],
+      OPEN[B],
+      SCALAR[F],
+      COMMA[F],
+      WS[F],
+      SCALAR[F],
+      CLOSE[B],
+      WS[B],
+    ],
+  },
+  {
+    name: "flow map: flow colon",
+    text: "{a: 1}\n",
+    tokens: [DOC, "{", SC, "a", ":", " ", SC, "1", "}", "\n"],
+    parts: [
+      WS[B],
+      OPEN[B],
+      SCALAR[F],
+      COLON[F],
+      WS[F],
+      SCALAR[F],
+      CLOSE[B],
+      WS[B],
+    ],
+  },
+  {
+    name: "nested open (flow 110) and nested close (flow 10)",
+    text: "[[a]]\n",
+    tokens: [DOC, "[", "[", SC, "a", "]", "]", "\n"],
+    parts: [WS[B], OPEN[B], OPEN[F], SCALAR[F], CLOSE[F], CLOSE[B], WS[B]],
+  },
+  {
+    name: "flow qmark, flow dash, quoted scalars in flow",
+    text: "{a: 1, ? b, - c}\n",
+    tokens: [
+      DOC,
+      "{",
+      SC,
+      "a",
+      ":",
+      " ",
+      SC,
+      "1",
+      ",",
+      " ",
+      "?",
+      " ",
+      SC,
+      "b",
+      ",",
+      " ",
+      "-",
+      " ",
+      SC,
+      "c",
+      "}",
+      "\n",
+    ],
+    parts: [
+      WS[B],
+      OPEN[B],
+      SCALAR[F],
+      COLON[F],
+      WS[F],
+      SCALAR[F],
+      COMMA[F],
+      WS[F],
+      QMARK[F],
+      WS[F],
+      SCALAR[F],
+      COMMA[F],
+      WS[F],
+      DASH[F],
+      WS[F],
+      SCALAR[F],
+      CLOSE[B],
+      WS[B],
+    ],
+  },
+  {
+    name: "a dash inside a flow seq is a flow dash",
+    text: "[- a]\n",
+    tokens: [DOC, "[", "-", " ", SC, "a", "]", "\n"],
+    parts: [WS[B], OPEN[B], DASH[F], WS[F], SCALAR[F], CLOSE[B], WS[B]],
+  },
+  {
+    name: "quoted tokens in flow are flow scalars",
+    text: "[\"a\", 'b']\n",
+    tokens: [DOC, "[", '"a"', ",", " ", "'b'", "]", "\n"],
+    parts: [
+      WS[B],
+      OPEN[B],
+      SCALAR[F],
+      COMMA[F],
+      WS[F],
+      SCALAR[F],
+      CLOSE[B],
+      WS[B],
+    ],
+  },
+  {
+    name: "a stray close: the depth stays 0, block close",
+    text: "]\n",
+    tokens: [DOC, "]", "\n"],
+    parts: [WS[B], CLOSE[B], WS[B]],
+  },
+  {
+    name: "one close too many: the depth never goes below 0",
+    text: "[a]]\n",
+    tokens: [DOC, "[", SC, "a", "]", "]", "\n"],
+    parts: [WS[B], OPEN[B], SCALAR[F], CLOSE[B], CLOSE[B], WS[B]],
+  },
+  {
+    name: "flow-error-end resets the depth to 0 and adds the block ws (gf-arch58)",
+    text: "- [a\n- b\n",
+    tokens: [
+      DOC,
+      "-",
+      " ",
+      "[",
+      SC,
+      "a",
+      "\n",
+      FLOW_END,
+      "-",
+      " ",
+      SC,
+      "b",
+      "\n",
+    ],
+    parts: [
+      WS[B],
+      DASH[B],
+      WS[B],
+      OPEN[B],
+      SCALAR[F],
+      WS[F],
+      WS[B],
+      DASH[B],
+      WS[B],
+      SCALAR[B],
+      WS[B],
+    ],
+  },
+  {
+    name: "block-scalar header is ws; its body is one scalar",
+    text: "|\n  x\n",
+    tokens: [DOC, "|", "\n", SC, "  x\n"],
+    parts: [WS[B], WS[B], WS[B], SCALAR[B]],
+  },
+  {
+    name: "a comment is ws",
+    text: "# c\n",
+    tokens: ["# c", "\n"],
+    parts: [WS[B], WS[B]],
+  },
+  {
+    name: "an anchor is ws",
+    text: "&x a\n",
+    tokens: [DOC, "&x", " ", SC, "a", "\n"],
+    parts: [WS[B], WS[B], WS[B], SCALAR[B], WS[B]],
+  },
+  {
+    name: "a tag is ws",
+    text: "!t a\n",
+    tokens: [DOC, "!t", " ", SC, "a", "\n"],
+    parts: [WS[B], WS[B], WS[B], SCALAR[B], WS[B]],
+  },
+  {
+    name: "a BOM is ws",
+    text: "\ufeffa\n",
+    tokens: ["\ufeff", DOC, SC, "a", "\n"],
+    parts: [WS[B], WS[B], SCALAR[B], WS[B]],
+  },
+  {
+    name: "the empty text counts 0",
+    text: "",
+    tokens: [],
+    parts: [],
+  },
+];
+
+describe("criterion 1: the counter, token by token (ADR-0001 weights)", () => {
+  it("PARSE_WORK_MAX is 1408 x 1024 x 100", () => {
+    expect(PARSE_WORK_MAX).toBe(144179200);
+    expect(PARSE_WORK_MAX).toBe(1408 * 1024 * 100);
+  });
+
+  for (const row of TABLE) {
+    it(`${row.name}: ${JSON.stringify(row.text)}`, () => {
+      // The pinned tokens (yaml 2.9.1): a yaml upgrade that changes them fails here.
+      expect([...new Lexer().lex(row.text)]).toEqual(row.tokens);
+      expect(parseWork(row.text)).toBe(sum(row.parts));
+    });
+  }
+
+  it("pins the sums of measurement 4 of the Tech Lead note", () => {
+    expect(
+      [
+        "a\n",
+        "a: 1\n",
+        "- a\n",
+        "? a\n: b\n",
+        "[a, b]\n",
+        "{a: 1}\n",
+        "[[a]]\n",
+        "]\n",
+        "[a]]\n",
+        "- [a\n- b\n",
+        "|\n  x\n",
+        "# c\n",
+        "&x a\n",
+        "!t a\n",
+        "\ufeffa\n",
+        "",
+      ].map((t) => parseWork(t)),
+    ).toEqual([
+      42, 159, 122, 259, 296, 356, 276, 36, 162, 357, 57, 30, 72, 72, 57, 0,
+    ]);
+  });
+});
+
+describe("criterion 1: the count stops at the first token over the budget", () => {
+  it("returns the sum at the token that crosses the budget: 15, 45, then 135", () => {
+    expect(parseWork("[a, b]\n", 100)).toBe(135);
+  });
+
+  it("a sum equal to the budget is not over it", () => {
+    expect(parseWork("a\n", 42)).toBe(42);
+    expect(parseWork("a\n", 41)).toBe(42);
+    expect(parseWork("a: 1\n", 42)).toBe(117);
+  });
+
+  it("stops early on a long text: the result is at most the budget plus one weight", () => {
+    const text = `[${"a,".repeat(1e6)}]`;
+    const got = parseWork(text, 1000);
+    expect(got).toBeGreaterThan(1000);
+    expect(got).toBeLessThanOrEqual(1110);
+  }, 60_000);
+
+  it("the default budget is PARSE_WORK_MAX: the full sum under it, the crossing sum over it", () => {
+    // 15 + 30 + 110 x (n - 1): n = 1310720 is 144179135, at most PARSE_WORK_MAX;
+    // n = 1310721 is 144179245, the first sum over it.
+    expect(parseWork("[".repeat(1310720))).toBe(144179135);
+    expect(parseWork("[".repeat(1310721))).toBe(144179245);
+    expect(parseWork("[".repeat(1310800))).toBe(144179245);
+    expect(parseWork("[".repeat(1310721), PARSE_WORK_MAX)).toBe(144179245);
+  }, 60_000);
+});
+
+const ALPHABET = [
+  "[",
+  "]",
+  "{",
+  "}",
+  ",",
+  ":",
+  "?",
+  "-",
+  "#",
+  "&",
+  "*",
+  "!",
+  "'",
+  '"',
+  "|",
+  " ",
+  "\n",
+  "\t",
+  "a",
+  "0",
+  "---",
+  "...",
+  "\ufeff",
+];
+
+describe("criterion 5: inputs of at most 1 MiB and 64 KiB files cannot reach the budget", () => {
+  it("1048576 bytes of [ count 15 + 30 + 110 x 1048575 = 115343295, at most PARSE_WORK_MAX", () => {
+    const n = parseWork("[".repeat(1048576));
+    expect(n).toBe(115343295);
+    expect(n).toBeLessThanOrEqual(PARSE_WORK_MAX);
+  }, 60_000);
+
+  it("65536 bytes of [ count 15 + 30 + 110 x 65535 = 7208895", () => {
+    const n = parseWork("[".repeat(65536));
+    expect(n).toBe(7208895);
+    expect(n).toBeLessThanOrEqual(PARSE_WORK_MAX);
+  }, 60_000);
+
+  it("property: every byte adds at most 110 weight points", () => {
+    fc.assert(
+      fc.property(
+        fc
+          .array(fc.constantFrom(...ALPHABET), { maxLength: 170 })
+          .map((parts) => parts.join("")),
+        (text) => {
+          expect(text.length).toBeLessThanOrEqual(512);
+          expect(parseWork(text)).toBeLessThanOrEqual(
+            110 * Buffer.byteLength(text),
+          );
+        },
+      ),
+      { seed: 9494, numRuns: 2000 },
+    );
+  }, 60_000);
+});

@@ -9,7 +9,7 @@ import type { CommandSpec } from "../../src/cli/commands.js";
 import { run, type Io } from "../../src/cli/main.js";
 import { configYaml, loadConfig } from "../../src/core/book/config.js";
 import { succeed } from "../../src/core/result.js";
-import { HOST, makeBook, NOW } from "../helpers/book.js";
+import { HOST, makeBook, NOW, recordHandEdit } from "../helpers/book.js";
 
 const io: Io = {
   now: new Date(NOW),
@@ -41,6 +41,9 @@ function bookWithSurrogateKey(): string {
   const text = `${configYaml("auto")}? "kk\\uD83D"\n: 1\n`;
   expect(text.split("\n")[5]).toBe('? "kk\\uD83D"');
   writeFileSync(path.join(book, ".capdesk/config.yaml"), text);
+  // CAP-009 class B: the hand edit is recorded, so the read-side scan adds no
+  // OUT_OF_BAND_PENDING warning and the rendering under test is unchanged.
+  recordHandEdit(book, ".capdesk/config.yaml");
   return book;
 }
 

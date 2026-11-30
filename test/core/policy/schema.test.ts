@@ -2,7 +2,7 @@
 // codes: C1 null and "" rules, C2 one error per path, C3 the 64-code-point cut of
 // an unknown key, the S3 path order; materialised defaults; the version bytes.
 import { describe, expect, it } from "vitest";
-import { parseBookNoAliases } from "../../../src/core/model/yaml.js";
+import { parseBook } from "../../../src/core/model/yaml.js";
 import { sha256 } from "../../../src/core/model/hash.js";
 import {
   checkShape,
@@ -381,7 +381,7 @@ describe("readStoredPolicy (ADR-0026 gf-arch25 R1)", () => {
 });
 
 function parse(text: string): unknown {
-  const r = parseBookNoAliases(text);
+  const r = parseBook(text);
   if (!r.ok) throw new Error(r.reason);
   return r.value;
 }

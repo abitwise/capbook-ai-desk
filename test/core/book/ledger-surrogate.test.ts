@@ -2,7 +2,12 @@
 // is not well-formed, through its existing "not an entry" throw (ADR-0001
 // "YAML strings", gf-arch37; ADR-0004; R-066-1). A refused ledger stops a core
 // write before anything is written (NFR-10).
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -94,14 +99,19 @@ describe("parseLedger refuses an unpaired surrogate escape (criterion 4)", () =>
 describe("a refused ledger stops a core write (NFR-10)", () => {
   it("throws before writing anything", () => {
     const root = makeBook();
-    appendFileSync(path.join(root, ".capdesk/ledger.jsonl"), BAD);
+    // CAP-009 class A: step 2a refuses a ledger tampered before the write, so
+    // the tamper lands in the build, after step 2a, where the writer's own
+    // ledger read must still throw. `before` is the book with the tamper.
+    const file = path.join(root, ".capdesk/ledger.jsonl");
+    const clean = readFileSync(file);
+    appendFileSync(file, BAD);
     const before = snapshot(root);
+    writeFileSync(file, clean);
     expect(() =>
-      applyChanges(
-        root,
-        ctx,
-        () => new Map([["a", new TextEncoder().encode("1")]]),
-      ),
+      applyChanges(root, ctx, () => {
+        appendFileSync(file, BAD);
+        return new Map([["a", new TextEncoder().encode("1")]]);
+      }),
     ).toThrow(/^ledger: line \d+ is not an entry$/);
     expect(snapshot(root)).toEqual(before);
   });

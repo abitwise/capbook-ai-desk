@@ -1,9 +1,12 @@
 import {
+  isCollection,
   isScalar,
+  Lexer,
   LineCounter,
   parseDocument,
   stringify,
   visit,
+  type Document,
   type Node,
 } from "yaml";
 import { replaceEscapeSet } from "./escape.js";
@@ -46,12 +49,104 @@ export function stringifyBook(value: unknown): string {
   return replaceEscapeSet(out, yamlEscape);
 }
 
+// ADR-0001 "YAML parse work (P4)": the parse work of a text, counted over yaml's
+// Lexer tokens before parseDocument (no CST, no nodes). The weights are integers
+// in 1/100 KiB of parse heap, [block, flow], calibrated on yaml 2.9.1 and Node
+// 26.12.1; a yaml or Node upgrade re-runs the calibration test. This table and
+// PARSE_WORK_MAX are the only ones in src (ADR-0006 "The write cap", P4 line).
+const PARSE_WEIGHTS = Object.freeze({
+  ws: [15, 20],
+  scalar: [12, 90],
+  open: [30, 110],
+  close: [6, 10],
+  dash: [65, 90],
+  qmark: [70, 90],
+  colon: [90, 90],
+  comma: [15, 30],
+} as const);
+
+/** The parse-work budget: 1408 x 1024 x 100, that is 1408 KiB in 1/100 KiB. */
+export const PARSE_WORK_MAX = 144179200;
+
+/** parseBook's fixed reason for a text over the budget; it has no line. */
+export const PARSE_WORK_REASON =
+  "the file needs more parse work than the limit allows";
+
+/**
+ * The parse work of `text` (ADR-0001 "YAML parse work (P4)"). Returns the running
+ * sum, and returns at the first token that takes it over `budget`, so a caller
+ * compares the result with the budget. The mode is flow while the flow depth is
+ * above 0. A SCALAR marker and its body count as one scalar; a quoted token is
+ * one scalar; `[`/`{` add open in the current mode, then deepen; `]`/`}` lift
+ * the depth (never below 0), then add close in the new mode; the flow-error-end
+ * token resets the depth to 0 and adds the block ws (gf-arch58); `-`, `?`, `:`
+ * and `,` add dash, qmark, colon and comma; every other token adds ws.
+ */
+export function parseWork(
+  text: string,
+  budget: number = PARSE_WORK_MAX,
+): number {
+  const W = PARSE_WEIGHTS;
+  let sum = 0;
+  let depth = 0;
+  let body = false;
+  for (const token of new Lexer().lex(text)) {
+    if (body) {
+      // The body of a SCALAR marker: counted with its marker.
+      body = false;
+      continue;
+    }
+    const mode = depth > 0 ? 1 : 0;
+    let add: number;
+    switch (token) {
+      case "\x1f":
+        body = true;
+        add = W.scalar[mode];
+        break;
+      case "[":
+      case "{":
+        add = W.open[mode];
+        depth++;
+        break;
+      case "]":
+      case "}":
+        if (depth > 0) depth--;
+        add = W.close[depth > 0 ? 1 : 0];
+        break;
+      case "\x18":
+        depth = 0;
+        add = W.ws[0];
+        break;
+      case "-":
+        add = W.dash[mode];
+        break;
+      case "?":
+        add = W.qmark[mode];
+        break;
+      case ":":
+        add = W.colon[mode];
+        break;
+      case ",":
+        add = W.comma[mode];
+        break;
+      default:
+        add =
+          token.startsWith('"') || token.startsWith("'")
+            ? W.scalar[mode]
+            : W.ws[mode];
+    }
+    sum += add;
+    if (sum > budget) return sum;
+  }
+  return sum;
+}
+
 // ADR-0001: YAML 1.2 core schema, unique keys, no merge keys. Custom tags are
 // refused below together with every other explicit tag.
 const BOOK_PARSE_OPTIONS = Object.freeze({
   schema: "core",
   version: "1.2",
-  uniqueKeys: true,
+  uniqueKeys: false, // parseBook's own linear pass: ADR-0001 "YAML duplicate keys (R2)"
   merge: false,
 } as const);
 
@@ -61,37 +156,43 @@ export type ParseBookResult =
   | { ok: false; reason: string; line?: number };
 
 const REASONS: Record<string, string> = {
-  DUPLICATE_KEY: "a key appears twice in one map",
   MULTIPLE_DOCS: "the file holds more than one YAML document",
   TAG_RESOLVE_FAILED: "explicit YAML tags are not allowed",
 };
 
 /**
- * Reads book YAML under the ADR-0001 options. Any parser error or warning, any
- * explicit tag (`!foo`, `!!binary`) and any `<<` key fails, naming the line.
- * Then any string scalar, key or value, that is not well-formed (an unpaired
- * surrogate escape such as `"\uD83D"`) fails, naming its line (ADR-0001 "YAML
- * strings"). The caller decodes the bytes (fatal UTF-8) first.
+ * Reads book YAML under the ADR-0001 options. The caller decodes the bytes
+ * (fatal UTF-8) first. Any parser error or warning, any explicit tag (`!foo`,
+ * `!!binary`) and any `<<` key fails, naming the line. Then any string scalar,
+ * key or value, that is not well-formed (an unpaired surrogate escape such as
+ * `"\uD83D"`) fails, naming its line (ADR-0001 "YAML strings"). Then any alias
+ * (`*name`) fails, naming its line, before `toJS`, so nothing is expanded
+ * (ADR-0001 "YAML aliases", gf-arch42 and gf-arch43). Then any map key that is a
+ * list or map fails, naming the key's line (ADR-0001 "YAML map keys", K1). A
+ * key that appears twice in one map (checked after any parser error or warning,
+ * before tags) and two keys of one map that read as the same JS key (after K1)
+ * fail, naming the key's line, in the order of ADR-0001 "YAML pass order". A
+ * stack overflow anywhere in the parse is refused with `the file is not valid
+ * YAML` and no line; any other error propagates.
  */
 export function parseBook(text: string): ParseBookResult {
-  return parse(text, false);
+  try {
+    return parseBookPasses(text);
+  } catch (err) {
+    // A file nested too deep can overflow the stack in yaml's parser, in a
+    // visit pass or while building values (deeply nested values; a collection
+    // used as a key is refused by K1 before any value is built); refuse it like
+    // a compose overflow. Any other error is a bug and propagates.
+    if (!(err instanceof RangeError)) throw err;
+    return { ok: false, reason: "the file is not valid YAML" };
+  }
 }
 
-const ALIAS_REASON = "YAML aliases (*name) are not allowed";
-
-/**
- * parseBook with every alias (`*name`) refused before any value is built, naming
- * the alias's line (ADR-0001 gf-arch42): the policy file and a stored policy
- * version (CAP-010), later the trade batch and the `instruments set` file. An
- * anchor alone is accepted. The alias check shares the surrogate pass, so the
- * first offending node in document order wins there, and a tag or merge-key
- * refusal still wins over both.
- */
-export function parseBookNoAliases(text: string): ParseBookResult {
-  return parse(text, true);
-}
-
-function parse(text: string, refuseAliases: boolean): ParseBookResult {
+function parseBookPasses(text: string): ParseBookResult {
+  // ADR-0001 "YAML pass order" step 1 (P4): bound the parse work before parsing.
+  if (parseWork(text) > PARSE_WORK_MAX) {
+    return { ok: false, reason: PARSE_WORK_REASON };
+  }
   const lineCounter = new LineCounter();
   const doc = parseDocument(text, { ...BOOK_PARSE_OPTIONS, lineCounter });
   const first = doc.errors[0] ?? doc.warnings[0];
@@ -103,6 +204,11 @@ function parse(text: string, refuseAliases: boolean): ParseBookResult {
     return line === undefined
       ? { ok: false, reason }
       : { ok: false, reason, line };
+  }
+  // ADR-0001 "YAML pass order" step 4 (R2): yaml's own check is quadratic.
+  const duplicate = firstDuplicateKey(doc);
+  if (duplicate !== undefined) {
+    return refuseAt("a key appears twice in one map", duplicate, lineCounter);
   }
   let refused: { reason: string; node: Node } | undefined;
   visit(doc, {
@@ -130,32 +236,151 @@ function parse(text: string, refuseAliases: boolean): ParseBookResult {
         };
   }
   // A second pass, so a tag or merge-key refusal wins when both appear.
-  let lone: { reason: string; node: Node } | undefined;
+  let lone: Node | undefined;
   visit(doc, {
     Scalar(_, node) {
       if (typeof node.value === "string" && !node.value.isWellFormed()) {
-        lone = { reason: "a string holds an unpaired surrogate escape", node };
-        return visit.BREAK;
-      }
-    },
-    Alias(_, node) {
-      if (refuseAliases) {
-        lone = { reason: ALIAS_REASON, node };
+        lone = node;
         return visit.BREAK;
       }
     },
   });
   if (lone !== undefined) {
-    const { reason } = lone;
-    const offset = lone.node.range?.[0];
+    const reason = "a string holds an unpaired surrogate escape";
+    const offset = lone.range?.[0];
     return offset === undefined
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
-  try {
-    return { ok: true, value: doc.toJS() };
-  } catch {
-    // yaml throws a ReferenceError past its alias-count limit (an alias bomb).
-    return { ok: false, reason: "the file uses too many YAML aliases" };
+  // A third pass, so a tag, merge-key or surrogate refusal wins when both appear.
+  let alias: Node | undefined;
+  visit(doc, {
+    Alias(_, node) {
+      alias = node;
+      return visit.BREAK;
+    },
+  });
+  if (alias !== undefined) {
+    const reason = "YAML aliases (*name) are not allowed";
+    const offset = alias.range?.[0];
+    return offset === undefined
+      ? { ok: false, reason }
+      : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
+  // A fourth pass (ADR-0001 "YAML pass order" step 8, K1): toJS turns a map key
+  // that is a list or map into text, super-linearly when keys nest, so such a
+  // key is refused before any value is built. The visit reaches an outer pair
+  // before the pairs inside its key.
+  let collectionKey: Node | undefined;
+  visit(doc, {
+    Pair(_, pair) {
+      if (isCollection(pair.key)) {
+        collectionKey = pair.key;
+        return visit.BREAK;
+      }
+    },
+  });
+  if (collectionKey !== undefined) {
+    const reason = "a map key is a list or map";
+    const offset = collectionKey.range?.[0];
+    return offset === undefined
+      ? { ok: false, reason }
+      : { ok: false, reason, line: lineCounter.linePos(offset).line };
+  }
+  // Step 9 (K2): toJS would keep one of two such keys and drop the other.
+  const clash = firstJsKeyClash(doc);
+  if (clash !== undefined) {
+    return refuseAt(
+      "two keys in one map read as the same key",
+      clash,
+      lineCounter,
+    );
+  }
+  return { ok: true, value: doc.toJS() };
+}
+
+function refuseAt(
+  reason: string,
+  node: Node,
+  lineCounter: LineCounter,
+): ParseBookResult {
+  const offset = node.range?.[0];
+  return offset === undefined
+    ? { ok: false, reason }
+    : { ok: false, reason, line: lineCounter.linePos(offset).line };
+}
+
+/**
+ * The first clash in document order: per map, the first scalar key whose id is
+ * already taken by an earlier key of the same map, and of those the one with
+ * the smallest offset. Each key value is read once; one map's ids are held at a
+ * time and nothing outlives the visit but the result (ADR-0001, NFR-15). An id
+ * of undefined equals nothing; a key that is not a scalar equals nothing.
+ */
+function firstClash(
+  doc: Document,
+  idOf: (value: unknown) => unknown,
+): Node | undefined {
+  let first: Node | undefined;
+  visit(doc, {
+    Map(_, map) {
+      if (map.items.length < 2) return;
+      const seen = new Set<unknown>();
+      for (const pair of map.items) {
+        const key = pair.key;
+        if (!isScalar(key)) continue;
+        const id = idOf(key.value);
+        if (id === undefined) continue;
+        if (seen.has(id)) {
+          if (
+            first === undefined ||
+            (key.range?.[0] ?? 0) < (first.range?.[0] ?? 0)
+          ) {
+            first = key;
+          }
+          break;
+        }
+        seen.add(id);
+      }
+    },
+  });
+  return first;
+}
+
+/**
+ * Step 4 (R2), yaml 2.9.1's `mapIncludes` in linear time: two scalar keys of one
+ * map are equal when their values are `===` (a Set's SameValueZero, with NaN
+ * equal to nothing). A number is never a Set key itself: V8 hashes numbers
+ * unseeded, so crafted keys would share one bucket (Security F1). A non-NaN
+ * number is keyed by its shortest round-trip text, unique per double, with -0
+ * as "0" since -0 === 0; the prefixes keep numbers and strings apart.
+ * Exported for the linearity test only; not in src/index.ts.
+ */
+export function firstDuplicateKey(doc: Document): Node | undefined {
+  return firstClash(doc, (v) => {
+    if (typeof v === "number") {
+      return Number.isNaN(v) ? undefined : "n" + String(v);
+    }
+    return typeof v === "string" ? "s" + v : v;
+  });
+}
+
+/**
+ * Step 9 (K2): two scalar keys of one map clash when they read as the same JS
+ * key, yaml's `stringifyKey` for a scalar (null reads as ""). Exported for the
+ * linearity test only; not in src/index.ts.
+ */
+export function firstJsKeyClash(doc: Document): Node | undefined {
+  return firstClash(doc, (v) => {
+    if (v === null) return "";
+    if (typeof v === "string") return v;
+    if (
+      typeof v === "number" ||
+      typeof v === "boolean" ||
+      typeof v === "bigint"
+    ) {
+      return String(v);
+    }
+    return undefined;
+  });
 }

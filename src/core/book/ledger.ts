@@ -4,6 +4,7 @@
 import {
   closeSync,
   constants,
+  fstatSync,
   fsyncSync,
   openSync,
   readFileSync,
@@ -92,15 +93,21 @@ export function parseLedger(text: string): LedgerEntry[] {
     .split("\n")
     .map((line, i) => {
       let wellFormed = true;
-      const entry = JSON.parse(line, (key, value: unknown) => {
-        if (
-          !key.isWellFormed() ||
-          (typeof value === "string" && !value.isWellFormed())
-        ) {
-          wellFormed = false;
-        }
-        return value;
-      }) as Partial<LedgerEntry> | null;
+      let entry: Partial<LedgerEntry> | null;
+      try {
+        entry = JSON.parse(line, (key, value: unknown) => {
+          if (
+            !key.isWellFormed() ||
+            (typeof value === "string" && !value.isWellFormed())
+          ) {
+            wellFormed = false;
+          }
+          return value;
+        }) as Partial<LedgerEntry> | null;
+      } catch {
+        // V8's SyntaxError quotes the line: nothing of it leaves (NFR-14).
+        entry = null;
+      }
       if (
         !wellFormed ||
         typeof entry !== "object" ||
@@ -117,14 +124,28 @@ export function parseLedger(text: string): LedgerEntry[] {
 }
 
 // Defence in depth behind the book gate (NFR-14): the ledger is never opened
-// through a symlink. notABook refuses one first; ELOOP here only happens in the
-// race window after that check, and stays a thrown error (INTERNAL_ERROR).
-const READ_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW;
+// through a symlink, never blocked on, and never read or written unless it is a
+// regular file. notABook refuses all of these first; the checks here cover the
+// race window after it. O_NOFOLLOW gives ELOOP for a link. O_NONBLOCK keeps a
+// swapped FIFO from blocking the open (a write open with no reader gives ENXIO)
+// and has no effect on a regular file. fstat then refuses anything that is not a
+// regular file before a byte is read or written. Every case stays a thrown
+// error (INTERNAL_ERROR, exit 1), R-064-2.
+const READ_FLAGS =
+  constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW;
 const APPEND_FLAGS =
   constants.O_WRONLY |
   constants.O_APPEND |
   constants.O_CREAT |
+  constants.O_NONBLOCK |
   constants.O_NOFOLLOW;
+
+/** Fixed text: no path and no ledger bytes (ADR-0007). */
+function mustBeRegular(fd: number): void {
+  if (!fstatSync(fd).isFile()) {
+    throw new Error("ledger: the ledger is not a regular file");
+  }
+}
 
 /** The ledger's entries; [] when the file does not exist yet. */
 export function readLedger(root: string): LedgerEntry[] {
@@ -137,6 +158,7 @@ export function readLedger(root: string): LedgerEntry[] {
   }
   let text: string;
   try {
+    mustBeRegular(fd);
     text = readFileSync(fd, "utf8");
   } finally {
     closeSync(fd);
@@ -156,6 +178,7 @@ export function appendEntry(
 ): void {
   const fd = openSync(path.join(root, LEDGER_FILE), APPEND_FLAGS, 0o666);
   try {
+    mustBeRegular(fd);
     writeSync(fd, line);
     fsyncSync(fd);
   } finally {

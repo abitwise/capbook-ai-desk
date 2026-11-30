@@ -32,7 +32,37 @@ const coreGlobals = [
     message:
       "Temporal.Now reads the clock; pass the time in (ADR-0002 rule 1, gf-arch13).",
   },
+  {
+    name: "WebSocket",
+    message: "No network in src/core (ADR-0002 rule 2, gf-arch26, NFR-08).",
+  },
+  {
+    name: "navigator",
+    message:
+      "Reads the locale and the host; pass values in (ADR-0002 rule 2, gf-arch26, NFR-01).",
+  },
+  {
+    name: "crypto",
+    message:
+      "Web Crypto global; hash with createHash from node:crypto (ADR-0002 rule 2, gf-arch26).",
+  },
+  ...[
+    ["File", "File.lastModified reads the clock"],
+    ["Event", "Event.timeStamp reads the clock"],
+    ["URL", "URL.createObjectURL makes a random value"],
+  ].map(([name, why]) => ({
+    name,
+    message: `${why}; banned in src/core (ADR-0002 rule 1, gf-arch40).`,
+  })),
 ];
+// The only host globals src/core may name (ADR-0002 rule 2, gf-arch40), declared for
+// no-undef. Refused unless listed; a new name needs an ADR-0002 amendment line.
+const coreHostGlobals = {
+  Buffer: "readonly",
+  TextEncoder: "readonly",
+  TextDecoder: "readonly",
+  process: "readonly",
+};
 const coreProperties = [
   ...[
     ["Date", "now"],
@@ -69,6 +99,12 @@ const coreProperties = [
     property,
     message:
       "Module routes, raw bindings, clock and randomness reads are banned in src/core (ADR-0002 rule 2, gf-arch14).",
+  })), // Both Atomics calls take a timeout, so they are timers (G7).
+  ...["wait", "waitAsync"].map((property) => ({
+    object: "Atomics",
+    property,
+    message:
+      "Atomics.wait and Atomics.waitAsync are timers; no timers in src/core (ADR-0002 rule 1, gf-arch46).",
   })),
 ];
 const coreSyntax = [
@@ -84,6 +120,45 @@ const coreSyntax = [
     selector: "ImportExpression",
     message:
       "No dynamic import() in src/core; it reaches any module (ADR-0002 rule 2, gf-arch14, NFR-08).",
+  },
+  // An ambient declaration binds a name and emits no code, so no-undef and every
+  // no-restricted-globals entry stop firing while the run time reads the host global.
+  // Overload signatures, class `declare x` fields, interfaces and enums are not matched.
+  {
+    selector:
+      ":matches(VariableDeclaration, TSDeclareFunction, ClassDeclaration, TSEnumDeclaration, TSModuleDeclaration)[declare=true]",
+    message:
+      "No ambient declarations in src/core; a declared name hides the host-global bans (ADR-0002 rule 2, gf-arch46).",
+  },
+  // Construction only: model/canonical.ts reads WeakRef.prototype for its brand checks.
+  {
+    selector:
+      "NewExpression:matches([callee.name='WeakRef'], [callee.name='FinalizationRegistry'])",
+    message:
+      "WeakRef and FinalizationRegistry make garbage-collection timing observable (ADR-0002 rule 1, gf-arch46).",
+  },
+  {
+    selector: "MetaProperty[meta.name='import']",
+    message:
+      "import.meta reads the install location; the book root is passed in (ADR-0002 rule 1, gf-arch46).",
+  },
+];
+
+// Tier (a) only: the process properties are an allow-list, `kill` only. Not in coreSyntax,
+// because tiers (b) and (c) ban the process global and would report each form twice; their
+// blocks replace no-restricted-syntax, so they do not inherit this list.
+const processSyntax = [
+  {
+    selector:
+      "MemberExpression[object.type='Identifier'][object.name='process']:not([computed=false][property.name='kill'])",
+    message:
+      "Only process.kill is allowed in src/core; other process members read the host (ADR-0002 rule 2, gf-arch46).",
+  },
+  {
+    selector:
+      ":matches(VariableDeclarator[init.type='Identifier'][init.name='process'] > ObjectPattern.id, AssignmentExpression[right.type='Identifier'][right.name='process'] > ObjectPattern.left, AssignmentPattern[right.type='Identifier'][right.name='process'] > ObjectPattern.left)",
+    message:
+      "No destructuring of process in src/core; only process.kill is allowed (ADR-0002 rule 2, gf-arch46).",
   },
 ];
 const coreImportsBase = [
@@ -254,9 +329,25 @@ export default defineConfig(
   tier({
     files: ["src/core/**/*.{ts,mts,cts}"],
     imports: [...coreImportsBase, ...processNamedImports],
+    syntax: [...coreSyntax, ...processSyntax],
   }),
+  // Host-global allow-list (ADR-0002 rule 2, gf-arch40): tseslint turns no-undef off for
+  // TypeScript, so it is turned on again for src/core only. tsconfig has no DOM lib, so
+  // host globals come only from @types/node, which the scope analyser does not read: a
+  // name not listed here is refused. A new name needs an ADR-0002 amendment line. The
+  // process ban in tiers (b) and (c) stays (gf-arch14); this only declares the name.
+  {
+    files: ["src/core/**/*.{ts,mts,cts}"],
+    languageOptions: { globals: coreHostGlobals },
+    rules: { "no-undef": "error" },
+  },
+  // The contract modules (ADR-0007) are imported by every data-only file: tier (b) too (gf-arch46).
   tier({
-    files: ["src/core/{context,artifacts}/**/*.{ts,mts,cts}"],
+    files: [
+      "src/core/{context,artifacts}/**/*.{ts,mts,cts}",
+      "src/core/codes.ts",
+      "src/core/result.ts",
+    ],
     imports: dataOnlyImports,
     globals: dataOnlyGlobals,
   }),

@@ -8,7 +8,7 @@ import { readInputFile } from "../book/input-file.js";
 import { decodeUtf8 } from "../book/versions.js";
 import type { ErrorCode, WarningCode } from "../codes.js";
 import { INSTRUMENTS_FILE, readInstruments } from "../instruments/master.js";
-import { parseBookNoAliases } from "../model/yaml.js";
+import { parseBook } from "../model/yaml.js";
 import type { Errors, Problem } from "../result.js";
 import { checkShape, type Policy } from "./schema.js";
 
@@ -175,7 +175,7 @@ export function checkPolicyFile(
     ]) as CheckFailure;
   const text = decodeUtf8(read.bytes);
   if (text === null) return malformed("the policy file is not valid UTF-8");
-  const parsed = parseBookNoAliases(text);
+  const parsed = parseBook(text);
   if (!parsed.ok) {
     return malformed(
       `the policy file is not valid YAML: ${parsed.reason}`,

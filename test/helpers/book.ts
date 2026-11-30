@@ -2,6 +2,7 @@
 // git probes. Git runs through execFileSync against the temp repository only.
 import { execFileSync } from "node:child_process";
 import {
+  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -14,6 +15,13 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { afterEach } from "vitest";
 import { initBook } from "../../src/core/book/init.js";
+import {
+  appendEntry,
+  bareSha256,
+  makeEntry,
+  readLedger,
+  type LedgerFile,
+} from "../../src/core/book/ledger.js";
 
 const made: string[] = [];
 
@@ -113,4 +121,30 @@ export function ledger(dir: string): Record<string, unknown>[] {
     .split("\n")
     .filter((line) => line !== "")
     .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+/**
+ * Records a test's hand edit of `paths` as one ledger entry (command "test
+ * record"), so the out-of-band scan of step 2a (CAP-009, ADR-0011) sees the
+ * book as consistent and the check under test runs. A path that is gone is
+ * recorded as a delete. Nothing is committed.
+ */
+export function recordHandEdit(dir: string, ...paths: string[]): void {
+  const files: LedgerFile[] = paths.map((rel) => {
+    const abs = path.join(dir, rel);
+    return existsSync(abs)
+      ? { op: "write", path: rel, sha256: bareSha256(readFileSync(abs)) }
+      : { op: "delete", path: rel, sha256: null };
+  });
+  const entries = readLedger(dir);
+  appendEntry(
+    dir,
+    makeEntry(entries.at(-1), {
+      at: NOW,
+      command: "test record",
+      profile: "interactive",
+      run: null,
+      files,
+    }),
+  );
 }

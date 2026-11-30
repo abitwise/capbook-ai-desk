@@ -23,6 +23,7 @@ import {
   ledger,
   makeBook,
   NOW,
+  recordHandEdit,
   snapshot,
 } from "../../helpers/book.js";
 import { importOrigin } from "../../helpers/versions.js";
@@ -170,6 +171,8 @@ describe("storeScopedVersion (CAP-015 T6)", () => {
       path.join(root, ".capdesk/state.yaml"),
       stateYaml({ policy, positions: null }),
     );
+    // CAP-009 class A: the hand edit is recorded, so step 2a passes.
+    recordHandEdit(root, ".capdesk/state.yaml");
     const next = stored(root, changeA("2026-11-01"));
     expect(heads(root)).toEqual({ policy, positions: next.id });
   });
@@ -243,6 +246,9 @@ describe("storeScopedVersion (CAP-015 T6)", () => {
   it("a head whose file is gone refuses with FILE_MISSING and data.missing, the book unchanged", () => {
     const { root, head } = bookWithAB();
     rmSync(path.join(root, head.file));
+    // CAP-009 class A: the hand delete is recorded, so step 2a passes and the
+    // build's head read under test runs.
+    recordHandEdit(root, head.file);
     const before = snapshot(root);
     const result = storeScopedVersion(root, ctx, changeA("2026-11-03"));
     expect(result).toMatchObject({

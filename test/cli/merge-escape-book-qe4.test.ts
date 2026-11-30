@@ -11,7 +11,13 @@ import { run, type Io } from "../../src/cli/main.js";
 import { applyChanges } from "../../src/core/book/writer.js";
 import { parseBook, stringifyBook } from "../../src/core/model/yaml.js";
 import { fail, succeed } from "../../src/core/result.js";
-import { HOST, makeBook, NOW, tempDir } from "../helpers/book.js";
+import {
+  HOST,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  tempDir,
+} from "../helpers/book.js";
 
 const BS = String.fromCharCode(92);
 const RLO = String.fromCodePoint(0x202e);
@@ -160,6 +166,9 @@ describe("CAP-007 problems through CAP-055's escapes (ADR-0007 gf-arch15)", () =
         [FORGED]: 1,
       }),
     );
+    // CAP-009 class B: the hand edit is recorded, so the read-side scan adds no
+    // OUT_OF_BAND_PENDING warning and the rendering under test is unchanged.
+    recordHandEdit(root, ".capdesk/config.yaml");
     const r = await both(["test", "read", "--book", root]);
     expectEscaped(r, "CONFIG_INVALID");
     expect(r.body.errors[0]).toMatchObject({

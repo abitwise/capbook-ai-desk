@@ -67,6 +67,19 @@ export const CODES = {
   APPROVAL_MODE_UNSUPPORTED: usage,
   APPROVAL_NOT_APPLICABLE: usage,
   APPROVAL_REQUIRED: usage,
+  // ADR-0004 gf-arch24 item 7, doctor (CAP-008).
+  CHAIN_BROKEN: usage,
+  FILE_UNTRACKED: usage,
+  INSTALL_DRIFT: usage,
+  OWNER_EDIT: usage,
+  UNCOMMITTED: usage,
+  // The version write cap (CAP-074): ADR-0006 "The write cap", ADR-0026 gf-arch39.
+  VERSION_TOO_LARGE: usage,
+  // ADR-0026 gf-arch22 item 3 (CAP-062).
+  REF_AMBIGUOUS: usage,
+  // ADR-0011 (gf-arch52 Q1, Q3): out-of-band edits and ledger adopt (CAP-009).
+  OUT_OF_BAND_PENDING: { kind: "warning", exit: null },
+  NOT_ADOPTABLE: usage,
   // The policy check (CAP-010): ADR-0026 gf-arch25, ADR-0018 (YAML_MALFORMED,
   // VALUE_*), ADR-0014 (INSTRUMENT_UNKNOWN), ADR-0009 (SLEEVE_IN_USE), ADR-0017.
   YAML_MALFORMED: usage,
@@ -75,9 +88,6 @@ export const CODES = {
   INSTRUMENT_UNKNOWN: usage,
   SLEEVE_IN_USE: usage,
   EXCESS_LABELS_UNAVAILABLE: { kind: "warning", exit: null },
-  // The version write cap: ADR-0006 "The write cap", ADR-0026 gf-arch39
-  // (owner-approved 2026-11-29). CAP-010 lands first, so it registers it.
-  VERSION_TOO_LARGE: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

@@ -27,15 +27,23 @@ export function inEscapeSet(cp: number): boolean {
   return ESCAPE_SET.some(([first, last]) => cp >= first && cp <= last);
 }
 
+// ADR-0002 rule 4 (gf-arch54): one character class built once from ESCAPE_SET,
+// each bound as \u{...}, with the g and u flags. The u flag matches whole code
+// points, so a member above U+FFFF reaches `write` as its two code units, and a
+// lone surrogate is never a member. No property escape and no i flag: the class
+// holds no bound of its own and does not follow Node's Unicode tables.
+const cp = (n: number) => `\\u{${n.toString(16)}}`;
+const ESCAPE_PATTERN = new RegExp(
+  `[${ESCAPE_SET.map(([a, b]) => (a === b ? cp(a) : `${cp(a)}-${cp(b)}`)).join("")}]`,
+  "gu",
+);
+
 /** Writes each member of the set in `s` as `write(c)`; every other code point is unchanged. */
 export function replaceEscapeSet(
   s: string,
   write: (c: string) => string,
 ): string {
-  let out = "";
-  for (const c of s)
-    out += inEscapeSet(c.codePointAt(0) as number) ? write(c) : c;
-  return out;
+  return s.replace(ESCAPE_PATTERN, (c) => write(c));
 }
 
 const hex = (cp: number, digits: number) =>

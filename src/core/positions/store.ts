@@ -4,6 +4,7 @@
 // as one change set: one ledger entry and, under autocommit, one commit. A change
 // equal to the head writes nothing and warns NO_CHANGE (ADR-0026 gf-arch22 item 4).
 import type { WarningCode } from "../codes.js";
+import { VERSION_FILE_MAX_BYTES } from "../book/read.js";
 import {
   nextNumber,
   readHeads,
@@ -17,6 +18,7 @@ import {
   NO_CHANGE,
   type WriteContext,
 } from "../book/writer.js";
+import { PARSE_WORK_MAX, parseWork } from "../model/yaml.js";
 import type { Errors, Problem } from "../result.js";
 import {
   buildScoped,
@@ -25,6 +27,8 @@ import {
   type PositionVersion,
   type ScopedChange,
 } from "./version.js";
+
+const HINT_TOO_LARGE = `a version holds every account's rows, or the whole policy; the limit is ${VERSION_FILE_MAX_BYTES} bytes (16 MiB)`;
 
 export type StoreResult =
   /** `id` and `file` are absent when nothing changed (warning NO_CHANGE). */
@@ -68,7 +72,38 @@ export function storeScopedVersion(
     // A fresh object per result: the exported NO_CHANGE stays untouched.
     if (built.kind === "unchanged") return { unchanged: { ...NO_CHANGE } };
     const { bytes, id } = serializeVersion(built.version);
-    const file = `positions/${nextNumber(root, "positions")}-${id.slice(7, 23)}.yaml`;
+    // The write cap (ADR-0006 "The write cap"): on the built bytes, before the
+    // self-parse and any write, so the store never parses above the read bound.
+    if (bytes.length > VERSION_FILE_MAX_BYTES) {
+      return {
+        errors: [
+          {
+            code: "VERSION_TOO_LARGE",
+            message: `the new version would be larger than ${VERSION_FILE_MAX_BYTES} bytes`,
+            hint: HINT_TOO_LARGE,
+          },
+        ],
+      };
+    }
+    // The P4 line of the write cap: the store never writes a version its own
+    // read would refuse for parse work (ADR-0001 "YAML parse work (P4)"). After
+    // the byte check, so a version over both limits gets the byte message.
+    if (parseWork(new TextDecoder().decode(bytes)) > PARSE_WORK_MAX) {
+      return {
+        errors: [
+          {
+            code: "VERSION_TOO_LARGE",
+            message:
+              "the new version would need more parse work than the read limit allows",
+            hint: HINT_TOO_LARGE,
+          },
+        ],
+      };
+    }
+    // A folder that cannot be listed gives no number: refuse before any write.
+    const next = nextNumber(root, "positions");
+    if (typeof next !== "string") return { errors: next.errors };
+    const file = `positions/${next}-${id.slice(7, 23)}.yaml`;
     // Refuse what a later read would refuse, before anything is written. The
     // message is fixed: no row value, account or path (CAP-015 T8).
     if (!parseVersion(bytes, file).ok) {

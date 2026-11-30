@@ -14,7 +14,7 @@ import {
 import type { ErrorCode } from "../codes.js";
 import { sha256 } from "../model/hash.js";
 import { byCodeUnit } from "../model/order.js";
-import { parseBookNoAliases, stringifyBook } from "../model/yaml.js";
+import { parseBook, stringifyBook } from "../model/yaml.js";
 import type { Problem } from "../result.js";
 
 export interface Vehicle {
@@ -375,7 +375,7 @@ export function readStoredPolicy(
   });
   const decoded = decodeUtf8(bytes);
   if (decoded === null) return refuse();
-  const parsed = parseBookNoAliases(decoded);
+  const parsed = parseBook(decoded);
   if (!parsed.ok) return refuse();
   const shaped = checkShape(parsed.value);
   if (!shaped.ok) return refuse();

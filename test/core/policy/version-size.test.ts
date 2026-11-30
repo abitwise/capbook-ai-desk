@@ -6,7 +6,7 @@
 // annotation and on stdout. Fixtures are built at test time, never committed.
 // Code points are built with String.fromCodePoint (CAP-058).
 import { describe, expect, it } from "vitest";
-import { parseBookNoAliases } from "../../../src/core/model/yaml.js";
+import { parseBook } from "../../../src/core/model/yaml.js";
 import { checkShape, policyVersion } from "../../../src/core/policy/schema.js";
 
 /** The limit criterion 24 asserts (the positions half's limit, CAP-067). */
@@ -80,7 +80,7 @@ const shapeC = () =>
   );
 
 function measure(text: string) {
-  const parsed = parseBookNoAliases(text);
+  const parsed = parseBook(text);
   if (!parsed.ok) throw new Error(`S2: ${parsed.reason}`);
   const shaped = checkShape(parsed.value);
   if (!shaped.ok) throw new Error(`S3: ${shaped.problems[0].message}`);
