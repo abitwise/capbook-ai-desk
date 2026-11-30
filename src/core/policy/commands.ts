@@ -175,9 +175,17 @@ function plan(
     // A candidate with this id16 is not intact (ADR-0006 gf-arch42, item 2).
     return { kind: "refused", errors: stored.errors, data: {} };
   }
-  const file = stored.ok
-    ? stored.file
-    : `policy/${nextNumber(root, "policy")}-${id.slice(7, 23)}.yaml`;
+  let file: string;
+  if (stored.ok) {
+    file = stored.file;
+  } else {
+    // CAP-082 (S80-1): a policy/ that cannot be listed refuses; nothing is written.
+    const next = nextNumber(root, "policy");
+    if (typeof next !== "string") {
+      return { kind: "refused", errors: next.errors, data: {} };
+    }
+    file = `policy/${next}-${id.slice(7, 23)}.yaml`;
+  }
   if (heads.policy === id) return { kind: "unchanged", id, file, text };
   const changes: ChangeSet = new Map([
     ["policy.yaml", bytes],
