@@ -155,8 +155,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 8/8)
-- [CAP-077] src/core lint: no ambient declarations; tier (a) process properties allow-list (ADR-0002 rule 2, gf-arch46)  (owner: BA/PM, since: 2026-11-30)
+## Ready (WIP 7/8)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
@@ -172,7 +171,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Software Engineer, since: 2026-11-30)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
+- [CAP-077] src/core lint: no ambient declarations; tier (a) process properties allow-list (ADR-0002 rule 2, gf-arch46)  (owner: Software Engineer, since: 2026-11-30)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Review (WIP 1/3)
