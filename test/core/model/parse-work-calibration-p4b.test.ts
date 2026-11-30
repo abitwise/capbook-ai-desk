@@ -1,8 +1,9 @@
 // CAP-103 criteria 7 and B4: the P4b calibration guard (ADR-0001 "YAML parse
 // work (P4)", P4b "Measured at the budget", gf-arch65; NFR-15). Not a red test;
 // CAP-094's calibration file stays as it is. For each shape below (CAP-094 QE's
-// 9, gf-arch65's 26 with ">" as its own shape, a block list of cash-like rows,
-// and the writer's cash builder) the parent solves the largest n whose text
+// 9, gf-arch65's 26 with ">" as its own shape, gf-arch73's collections nested
+// in flow collections (CAP-103 QE G1-QE), a block list of cash-like rows, and
+// the writer's cash builder) the parent solves the largest n whose text
 // counts at most PARSE_WORK_MAX under the exported counter, or the largest n of
 // at most 16777216 bytes when that comes first, and asserts the exact boundary
 // (n + 1 is over the budget or over the byte bound). The counts are affine in n
@@ -35,6 +36,7 @@ const ALIASES = "YAML aliases (*name) are not allowed";
 const TAGS = "explicit YAML tags are not allowed";
 const MULTIPLE = "the file holds more than one YAML document";
 const DUPLICATE = "a key appears twice in one map";
+const COLLECTION_KEY = "a map key is a list or map";
 
 type Result = { ok: true } | { ok: false; reason: string; line?: number };
 
@@ -144,6 +146,22 @@ const SHAPES: Record<string, [(n: number) => string, Result]> = {
     (n) => "x:\n".repeat(n),
     { ok: false, reason: DUPLICATE, line: 2 },
   ],
+  // gf-arch73 (CAP-103 QE G1-QE): collections nested in flow collections.
+  // Without part g (ADR-0001 P4 row, owner decision pending), 8 levels and
+  // deeper, in block items or a flow list, abort on heap at the budget.
+  "nest-2-items": [(n) => "- [[a]]\n".repeat(n), { ok: true }],
+  "nest-3-items": [(n) => "- [[[a]]]\n".repeat(n), { ok: true }],
+  "nest-4-items": [(n) => "- [[[[a]]]]\n".repeat(n), { ok: true }],
+  "nest-5-items": [(n) => "- [[[[[a]]]]]\n".repeat(n), { ok: true }],
+  "nest-6-items": [(n) => "- [[[[[[a]]]]]]\n".repeat(n), { ok: true }],
+  "nest-7-items": [(n) => "- [[[[[[[a]]]]]]]\n".repeat(n), { ok: true }],
+  "nested-one-flow-list": [(n) => "[" + "[a],".repeat(n) + "]\n", { ok: true }],
+  "qmark-flow-keys": [
+    (n) => "? [a]\n".repeat(n),
+    { ok: false, reason: COLLECTION_KEY, line: 1 },
+  ],
+  "empty-pair-items": [(n) => "- [:]\n".repeat(n), { ok: true }],
+  "flow-in-block-crlf": [(n) => "- [a]\r\n".repeat(n), { ok: true }],
   // a block list of cash-like rows
   "cash-like": [
     (n) =>
