@@ -314,3 +314,55 @@ describe("criterion 3: parseBook never calls parseDocument and fixes the Compose
     expect(rec.options).toEqual([]);
   }, 60_000);
 });
+
+describe("criterion 9 (NFR-14, guard): no file text, yaml message, offset or token in a result", () => {
+  const MARK = "ZZMARK";
+  const cases: [string, string, { ok: false; reason: string; line: number }][] =
+    [
+      [
+        "inside an error token",
+        "a: 1\n]ZZMARK\n",
+        { ok: false, reason: INVALID, line: 2 },
+      ],
+      [
+        "an alias name",
+        "a: *ZZMARK\n",
+        { ok: false, reason: "YAML aliases (*name) are not allowed", line: 1 },
+      ],
+      [
+        "a second document",
+        "a: 1\n---\nZZMARK: 2\n",
+        { ok: false, reason: MULTIPLE, line: 2 },
+      ],
+      [
+        "a pending directive, the text ending",
+        "a: 1\n...\n%ZZMARK\n",
+        { ok: false, reason: INVALID, line: 3 },
+      ],
+      [
+        "a pending directive, a document starting",
+        "a: 1\n...\n%ZZMARK\n---\nb\n",
+        { ok: false, reason: MULTIPLE, line: 4 },
+      ],
+    ];
+  for (const [where, text, want] of cases) {
+    it(`ZZMARK ${where}`, () => {
+      const r = parseBook(text);
+      expect(r).toStrictEqual(want);
+      expect(JSON.stringify(r)).not.toContain(MARK);
+      expect(Object.keys(r).sort()).toEqual(["line", "ok", "reason"]);
+    });
+  }
+
+  it("yaml's own messages would carry the text: the cases are live", () => {
+    for (const text of [
+      "a: 1\n]ZZMARK\n",
+      "a: 1\n...\n%ZZMARK\n",
+      "a: 1\n...\n%ZZMARK\n---\nb\n",
+    ]) {
+      const doc = real.parseDocument(text, OPTIONS);
+      const messages = [...doc.errors, ...doc.warnings].map((e) => e.message);
+      expect(messages.join("\n")).toContain(MARK);
+    }
+  });
+});
