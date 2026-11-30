@@ -10,6 +10,8 @@ Amended 2026-11-28 (Architect/Design, subtask gf-arch21). Ratifies Q7 of the CAP
 
 Amended 2026-11-29 (Architect/Design, subtask gf-arch32). Answers Q1 to Q3 of CAP-066 (context `gf-plan26`, note 20261129T113710Z-ba-pm-decision-c71852b6), from CAP-007 Security/NFR S2 (context `cap-007`, note 20261129T112757Z-security-nfr-decision-0d856c4a). Rule 1 gains one bullet, and Alternatives, Consequences and Rollback gain one entry each, all marked "(gf-arch32)". A cut unknown key, a cap of 200 plus one count problem, and a 65536-byte read bound. No new code. ADR-0007 (gf-arch32) has the shared part, and ADR-0006 (gf-arch32) applies the same rule to `state.yaml`.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch74), on the CAP-002 spike's Claude Code half (context `cap-002`, note 20261130T204034Z-qe-e2e-observation-3ad8e6d6). No rule changes. Consequences gain one entry marked "(gf-arch74)".
+
 ## Context
 
 Design 6.5: the Desk Lead picks spawn or role-load mode by checking for the capability, never by reading the harness name, and announces the mode at the start of a run. "A setting can force role-load mode on any harness, so it can be tested everywhere." Design 12.5: both M0 harnesses spawn, so the forced setting is part of M0, and the acceptance run is repeated once on Claude Code in that mode (NFR-02, CAP-043).
@@ -108,6 +110,9 @@ git:
   - Criterion 3: B = 65536, with the message `the config file is larger than 65536 bytes`.
   - Every CAP-007 config test passes unedited, because none has more than 200 faults or a file over 64 KiB.
   - The build stays in `config.ts` and does not need CAP-015's `read.ts`. So CAP-066 can merge before or after CAP-015.
+- (gf-arch74) CAP-002 check 5 on Claude Code 2.1.332: an instruction to work in role-load mode was followed while spawning stayed allowed. The agent read `.capdesk/kit/roles/desk-lead.md` and made no `Agent` call. So rule 5's premise holds there. On Antigravity it is `UNKNOWN - verify`.
+  - Role-load mode reads files under `.capdesk/kit/`, and Claude Code loads a subdirectory's `CLAUDE.md` and `.claude/skills` once a file there is touched. ADR-0005 rule 5 (gf-arch74) keeps those names out of `.capdesk/`, so both modes load the same instructions.
+  - This is still one instruction on one version. NFR-02's forced run (CAP-043) is the evidence that counts.
 
 ## Rollback
 
