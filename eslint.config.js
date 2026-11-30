@@ -155,6 +155,13 @@ const coreSyntax = [
     message:
       "No import-equals alias in src/core; it binds a host global past the global bans (ADR-0002 rule 2, gf-arch60, NFR-08).",
   },
+  // A type wrapper moves the identifier one node down, past the name-keyed bans.
+  {
+    selector:
+      ":matches(TSAsExpression, TSSatisfiesExpression, TSNonNullExpression, TSTypeAssertion, TSInstantiationExpression)[expression.type='Identifier'][expression.name=/^(Date|Math|Atomics|WeakRef|FinalizationRegistry)$/]",
+    message:
+      "No type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry in src/core; it hides the clock, randomness, timer and GC bans (ADR-0002 rule 1, gf-arch62, NFR-01).",
+  },
 ];
 
 // Tier (a) only: the process properties are an allow-list, `kill` only. Not in coreSyntax,
