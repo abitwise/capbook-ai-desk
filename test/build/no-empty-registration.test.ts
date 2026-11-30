@@ -21,7 +21,13 @@ import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
-const FORMS: readonly RegExp[] = [];
+const FORMS: readonly RegExp[] = [
+  // A table call on it, test or describe, through any chain, whose only argument is a
+  // literal empty array (spaces, line breaks and one trailing comma allowed).
+  /\b(?:it|test|describe)(?:\s*\.\s*[\w$]+)*?\s*\.\s*each\s*\(\s*\[\s*\]\s*,?\s*\)/g,
+  // A describe call with a string-literal name and no function, or an undefined one.
+  /\bdescribe\s*\(\s*(?:"[^"\n]*"|'[^'\n]*'|`[^`\n]*`)\s*(?:,\s*undefined\s*)?,?\s*\)/g,
+];
 const SCRIPT = /\.(?:ts|mts|cts|js|mjs|cjs)$/;
 
 // 1-based line numbers where a form starts, sorted, each once.
