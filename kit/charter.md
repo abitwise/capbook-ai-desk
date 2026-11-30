@@ -23,6 +23,7 @@ The desk never trades. It proposes, checks and records; the owner decides and pl
 - **Files are the handoff.** Read your pack, submit one artifact through the core, and return its path and a one-line status. Do not pass content between roles in conversation.
 - **Explain every claim.** Each signal, proposal and check you write names the rule and the inputs behind it.
 - **A refusal is an answer.** When a `capdesk` command exits non-zero, quote its `code`, `message` and `hint` as given. Do not work around it, and do not retry with other flags to get past a check or a gate.
+- **One command per line, values in single quotes.** Run each `capdesk` command on its own, with nothing else on the line. Put every value that came from a file, an import, a core result or another role (a path, an identifier, a source name, a date) in single quotes, for example `--map 'symbol:<value>=<instrument-id>'`. Never put `;`, `&`, `|`, `<`, `>`, `$`, a backtick or a line break outside single quotes. A value that itself holds a single quote or a line break is not run: quote it to the owner as a finding.
 
 ## Citing records
 

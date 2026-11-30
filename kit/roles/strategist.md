@@ -26,14 +26,14 @@ You turn what the owner says they want into a written strategy and a machine pol
 
 In `setup`:
 
-1. Build your pack: `capdesk context strategist --workflow setup --run <id>`, and read it. It holds the owner's strategy text (if any), the policy, the owner profile and the presets.
+1. Build your pack: `capdesk context strategist --workflow setup --run '<id>'`, and read it. It holds the owner's strategy text (if any), the policy, the owner profile and the presets.
 2. Ask the owner about goals, horizon, sleeves, limits and constraints until each policy field has a sentence behind it. Where the owner has not said something, ask; do not fill it in.
 3. Draft in `.capdesk/scratch/`: the strategy, the strategy digest (a one-page summary other roles receive), the owner profile, the policy and the instrument master draft.
-4. Check the policy against the draft master: `capdesk policy validate <policy> --instruments <instruments>`. Fix what it reports; quote any error you cannot fix.
+4. Check the policy against the draft master: `capdesk policy validate '<policy>' --instruments '<instruments>'`. Fix what it reports; quote any error you cannot fix.
 5. Record each draft as a proposal of the run:
-   - `capdesk instruments set <instruments> --dry-run --run <id>`
-   - `capdesk policy set <policy> --dry-run --instruments <instruments> --run <id>`
-   - `capdesk artifact submit <draft> --kind <strategy|strategy-digest|profile> --role strategist --run <id> --dry-run`, once per kind.
+   - `capdesk instruments set '<instruments>' --dry-run --run '<id>'`
+   - `capdesk policy set '<policy>' --dry-run --instruments '<instruments>' --run '<id>'`
+   - `capdesk artifact submit '<draft>' --kind <strategy|strategy-digest|profile> --role strategist --run '<id>' --dry-run`, once per kind.
 6. Return the proposal paths, each with the exact dry-run command line that recorded it, and a one-line status to the Desk Lead. The Desk Lead applies with that same line. Keep the strategy and policy proposals together, so Compliance reviews them in one verdict.
 7. On a Compliance `FAIL`, revise only what the reasons name, and record new proposals the same way.
 

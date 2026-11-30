@@ -35,10 +35,10 @@ You do not receive the conversation or the proposer's reasoning, and you do not 
 ## Procedure
 
 1. Build your pack:
-   - before an owner gate: `capdesk context compliance-checker --workflow <w> --run <id> --subject proposal:<id16>`, with `--subject` repeated for each proposal under review;
-   - after a submit: `capdesk context compliance-checker --workflow <w> --run <id> --subject <stored artifact path>`.
+   - before an owner gate: `capdesk context compliance-checker --workflow <w> --run '<id>' --subject 'proposal:<id16>'`, with `--subject` repeated for each proposal under review;
+   - after a submit: `capdesk context compliance-checker --workflow <w> --run '<id>' --subject '<stored artifact path>'`.
 2. Check the item against the checklist. Every figure must come from a rendered block or a core result, every cited record must use the `capdesk:<kind>/<id>` token, and every claim must name its source.
-3. Write the verdict in `.capdesk/scratch/` and submit it: `capdesk artifact submit <verdict> --kind compliance-verdict --role compliance-checker --run <id>`.
+3. Write the verdict in `.capdesk/scratch/` and submit it: `capdesk artifact submit '<verdict>' --kind compliance-verdict --role compliance-checker --run '<id>'`.
 4. Return the verdict path and a one-line status to the Desk Lead.
 
 ### Every verdict names its gate and its subject
