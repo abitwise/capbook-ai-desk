@@ -27,6 +27,9 @@ export const T6 =
 /** The policy row's hint. */
 export const R_POLICY =
   "restore it from git, or move it out of the book if it is new; change the policy with capdesk policy set";
+/** The not-regular row's hint (ADR-0011 gf-arch64). */
+export const R_NOTREGULAR =
+  "restore it from git, or move it out of the book if it is new, then run the command again";
 /** The OWNER_EDIT hint (unchanged). */
 export const OWNER_EDIT_HINT = "record the edit with capdesk ledger adopt";
 

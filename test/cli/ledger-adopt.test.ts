@@ -86,7 +86,7 @@ const ROW = {
   ],
   notRegular: [
     "strategy.md is not a regular file that can be read",
-    "restore it from git, then run the command again",
+    "restore it from git, or move it out of the book if it is new, then run the command again",
   ],
   tooLarge: [
     "strategy.md is larger than 1048576 bytes",

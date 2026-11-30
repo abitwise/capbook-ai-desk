@@ -65,7 +65,7 @@ export const ADOPT_ROWS = {
   },
   notRegular: {
     message: "strategy.md is not a regular file that can be read",
-    hint: "restore it from git, then run the command again",
+    hint: "restore it from git, or move it out of the book if it is new, then run the command again",
   },
   tooLarge: {
     message: `strategy.md is larger than ${String(INPUT_FILE_MAX_BYTES)} bytes`,

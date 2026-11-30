@@ -38,7 +38,7 @@ const { untrackedHint, modifiedHint } =
 const { bareSha256 } = await import("../../../src/core/book/ledger.js");
 const { tempDir } = await import("../../helpers/book.js");
 const { mkfifo } = await import("../../helpers/doctor.js");
-const { OWNER_EDIT_HINT, R_POLICY, T1, T2, T3, T4, T5, T6 } =
+const { OWNER_EDIT_HINT, R_NOTREGULAR, R_POLICY, T1, T2, T3, T4, T5, T6 } =
   await import("../../helpers/cap097.js");
 type Finding = import("../../../src/core/book/scan.js").Finding;
 
@@ -294,6 +294,13 @@ describe("ADOPT_ROWS (criterion 6)", () => {
       hint: R_POLICY,
     });
   });
+
+  it("the not-regular row holds R-notregular; its message is unchanged", () => {
+    expect(ADOPT_ROWS.notRegular).toEqual({
+      message: "strategy.md is not a regular file that can be read",
+      hint: R_NOTREGULAR,
+    });
+  });
 });
 
 /** Every double-quoted string literal in a src file. */
@@ -331,6 +338,7 @@ describe("criterion 10: NFR-14, fixed ASCII with no path text", () => {
     ["T5", T5],
     ["T6", T6],
     ["R-policy", R_POLICY],
+    ["R-notregular", R_NOTREGULAR],
   ])("%s", (_, text) => {
     expect(text).toMatch(/^[\x20-\x7e]+$/);
     for (const part of ["/", ".md", ".yaml", ".capdesk"]) {

@@ -12,6 +12,7 @@ import {
   OLD_POLICY_HINT,
   OLD_UNTRACKED_CORE_HINT,
   OLD_WARNING_HINT,
+  R_NOTREGULAR,
   R_POLICY,
   T1,
   T2,
@@ -86,6 +87,11 @@ describe("criterion 9: the docs carry the hints", () => {
     expect(
       rows.find((l) => l.includes("| `policy.yaml cannot be adopted`")),
     ).toContain(`| \`${R_POLICY}\``);
+    expect(
+      rows.find((l) =>
+        l.includes("| `strategy.md is not a regular file that can be read`"),
+      ),
+    ).toContain(`| \`${R_NOTREGULAR}\``);
     for (const message of [
       "strategy.md is not a regular file that can be read",
       "strategy.md is larger than 1048576 bytes",
