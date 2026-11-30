@@ -170,11 +170,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Development (WIP 1/3)
 - [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: software-engineer-senior, since: 2026-11-30)
 
-## In Review (WIP 2/3)
-- [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: QE/E2E, since: 2026-11-30)
+## In Review (WIP 1/3)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-11-30)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 4/4)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Human owner, since: 2026-11-30)

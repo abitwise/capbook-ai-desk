@@ -3,6 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-102-dev | claude-code | claude-code | senior | 2026-11-30T18:41:26.143Z |
-| cap-105-qe | claude-code | claude-code |  | 2026-11-30T19:00:53.292Z |
 | gf-arch73 | claude-code | claude-code |  | 2026-11-30T19:03:04.722Z |
+| cap-105-fix | claude-code | claude-code | mid | 2026-11-30T19:14:25.227Z |
+| cap-105-sec | claude-code | claude-code |  | 2026-11-30T19:14:25.275Z |
