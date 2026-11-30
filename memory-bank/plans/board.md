@@ -154,7 +154,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: BA/PM, since: 2026-11-30)
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 4/8)
+## Ready (WIP 5/8)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Tech Lead, since: 2026-11-30)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
@@ -162,8 +163,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 1/2)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Architect, since: 2026-11-30)
+## In Design (WIP 0/2)
 
 ## Ready for Dev (WIP 0/6)
 
