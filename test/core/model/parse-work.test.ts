@@ -13,7 +13,7 @@ import { PARSE_WORK_MAX, parseWork } from "../../../src/core/model/yaml.js";
 const WS = [15, 20] as const;
 const SCALAR = [12, 90] as const;
 const OPEN = [55, 110] as const; // P4b b: a block-mode open adds 55
-const CLOSE = [6, 10] as const;
+const CLOSE = [6, 60] as const;
 const DASH = [65, 90] as const;
 const QMARK = [70, 90] as const;
 const COLON = [90, 90] as const;
@@ -118,7 +118,7 @@ const TABLE: Row[] = [
     ],
   },
   {
-    name: "nested open (flow 110) and nested close (flow 10)",
+    name: "nested open (flow 110) and nested close (flow 60)",
     text: "[[a]]\n",
     tokens: [DOC, "[", "[", SC, "a", "]", "]", "\n"],
     parts: [
@@ -320,7 +320,7 @@ describe("criterion 1: the counter, token by token (ADR-0001 weights)", () => {
         "",
       ].map((t) => parseWork(t)),
     ).toEqual([
-      107, 159, 122, 259, 386, 446, 366, 36, 252, 382, 144, 30, 137, 137, 122,
+      107, 159, 122, 259, 386, 446, 416, 36, 252, 382, 144, 30, 137, 137, 122,
       0,
     ]);
   });

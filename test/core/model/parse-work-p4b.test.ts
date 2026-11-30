@@ -18,7 +18,7 @@ import { PARSE_WORK_MAX, parseWork } from "../../../src/core/model/yaml.js";
 const WS = [15, 20] as const;
 const SCALAR = [12, 90] as const;
 const OPEN = [55, 110] as const; // b: a block-mode open adds 55
-const CLOSE = [6, 10] as const;
+const CLOSE = [6, 60] as const; // g (gf-arch73): a flow-mode close adds 60
 const DASH = [65, 90] as const;
 const QMARK = [70, 90] as const;
 const COLON = [90, 90] as const;
@@ -436,8 +436,8 @@ describe("CAP-103 criteria 1 and B1: the P4b counter, addition by addition", () 
       ["[*a, *b]\n", 426],
       ["[\n", 155],
       ["{\n", 155],
-      ["[[a]]\n", 366],
-      ["{[a]}\n", 366],
+      ["[[a]]\n", 416],
+      ["{[a]}\n", 416],
       ["a\nb\nc\n", 151],
       ["k: a\r\n  b\r\n", 181],
       ['"a\nb\nc"\n', 151],

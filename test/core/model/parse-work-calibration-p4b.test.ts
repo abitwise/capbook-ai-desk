@@ -155,6 +155,23 @@ const SHAPES: Record<string, [(n: number) => string, Result]> = {
   "nest-5-items": [(n) => "- [[[[[a]]]]]\n".repeat(n), { ok: true }],
   "nest-6-items": [(n) => "- [[[[[[a]]]]]]\n".repeat(n), { ok: true }],
   "nest-7-items": [(n) => "- [[[[[[[a]]]]]]]\n".repeat(n), { ok: true }],
+  // With part g (gf-arch73): the G1-QE regression, QE's 8 levels and deeper.
+  "nest-8-items": [(n) => "- [[[[[[[[a]]]]]]]]\n".repeat(n), { ok: true }],
+  "nest-16-items": [
+    (n) => "- [[[[[[[[[[[[[[[[a]]]]]]]]]]]]]]]]\n".repeat(n),
+    { ok: true },
+  ],
+  "nest-32-items": [
+    (n) =>
+      "- [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[a]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n".repeat(
+        n,
+      ),
+    { ok: true },
+  ],
+  "nest-8-flow-list": [
+    (n) => "[" + "[[[[[[[[a]]]]]]]],".repeat(n) + "]\n",
+    { ok: true },
+  ],
   "nested-one-flow-list": [(n) => "[" + "[a],".repeat(n) + "]\n", { ok: true }],
   "qmark-flow-keys": [
     (n) => "? [a]\n".repeat(n),

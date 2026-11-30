@@ -56,12 +56,13 @@ export function stringifyBook(value: unknown): string {
 // 1/100 KiB of parse heap, [block, flow], calibrated on yaml 2.9.1 and Node
 // 26.12.1; a yaml or Node upgrade re-runs the calibration test. This table and
 // PARSE_WORK_MAX are the only ones in src (ADR-0006 "The write cap", P4 line).
-// P4b (gf-arch65): alias, the block open 55, line, dq and bare.
+// P4b (gf-arch65): alias, the block open 55, line, dq and bare; (gf-arch73)
+// part g: a close in flow mode weighs 60.
 const PARSE_WEIGHTS = Object.freeze({
   ws: [15, 20],
   scalar: [12, 90],
   open: [55, 110],
-  close: [6, 10],
+  close: [6, 60], // g (gf-arch73, owner sign-off pending): a flow-mode close
   dash: [65, 90],
   qmark: [70, 90],
   colon: [90, 90],
