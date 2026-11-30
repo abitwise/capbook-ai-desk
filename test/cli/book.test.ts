@@ -155,6 +155,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
     ).toEqual([
       ["init", false, true],
       ["doctor", true, false],
+      ["ledger adopt", true, true],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
@@ -197,7 +198,11 @@ describe("book gate (ADR-0026 refusal order)", () => {
   });
 
   it("criterion 5: every mutating command with --profile readonly on a book gives PROFILE_DENIED, book unchanged", async () => {
-    expect(mutates.map((s) => s.name)).toEqual(["init", "test write"]);
+    expect(mutates.map((s) => s.name)).toEqual([
+      "init",
+      "ledger adopt",
+      "test write",
+    ]);
     for (const spec of mutates) {
       const root = makeBook();
       const before = snapshot(root);
