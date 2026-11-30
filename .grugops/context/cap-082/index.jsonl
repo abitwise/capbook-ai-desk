@@ -1,2 +1,3 @@
 {"id":"20261130T001704Z-tech-lead-decision-d987c83c","kind":"decision","by":"tech-lead","at":"2026-11-30T00:17:04.163Z","verified_by":"","confidence":"high","refs":["CAP-082","CAP-080","CAP-062","CAP-010","NFR-10","NFR-14"],"supersedes":null}
 {"id":"20261130T075903Z-software-engineer-decision-a9fdc7b6","kind":"decision","by":"software-engineer","at":"2026-11-30T07:59:03.756Z","verified_by":"","confidence":"high","refs":["CAP-082","NFR-10","NFR-14"],"supersedes":null}
+{"id":"20261130T080808Z-qe-e2e-decision-cf96b37d","kind":"decision","by":"qe-e2e","at":"2026-11-30T08:08:08.340Z","verified_by":"","confidence":"high","refs":["CAP-082"],"supersedes":null}
