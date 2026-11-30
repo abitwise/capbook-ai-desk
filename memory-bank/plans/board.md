@@ -145,7 +145,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
-- [CAP-077] src/core lint: no ambient declarations; tier (a) process properties allow-list (ADR-0002 rule 2, gf-arch46)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-079] INTERNAL_ERROR gives fixed text for a Node system error - no absolute path from errno messages (R-076-1)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-084] Text-mode output cannot be spoofed by a free-text value such as an account id (R62-3)  (owner: BA/PM, since: 2026-11-29)
@@ -157,19 +156,20 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 
 ## Ready (WIP 7/8)
+- [CAP-077] src/core lint: no ambient declarations; tier (a) process properties allow-list (ADR-0002 rule 2, gf-arch46)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-088] The commit step counts HEAD's ledger past 1 MiB - no hand edit swept into a capdesk commit (committedCount)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: BA/PM, since: 2026-11-30)
-- [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: BA/PM, since: 2026-11-30)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 0/6)
+## Ready for Dev (WIP 1/6)
+- [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Development (WIP 0/3)
 
@@ -178,10 +178,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Security/NFR (WIP 1/2)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Security/NFR, since: 2026-11-30)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 1/4)
+- [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
 
 ## Ready to Release (WIP 0/4)
 

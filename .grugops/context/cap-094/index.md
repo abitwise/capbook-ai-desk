@@ -1,0 +1,8 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-094
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30T08:30:24.755Z | decision | tech-lead | high |  | Tech Lead plan for CAP-094 (subtask cap-094-tl): P4, the parse-work count before parseDocument, and VERSION_TOO_LARGE for a built version over it (owner-approved option A, 2026-11-30). I planned this on the Architect notes 58e2b2b1 (gf-arch50) and 251215a2 (gf-arch57), the BA/PM note 45a78e2f (gf-plan61), ADR-0001 rows "YAML pass order" and "YAML parse work (P4)", ADR-0006 "The write cap" (P4 sub-bullet) and "The parse-work budget (P4)", ADR-0026 `VERSION_TOO_LARGE` (second message) and NFR-15. I read the code at local main a415b86 and on the CAP-075 branch at 8bf6b59. No code, board or queue was edited. |

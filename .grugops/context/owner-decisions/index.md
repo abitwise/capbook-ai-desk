@@ -29,6 +29,7 @@
 | 2026-11-29T23:28:24.716Z | decision | orchestrator | high |  | Routing after gf-arch50 (Architect note 20261129T232741Z-architect-design-decision-58e2b2b1). PROPOSAL P4 is queued for the owner; nothing is built or ruled. |
 | 2026-11-30T07:45:39.102Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30 (owner's words: "pushed main, R1 A, R2 yes, P4 A"). |
 | 2026-11-30T08:22:49.027Z | decision | orchestrator | high |  | Owner, 2026-11-30 ~08:22 UTC: pushed main; origin/main == local main == a415b86 (verified). Batches 15-18 published: CAP-062, CAP-081, CAP-087, CAP-082 closed In UAT -> Done. Batch 18's quiet full re-run was still pending at push (the one failure under load 18 was cap062-qe "a 1 MiB argument is REF_MALFORMED", a default 5 s timeout, 3/3 alone); the Orchestrator re-runs it on a415b86 and fixes forward. Owner also: the CAP-094 deadline handling "ok" (Orchestrator flags the first unattended book-reading ticket); Mac run for CAP-064 c8 postponed to 18:00 today; asked for more detail on the K1 test changes, the CAP-073 veto role and R5 before ruling. |
+| 2026-11-30T08:27:46.288Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30 (owner's words in quotes). |
 
 ## Superseded (history)
 
