@@ -1,2 +1,2 @@
-# subtask cap-010-dev
+# subtask cap-010-rework
 ref: .grugops/context/cap-010/
