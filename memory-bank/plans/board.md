@@ -171,7 +171,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Development (WIP 1/3)
-- [CAP-098] src/core lint: no type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry; no-require-imports pin  (owner: Software Engineer, since: 2026-11-30)
+- [CAP-098] src/core lint: no type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry; require pin  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Review (WIP 0/3)
 
