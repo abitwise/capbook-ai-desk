@@ -396,7 +396,10 @@ describe("criterion 5: inputs of at most 1 MiB and 64 KiB files cannot reach the
     expect(n).toBeLessThanOrEqual(PARSE_WORK_MAX);
   }, 60_000);
 
-  it("property: every byte adds at most 110 weight points", () => {
+  it("property: every byte adds at most 110 weight points, plus a fixed 25 per text", () => {
+    // P4b (CAP-103, B-3): the zero-byte document start (15) plus one unclosed
+    // depth-0 open with its bare weight (55 + 65 - 110 = 10); "[" counts 135.
+    const FIXED = 15 + (55 + 65 - 110);
     fc.assert(
       fc.property(
         fc
@@ -405,7 +408,7 @@ describe("criterion 5: inputs of at most 1 MiB and 64 KiB files cannot reach the
         (text) => {
           expect(text.length).toBeLessThanOrEqual(512);
           expect(parseWork(text)).toBeLessThanOrEqual(
-            110 * Buffer.byteLength(text),
+            110 * Buffer.byteLength(text) + FIXED,
           );
         },
       ),
