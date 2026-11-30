@@ -1,4 +1,8 @@
 ## Done (WIP unlimited)
+- [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Orchestrator, since: 2026-11-28)
+- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Orchestrator, since: 2026-11-28)
+- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Orchestrator, since: 2026-11-28)
+- [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-054] Interim private flag in package.json  (owner: Orchestrator, since: 2026-11-29)

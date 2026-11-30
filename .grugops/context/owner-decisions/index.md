@@ -27,6 +27,7 @@
 | 2026-11-29T22:32:19.440Z | decision | orchestrator | high |  | The owner pushed main: origin/main == local main == 2269d62 (verified by show-ref after fetch). Integration batches 8 (CAP-063), 9 (CAP-074) and 10 (CAP-064) are published. CAP-063, CAP-074 and CAP-064 closed In UAT -> Done; state-roll archived CAP-055, CAP-056 and CAP-054. CAP-064 criterion 8 (macOS U+0130 run) is still owed by the owner; the path trigger stays HELD until it lands. Agents cap-075-sec, cap-076-qe and gf-arch48 are live in this session (transcripts written 22:31; the stale "stopped" notice refers to the prior process), so none was re-dispatched. |
 | 2026-11-29T22:33:56.077Z | decision | orchestrator | high |  | Owner decision 2026-11-29 22:3x UTC: P3 APPROVED ("P3 yes"). Proposal: gf-arch44 note 20261129T200036Z-architect-design-decision-05c08507, section "PROPOSAL P3, for the owner"; routing note 280f8f95. |
 | 2026-11-29T23:28:24.716Z | decision | orchestrator | high |  | Routing after gf-arch50 (Architect note 20261129T232741Z-architect-design-decision-58e2b2b1). PROPOSAL P4 is queued for the owner; nothing is built or ruled. |
+| 2026-11-30T07:45:39.102Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30 (owner's words: "pushed main, R1 A, R2 yes, P4 A"). |
 
 ## Superseded (history)
 

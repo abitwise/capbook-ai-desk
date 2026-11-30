@@ -183,15 +183,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-062] positions diff command  (owner: Human owner, since: 2026-11-29)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
 
-## In UAT (WIP 4/4)
-- [CAP-080] Book read hardening: listDir drops only ENOENT; ENXIO and EOPNOTSUPP opens are not-regular  (owner: Human owner, since: 2026-11-29)
-- [CAP-078] parseLedger gives fixed text for a non-JSON ledger line - no ledger bytes in the message (R-076-2)  (owner: Human owner, since: 2026-11-29)
-- [CAP-008] doctor reports changes made around the core  (owner: Human owner, since: 2026-11-29)
-- [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Human owner, since: 2026-11-29)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-080] Book read hardening: listDir drops only ENOENT; ENXIO and EOPNOTSUPP opens are not-regular  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-078] parseLedger gives fixed text for a non-JSON ledger line - no ledger bytes in the message (R-076-2)  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-008] doctor reports changes made around the core  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Orchestrator, since: 2026-11-29)
@@ -208,10 +208,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Orchestrator, since: 2026-11-28)
 
 ## Blocked (visible, time-tracked)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-29)
