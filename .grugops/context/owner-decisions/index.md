@@ -32,6 +32,7 @@
 | 2026-11-30T08:27:46.288Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30 (owner's words in quotes). |
 | 2026-11-30T08:39:17.254Z | decision | orchestrator | high |  | Owner, 2026-11-30: (1) "pushed": origin/main == fbe71ac (batch 19, CAP-073) verified; CAP-073 closed In UAT -> Done. (2) "P4 yes": the CAP-094 declared existing-assertion change in test/cli/positions-diff-heap.test.ts is signed off (fixture at the P4 budget, two size assertions become count assertions, title drops "16 MiB"; H1/H2 unchanged; Tech Lead note cce71516). The owner did not answer whether this covers future rule-consequent test changes, so each such change still comes to the owner by name. |
 | 2026-11-30T10:37:57.134Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30 (verbatim: "1. pushed ; 2. i think i did not create it, but it was derived, but yes ; 3. yes; 4. yes"). |
+| 2026-11-30T15:12:50.010Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30 (verbatim: "all recommended sign-offs: yes"). It covers exactly the sign-offs listed in the Orchestrator's last report. Every one was recommended yes, and R-4 option (a). Each covers the named lines only. Any other existing-assertion change still needs the owner's sign-off by name. |
 
 ## Superseded (history)
 

@@ -172,7 +172,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: software-engineer-senior, since: 2026-11-30)
 
 ## In Review (WIP 0/3)
 
@@ -216,7 +217,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
-- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Orchestrator, since: 2026-11-29)
 
 ## Conventions
 
