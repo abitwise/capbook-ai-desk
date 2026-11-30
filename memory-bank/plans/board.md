@@ -168,27 +168,27 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-30)
+## In Development (WIP 0/3)
 
 ## In Review (WIP 1/3)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-11-30)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 2/4)
+## Ready for UAT (WIP 3/4)
+- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-30)
 - [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Orchestrator, since: 2026-11-30)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Human owner, since: 2026-11-30)
 
-## In UAT (WIP 4/4)
-- [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: Human owner, since: 2026-11-30)
-- [CAP-034] Kit charter and five M0 role files  (owner: Human owner, since: 2026-11-30)
-- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
-- [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Human owner, since: 2026-11-30)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Human owner, since: 2026-11-30)
+- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
+- [CAP-034] Kit charter and five M0 role files  (owner: Human owner, since: 2026-11-30)
+- [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Human owner, since: 2026-11-30)
 - [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test  (owner: Human owner, since: 2026-11-30)
 - [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: Human owner, since: 2026-11-30)
@@ -205,10 +205,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-082] A store folder that cannot be listed refuses the read and the next number - no duplicate 0001 (S80-1)  (owner: Orchestrator, since: 2026-11-30)
 - [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: Orchestrator, since: 2026-11-30)
-- [CAP-081] Load-stable tests: config-bounds and approval-qe timeouts, cap076-qe fd count  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-062] positions diff command  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-080] Book read hardening: listDir drops only ENOENT; ENXIO and EOPNOTSUPP opens are not-regular  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-078] parseLedger gives fixed text for a non-JSON ledger line - no ledger bytes in the message (R-076-2)  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
 

@@ -36,6 +36,7 @@
 | 2026-11-30T18:25:44.508Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30, recorded verbatim: "pushed; B-3 yes; lift hold, I'll run spikes". |
 | 2026-11-30T20:15:19.172Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30 (verbatim reply: "1. pushed ; 2. yes ; 3. yes ; 4. not yet ; 5. run it"): |
 | 2026-11-30T20:36:32.225Z | decision | orchestrator | high |  | Integration batch 28 merged into LOCAL main (checkpoints.protected_branch_merge = notify; owner pushes). main 898d3c3 -> 569920f. |
+| 2026-11-30T21:03:00.959Z | decision | orchestrator | high |  | Owner decisions, 2026-11-30 (verbatim: "pushed ; yes to all three decisions"): |
 
 ## Superseded (history)
 
