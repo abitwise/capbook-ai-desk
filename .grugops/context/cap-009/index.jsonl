@@ -1,1 +1,2 @@
 {"id":"20261130T003010Z-tech-lead-decision-a1757f4f","kind":"decision","by":"tech-lead","at":"2026-11-30T00:30:10.991Z","verified_by":"","confidence":"high","refs":["CAP-009","ADR-0011","ADR-0004","ADR-0026","NFR-04","NFR-10","NFR-14"],"supersedes":null}
+{"id":"20261130T010042Z-tech-lead-decision-b4663efc","kind":"decision","by":"tech-lead","at":"2026-11-30T01:00:42.688Z","verified_by":"","confidence":"high","refs":["CAP-009","CAP-088","ADR-0011","ADR-0004","ADR-0026","NFR-03","NFR-04","NFR-10","NFR-14","NFR-15"],"supersedes":"20261130T003010Z-tech-lead-decision-a1757f4f"}

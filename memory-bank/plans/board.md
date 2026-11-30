@@ -153,12 +153,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-086] ledger adopt for prices and mapping files - the prices and mappings classes and PRICE_CONFLICT (B1)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 6/8)
+## Ready (WIP 5/8)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
-- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Tech Lead, since: 2026-11-30)
 - [CAP-088] The commit step counts HEAD's ledger past 1 MiB - no hand edit swept into a capdesk commit (committedCount)  (owner: BA/PM, since: 2026-11-30)
 
 ## In Analysis (WIP 0/2)
@@ -168,7 +167,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-082] A store folder that cannot be listed refuses the read and the next number - no duplicate 0001 (S80-1)  (owner: Software Engineer, since: 2026-11-29)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Review (WIP 0/3)
 
