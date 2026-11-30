@@ -150,3 +150,87 @@ describe("CAP-098 criterion 4: the require form is refused by no-require-imports
     },
   );
 });
+
+// QE (cap-098-qe): forms the gf-arch62 selector refuses that criteria 1 to 4 do not pin,
+// so a selector narrowed to one position (member object, callee, superclass) or to a bare
+// outer wrapper fails here. A nested wrapper is caught once, at the inner one. Bypasses the
+// selector does not cover are reported in the QE note, not pinned (CAP-073 G1 precedent).
+const qeWrapped = [
+  "export const n = ((Date as any) as any).now();",
+  "export const n = Date!!.now();",
+  "export const n = (<any><unknown>Date).now();",
+  "export const n = (Date as any)?.now();",
+  'export const n = (Date satisfies DateConstructor)["now"]();',
+  "export const r = Math!?.random();",
+  "export const s = (Date as any)`x`;",
+  'export const r = Reflect.get(Date as any, "now");',
+  "export const { now } = Date as any;",
+  "let now: unknown;\n({ now } = Date as any);\nexport { now };",
+  "export function f({ random } = Math satisfies Math) {\n  return random;\n}",
+  "export const D = Date as DateConstructor;",
+  "export const r = new (FinalizationRegistry<string>)(() => 0);",
+  "export default Date as DateConstructor;",
+  // A local binding named Math is refused by the same name match (ADR-0002 gf-arch62).
+  "const Math = { random: () => 0 };\nexport const r = (Math as { random(): number }).random();",
+];
+
+describe("CAP-098 QE: further refused forms give exactly one tagged report", () => {
+  it.each(
+    cross(qeWrapped, [...everyTier, "src/core/codes.ts", "src/core/x.ts"]),
+  )("%j at %s", async (text, path) => {
+    const found = await reports(text, path, policy);
+    expect(found.map((m) => m.rule)).toEqual(["no-restricted-syntax"]);
+    expect(found[0]?.message).toContain(R1);
+  });
+
+  it.each(qeWrapped)(
+    "%j at src/cli/x.ts gives no no-restricted-syntax message",
+    async (text) => {
+      expect(await reports(text, "src/cli/x.ts", syntax)).toEqual([]);
+    },
+  );
+});
+
+describe("CAP-098 QE: type positions and near misses are not refused", () => {
+  const nearMiss = [
+    "const x: unknown = 0;\nexport const d = x as typeof Date;",
+    "export const d = new Date(0) satisfies Date;",
+    "const x: unknown = [];\nexport const d = x as Date[];",
+    "export type T = typeof WeakRef<object>;",
+    "export interface I extends WeakRef<object> {\n  a: 1;\n}",
+    "export const f = (d: Date): Date => d as Date;",
+    "const o = { Math: 1 };\nexport const v = o.Math!;",
+    "export const g = <Date>(<unknown>0);",
+    "export const p = (Math.PI as number) * 2;",
+  ];
+  it.each(cross(nearMiss, ["src/core/book/x.ts", "src/core/model/x.ts"]))(
+    "%j at %s gives no policy message",
+    async (text, path) => {
+      expect(await reports(text, path, policy)).toEqual([]);
+    },
+  );
+
+  it("a global-object wrapper gives only the globalThis ban, no gf-arch62 report", async () => {
+    const found = await reports(
+      "export const n = (globalThis.Date as any).now();",
+      "src/core/book/x.ts",
+      policy,
+    );
+    expect(found.map((m) => m.rule)).toEqual(["no-restricted-globals"]);
+  });
+});
+
+// QE (cap-098-qe): the I1 pin must also hold the error level. `npm run lint` is `eslint .`
+// with no --max-warnings, so a "warn" downgrade would pass the gate and criterion 4 alike.
+describe("CAP-098 QE: the no-require-imports pin is error level", () => {
+  it.each([
+    [processRequire, "src/core/book/x.cts"],
+    [cryptoRequire, "src/core/book/x.cts"],
+    [cryptoRequire, "src/core/model/x.cts"],
+  ])("%j at %s is an error, not a warning", async (text, path) => {
+    const messages = await lint(text, path);
+    expect(messages.map((m) => [m.ruleId, m.severity])).toEqual([
+      ["@typescript-eslint/no-require-imports", 2],
+    ]);
+  });
+});
