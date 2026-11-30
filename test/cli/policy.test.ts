@@ -1,8 +1,9 @@
 // CAP-010 T8: `policy validate`, `policy show` and `policy set` through run() with
 // DEFAULT_COMMANDS (criteria 1 to 21 and 25). Every refusal carries the NFR-10
 // compare: file hashes, ledger, git HEAD, commit count and `git status`. The
-// [scan] clauses of criteria 16 and 20 need CAP-009, which is not on main: they
-// are not asserted here (CAP-055 pattern, gf-plan20), and nothing is skipped.
+// [scan] clauses of criteria 16 and 20 are asserted whole (CAP-009 is on the
+// base): each expected warning and error is derived from doctor(root)'s own
+// finding, never a literal, so a later hint change (CAP-097) edits no test here.
 // Invisible characters are built in code (CAP-058).
 import {
   mkdirSync,
@@ -19,7 +20,11 @@ import {
 } from "../../src/cli/commands.js";
 import { run, type Io } from "../../src/cli/main.js";
 import { bareSha256, type LedgerEntry } from "../../src/core/book/ledger.js";
-import { applyChanges } from "../../src/core/book/writer.js";
+import { doctor } from "../../src/core/book/doctor.js";
+import {
+  applyChanges,
+  OUT_OF_BAND_PENDING,
+} from "../../src/core/book/writer.js";
 import { canonicalJson } from "../../src/core/model/canonical.js";
 import { sha256 } from "../../src/core/model/hash.js";
 import { parseBook } from "../../src/core/model/yaml.js";
@@ -91,6 +96,50 @@ const heads = (root: string) =>
   };
 
 const codes = (b: Envelope) => b.errors.map((e) => e.code);
+
+/** doctor's own finding `code` on `file`: the write side's step 2a error. */
+function finding(root: string, code: string, file: string): Problem {
+  const found = doctor(root).errors.find(
+    (e) => e.code === code && e.file === file,
+  );
+  if (found === undefined) throw new Error(`no ${code} finding on ${file}`);
+  return found as Problem;
+}
+
+/** The same finding as a read's OUT_OF_BAND_PENDING warning (ADR-0011 gf-arch52 Q1). */
+function pending(root: string, code: string, file: string): Problem {
+  const f = finding(root, code, file);
+  return {
+    code: "OUT_OF_BAND_PENDING",
+    message: `${code}: ${f.message}`,
+    file,
+    ...(f.hint === undefined ? {} : { hint: f.hint }),
+  };
+}
+
+/** [scan] `policy set <file> --approval` refuses in step 2a with exactly the scan finding. */
+async function setRefused(
+  w: ReturnType<typeof workDir>,
+  root: string,
+  code: string,
+  file: string,
+) {
+  const expected = finding(root, code, file);
+  const before = state(root);
+  const r = await w.runJson([
+    "policy",
+    "set",
+    w.put("scan.yaml", policyText()),
+    "--approval",
+    "x",
+    "--book",
+    root,
+  ]);
+  expect(r.code).toBe(2);
+  expect(r.body.errors).toEqual([expected]);
+  expect(r.body.warnings).toEqual([OUT_OF_BAND_PENDING]);
+  expect(state(root)).toEqual(before);
+}
 const p = (over: Record<string, unknown>) =>
   policyText({ ...basePolicy(), ...over });
 
@@ -769,9 +818,37 @@ describe("criterion 16: no policy head (ADR-0026 gf-arch22 item 1)", () => {
             hint: "set a policy with capdesk policy set <file> --approval <text>",
           },
         ]);
+        // [scan] the hand copy is the scan's FILE_UNTRACKED on policy.yaml.
+        expect(body.warnings).toEqual(
+          copied ? [pending(root, "FILE_UNTRACKED", "policy.yaml")] : [],
+        );
       }
       expect(state(root)).toEqual(before);
     }
+    // [scan] and policy set with an approval refuses in step 2a.
+    await setRefused(w, root, "FILE_UNTRACKED", "policy.yaml");
+  });
+
+  it("[scan] the dry run is a read: with a hand-copied policy.yaml it exits 0 and warns, and writes nothing", async () => {
+    const w = workDir();
+    const root = makeBook();
+    writeFileSync(path.join(root, "policy.yaml"), policyText());
+    const file = w.put("f.yaml", policyText());
+    const before = state(root);
+    const { code, body } = await w.runJson([
+      "policy",
+      "set",
+      file,
+      "--dry-run",
+      "--book",
+      root,
+    ]);
+    expect(code).toBe(0);
+    expect(body.errors).toEqual([]);
+    expect(body.warnings).toEqual([
+      pending(root, "FILE_UNTRACKED", "policy.yaml"),
+    ]);
+    expect(state(root)).toEqual(before);
   });
 
   it("validate <file> on a fresh book exits 0: the head is not read", async () => {
@@ -952,7 +1029,12 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
     ]);
     expect(code).toBe(0);
     expect(body.data).toEqual({ head: b.id, file: b.file, policy: stored });
+    // [scan] the edit is the scan's FILE_MODIFIED on policy.yaml.
+    expect(body.warnings).toEqual([
+      pending(b.root, "FILE_MODIFIED", "policy.yaml"),
+    ]);
     expect(state(b.root)).toEqual(before);
+    await setRefused(b, b.root, "FILE_MODIFIED", "policy.yaml");
   });
 
   type Break = (root: string, file: string) => void;
@@ -961,6 +1043,8 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
     Break,
     (id: string, file: string) => Partial<Problem>,
     (id: string) => Record<string, unknown>,
+    // [scan] the scan finding the break leaves: code and path.
+    (file: string) => [string, string],
   ][] = [
     [
       "one changed byte in the head file",
@@ -974,12 +1058,14 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
       },
       (_, file) => ({ code: "FILE_MODIFIED", file, field: undefined }),
       () => ({}),
+      (file) => ["FILE_MODIFIED", file],
     ],
     [
       "the head file deleted",
       (root, file) => rmSync(path.join(root, file)),
       () => ({ code: "FILE_MISSING", file: undefined, field: "policy" }),
       (id) => ({ missing: { policy: id } }),
+      (file) => ["FILE_MISSING", file],
     ],
     [
       'state.yaml holding policy: "abc"',
@@ -994,6 +1080,7 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
         field: "policy",
       }),
       () => ({}),
+      () => ["FILE_MODIFIED", ".capdesk/state.yaml"],
     ],
     [
       "state.yaml deleted",
@@ -1004,15 +1091,17 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
         field: undefined,
       }),
       () => ({}),
+      () => ["FILE_MISSING", ".capdesk/state.yaml"],
     ],
   ];
   it.each(cases)(
     "%s: show and validate are exactly that one error, nothing shown, nothing written",
-    async (_, breakIt, want, data) => {
+    async (_, breakIt, want, data, scanned) => {
       const b = await bookWith(policyText());
       breakIt(b.root, b.file);
       const before = state(b.root);
       const expected = want(b.id, b.file);
+      const [scanCode, scanFile] = scanned(b.file);
       for (const argv of [
         ["policy", "show"],
         ["policy", "validate"],
@@ -1025,8 +1114,12 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
           expected,
         );
         expect(body.data).toEqual(data(b.id));
+        // [scan] the read-side warning for the same path.
+        expect(body.warnings).toEqual([pending(b.root, scanCode, scanFile)]);
       }
       expect(state(b.root)).toEqual(before);
+      // [scan] in every case, policy set with an approval refuses in step 2a.
+      await setRefused(b, b.root, scanCode, scanFile);
     },
   );
 });
