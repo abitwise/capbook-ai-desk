@@ -173,10 +173,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-101] src/core lint: no type-wrapped key on the five names or a locale method; toLocaleTimeString banned  (owner: QE/E2E, since: 2026-11-30)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-101] src/core lint: no type-wrapped key on the five names or a locale method; toLocaleTimeString banned  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 3/4)
 - [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: Human owner, since: 2026-11-30)
