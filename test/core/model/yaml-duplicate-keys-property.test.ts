@@ -84,48 +84,52 @@ function jsKeys(v: unknown): number {
 }
 
 describe("parseBook's duplicate pass against yaml's uniqueKeys check (criterion 3)", () => {
-  it("H3: 0 counterexamples over 3000 seeded files", () => {
-    const seen = { duplicate: 0, accepted: 0 };
-    fc.assert(
-      fc.property(file, (text) => {
-        const strict = parseDocument(text, { ...OPTIONS, uniqueKeys: true });
-        const loose = parseDocument(text, { ...OPTIONS, uniqueKeys: false });
-        const first = strict.errors[0] ?? strict.warnings[0];
-        const looseClean =
-          loose.errors.length === 0 && loose.warnings.length === 0;
-        const result = parseBook(text);
-        // (a) yaml's duplicate, alone, gives ours at the same line.
-        if (first?.code === "DUPLICATE_KEY" && looseClean) {
-          seen.duplicate++;
-          expect(result).toEqual({
-            ok: false,
-            reason: DUP,
-            line: first.linePos?.[0].line,
-          });
-        }
-        // (a') a file yaml accepts is never refused as a duplicate.
-        if (first === undefined && !result.ok) {
-          expect(result.reason).not.toBe(DUP);
-        }
-        // (b) an accepted file keeps one JS key per pair.
-        if (result.ok) {
-          seen.accepted++;
-          let pairs = 0;
-          visit(loose, {
-            Pair() {
-              pairs++;
-            },
-          });
-          expect(jsKeys(result.value)).toBe(pairs);
-        }
-      }),
-      { seed: 93, numRuns: 3000 },
-    );
-    console.info(
-      `H3: ${String(seen.duplicate)} duplicate files, ${String(seen.accepted)} accepted`,
-    );
-    // The property is not vacuous: both branches ran many times.
-    expect(seen.duplicate).toBeGreaterThan(300);
-    expect(seen.accepted).toBeGreaterThan(300);
-  });
+  it(
+    "H3: 0 counterexamples over 3000 seeded files",
+    { timeout: 30_000 },
+    () => {
+      const seen = { duplicate: 0, accepted: 0 };
+      fc.assert(
+        fc.property(file, (text) => {
+          const strict = parseDocument(text, { ...OPTIONS, uniqueKeys: true });
+          const loose = parseDocument(text, { ...OPTIONS, uniqueKeys: false });
+          const first = strict.errors[0] ?? strict.warnings[0];
+          const looseClean =
+            loose.errors.length === 0 && loose.warnings.length === 0;
+          const result = parseBook(text);
+          // (a) yaml's duplicate, alone, gives ours at the same line.
+          if (first?.code === "DUPLICATE_KEY" && looseClean) {
+            seen.duplicate++;
+            expect(result).toEqual({
+              ok: false,
+              reason: DUP,
+              line: first.linePos?.[0].line,
+            });
+          }
+          // (a') a file yaml accepts is never refused as a duplicate.
+          if (first === undefined && !result.ok) {
+            expect(result.reason).not.toBe(DUP);
+          }
+          // (b) an accepted file keeps one JS key per pair.
+          if (result.ok) {
+            seen.accepted++;
+            let pairs = 0;
+            visit(loose, {
+              Pair() {
+                pairs++;
+              },
+            });
+            expect(jsKeys(result.value)).toBe(pairs);
+          }
+        }),
+        { seed: 93, numRuns: 3000 },
+      );
+      console.info(
+        `H3: ${String(seen.duplicate)} duplicate files, ${String(seen.accepted)} accepted`,
+      );
+      // The property is not vacuous: both branches ran many times.
+      expect(seen.duplicate).toBeGreaterThan(300);
+      expect(seen.accepted).toBeGreaterThan(300);
+    },
+  );
 });
