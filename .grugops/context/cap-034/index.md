@@ -10,3 +10,4 @@
 | 2026-11-30T16:52:31.501Z | decision | qe-e2e | high |  | # cap-034-qe: PASS_WITH_GAPS at 6d5996c; criteria 1-9 met; 1 MEDIUM kit-procedure gap (positions import apply drops the dry run's flags), LOW gaps; QE guard added |
 | 2026-11-30T16:58:07.958Z | decision | software-engineer | high |  | # cap-034-fix: QE gaps G1-G5 and G8 fixed on grugops/ticket-to-pr-CAP-034 at b6d227d |
 | 2026-11-30T17:07:20.776Z | decision | qe-e2e | high |  | # cap-034-qe2: PASS at b6d227d; G1-G5 and G8 closed for the right reason; 3 new LOW/INFO items, none blocking |
+| 2026-11-30T18:36:42.629Z | decision | security-nfr | high |  | # cap-034-sec: BLOCKED at b6d227d on one required fix (S1, two text edits); PASS_WITH_RISKS once it lands verbatim |
