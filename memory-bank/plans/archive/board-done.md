@@ -21,3 +21,7 @@
 - [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Orchestrator, since: 2026-11-28)
 - [CAP-054] Interim private flag in package.json  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-008] doctor reports changes made around the core  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Orchestrator, since: 2026-11-29)
