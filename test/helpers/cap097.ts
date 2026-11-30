@@ -14,10 +14,10 @@ export const T1 =
 /** FILE_UNTRACKED under a core-managed location adopt can take a new file at (strategy.md). */
 export const T2 =
   "the core manages this location: record it with capdesk ledger adopt, or move it out of the book";
-/** FILE_MODIFIED at .capdesk/config.yaml (unchanged). */
+/** FILE_MODIFIED at .capdesk/config.yaml (the G2 text). */
 export const T3 =
   "restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt";
-/** FILE_MODIFIED at every other path. */
+/** FILE_MODIFIED at every other path, except strategy.md (T7) and .capdesk/config.yaml (T3). */
 export const T4 =
   "restore it from git; ledger adopt cannot record a change to this file";
 /** FILE_MODIFIED at strategy.md (CAP-105 H1). */
