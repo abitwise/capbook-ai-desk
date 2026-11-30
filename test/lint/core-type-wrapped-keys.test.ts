@@ -154,3 +154,102 @@ describe("C5", () => {
     expect(await reports(t, p)).toEqual([]);
   });
 });
+
+// QE (cap-101-qe): further wrapper shapes, receivers and keys, measured on the branch config.
+const qeRefused = [
+  'export const n = Date?.["now" as const]?.();',
+  'export const n = Date[<"now">"now"]();',
+  'export const n = Date["now"!]();',
+  "export const n = Date[`now`!]();",
+  'export const n = Math[`random` satisfies "random"]();',
+  'export const n = Date[<const>("now"! as "now") satisfies "now"]();',
+  'export const n = Math[((<"random">("random")!) satisfies "random")!]();',
+  "export const n = Math[0 as never];",
+  'export const n = Math[("ran" + "dom") as "random"]();',
+  'export const n = Date["\\u006eow" as const]();',
+  'export const n = "a"["\\u006cocaleCompare" as const]("b");',
+  'export const n = "a"[`localeCompare`!]("b");',
+  'export const n = "a"[<"localeCompare">`localeCompare`]("b");',
+  'export const n = (x: any) => (x as any)["localeCompare" as const]("b");',
+  'export const n = (x: any) => (<any>x)["toLocaleTimeString" satisfies string]();',
+  'export const n = (x: any) => x!["toLocaleTimeString"!]();',
+  'export const s = Date.prototype["toLocaleTimeString" as const].call(new Date(0));',
+  'export const n = Date["now" as const]["call" as const](null);',
+  'export const s = Date["call" as const]["call" as const](Date, null);',
+  'export class X extends Date["bind" as const](null) {}',
+  'export const n = Atomics["wait" as const](new Int32Array(new SharedArrayBuffer(4)), 0, 0, 0);',
+  'export const f = (labels: Record<"toLocaleString" | "x", string>) => labels["toLocaleString" as const];',
+];
+const qeTimeOnly = [
+  "export const s = Date.prototype.toLocaleTimeString.call(new Date(0));",
+  "export const f = (d: Date) => { const { toLocaleTimeString } = d; return toLocaleTimeString; };",
+  'export const f = (d: Date) => { const { ["toLocaleTimeString"]: t } = d; return t; };',
+  "export const f = (x: any) => (x as any).toLocaleTimeString();",
+  'export const s = (d: Date) => d.toLocaleTimeString["call" as const](d);',
+];
+const M62 =
+  "No type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry in src/core; it hides the clock, randomness, timer and GC bans (ADR-0002 rule 1, gf-arch62, NFR-01).";
+const MNOW =
+  "'Date.now' is restricted from being used. Clock, randomness, env, argv and cwd are read only in src/cli and passed in (ADR-0002).";
+const qeOlderOnly: [string, string, string][] = [
+  [
+    'export const n = (Date as any)["now" as const]();',
+    "no-restricted-syntax",
+    M62,
+  ],
+  [
+    'export const n = (Math as Math)["random" as const]();',
+    "no-restricted-syntax",
+    M62,
+  ],
+  ['export const n = Date[("now")]();', "no-restricted-properties", MNOW],
+];
+const qeControls = [
+  "export interface T { a: number; b: string }\nexport const f = (o: T, k: string) => o[k as keyof T];",
+  'export enum E { A = 1, B = 2 }\nexport const n = E["A" as const];',
+  "export enum E { A = 1, B = 2 }\nexport const s = E[1 as E];",
+  "export const f = (t: readonly [number, string]) => t[0 as 0];",
+  "export const f = (t: readonly [number, string]) => t[1 satisfies 1];",
+  "export const f = (o: Record<string, number>, k?: string) => o[k!];",
+  "export const f = (a: string[], i: number) => a[<number>i];",
+  'export const KINDS = ["localeCompare", "other"] as const;\nexport const g = (i: number) => KINDS[i as 0];',
+  'export const g = (o: Record<string, number>) => o["toLocaleStringX" as const];',
+  'export const g = (o: Record<string, number>) => o["xlocaleCompare" as const];',
+  'export type K = (typeof Date)["now" & keyof DateConstructor];',
+];
+describe("QE refused, exactly one gf-arch66 report", () => {
+  it.each(cross(qeRefused, core))("%j at %s", async (t, p) => {
+    expect(await reports(t, p)).toEqual([
+      { rule: "no-restricted-syntax", message: M66 },
+    ]);
+  });
+});
+describe("QE toLocaleTimeString, exactly one locale report", () => {
+  it.each(cross(qeTimeOnly, core))("%j at %s", async (t, p) => {
+    expect(await reports(t, p)).toEqual([
+      { rule: "no-restricted-properties", message: MLT },
+    ]);
+  });
+});
+describe("QE older entry only, no gf-arch66 report", () => {
+  it.each(
+    qeOlderOnly.flatMap(([t, rule, message]) =>
+      core.map((p): [string, string, string, string] => [t, p, rule, message]),
+    ),
+  )("%j at %s", async (t, p, rule, message) => {
+    expect(await reports(t, p)).toEqual([{ rule, message }]);
+  });
+});
+describe("QE src/cli negatives", () => {
+  it.each([...qeRefused, ...qeTimeOnly, ...qeOlderOnly.map(([t]) => t)])(
+    "%j at src/cli",
+    async (t) => {
+      expect(await reports(t, "src/cli/x.ts")).toEqual([]);
+    },
+  );
+});
+describe("QE controls", () => {
+  it.each(cross(qeControls, eight))("%j at %s", async (t, p) => {
+    expect(await reports(t, p)).toEqual([]);
+  });
+});
