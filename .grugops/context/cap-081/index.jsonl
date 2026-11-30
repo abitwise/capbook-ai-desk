@@ -1,3 +1,5 @@
 {"id":"20261129T234349Z-tech-lead-decision-0417b8c6","kind":"decision","by":"tech-lead","at":"2026-11-29T23:43:49.275Z","verified_by":"","confidence":"high","refs":["CAP-081"],"supersedes":null}
 {"id":"20261130T000608Z-software-engineer-decision-1ffdfb02","kind":"decision","by":"software-engineer","at":"2026-11-30T00:06:08.504Z","verified_by":"","confidence":"high","refs":["CAP-081"],"supersedes":null}
 {"id":"20261130T001034Z-orchestrator-observation-8fa167dc","kind":"observation","by":"orchestrator","at":"2026-11-30T00:10:34.839Z","verified_by":"","confidence":"high","refs":["CAP-081","2c93e5d"],"supersedes":null}
+{"id":"20261130T002425Z-qe-e2e-observation-31aa7b32","kind":"observation","by":"qe-e2e","at":"2026-11-30T00:24:25.732Z","verified_by":"","confidence":"high","refs":["CAP-081"],"supersedes":null}
+{"id":"20261130T002508Z-orchestrator-decision-cc5f32f7","kind":"decision","by":"orchestrator","at":"2026-11-30T00:25:08.133Z","verified_by":"","confidence":"high","refs":["CAP-081"],"supersedes":null}

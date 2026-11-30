@@ -167,12 +167,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-081] Load-stable tests: config-bounds and approval-qe timeouts, cap076-qe fd count  (owner: QE/E2E, since: 2026-11-29)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 2/4)
+## Ready for UAT (WIP 3/4)
+- [CAP-081] Load-stable tests: config-bounds and approval-qe timeouts, cap076-qe fd count  (owner: Human owner, since: 2026-11-29)
 - [CAP-062] positions diff command  (owner: Human owner, since: 2026-11-29)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Human owner, since: 2026-11-29)
 
