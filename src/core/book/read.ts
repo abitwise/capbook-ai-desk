@@ -64,7 +64,7 @@ function kindOf(st: Stats): EntryKind {
   return "other";
 }
 
-function errnoOf(err: unknown): string {
+export function errnoOf(err: unknown): string {
   const raw = (err as { code?: unknown } | null)?.code;
   return typeof raw === "string" && /^[A-Z][A-Z0-9_]*$/.test(raw)
     ? raw

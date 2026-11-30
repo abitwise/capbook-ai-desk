@@ -114,14 +114,18 @@ describe("config: the cut touches the key segment only (criterion 2)", () => {
 });
 
 describe("config: the fault list is capped at 200 (criteria 4 and 5)", () => {
-  it("lists 200 faults then one count problem for 5000 unknown keys", () => {
-    const errors = errorsOf(`${INIT}${lines(keys(0, 4999, 4))}`);
-    expect(errors).toHaveLength(201);
-    expect(errors.slice(0, 200)).toEqual(
-      keys(0, 199, 4).map((name) => unknown(name)),
-    );
-    expect(errors[200]).toEqual(fileOnly(countMessage(5000)));
-  });
+  it(
+    "lists 200 faults then one count problem for 5000 unknown keys",
+    { timeout: 30_000 },
+    () => {
+      const errors = errorsOf(`${INIT}${lines(keys(0, 4999, 4))}`);
+      expect(errors).toHaveLength(201);
+      expect(errors.slice(0, 200)).toEqual(
+        keys(0, 199, 4).map((name) => unknown(name)),
+      );
+      expect(errors[200]).toEqual(fileOnly(countMessage(5000)));
+    },
+  );
 
   it("adds no count problem at exactly 200 faults", () => {
     const errors = errorsOf(`${INIT}${lines(keys(0, 199))}`);

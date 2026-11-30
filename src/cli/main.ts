@@ -317,8 +317,19 @@ async function evaluate(
     });
   }
   const positionals = parsed.positionals.slice(nameWords.length);
-  const { min, max } = spec.positionals;
-  if (positionals.length < min) {
+  const { min, max, counts } = spec.positionals;
+  if (
+    counts !== undefined &&
+    positionals.length >= min &&
+    positionals.length <= max &&
+    !counts.includes(positionals.length)
+  ) {
+    // ADR-0007 gf-arch22: the registry name and numbers only, never an argument.
+    usage.push({
+      code: "ARGUMENT_MISSING",
+      message: `${name} takes ${counts.join(" or ")} arguments, got ${positionals.length}`,
+    });
+  } else if (positionals.length < min) {
     usage.push({
       code: "ARGUMENT_MISSING",
       message: `${name} needs ${min === max ? min : `at least ${min}`} argument(s), got ${positionals.length}`,

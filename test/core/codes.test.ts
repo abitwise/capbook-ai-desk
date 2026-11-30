@@ -95,6 +95,9 @@ const CAP008 = [
 // one exit-2 error.
 const WRITE_CAP = ["VERSION_TOO_LARGE"];
 
+// The ambiguous short reference (ADR-0026 gf-arch22 item 3, CAP-062): one exit-2 error.
+const CAP062 = ["REF_AMBIGUOUS"];
+
 // Out-of-band edits and ledger adopt (ADR-0011 gf-arch52 Q1 and Q3, CAP-009):
 // one warning and one exit-2 error.
 const CAP009 = ["OUT_OF_BAND_PENDING", "NOT_ADOPTABLE"];
@@ -131,7 +134,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code and the 2 CAP-009 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code and the 2 CAP-009 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -139,8 +142,9 @@ describe("code registry (criterion 5)", () => {
     expect(APPROVAL).toHaveLength(3);
     expect(CAP008).toHaveLength(5);
     expect(WRITE_CAP).toHaveLength(1);
+    expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(57);
+    expect(keys).toHaveLength(58);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -150,6 +154,7 @@ describe("code registry (criterion 5)", () => {
         ...APPROVAL,
         ...CAP008,
         ...WRITE_CAP,
+        ...CAP062,
         ...CAP009,
       ].sort(),
     );
@@ -216,6 +221,13 @@ describe("code registry (criterion 5)", () => {
     const commands = (line ?? "").split("|")[4]?.trim();
     expect(commands).toMatch(/^every command that writes a stored version/);
     expect(line).toContain("ADR-0026 (gf-arch39)");
+  });
+
+  it("has REF_AMBIGUOUS as an exit-2 error, documented exactly once for positions diff", () => {
+    expect(CODES.REF_AMBIGUOUS).toEqual({ kind: "error", exit: 2 });
+    expect(docRows().filter((r) => r.code === "REF_AMBIGUOUS")).toEqual([
+      { code: "REF_AMBIGUOUS", kind: "error", exit: "2" },
+    ]);
   });
 
   it("has the 3 input-file codes as exit-2 errors with their ADR-0026 hints documented", () => {

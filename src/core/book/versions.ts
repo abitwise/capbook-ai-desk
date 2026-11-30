@@ -4,6 +4,7 @@
 // book read. No figure from a file that is not intact is ever returned.
 // CAP-062 adds `resolveRef` (caller references) here; CAP-010 reads `policy/`.
 import type { ErrorCode } from "../codes.js";
+import { byCodeUnit } from "../model/order.js";
 import { parseBook, stringifyBook } from "../model/yaml.js";
 import type { Problem } from "../result.js";
 import { BOOK_FILE_MAX_BYTES, CHECK_ERRORS_MAX } from "./config.js";
@@ -197,28 +198,24 @@ export function nextNumber(root: string, kind: VersionKind): string {
   return (max + 1n).toString().padStart(4, "0");
 }
 
+/** One intact candidate: its bytes hash to a full id that starts with its id16. */
+type OnIntact = (hash: string, file: string, bytes: Uint8Array) => void;
+
 /**
- * Reads the stored version a book key names (a head or a `parent`). Per reference
- * (ADR-0026 gf-arch25 R2): FILE_MODIFIED for each candidate that is not intact, then
- * FILE_MISSING only when there was none and no intact candidate has the full id.
- * `opts.sha256` replaces the hash, for tests only (a real 64-bit collision is not
- * affordable as a fixture; Tech Lead plan T2).
+ * The one candidate loop of every stored-version read (readVersion, resolveRef).
+ * ADR-0006 gf-arch41: one listing, read in listing order, stop at the 200th
+ * problem; a later candidate with this id16 adds one count problem. Each file is
+ * read with readListedFile on a name from that same listing. Returns the
+ * FILE_MODIFIED problems; each intact candidate goes to `onIntact`.
  */
-export function readVersion(
+function readCandidates(
   root: string,
   kind: VersionKind,
-  id: string,
-  field: RefField,
-  opts: { sha256?: (bytes: Uint8Array) => string } = {},
-): VersionResult {
-  if (!FULL_ID.test(id)) {
-    throw new TypeError("readVersion: the id is not a full version id");
-  }
-  const id16 = id.slice(7, 23);
+  id16: string,
+  opts: { sha256?: (bytes: Uint8Array) => string },
+  onIntact: OnIntact,
+): VersionProblem[] {
   const errors: VersionProblem[] = [];
-  let match: { file: string; bytes: Uint8Array } | undefined;
-  // ADR-0006 gf-arch41: one listing, read in listing order, stop at the 200th
-  // problem; a later candidate with this id16 adds one count problem.
   const named = candidates(root, kind).filter(
     (e) => e.name.slice(-21, -5) === id16,
   );
@@ -274,8 +271,38 @@ export function readVersion(
       );
       continue;
     }
-    if (hash === id && match === undefined) match = { file, bytes: read.bytes };
+    onIntact(hash, file, read.bytes);
   }
+  return errors;
+}
+
+/**
+ * Reads the stored version a book key names (a head or a `parent`). Per reference
+ * (ADR-0026 gf-arch25 R2): FILE_MODIFIED for each candidate that is not intact, then
+ * FILE_MISSING only when there was none and no intact candidate has the full id.
+ * `opts.sha256` replaces the hash, for tests only (a real 64-bit collision is not
+ * affordable as a fixture; Tech Lead plan T2).
+ */
+export function readVersion(
+  root: string,
+  kind: VersionKind,
+  id: string,
+  field: RefField,
+  opts: { sha256?: (bytes: Uint8Array) => string } = {},
+): VersionResult {
+  if (!FULL_ID.test(id)) {
+    throw new TypeError("readVersion: the id is not a full version id");
+  }
+  let match: { file: string; bytes: Uint8Array } | undefined;
+  const errors = readCandidates(
+    root,
+    kind,
+    id.slice(7, 23),
+    opts,
+    (hash, file, bytes) => {
+      if (hash === id && match === undefined) match = { file, bytes };
+    },
+  );
   const [first, ...rest] = errors;
   if (first !== undefined) return { ok: false, errors: [first, ...rest] };
   if (match === undefined) {
@@ -293,4 +320,136 @@ export function readVersion(
     };
   }
   return { ok: true, id, file: match.file, bytes: match.bytes };
+}
+
+// Caller references (CAP-062 T2; ADR-0026 gf-arch22 items 2 and 3, gf-arch25 R3).
+// A reference is a full id or its first 16 hex, lower case only. It never becomes
+// a path: it only filters the names one listing holds. No REF_* problem holds the
+// argument, a file or a line; the caller puts the argument in `data`.
+
+export type RefCode = Extract<
+  ErrorCode,
+  "REF_MALFORMED" | "REF_NOT_FOUND" | "REF_AMBIGUOUS"
+>;
+export type RefProblem = Problem<RefCode>;
+
+export type CheckRefResult = { ok: true } | { ok: false; error: RefProblem };
+
+export type ResolveRefResult =
+  | { ok: true; id: string; file: string; bytes: Uint8Array }
+  | {
+      ok: false;
+      errors: [VersionProblem | RefProblem, ...(VersionProblem | RefProblem)[]];
+      /** On REF_AMBIGUOUS: the distinct full ids, sorted with byCodeUnit. */
+      candidates?: string[];
+    };
+
+const REF_FORM = /^(sha256:[0-9a-f]{64}|[0-9a-f]{16})$/;
+const HINT_REF_MALFORMED =
+  "pass sha256:<64 hex> or its first 16 hex, in lower case";
+const HINT_REF_AMBIGUOUS = "give the full id";
+const HINT_REF_NOT_FOUND = "pass a version id the book printed";
+
+function refNotFound(kind: VersionKind, field: string): RefProblem {
+  return {
+    code: "REF_NOT_FOUND",
+    message: `no stored ${kind} version matches the reference`,
+    field,
+    hint: HINT_REF_NOT_FOUND,
+  };
+}
+
+/** The id16 a well-formed reference names. */
+function id16Of(arg: string): string {
+  return arg.length === 16 ? arg : arg.slice(7, 23);
+}
+
+/**
+ * The reference check: REF_MALFORMED unless `arg` is a full id or an id16 in lower
+ * case, else REF_NOT_FOUND when no listed `<NNNN>-<id16>.yaml` carries its id16.
+ * It opens no file; whether a candidate is intact is resolveRef's question.
+ */
+export function checkRef(
+  root: string,
+  kind: VersionKind,
+  arg: string,
+  field: string,
+): CheckRefResult {
+  if (!REF_FORM.test(arg)) {
+    return {
+      ok: false,
+      error: {
+        code: "REF_MALFORMED",
+        message:
+          "the reference is not a full version id or its first 16 hex digits in lower case",
+        field,
+        hint: HINT_REF_MALFORMED,
+      },
+    };
+  }
+  const id16 = id16Of(arg);
+  return candidates(root, kind).some((e) => e.name.slice(-21, -5) === id16)
+    ? { ok: true }
+    : { ok: false, error: refNotFound(kind, field) };
+}
+
+/**
+ * The read check of a reference that passed checkRef, through readVersion's loop:
+ * FILE_MODIFIED for each candidate that is not intact (capped); then, only when
+ * every candidate is intact, REF_NOT_FOUND when no intact candidate has the full
+ * id (or none is left), or REF_AMBIGUOUS when an id16 matches two or more distinct
+ * full ids. The same bytes under two names are one version. It keeps the bytes of
+ * the first intact candidate per full id only, and none once two ids are seen.
+ * `opts.sha256` replaces the hash, for tests only.
+ */
+export function resolveRef(
+  root: string,
+  kind: VersionKind,
+  arg: string,
+  field: string,
+  opts: { sha256?: (bytes: Uint8Array) => string } = {},
+): ResolveRefResult {
+  if (!REF_FORM.test(arg)) {
+    throw new TypeError("resolveRef: the reference did not pass checkRef");
+  }
+  const full = arg.length === 16 ? null : arg;
+  const ids = new Set<string>();
+  let match: { id: string; file: string; bytes: Uint8Array } | undefined;
+  const errors = readCandidates(
+    root,
+    kind,
+    id16Of(arg),
+    opts,
+    (hash, file, bytes) => {
+      if (full !== null) {
+        if (hash === full && match === undefined) {
+          match = { id: hash, file, bytes };
+        }
+        return;
+      }
+      if (ids.has(hash)) return;
+      ids.add(hash);
+      match = ids.size === 1 ? { id: hash, file, bytes } : undefined;
+    },
+  );
+  const [first, ...rest] = errors;
+  if (first !== undefined) return { ok: false, errors: [first, ...rest] };
+  if (ids.size > 1) {
+    return {
+      ok: false,
+      errors: [
+        {
+          code: "REF_AMBIGUOUS",
+          message: "the short id matches more than one stored version",
+          field,
+          hint: HINT_REF_AMBIGUOUS,
+        },
+      ],
+      candidates: [...ids].sort(byCodeUnit),
+    };
+  }
+  if (match === undefined) {
+    return { ok: false, errors: [refNotFound(kind, field)] };
+  }
+  return { ok: true, ...match };
 }

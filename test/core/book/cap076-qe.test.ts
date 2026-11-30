@@ -14,6 +14,7 @@ import {
   readFileSync,
   readlinkSync,
   renameSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -48,8 +49,9 @@ const ledgerPath = (root: string) => path.join(root, ".capdesk/ledger.jsonl");
 /**
  * The act child. Q_MODE "read" or "append" calls the ledger function Q_REPEAT
  * times on the object already in place; "apply" runs applyChanges once with the
- * Q_SEAM swap ("read" or "append"). It reports every throw and the open fd count
- * (/dev/fd, on Linux and macOS) before and after.
+ * Q_SEAM swap ("read" or "append"). It reports every throw and the open fds
+ * (fd, dev, ino from /dev/fd, on Linux and macOS) before and after. Q_PLANT, when
+ * set, opens that path and leaves it open (the test-only planted leak).
  */
 const ACT = `
 import fs from "node:fs";
@@ -77,7 +79,19 @@ if (env.Q_SEAM) {
 }
 const ledger = await import(env.Q_LEDGER);
 const writer = await import(env.Q_WRITER);
-const fds = () => fs.readdirSync("/dev/fd").length;
+const fds = () => {
+  const out = [];
+  for (const name of fs.readdirSync("/dev/fd")) {
+    try {
+      const st = fs.fstatSync(Number(name), { bigint: true });
+      out.push(name + " " + st.dev + " " + st.ino);
+    } catch (err) {
+      // EBADF: the readdir's own fd, already closed.
+      if (err.code !== "EBADF") throw err;
+    }
+  }
+  return out;
+};
 const fdsBefore = fds();
 const started = performance.now();
 const throws = [];
@@ -96,6 +110,7 @@ for (let i = 0; i < n; i++) {
   }
 }
 const ms = performance.now() - started;
+if (env.Q_PLANT) fs.openSync(env.Q_PLANT, "r");
 // Counted before process.stdout is first touched: making that stream opens an fd.
 const fdsAfter = fds();
 process.stdout.write(JSON.stringify({
@@ -144,8 +159,8 @@ interface Act {
   throws: (string | null)[];
   ms: number;
   seamFired: boolean;
-  fdsBefore: number;
-  fdsAfter: number;
+  fdsBefore: string[];
+  fdsAfter: string[];
 }
 
 const alive = new Set<ChildProcess>();
@@ -207,6 +222,7 @@ interface ActOptions {
     skip?: number;
   };
   entry?: LedgerEntry;
+  plant?: string;
 }
 
 async function act(o: ActOptions): Promise<Act> {
@@ -221,6 +237,7 @@ async function act(o: ActOptions): Promise<Act> {
       Q_PREPARED: o.seam?.prepared ?? "",
       Q_SKIP: String(o.seam?.skip ?? 0),
       Q_ENTRY: o.entry === undefined ? "" : JSON.stringify(o.entry),
+      Q_PLANT: o.plant ?? "",
       Q_REPEAT: String(REPEAT),
       Q_NOW: NOW,
       Q_HOST: HOST,
@@ -340,15 +357,36 @@ function fixture(root: string): Fixture {
   };
 }
 
+/**
+ * The fds open after the calls that were not open before and sit on the book's
+ * filesystem or the fixture's. A file, directory or FIFO the code under test
+ * opened is on one of them, even when its fd number is reused. Node's own
+ * runtime fds (eventpoll, pipe, socket, eventfd) are on other filesystems.
+ */
+function leakedFds(seen: Act, dirs: string[]): string[] {
+  const devs = new Set(
+    dirs.map((d) => String(statSync(d, { bigint: true }).dev)),
+  );
+  const before = new Set(seen.fdsBefore);
+  return seen.fdsAfter.filter(
+    (e) => !before.has(e) && devs.has(e.split(" ")[1] ?? ""),
+  );
+}
+
 /** Every call threw, quickly, with no fd left open and no ledger byte in the text. */
-function refusedClean(seen: Act, root: string, calls: number): void {
+function refusedClean(
+  seen: Act,
+  root: string,
+  calls: number,
+  prep: string,
+): void {
   expect(seen.throws).toHaveLength(calls);
   for (const t of seen.throws) {
     expect(t).not.toBeNull();
     expect(t).not.toContain("QEWRITER");
   }
   expect(seen.ms).toBeLessThan(FAST_MS);
-  expect(seen.fdsAfter).toBe(seen.fdsBefore);
+  expect(leakedFds(seen, [root, prep])).toEqual([]);
   // The deliberate fstat refusal carries the fixed text and no path (ADR-0007).
   for (const t of seen.throws) {
     if (t?.startsWith(FIXED)) expect(t.split("\n")[0]).toBe(FIXED);
@@ -403,11 +441,40 @@ describe("CAP-076 QE: readLedger and appendEntry on more non-regular ledgers", (
         } finally {
           if (peer !== undefined) bytes = await peerBytes(peer);
         }
-        refusedClean(seen, root, REPEAT);
+        refusedClean(seen, root, REPEAT, f.prep);
         expect(existsSync(f.nowhere)).toBe(false);
         expect(bytes).toBe(obj.peer);
       },
     );
+  });
+
+  it("the fd check catches a planted leak under the book and ignores a non-book fd", async () => {
+    const plants = (f: Fixture) => [
+      ledgerPath(f.root),
+      path.join(f.root, ".capdesk/config.yaml"),
+      f.saved,
+    ];
+    for (const index of [0, 1, 2]) {
+      const root = makeBook();
+      const f = fixture(root);
+      mkdirSync(f.prepared);
+      renameSync(ledgerPath(root), f.saved);
+      renameSync(f.prepared, ledgerPath(root));
+      const plant = plants(f)[index] as string;
+      const seen = await act({ mode: "read", root, plant });
+      expect(leakedFds(seen, [root, f.prep]), plant).toHaveLength(1);
+      expect(() => refusedClean(seen, root, REPEAT, f.prep), plant).toThrow();
+    }
+    // A fd that is not on the book filesystem raises the raw count only.
+    const root = makeBook();
+    const f = fixture(root);
+    mkdirSync(f.prepared);
+    renameSync(ledgerPath(root), f.saved);
+    renameSync(f.prepared, ledgerPath(root));
+    const seen = await act({ mode: "read", root, plant: "/dev/null" });
+    expect(seen.fdsAfter).toHaveLength(seen.fdsBefore.length + 1);
+    expect(leakedFds(seen, [root, f.prep])).toEqual([]);
+    expect(() => refusedClean(seen, root, REPEAT, f.prep)).not.toThrow();
   });
 
   // The directory takes the new fstat refusal on read (an O_RDONLY open of a
@@ -454,7 +521,7 @@ describe.each(["read", "append"] as const)(
           if (peer !== undefined) bytes = await peerBytes(peer);
         }
         expect(seen.seamFired).toBe(true);
-        refusedClean(seen, root, 1);
+        refusedClean(seen, root, 1, f.prep);
         expect(bytes).toBe(obj.peer);
         expect(readFileSync(f.saved).equals(ledgerBefore)).toBe(true);
         expect(commitCount(root)).toBe(commits);
