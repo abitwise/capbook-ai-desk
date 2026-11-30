@@ -27,6 +27,8 @@ export type EntryKind = "file" | "dir" | "symlink" | "other";
 export interface DirEntry {
   name: string;
   kind: EntryKind;
+  /** Kind "other" only: the entry's lstat failed with this errno. */
+  errno?: string;
 }
 
 export type ListDirResult =
@@ -117,7 +119,11 @@ function locate(root: string, parts: string[]): Located {
   return { ok: true, path: root, kind: "dir" };
 }
 
-/** Lists a book directory with each entry's lstat kind, sorted by code unit. */
+/**
+ * Lists a book directory with each entry's lstat kind, sorted by code unit. An
+ * entry whose lstat fails is kept as kind "other" with its errno, and dropped
+ * only on ENOENT (gone by its lstat): the walkBook rule.
+ */
 export function listDir(root: string, rel: string): ListDirResult {
   const at = locate(root, components(rel, true));
   if (!at.ok) return at;
@@ -132,8 +138,10 @@ export function listDir(root: string, rel: string): ListDirResult {
   for (const name of names) {
     try {
       entries.push({ name, kind: kindOf(lstatSync(join(at.path, name))) });
-    } catch {
-      // Listed but gone by the lstat: a concurrent delete; not an entry.
+    } catch (err) {
+      const errno = errnoOf(err);
+      if (errno === "ENOENT") continue; // listed but gone: a concurrent delete
+      entries.push({ name, kind: "other", errno });
     }
   }
   entries.sort((a, b) => byCodeUnit(a.name, b.name));
@@ -202,8 +210,11 @@ function openRegular(path: string): { ok: true; fd: number } | Failure {
   } catch (err) {
     const errno = errnoOf(err);
     if (errno === "ENOENT") return { ok: false, reason: "missing" };
-    // ELOOP: a link swapped in after the lstat.
-    if (errno === "ELOOP") return { ok: false, reason: "not-regular" };
+    // ELOOP: a link swapped in after the lstat. ENXIO (Linux) or EOPNOTSUPP
+    // (macOS): a socket swapped in after the lstat. A swapped entry is not regular.
+    if (errno === "ELOOP" || errno === "ENXIO" || errno === "EOPNOTSUPP") {
+      return { ok: false, reason: "not-regular" };
+    }
     return { ok: false, reason: "unreadable", errno };
   }
   try {
@@ -261,12 +272,7 @@ export function hashBookFile(root: string, rel: string): HashBookFileResult {
   if (!at.ok) return at;
   if (at.kind !== "file") return { ok: false, reason: "not-regular" };
   const opened = openRegular(at.path);
-  if (!opened.ok) {
-    if (opened.errno === "ENXIO" || opened.errno === "EOPNOTSUPP") {
-      return { ok: false, reason: "not-regular" };
-    }
-    return opened;
-  }
+  if (!opened.ok) return opened;
   const { fd } = opened;
   try {
     const hash = createHash("sha256");
