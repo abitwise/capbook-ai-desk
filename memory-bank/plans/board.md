@@ -170,10 +170,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Software Engineer, since: 2026-11-30)
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Software Engineer, since: 2026-11-30)
 
-## In Development (WIP 1/3)
-- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Software Engineer, since: 2026-11-30)
+## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: QE/E2E, since: 2026-11-30)
 - [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: QE/E2E, since: 2026-11-30)
 
 ## In Security/NFR (WIP 1/2)
