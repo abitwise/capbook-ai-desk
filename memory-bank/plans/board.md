@@ -171,11 +171,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Software Engineer, since: 2026-11-30)
 
-## In Development (WIP 2/3)
+## In Development (WIP 1/3)
 - [CAP-077] src/core lint: no ambient declarations; tier (a) process properties allow-list (ADR-0002 rule 2, gf-arch46)  (owner: Software Engineer, since: 2026-11-30)
-- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Software Engineer, since: 2026-11-30)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: QE/E2E, since: 2026-11-30)
 - [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: QE/E2E, since: 2026-11-30)
 
 ## In Security/NFR (WIP 0/2)
