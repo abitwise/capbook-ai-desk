@@ -13,6 +13,10 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  policySetCommand,
+  policyValidateCommand,
+} from "../../src/cli/commands.js";
 import { run, type Io } from "../../src/cli/main.js";
 import { bareSha256, type LedgerEntry } from "../../src/core/book/ledger.js";
 import { applyChanges } from "../../src/core/book/writer.js";
@@ -626,9 +630,37 @@ describe("criterion 8: SLEEVE_IN_USE (ADR-0009, gf-arch25 C4)", () => {
         sleeves_in_use: [{ instrument: "B", sleeve: "equity-wrold" }],
       });
       const text = await b.runText([...argv, "--book", b.root]);
-      expect(text.stderr).toContain("  instrument: B, sleeve: equity-wrold\n");
+      // ADR-0007 gf-arch51: both pair values in the quoted form.
+      expect(text.stderr).toContain(
+        '  instrument: "B", sleeve: "equity-wrold"\n',
+      );
     }
     expect(state(b.root)).toEqual(before);
+  });
+
+  it("T6 (gf-arch51): a pair value that looks like another field stays inside its quotes, on validate and set", () => {
+    const forged = "C, sleeve: FAKE";
+    for (const spec of [policyValidateCommand, policySetCommand]) {
+      const text = spec.refusalText?.({
+        ok: false,
+        command: spec.name,
+        as_of: "2026-11-29",
+        data: {
+          errors_total: 201,
+          sleeves_in_use: [
+            { instrument: forged, sleeve: 'a"b' },
+            { instrument: "x\\", sleeve: `n${String.fromCodePoint(0x0a)}m` },
+          ],
+        },
+        errors: [],
+        warnings: [],
+      });
+      expect(text).toBe(
+        "  shown: 200 of 201 errors; fix these and run the command again to see the rest.\n" +
+          '  instrument: "C, sleeve: FAKE", sleeve: "a\\"b"\n' +
+          '  instrument: "x\\\\", sleeve: "n\\x0am"\n',
+      );
+    }
   });
 });
 
