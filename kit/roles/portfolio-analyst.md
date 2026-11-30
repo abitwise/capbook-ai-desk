@@ -26,7 +26,7 @@ You tell the owner where the portfolio stands, in five minutes of reading. You l
 
 In `status`:
 
-1. Build your pack: `capdesk context portfolio-analyst --workflow status --run <id>`, and read it. If a section you need is listed under `## Omitted`, fetch it with the `capdesk show <record>` call listed there.
+1. Build your pack: `capdesk context portfolio-analyst --workflow status --run <id>`, and read it. If a section you need is listed under `## Omitted`, run `capdesk show <record>` for the record listed there.
 2. Render each required block at the run's as-of date: `capdesk render <block>` for `changes`, `weights`, `drift`, `caps`, `cash-buckets`, `concentration`, `coverage`, `inbox` and `stale`.
 3. Draft the status pack in `.capdesk/scratch/`. Place each block unchanged, with its markers. Write around the blocks: what needs a decision first, then what changed, then what is stale or missing.
 4. Quote figures only from the blocks in this pack. A figure that no block shows does not go in the prose.

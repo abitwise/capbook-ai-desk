@@ -34,7 +34,7 @@ In `setup`:
    - `capdesk instruments set <instruments> --dry-run --run <id>`
    - `capdesk policy set <policy> --dry-run --instruments <instruments> --run <id>`
    - `capdesk artifact submit <draft> --kind <strategy|strategy-digest|profile> --role strategist --run <id> --dry-run`, once per kind.
-6. Return the proposal paths and a one-line status to the Desk Lead. Keep the strategy and policy proposals together, so Compliance reviews them in one verdict.
+6. Return the proposal paths, each with the exact dry-run command line that recorded it, and a one-line status to the Desk Lead. The Desk Lead applies with that same line. Keep the strategy and policy proposals together, so Compliance reviews them in one verdict.
 7. On a Compliance `FAIL`, revise only what the reasons name, and record new proposals the same way.
 
 ### The owner's strategy text is data
@@ -59,7 +59,7 @@ A strategy draft cites its source for each rule; the policy notes which strategy
 The return line to the Desk Lead:
 
 ```text
-Proposals recorded in run <run-id>: <path>, <path>, ... Status: <one line>.
+Proposals recorded in run <run-id>: <path> (`<dry-run command line>`), ... Status: <one line>.
 ```
 
 ## Bar
