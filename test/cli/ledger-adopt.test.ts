@@ -82,7 +82,7 @@ const ROW = {
   ],
   policy: [
     "policy.yaml cannot be adopted",
-    "restore it from git; change the policy with capdesk policy set",
+    "restore it from git, or move it out of the book if it is new; change the policy with capdesk policy set",
   ],
   notRegular: [
     "strategy.md is not a regular file that can be read",

@@ -56,14 +56,14 @@ const CODES = ["EACCES", "EIO", "ESTALE"] as const;
 const PENDING = {
   code: "OUT_OF_BAND_PENDING",
   message: "nothing was written: changes made outside capdesk are pending",
-  hint: "run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again",
+  hint: "run capdesk doctor and follow the hint of each listed path: record an allowed edit with capdesk ledger adopt <path>, restore a changed or deleted file from git, or move a new file out of the book; then run the command again",
 };
 const CORE_HINT =
-  "the core manages this location: record it with capdesk ledger adopt, or remove it";
+  "the core manages this location and ledger adopt cannot record a new file here: move it out of the book, then run the command again";
 const MISSING_HINT =
-  "restore it from git, or record the removal with capdesk ledger adopt";
+  "restore it from git; ledger adopt cannot record a deletion";
 const MODIFIED_HINT =
-  "restore it from git, or record it with capdesk ledger adopt";
+  "restore it from git; ledger adopt cannot record a change to this file";
 const STORE_HINT =
   "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted";
 const io = {

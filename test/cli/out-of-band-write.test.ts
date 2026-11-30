@@ -64,7 +64,7 @@ const LEDGER = ".capdesk/ledger.jsonl";
 const OOB = {
   code: "OUT_OF_BAND_PENDING",
   message: "nothing was written: changes made outside capdesk are pending",
-  hint: "run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again",
+  hint: "run capdesk doctor and follow the hint of each listed path: record an allowed edit with capdesk ledger adopt <path>, restore a changed or deleted file from git, or move a new file out of the book; then run the command again",
 };
 const MARKER = "ZZMARKER-c09-7f3a";
 
