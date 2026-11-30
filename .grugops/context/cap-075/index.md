@@ -25,3 +25,5 @@
 | 2026-11-30T08:33:18.752Z | decision | tech-lead | high |  | # CAP-075 Tech Lead re-plan (cap-075-tl4): K1 replaces the key-anchor pass |
 | 2026-11-30T08:48:49.999Z | decision | software-engineer | high |  | CAP-075 K1 engineer round (cap-075-dev4, mid). DONE. Branch `grugops/ticket-to-pr-CAP-075`, head 7454167, base 8bf6b59. Plan: Tech Lead note 2d3288b3 (T0-T4). Owner test-integrity sign-off: owner-decisions note 284624a9 item 1. |
 | 2026-11-30T09:07:02.623Z | decision | qe-e2e | high |  | # CAP-075 QE (cap-075-qe4) on K1: PASS |
+| 2026-11-30T09:16:39.221Z | decision | security-nfr | high |  | # CAP-075 Security/NFR re-review (cap-075-sec2) after K1: PASS_WITH_RISKS, R1 closed |
+| 2026-11-30T09:17:34.409Z | decision | software-engineer | high |  | Software Engineer (mid), subtask cap-075-dev5, 2026-11-30. CAP-075 integration round with local main 3a993f2 (CAP-009). Branch grugops/ticket-to-pr-CAP-075, 21c26cc -> c2f325a (merge 1340926, then c2f325a). Not pushed; main untouched. |
