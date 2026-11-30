@@ -282,4 +282,6 @@ Each of these is exit 2, carries `file` as the caller gave it and no `line` or `
 
 A version larger than 16777216 bytes is refused with exit 2, exactly one error with no `file`, `line`, `field` or `data`, and nothing written; a version of exactly 16777216 bytes is accepted (ADR-0006 "The write cap").
 
+A version of at most 16777216 bytes whose parse work is over the read limit (ADR-0001 "YAML parse work (P4)") is refused the same way, with the message `the new version would need more parse work than the read limit allows`. A version over both limits gets the byte message (ADR-0006 "The write cap").
+
 - `VERSION_TOO_LARGE`: a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)

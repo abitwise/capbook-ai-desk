@@ -18,6 +18,7 @@ import {
   NO_CHANGE,
   type WriteContext,
 } from "../book/writer.js";
+import { PARSE_WORK_MAX, parseWork } from "../model/yaml.js";
 import type { Errors, Problem } from "../result.js";
 import {
   buildScoped,
@@ -26,6 +27,8 @@ import {
   type PositionVersion,
   type ScopedChange,
 } from "./version.js";
+
+const HINT_TOO_LARGE = `a version holds every account's rows, or the whole policy; the limit is ${VERSION_FILE_MAX_BYTES} bytes (16 MiB)`;
 
 export type StoreResult =
   /** `id` and `file` are absent when nothing changed (warning NO_CHANGE). */
@@ -77,7 +80,22 @@ export function storeScopedVersion(
           {
             code: "VERSION_TOO_LARGE",
             message: `the new version would be larger than ${VERSION_FILE_MAX_BYTES} bytes`,
-            hint: `a version holds every account's rows, or the whole policy; the limit is ${VERSION_FILE_MAX_BYTES} bytes (16 MiB)`,
+            hint: HINT_TOO_LARGE,
+          },
+        ],
+      };
+    }
+    // The P4 line of the write cap: the store never writes a version its own
+    // read would refuse for parse work (ADR-0001 "YAML parse work (P4)"). After
+    // the byte check, so a version over both limits gets the byte message.
+    if (parseWork(new TextDecoder().decode(bytes)) > PARSE_WORK_MAX) {
+      return {
+        errors: [
+          {
+            code: "VERSION_TOO_LARGE",
+            message:
+              "the new version would need more parse work than the read limit allows",
+            hint: HINT_TOO_LARGE,
           },
         ],
       };
