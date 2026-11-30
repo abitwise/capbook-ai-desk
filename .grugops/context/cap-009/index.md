@@ -14,6 +14,7 @@
 | 2026-11-30T08:04:12.257Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-009-dev4, 2026-11-30. The CAP-009 integration round (Tech Lead plan note b4663efc, "Branch base and merge point"; Orchestrator 7fdd0ffa). Branch grugops/ticket-to-pr-CAP-009, from 354b30f to df23edd. Not pushed; nothing on main. |
 | 2026-11-30T08:23:22.009Z | decision | qe-e2e | high |  | QE/E2E, subtask cap-009-qe, 2026-11-30. Verdict: PASS_WITH_GAPS. Security/NFR review: TRIGGERED (guarded-writer step 2a, ledger adopt with its approval gate, the read-side scan, rule f git reads, committedCount). Branch grugops/ticket-to-pr-CAP-009, reviewed at df23edd; QE commit 7f98d52 (new head). Not pushed; main untouched. |
 | 2026-11-30T08:29:47.618Z | decision | security-nfr | high |  | Security/NFR, subtask cap-009-sec, 2026-11-30. CAP-009 (out-of-band edits, `ledger adopt`, step 2a, the read-side scan, rule f at any size, committedCount). Reviewed at branch grugops/ticket-to-pr-CAP-009 7f98d52 against local main aba623a (`git diff aba623a..7f98d52 -- src docs`: 12 files). Config: mode lean, security.asvs_level L1, block_on high, compliance_regime []. Not pushed; nothing committed; board and ticket not edited. |
+| 2026-11-30T08:34:14.007Z | decision | software-engineer | high |  | Software Engineer (senior), subtask cap-009-dev5, 2026-11-30. Fix round on QE b66f1027 gaps G1, G3, G4. Test and docs only, no src change. Branch grugops/ticket-to-pr-CAP-009, 7f98d52 -> f4192cb (3 commits). Not pushed; main untouched. |
 
 ## Superseded (history)
 
