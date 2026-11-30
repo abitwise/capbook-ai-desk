@@ -6,6 +6,12 @@
 // gives on Linux (a bounded probe as uid 1000: code EACCES, syscall scandir, path
 // the folder, message "EACCES: permission denied, scandir '<path>'"), and its
 // message holds a marker so a leak is seen. No chmod, no skip.
+// A guarded write (CAP-009 step 2a) and a read command (the read-side scan) both
+// scan the book first, and the scan lists the folder too: its walk, and the
+// locate of each ledgered file it hashes. The cases below count and fault the
+// command's own listings, so armAfterScan lets the scan's listings pass first,
+// uncounted. The scan's refusal on a folder that stays unlistable is pinned in
+// cap009-cap082.test.ts.
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import path from "node:path";
 import { readdirSync } from "node:fs";
@@ -23,6 +29,10 @@ const rec = vi.hoisted(() => ({
   readdir: new Map<string, Fault>(),
   seen: new Map<string, number>(),
   lstat: new Map<string, string>(),
+  /** Listings that pass through uncounted before the fault's count starts. */
+  pass: new Map<string, number>(),
+  /** When set, listings of `key` are counted (see scanListings). */
+  count: undefined as { key: string; n: number } | undefined,
 }));
 
 function forged(p: string, code: string | undefined, syscall: string): Error {
@@ -40,6 +50,12 @@ vi.mock("node:fs", async (importOriginal) => {
     ...real,
     readdirSync: ((p: string, ...rest: unknown[]) => {
       const key = String(p);
+      if (rec.count?.key === key) rec.count.n += 1;
+      const pass = rec.pass.get(key) ?? 0;
+      if (pass > 0) {
+        rec.pass.set(key, pass - 1);
+        return (real.readdirSync as (...a: unknown[]) => unknown)(p, ...rest);
+      }
       const fault = rec.readdir.get(key);
       if (fault !== undefined) {
         const n = rec.seen.get(key) ?? 0;
@@ -62,6 +78,7 @@ const { candidates, nextNumber, readVersion } =
   await import("../../../src/core/book/versions.js");
 const { storeScopedVersion } =
   await import("../../../src/core/positions/store.js");
+const { outOfBandScan } = await import("../../../src/core/book/doctor.js");
 const { HOST, makeBook, NOW, snapshot } = await import("../../helpers/book.js");
 const { bookV1V2 } = await import("../../helpers/positions-book.js");
 const { importOrigin, put, storeVersion, v1, writeState } =
@@ -90,6 +107,8 @@ function disarm(): void {
   rec.readdir.clear();
   rec.seen.clear();
   rec.lstat.clear();
+  rec.pass.clear();
+  rec.count = undefined;
 }
 
 beforeEach(disarm);
@@ -104,6 +123,26 @@ const unlisted = (kind: string, code: string) => ({
 /** Fails every listing of `<root>/<rel>` after the first `after` good ones. */
 function arm(root: string, rel: string, code: string | undefined, after = 0) {
   rec.readdir.set(rel === "" ? root : path.join(root, rel), { code, after });
+}
+
+/** How many times the scan (outOfBandScan) lists `<root>/<rel>`, measured. */
+function scanListings(root: string, rel: string): number {
+  rec.count = { key: path.join(root, rel), n: 0 };
+  outOfBandScan(root);
+  const { n } = rec.count;
+  rec.count = undefined;
+  return n;
+}
+
+/** As arm, once the scan's own listings of the folder have passed uncounted. */
+function armAfterScan(
+  root: string,
+  rel: string,
+  code: string | undefined,
+  after = 0,
+) {
+  rec.pass.set(path.join(root, rel), scanListings(root, rel));
+  arm(root, rel, code, after);
 }
 
 function clean(result: unknown, root: string): void {
@@ -153,7 +192,7 @@ describe("store: the head reads, then the listing for the next number fails", ()
       const before = snapshot(root);
       const files = readdirSync(path.join(root, "positions")).sort();
       // Listing 1 is readVersion's (the head); listing 2 is nextNumber's.
-      arm(root, "positions", code, 1);
+      armAfterScan(root, "positions", code, 1);
       const result = storeScopedVersion(root, ctx, change("C", "2026-11-09"));
       const listings = rec.seen.get(path.join(root, "positions"));
       disarm();
@@ -176,7 +215,7 @@ describe("positions diff: the listing fails part way through one command", () =>
     async (code) => {
       const { root } = bookV1V2();
       const before = snapshot(root);
-      arm(root, "positions", code, 1);
+      armAfterScan(root, "positions", code, 1);
       const { code: exit, body } = await diff(root);
       disarm();
       expect(exit).toBe(2);
@@ -197,7 +236,7 @@ describe("positions diff: the listing fails part way through one command", () =>
       const { root, s1, s2 } = bookV1V2();
       const before = snapshot(root);
       const refs = [s1.id.slice(7, 23), s2.id.slice(7, 23)];
-      arm(root, "positions", code, after);
+      armAfterScan(root, "positions", code, after);
       const { code: exit, body } = await diff(root, ...refs);
       disarm();
       expect(exit).toBe(2);
@@ -225,7 +264,7 @@ describe("positions diff: the listing fails part way through one command", () =>
   it("no argument with positions: null: POSITIONS_HEAD_NONE, the folder is never listed", async () => {
     const root = makeBook();
     put(root, `positions/0001-${"a".repeat(16)}.yaml`, "a");
-    arm(root, "positions", "EACCES");
+    armAfterScan(root, "positions", "EACCES");
     const { code: exit, body } = await diff(root);
     const listings = rec.seen.get(path.join(root, "positions")) ?? 0;
     disarm();
