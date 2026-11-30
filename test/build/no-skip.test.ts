@@ -36,6 +36,13 @@ const FORMS: readonly RegExp[] = [
   /\b(?:skip|only|todo)\s*:\s*true\b/,
   // The test context's skip taken out by destructuring (a parameter or a const).
   /\{\s*(?:[\w$]+\s*,\s*)*skip\s*(?:,\s*[\w$]+\s*)*\}\s*(?:\)|=(?!=)|:)/,
+  // CAP-099 (owner ruling: a platform condition is a skip): the run-if call and chain, a
+  // bare property access, and a computed access with a string key.
+  /\.runIf\(/,
+  /\.runIf\./,
+  // The group keeps this line from matching its own text, as in the skip form above.
+  /\.(?:runIf)(?:\s+\(|\s*[;,)\]}]|\s*$)/,
+  /\[\s*["'`]runIf["'`]\s*\]/,
 ];
 const SCRIPT = /\.(?:ts|mts|cts|js|mjs|cjs)$/;
 
