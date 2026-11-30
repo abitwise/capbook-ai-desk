@@ -35,7 +35,14 @@ const ctx: WriteContext = {
   host: HOST,
 };
 
-const build = () => new Map([["notes/a.txt", new TextEncoder().encode("1")]]);
+// CAP-009 class A: step 2a refuses a ledger tampered before the write (CHAIN_BROKEN,
+// out-of-band-write.test.ts), so the tamper lands in the build, after step 2a,
+// where the writer's own ledger read must still give the fixed text.
+let tamper: { file: string; bytes: Buffer } | null = null;
+const build = () => {
+  if (tamper !== null) writeFileSync(tamper.file, tamper.bytes);
+  return new Map([["notes/a.txt", new TextEncoder().encode("1")]]);
+};
 
 function spec(name: string, orUnchanged: boolean): CommandSpec {
   return {
@@ -118,13 +125,12 @@ function badBook(line: Buffer) {
   const file = path.join(root, LEDGER);
   const genesis = readFileSync(file);
   writeFileSync(file, Buffer.concat([genesis, line, Buffer.from("\n")]));
-  return {
-    root,
-    file,
-    genesis,
-    bytes: readFileSync(file),
-    before: snapshot(root),
-  };
+  const bytes = readFileSync(file);
+  const before = snapshot(root);
+  // The book as the build leaves it is `before`; the disk is clean until then.
+  tamper = { file, bytes };
+  writeFileSync(file, genesis);
+  return { root, file, genesis, bytes, before };
 }
 
 function count(haystack: string, needle: string): number {
@@ -179,8 +185,10 @@ describe("CAP-078 QE: non-entry ledger lines at the CLI", () => {
           expect(existsSync(path.join(root, ".capdesk/lock"))).toBe(false);
           expect(readFileSync(file).equals(bytes)).toBe(true);
           expect(snapshot(root)).toEqual(before);
+          writeFileSync(file, genesis); // clean again for the next run's step 2a
         }
         // The lock was released: with the ledger put back, the write goes through.
+        tamper = null;
         writeFileSync(file, genesis);
         const ok = await run(["qe78", command, "--book", root], io, REGISTRY);
         expect(ok.code).toBe(0);

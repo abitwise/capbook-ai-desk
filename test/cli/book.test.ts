@@ -24,6 +24,7 @@ import {
   ledger,
   makeBook,
   NOW,
+  recordHandEdit,
   snapshot,
   tempDir,
 } from "../helpers/book.js";
@@ -266,6 +267,9 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ]) {
         const root = makeBook();
         editConfig(root, stringifyBook(config));
+        // CAP-009 class A: the hand edit is recorded, so step 2a passes and
+        // the config check under test runs.
+        recordHandEdit(root, ".capdesk/config.yaml");
         const before = snapshot(root);
         const { code, body } = await runJson(argv(root));
         expect(code).toBe(2);

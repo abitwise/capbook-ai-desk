@@ -25,6 +25,7 @@ import {
   ledger,
   makeBook,
   NOW,
+  recordHandEdit,
   snapshot,
   tempDir,
 } from "../../helpers/book.js";
@@ -253,6 +254,9 @@ describe("guarded writer (ADR-0004 steps 1-6)", () => {
   it("refuses an invalid config with CONFIG_INVALID before the change set is built", () => {
     const root = makeBook();
     editConfig(root, { ...validConfig, harness: "x" });
+    // CAP-009 class A: the hand edit is recorded, so step 2a passes and the
+    // config check under test runs.
+    recordHandEdit(root, ".capdesk/config.yaml");
     const before = snapshot(root);
     let built = false;
     const result = applyChanges(root, ctx, () => {
@@ -315,12 +319,26 @@ describe("guarded writer (ADR-0004 steps 1-6)", () => {
 
   it("throws on a torn ledger before writing anything, and releases the lock", () => {
     const root = makeBook();
-    writeFileSync(path.join(root, ".capdesk/ledger.jsonl"), '{"seq":1', {
-      flag: "a",
-    });
+    // CAP-009 class A: step 2a refuses a ledger torn before the write, so the
+    // tear lands after step 2a (in the build), where the writer's own ledger
+    // read must still throw. Only the tear changes the book.
+    const ledgerFile = path.join(root, ".capdesk/ledger.jsonl");
     const before = snapshot(root);
-    expect(() => applyChanges(root, ctx, changes({ a: "1" }))).toThrow();
-    expect(snapshot(root)).toEqual(before);
+    expect(() =>
+      applyChanges(root, ctx, (config) => {
+        writeFileSync(ledgerFile, '{"seq":1', { flag: "a" });
+        return changes({ a: "1" })(config);
+      }),
+    ).toThrow();
+    expect(snapshot(root)).toEqual({
+      ...before,
+      files: {
+        ...before.files,
+        ".capdesk/ledger.jsonl": bareSha256(readFileSync(ledgerFile)),
+      },
+    });
+    expect(readFileSync(ledgerFile, "utf8").endsWith('{"seq":1')).toBe(true);
+    expect(existsSync(lockFile(root))).toBe(false);
   });
 
   // Planned contract change (re-plan F4): this test made step 4 fail with a

@@ -58,12 +58,15 @@ const env = process.env;
 const root = env.Q_ROOT;
 const ledgerPath = root + "/.capdesk/ledger.jsonl";
 let seamFired = false;
+// CAP-009 class A: matching opens let through first (step 2a's scan read).
+let skip = Number(env.Q_SKIP || "0");
 if (env.Q_SEAM) {
   const realOpen = fs.openSync;
   const wantWrite = env.Q_SEAM === "append";
   fs.openSync = (p, flags, ...rest) => {
     if (!seamFired && p === ledgerPath &&
         ((flags & fs.constants.O_WRONLY) !== 0) === wantWrite) {
+      if (skip > 0) { skip -= 1; return realOpen(p, flags, ...rest); }
       seamFired = true;
       fs.renameSync(ledgerPath, env.Q_SAVED);
       fs.renameSync(env.Q_PREPARED, ledgerPath);
@@ -197,7 +200,12 @@ function runNode(
 interface ActOptions {
   mode: "read" | "append" | "apply";
   root: string;
-  seam?: { kind: "read" | "append"; saved: string; prepared: string };
+  seam?: {
+    kind: "read" | "append";
+    saved: string;
+    prepared: string;
+    skip?: number;
+  };
   entry?: LedgerEntry;
 }
 
@@ -211,6 +219,7 @@ async function act(o: ActOptions): Promise<Act> {
       Q_SEAM: o.seam?.kind ?? "",
       Q_SAVED: o.seam?.saved ?? "",
       Q_PREPARED: o.seam?.prepared ?? "",
+      Q_SKIP: String(o.seam?.skip ?? 0),
       Q_ENTRY: o.entry === undefined ? "" : JSON.stringify(o.entry),
       Q_REPEAT: String(REPEAT),
       Q_NOW: NOW,
@@ -432,7 +441,14 @@ describe.each(["read", "append"] as const)(
           seen = await act({
             mode: "apply",
             root,
-            seam: { kind: phase, saved: f.saved, prepared: f.prepared },
+            seam: {
+              kind: phase,
+              saved: f.saved,
+              prepared: f.prepared,
+              // CAP-009 class A: the swap lands at the writer's own ledger
+              // read, after step 2a's scan read of the ledger.
+              skip: phase === "read" ? 1 : 0,
+            },
           });
         } finally {
           if (peer !== undefined) bytes = await peerBytes(peer);

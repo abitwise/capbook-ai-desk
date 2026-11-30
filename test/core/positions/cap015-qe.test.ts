@@ -36,6 +36,7 @@ import {
   ledger,
   makeBook,
   NOW,
+  recordHandEdit,
   snapshot,
   tempDir,
 } from "../../helpers/book.js";
@@ -144,6 +145,8 @@ describe("CAP-015 QE: immutability and the parent chain", () => {
       path.join(root, ".capdesk/state.yaml"),
       stringifyBook({ policy: null, positions: v1.id }),
     );
+    // CAP-009 class A: the hand edit is recorded, so step 2a passes.
+    recordHandEdit(root, ".capdesk/state.yaml");
     const v3 = store(root, change("A", "2026-11-05", { quantity: "14" }));
     expect(v3.file.startsWith("positions/0003-")).toBe(true);
     const p = parseVersion(readFileSync(path.join(root, v3.file)), v3.file);
@@ -224,6 +227,9 @@ describe("CAP-015 QE: the head read under the lock refuses and writes nothing", 
       path.join(root, ".capdesk/state.yaml"),
       stringifyBook({ policy: null, positions: id }),
     );
+    // CAP-009 class A: the hand edits are recorded, so step 2a passes and the
+    // head read under test runs.
+    recordHandEdit(root, file, ".capdesk/state.yaml");
     const before = snapshot(root);
     const r = storeScopedVersion(root, ctx, change("A", "2026-11-01"));
     expect(!r.ok && r.errors.map((e) => [e.code, e.file])).toEqual([
@@ -319,7 +325,12 @@ describe("CAP-015 QE: positions/ on disk (NFR-14)", () => {
     symlinkSync(outside, path.join(root, "positions"));
     const before = snapshot(root);
     const r = storeScopedVersion(root, ctx, change("A", "2026-11-01"));
-    expect(!r.ok && r.errors.map((e) => e.code)).toEqual(["PATH_REFUSED"]);
+    // CAP-009 class A: step 2a meets the untracked symlink first and refuses
+    // under the lock (ADR-0011 gf-arch52 Q1); a symlink cannot be recorded.
+    // The claim, nothing written there or in the book, is unchanged.
+    expect(!r.ok && r.errors.map((e) => [e.code, e.file])).toEqual([
+      ["FILE_UNTRACKED", "positions"],
+    ]);
     expect(readdirSync(outside)).toEqual([]);
     expect(snapshot(root)).toEqual(before);
   });

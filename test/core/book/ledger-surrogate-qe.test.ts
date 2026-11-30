@@ -2,7 +2,7 @@
 // nested values and line positions, the write stop, and the parseBook callers
 // past config (CAP-015 readHeads, parseVersion, storeScopedVersion). Fixtures
 // hold the JSON or YAML backslash escape as source text, never a raw surrogate.
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -101,17 +101,22 @@ describe("a refused ledger stops every core write (NFR-10)", () => {
   it("writes nothing on applyChanges, leaves no lock, and stays stopped on a retry", () => {
     const root = makeBook();
     const bad = withRun(`{"k":["${B}udc00"]}`);
-    appendFileSync(path.join(root, ".capdesk/ledger.jsonl"), bad);
+    // CAP-009 class A: step 2a refuses a ledger tampered before the write, so
+    // the tamper lands in the build, after step 2a, where the writer's own
+    // ledger read must still throw. `before` is the book with the tamper.
+    const file = path.join(root, ".capdesk/ledger.jsonl");
+    const clean = readFileSync(file);
+    appendFileSync(file, bad);
     const before = snapshot(root);
     const lines = ledger(root).length;
     const rev = git(root, "rev-parse", "HEAD");
     for (let i = 0; i < 2; i++) {
+      writeFileSync(file, clean);
       expect(() =>
-        applyChanges(
-          root,
-          ctx,
-          () => new Map([["a.yaml", new TextEncoder().encode("1\n")]]),
-        ),
+        applyChanges(root, ctx, () => {
+          appendFileSync(file, bad);
+          return new Map([["a.yaml", new TextEncoder().encode("1\n")]]);
+        }),
       ).toThrow(/^ledger: line \d+ is not an entry$/);
       expect(snapshot(root)).toEqual(before);
     }

@@ -18,7 +18,14 @@ import {
 } from "../../../src/core/book/writer.js";
 import { canonicalJson } from "../../../src/core/model/canonical.js";
 import { stringifyBook } from "../../../src/core/model/yaml.js";
-import { HOST, ledger, makeBook, NOW, snapshot } from "../../helpers/book.js";
+import {
+  HOST,
+  ledger,
+  makeBook,
+  NOW,
+  recordHandEdit,
+  snapshot,
+} from "../../helpers/book.js";
 
 const children: { kill(): void }[] = [];
 afterEach(() => {
@@ -131,6 +138,9 @@ describe("group 4 in applyChanges (T5)", () => {
         extra: 1,
       }),
     );
+    // CAP-009 class A: the hand edit is recorded, so step 2a passes and the
+    // config check under test runs.
+    recordHandEdit(root, ".capdesk/config.yaml");
     const before = snapshot(root);
     const result = applyChanges(root, gated(undefined), twoFiles);
     expect(result).toMatchObject({
