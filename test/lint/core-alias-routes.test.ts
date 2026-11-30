@@ -170,3 +170,120 @@ describe("CAP-096 criterion 6: allowed controls", () => {
     expect(await reports(text, path, policy)).toEqual([]);
   });
 });
+
+// QE (cap-096-qe): forms the gf-arch60 selectors refuse that criteria 1 to 6 do not pin,
+// so a narrowed selector fails here. Bypasses the selectors miss are reported in the QE
+// note, not pinned (CAP-073 G1 precedent).
+const tierAAllExt = [
+  "src/core/book/x.ts",
+  "src/core/positions/x.mts",
+  "src/core/x.cts",
+];
+const qeImportEquals = [
+  "namespace N { export import F = globalThis.fetch; }\nexport const n = N.F;",
+  "import G = global.fetch;\nexport const g = G;",
+];
+const qeTypeWrapped = [
+  "export const a = (process! as any).pid;",
+  "export const a = (process satisfies object as any).pid;",
+  "export const a = (process as any)?.pid;",
+  "delete (process as any).kill;",
+  "export function f(p = process as any) {\n  return p.pid;\n}",
+  "export const a = (process as any).env;",
+];
+const qeRenamedDefault = [
+  'export { default as default } from "node:process";',
+  'export { "default" as p } from "node:process";',
+  'export { default as "p" } from "node:process";',
+  'import { default as process, default as p } from "node:process";\nexport const e = [process.kill, p];',
+  'import type p from "node:process";\nexport type T = typeof p;',
+  'import p from "node:process";\nexport const e = p.pid;',
+];
+const qeSubclasses = [
+  "export class X extends (WeakRef)<object> {}",
+  "export abstract class X extends WeakRef<object> {}",
+  "export class X extends FinalizationRegistry<string> {}",
+];
+
+describe("CAP-096 QE: further refused forms", () => {
+  it.each(cross(qeImportEquals, [...everyTier, "src/core/codes.ts"]))(
+    "Q1 import-equals %j at %s",
+    async (text, path) => {
+      expect((await reports(text, path, syntax, R2)).length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each(cross(qeTypeWrapped, tierAAllExt))(
+    "Q2 type-wrapped process %j at %s",
+    async (text, path) => {
+      expect((await reports(text, path, syntax, R2)).length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each(cross(qeRenamedDefault, tierAAllExt))(
+    "Q3 renamed node:process default %j at %s",
+    async (text, path) => {
+      expect((await reports(text, path, syntax, R2)).length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each(cross(qeSubclasses, [...everyTier, "src/core/codes.ts"]))(
+    "Q5 WeakRef subclass %j at %s",
+    async (text, path) => {
+      expect((await reports(text, path, syntax, R1)).length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each([
+    ...qeImportEquals,
+    ...qeTypeWrapped,
+    ...qeRenamedDefault,
+    ...qeSubclasses,
+  ])(
+    "%j at src/cli/x.ts gives no no-restricted-syntax message",
+    async (text) => {
+      expect(await reports(text, "src/cli/x.ts", syntax)).toEqual([]);
+    },
+  );
+});
+
+describe("CAP-096 QE: no double report in the tier (b) contract modules", () => {
+  it.each([
+    [typeWrapped[1]!, "src/core/codes.ts", "no-restricted-globals"],
+    [typeWrapped[1]!, "src/core/result.ts", "no-restricted-globals"],
+    [renamedDefault[5]!, "src/core/codes.ts", "no-restricted-imports"],
+    [renamedDefault[5]!, "src/core/result.ts", "no-restricted-imports"],
+    [typeWrapped[1]!, "src/core/artifacts/x.cts", "no-restricted-globals"],
+    [renamedDefault[6]!, "src/core/model/x.ts", "no-restricted-imports"],
+  ])("%j at %s gives exactly one %s message", async (text, path, ruleId) => {
+    const found = await reports(text, path, policy);
+    expect(found.map((m) => m.rule)).toEqual([ruleId]);
+    expect(found.filter((m) => m.message.includes("gf-arch60"))).toEqual([]);
+  });
+});
+
+describe("CAP-096 QE: near-miss controls are not refused", () => {
+  const nearMiss = [
+    "const proc = { pid: 1 };\nexport const a = (proc as { pid: number }).pid;",
+    "const o = { process: 1 };\nexport const a = (o.process as number) + 1;",
+    'export { default } from "./process.js";',
+    'import p from "./process.js";\nexport const e = p;',
+    "export interface I extends WeakRef<object> {\n  x: 1;\n}",
+    "const ns = { WeakRef: class {} };\nexport class X extends ns.WeakRef {}",
+    "class WeakRefLike {}\nexport class X extends WeakRefLike {}",
+    "export type W = WeakRef<object>;",
+  ];
+  it.each(cross(nearMiss, ["src/core/book/x.ts", "src/core/model/x.ts"]))(
+    "%j at %s gives no policy message",
+    async (text, path) => {
+      expect(await reports(text, path, policy)).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["export const k = process.kill as unknown;", "src/core/book/x.ts"],
+    ["export const k = process.kill as unknown;", "src/core/positions/x.mts"],
+  ])("%j at %s gives no policy message", async (text, path) => {
+    expect(await reports(text, path, policy)).toEqual([]);
+  });
+});
