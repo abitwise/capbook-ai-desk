@@ -19,6 +19,9 @@ export const T3 = "restore it from git, or record it with capdesk ledger adopt";
 /** FILE_MODIFIED at every other path. */
 export const T4 =
   "restore it from git; ledger adopt cannot record a change to this file";
+/** FILE_MODIFIED at strategy.md (CAP-105 H1). */
+export const T7 =
+  "make it a readable regular file and run capdesk doctor again, or restore it from git, which discards any unrecorded edit";
 /** FILE_MISSING at every path. */
 export const T5 = "restore it from git; ledger adopt cannot record a deletion";
 /** The step 2a OUT_OF_BAND_PENDING hint. */
