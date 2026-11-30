@@ -74,7 +74,12 @@ describe("ci workflow hardening (CAP-004 QE)", () => {
       .slice(0, 2)
       .map((s) => String(s["uses"]).split("@")[0]);
     expect(firstTwo).toEqual(["actions/checkout", "actions/setup-node"]);
-    expect(steps.slice(2).every((s) => s["uses"] === undefined)).toBe(true);
+    expect(
+      steps
+        .slice(2)
+        .filter((s) => s["uses"] !== undefined)
+        .map((s) => String(s["uses"]).split("@")[0]),
+    ).toEqual(["actions/upload-artifact"]);
   });
 
   it("given the two actions, then their inputs are exactly the planned ones", () => {
@@ -108,6 +113,7 @@ describe("ci workflow hardening (CAP-004 QE)", () => {
       "lint",
       "typecheck",
       "unit",
+      "upload test total",
       "build",
       "licences",
       "audit",
