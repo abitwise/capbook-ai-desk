@@ -155,12 +155,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 6/8)
+## Ready (WIP 5/8)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
-- [CAP-088] The commit step counts HEAD's ledger past 1 MiB - no hand edit swept into a capdesk commit (committedCount)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: BA/PM, since: 2026-11-30)
 
 ## In Analysis (WIP 0/2)
@@ -181,15 +180,16 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-096] src/core lint: no import-equals alias, no wrapped or renamed process, no WeakRef subclass  (owner: Human owner, since: 2026-11-30)
 
-## In UAT (WIP 4/4)
-- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Human owner, since: 2026-11-30)
-- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-30)
-- [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: Human owner, since: 2026-11-30)
-- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Human owner, since: 2026-11-30)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-088] The commit step counts HEAD's ledger past 1 MiB - no hand edit swept into a capdesk commit (committedCount)  (owner: Human owner, since: 2026-11-30)
+- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Human owner, since: 2026-11-30)
+- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-30)
+- [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: Human owner, since: 2026-11-30)
+- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Human owner, since: 2026-11-30)
 - [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-082] A store folder that cannot be listed refuses the read and the next number - no duplicate 0001 (S80-1)  (owner: Orchestrator, since: 2026-11-30)
 - [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: Orchestrator, since: 2026-11-30)
@@ -205,11 +205,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Orchestrator, since: 2026-11-29)
