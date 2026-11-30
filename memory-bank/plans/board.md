@@ -172,10 +172,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: QE/E2E, since: 2026-11-30)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
+## In Security/NFR (WIP 2/2)
+- [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Security/NFR, since: 2026-11-30)
 - [CAP-096] src/core lint: no import-equals alias, no wrapped or renamed process, no WeakRef subclass  (owner: Security/NFR, since: 2026-11-30)
 
 ## Ready for UAT (WIP 0/4)
