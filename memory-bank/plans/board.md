@@ -165,10 +165,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Architect, since: 2026-11-30)
 
-## Ready for Dev (WIP 1/6)
-- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: SE mid, since: 2026-11-30)
+## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: SE mid, since: 2026-11-30)
 
 ## In Review (WIP 2/3)
 - [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: QE/E2E, since: 2026-11-30)

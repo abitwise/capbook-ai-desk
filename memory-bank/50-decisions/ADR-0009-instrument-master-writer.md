@@ -8,7 +8,7 @@ Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). ADR-0026 (gf-arch22),
 
 Pointer (Architect/Design, subtask gf-arch25, 2026-11-28). ADR-0026 (gf-arch25) sets the codes of the policy check. On `policy validate` and `policy set`, the "both directions" below are `INSTRUMENT_UNKNOWN` for a vehicle instrument missing from the master and `SLEEVE_IN_USE` for an instrument sleeve the policy lacks. `SLEEVE_IN_USE` applies also at setup, when the sleeve was never in any policy. `SLEEVE_UNKNOWN` is used only by `instruments set`. `SLEEVE_IN_USE` gives one error per instrument, with `file: instruments.yaml` and `field: [i].sleeve`, and the pairs go in `data.sleeves_in_use[]`. The text below is not edited.
 
-Amended 2026-11-30 (Architect/Design, subtask gf-arch76). Answers design items D2 and D3 of the CAP-011 Tech Lead plan (context `cap-011`, note 20261130T212127Z-tech-lead-decision-8f1ed072). Three paragraphs are added after "Sleeve unknowns": "The unknown entries `instruments set` writes" (D2), "Reading `unknowns.yaml`" and "The `unknowns.yaml` bound" (D3). Alternatives, Consequences and Rollback each gain entries. All are marked "(gf-arch76)". The codes are in ADR-0026 (gf-arch76); no new code. The bound narrows what `instruments set` accepts, so its lines are marked "(gf-arch76, owner-pending)" and are not built until the owner approves (owner item U1 in the gf-arch76 note). The "Sleeve unknowns" paragraph's `UNKNOWN - verify` on exposure maps is answered: BA/PM queues them (context `gf-tickets`; CAP-011 scope and criterion 3).
+Amended 2026-11-30 (Architect/Design, subtask gf-arch76). Answers design items D2 and D3 of the CAP-011 Tech Lead plan (context `cap-011`, note 20261130T212127Z-tech-lead-decision-8f1ed072). Three paragraphs are added after "Sleeve unknowns": "The unknown entries `instruments set` writes" (D2), "Reading `unknowns.yaml`" and "The `unknowns.yaml` bound" (D3). Alternatives, Consequences and Rollback each gain entries. All are marked "(gf-arch76)". The codes are in ADR-0026 (gf-arch76); no new code. The bound narrows what `instruments set` accepts, so its lines are marked "(gf-arch76, owner-approved 2026-11-30)" and are not built until the owner approves (owner item U1 in the gf-arch76 note). The "Sleeve unknowns" paragraph's `UNKNOWN - verify` on exposure maps is answered: BA/PM queues them (context `gf-tickets`; CAP-011 scope and criterion 3).
 
 ## Context
 
@@ -44,7 +44,7 @@ Validation also has a circular dependency. ADR-0006 requires every policy vehicl
 - **Seq source.** The apply reads the ledger's last `seq` under the book lock, in the build, and adds 1. The dry run lists the unknowns it would add without `first_seen`, because only the apply fixes the `seq`. It lists the ids it would clear.
 - **Form.** Written through `stringifyBook`, with keys in the ADR-0006 order `id`, `subject`, `field`, `reason`, `raised_in`, `first_seen`, and the list sorted by `id` with `byCodeUnit`. An empty list is `[]`, as `init` writes it. `unknowns.yaml` is in the change set only when its bytes change.
 
-(gf-arch76) **Reading `unknowns.yaml`.** Every reader, from `instruments set` (CAP-011) on, reads it as `readInstruments` reads the master (CAP-010). It reads through the book read (ADR-0004 gf-arch24, never through a link) with (gf-arch76, owner-pending) the bound below. Then come UTF-8, `parseBook` (P4 included) and the schema. The schema is a list of strict maps with exactly the six keys:
+(gf-arch76) **Reading `unknowns.yaml`.** Every reader, from `instruments set` (CAP-011) on, reads it as `readInstruments` reads the master (CAP-010). It reads through the book read (ADR-0004 gf-arch24, never through a link) with (gf-arch76, owner-approved 2026-11-30) the bound below. Then come UTF-8, `parseBook` (P4 included) and the schema. The schema is a list of strict maps with exactly the six keys:
 - `id`: 16 lowercase hex, strictly ascending in `byCodeUnit` order;
 - `subject`, `field`, `reason` and `raised_in`: non-empty strings;
 - `first_seen`: a safe integer of 1 or more.
@@ -55,7 +55,7 @@ Any fault is one error with `file: unknowns.yaml` and no `field` or `line` (ADR-
 |---|---|---|
 | missing | `FILE_MISSING` | `the unknowns list is missing` |
 | not a regular file | `FILE_MODIFIED` | `the unknowns list is not a regular file` |
-| (gf-arch76, owner-pending) larger than 16777216 bytes, never decoded or parsed | `FILE_MODIFIED` | `the unknowns list is larger than 16777216 bytes` |
+| (gf-arch76, owner-approved 2026-11-30) larger than 16777216 bytes, never decoded or parsed | `FILE_MODIFIED` | `the unknowns list is larger than 16777216 bytes` |
 | cannot be read | `FILE_MODIFIED` | `the unknowns list cannot be read (<ERRNO>)` |
 | not UTF-8 | `FILE_MODIFIED` | `the unknowns list is not valid UTF-8` |
 | over the parse-work budget | `FILE_MODIFIED` | `the unknowns list needs more parse work than the limit allows` |
@@ -64,7 +64,7 @@ Any fault is one error with `file: unknowns.yaml` and no `field` or `line` (ADR-
 
 `instruments set` reads it among its book reads, right after `instruments.yaml`. A fault is the sole error, as for the master (ADR-0026 gf-arch25 C5). NFR-15: the master and the unknowns list are parsed one after the other. The first file's parsed document is released before the second parse; only the plain values are kept.
 
-(gf-arch76, owner-pending) **The `unknowns.yaml` bound** (CAP-011 D3).
+(gf-arch76, owner-approved 2026-11-30) **The `unknowns.yaml` bound** (CAP-011 D3).
 - **Why.** No read bound, write cap or parse-work rule covered `unknowns.yaml`. Each master entry can add 4 unknowns of about 183 bytes each in the canonical form, so the list can be about 17 times the size of a minimal flow-style input. Measured (gf-arch76, yaml 2.9.1, Node 26.12.1):
   - one 1 MiB flow-style input of 24416 minimal entries on a fresh book builds a 17500944-byte `unknowns.yaml`;
   - a master at the gf-arch57 limit of minimal entries (205676) implies 822704 unknowns, 151391260 bytes (144.4 MiB);
@@ -107,7 +107,7 @@ Any fault is one error with `file: unknowns.yaml` and no `field` or `line` (ADR-
   - A dry-run case: the list to add has no `first_seen`.
   - A `--run` case: the bytes are equal with and without `--run`.
   - Reader cases, one per row of the reading table.
-  - (gf-arch76, owner-pending) Once U1 is approved: the check 3 refusal and the 16777217-byte read case (ADR-0026 gf-arch76 Consequences).
+  - (gf-arch76, owner-approved 2026-11-30) Once U1 is approved: the check 3 refusal and the 16777217-byte read case (ADR-0026 gf-arch76 Consequences).
   - Criterion 18 (NFR-15) also places `unknowns.yaml` at its largest accepted size, built through the core writer, next to the largest master.
 - (gf-arch76) Later readers of `unknowns.yaml` (for example the Desk Lead pack's open-unknowns count, CAP-028; the `unknowns=` ref, CAP-030; the inbox, CAP-046) use the same reader. They add no second schema.
 
