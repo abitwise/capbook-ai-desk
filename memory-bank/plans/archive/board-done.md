@@ -1,4 +1,5 @@
 ## Done (WIP unlimited)
+- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-059] npm run lint skips the git-ignored agent worktrees under .claude/  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-058] Visible-ASCII escapes for the raw invisible characters in CAP-016 test strings, with a guard test  (owner: Orchestrator, since: 2026-11-29)

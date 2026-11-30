@@ -206,7 +206,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-065] Text-mode stderr hardening - labelled refusal-data lines and an escaped stack message  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-066] Config check output cap: 64-code-point key cut, 200-problem cap, 64 KiB config.yaml read  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Orchestrator, since: 2026-11-29)
