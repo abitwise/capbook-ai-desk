@@ -50,19 +50,25 @@ export function stringifyBook(value: unknown): string {
 }
 
 // ADR-0001 "YAML parse work (P4)": the parse work of a text, counted over yaml's
-// Lexer tokens before parseDocument (no CST, no nodes). The weights are integers
-// in 1/100 KiB of parse heap, [block, flow], calibrated on yaml 2.9.1 and Node
+// Lexer tokens before parsing (no CST, no nodes). The weights are integers in
+// 1/100 KiB of parse heap, [block, flow], calibrated on yaml 2.9.1 and Node
 // 26.12.1; a yaml or Node upgrade re-runs the calibration test. This table and
 // PARSE_WORK_MAX are the only ones in src (ADR-0006 "The write cap", P4 line).
+// P4b (gf-arch65): alias, the block open 55, line, dq and bare.
 const PARSE_WEIGHTS = Object.freeze({
   ws: [15, 20],
   scalar: [12, 90],
-  open: [30, 110],
+  open: [55, 110],
   close: [6, 10],
   dash: [65, 90],
   qmark: [70, 90],
   colon: [90, 90],
   comma: [15, 30],
+  alias: [40, 110],
+  line: 22,
+  dqByte: 4,
+  dqFree: 128,
+  bare: 65,
 } as const);
 
 /** The parse-work budget: 1408 x 1024 x 100, that is 1408 KiB in 1/100 KiB. */
@@ -72,15 +78,31 @@ export const PARSE_WORK_MAX = 144179200;
 export const PARSE_WORK_REASON =
   "the file needs more parse work than the limit allows";
 
+function lineBreaks(token: string): number {
+  let n = 0;
+  for (let i = token.indexOf("\n"); i !== -1; i = token.indexOf("\n", i + 1)) {
+    n++;
+  }
+  return n;
+}
+
 /**
- * The parse work of `text` (ADR-0001 "YAML parse work (P4)"). Returns the running
- * sum, and returns at the first token that takes it over `budget`, so a caller
- * compares the result with the budget. The mode is flow while the flow depth is
- * above 0. A SCALAR marker and its body count as one scalar; a quoted token is
- * one scalar; `[`/`{` add open in the current mode, then deepen; `]`/`}` lift
- * the depth (never below 0), then add close in the new mode; the flow-error-end
- * token resets the depth to 0 and adds the block ws (gf-arch58); `-`, `?`, `:`
- * and `,` add dash, qmark, colon and comma; every other token adds ws.
+ * The parse work of `text` (ADR-0001 "YAML parse work (P4)" with P4b parts a
+ * to e). Returns the running sum, and returns at the first addition that takes
+ * it over `budget`, so a caller compares the result with the budget. The mode is
+ * flow while the flow depth is above 0. A SCALAR marker adds scalar, then its
+ * body adds line per `\n`; a quoted token adds scalar, line per `\n` and, for a
+ * `"` token longer than dqFree, dqByte per extra character, as one addition; an
+ * alias adds alias; `[`/`{` add open in the current mode, then deepen; `]`/`}`
+ * lift the depth (never below 0), then add close in the new mode; the
+ * flow-error-end token resets the depth to 0 and adds the block ws (gf-arch58);
+ * `-`, `?`, `:` and `,` add dash, qmark, colon and comma; every other token adds
+ * ws. A node token at depth 0 (a SCALAR marker other than the body marker after
+ * a block-scalar header, a quoted token, an alias, a block-scalar header, `[` or
+ * `{`) is tallied for its line; a `\n` or `\r\n` at depth 0, after its own ws,
+ * and the end of the text each end the line and add bare per tallied node when
+ * the line held no `-`, `?` or `:` at depth 0. The budget is checked after
+ * every addition.
  */
 export function parseWork(
   text: string,
@@ -90,22 +112,31 @@ export function parseWork(
   let sum = 0;
   let depth = 0;
   let body = false;
+  let afterHeader = false;
+  let nodes = 0;
+  let indicator = false;
   for (const token of new Lexer().lex(text)) {
     if (body) {
-      // The body of a SCALAR marker: counted with its marker.
+      // The body of a SCALAR marker: its line breaks.
       body = false;
+      sum += W.line * lineBreaks(token);
+      if (sum > budget) return sum;
       continue;
     }
     const mode = depth > 0 ? 1 : 0;
     let add: number;
+    let node = false;
     switch (token) {
       case "\x1f":
         body = true;
         add = W.scalar[mode];
+        node = !afterHeader;
+        afterHeader = false;
         break;
       case "[":
       case "{":
         add = W.open[mode];
+        node = true;
         depth++;
         break;
       case "]":
@@ -119,25 +150,53 @@ export function parseWork(
         break;
       case "-":
         add = W.dash[mode];
+        indicator ||= mode === 0;
         break;
       case "?":
         add = W.qmark[mode];
+        indicator ||= mode === 0;
         break;
       case ":":
         add = W.colon[mode];
+        indicator ||= mode === 0;
         break;
       case ",":
         add = W.comma[mode];
         break;
-      default:
-        add =
-          token.startsWith('"') || token.startsWith("'")
-            ? W.scalar[mode]
-            : W.ws[mode];
+      default: {
+        const c = token[0];
+        if (c === '"' || c === "'") {
+          add = W.scalar[mode] + W.line * lineBreaks(token);
+          if (c === '"' && token.length > W.dqFree) {
+            add += W.dqByte * (token.length - W.dqFree);
+          }
+          node = true;
+        } else if (c === "*") {
+          add = W.alias[mode];
+          node = true;
+        } else {
+          add = W.ws[mode];
+          if (mode === 0 && (c === "|" || c === ">")) {
+            afterHeader = true;
+            node = true;
+          }
+        }
+      }
     }
+    if (node && mode === 0) nodes++;
     sum += add;
     if (sum > budget) return sum;
+    if ((token === "\n" || token === "\r\n") && mode === 0) {
+      // The line ends: its bare nodes, as their own addition.
+      if (!indicator) {
+        sum += W.bare * nodes;
+        if (sum > budget) return sum;
+      }
+      nodes = 0;
+      indicator = false;
+    }
   }
+  if (!indicator) sum += W.bare * nodes;
   return sum;
 }
 
