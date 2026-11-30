@@ -218,6 +218,7 @@ describe("criteria 4 and 6: the store refuses a built version over the parse-wor
     root = realpathSync(mkdtempSync(path.join(tmpdir(), "capdesk-book-")));
     const made = initBook({
       book: root,
+      dispatch: undefined,
       profile: "interactive",
       now: NOW,
       pid: process.pid,

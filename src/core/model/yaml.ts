@@ -1,6 +1,7 @@
 import {
   isCollection,
   isScalar,
+  Lexer,
   LineCounter,
   parseDocument,
   stringify,
@@ -46,6 +47,98 @@ export function stringifyBook(value: unknown): string {
     throw new TypeError("stringifyBook: value has no YAML form");
   }
   return replaceEscapeSet(out, yamlEscape);
+}
+
+// ADR-0001 "YAML parse work (P4)": the parse work of a text, counted over yaml's
+// Lexer tokens before parseDocument (no CST, no nodes). The weights are integers
+// in 1/100 KiB of parse heap, [block, flow], calibrated on yaml 2.9.1 and Node
+// 26.12.1; a yaml or Node upgrade re-runs the calibration test. This table and
+// PARSE_WORK_MAX are the only ones in src (ADR-0006 "The write cap", P4 line).
+const PARSE_WEIGHTS = Object.freeze({
+  ws: [15, 20],
+  scalar: [12, 90],
+  open: [30, 110],
+  close: [6, 10],
+  dash: [65, 90],
+  qmark: [70, 90],
+  colon: [90, 90],
+  comma: [15, 30],
+} as const);
+
+/** The parse-work budget: 1408 x 1024 x 100, that is 1408 KiB in 1/100 KiB. */
+export const PARSE_WORK_MAX = 144179200;
+
+/** parseBook's fixed reason for a text over the budget; it has no line. */
+export const PARSE_WORK_REASON =
+  "the file needs more parse work than the limit allows";
+
+/**
+ * The parse work of `text` (ADR-0001 "YAML parse work (P4)"). Returns the running
+ * sum, and returns at the first token that takes it over `budget`, so a caller
+ * compares the result with the budget. The mode is flow while the flow depth is
+ * above 0. A SCALAR marker and its body count as one scalar; a quoted token is
+ * one scalar; `[`/`{` add open in the current mode, then deepen; `]`/`}` lift
+ * the depth (never below 0), then add close in the new mode; the flow-error-end
+ * token resets the depth to 0 and adds the block ws (gf-arch58); `-`, `?`, `:`
+ * and `,` add dash, qmark, colon and comma; every other token adds ws.
+ */
+export function parseWork(
+  text: string,
+  budget: number = PARSE_WORK_MAX,
+): number {
+  const W = PARSE_WEIGHTS;
+  let sum = 0;
+  let depth = 0;
+  let body = false;
+  for (const token of new Lexer().lex(text)) {
+    if (body) {
+      // The body of a SCALAR marker: counted with its marker.
+      body = false;
+      continue;
+    }
+    const mode = depth > 0 ? 1 : 0;
+    let add: number;
+    switch (token) {
+      case "\x1f":
+        body = true;
+        add = W.scalar[mode];
+        break;
+      case "[":
+      case "{":
+        add = W.open[mode];
+        depth++;
+        break;
+      case "]":
+      case "}":
+        if (depth > 0) depth--;
+        add = W.close[depth > 0 ? 1 : 0];
+        break;
+      case "\x18":
+        depth = 0;
+        add = W.ws[0];
+        break;
+      case "-":
+        add = W.dash[mode];
+        break;
+      case "?":
+        add = W.qmark[mode];
+        break;
+      case ":":
+        add = W.colon[mode];
+        break;
+      case ",":
+        add = W.comma[mode];
+        break;
+      default:
+        add =
+          token.startsWith('"') || token.startsWith("'")
+            ? W.scalar[mode]
+            : W.ws[mode];
+    }
+    sum += add;
+    if (sum > budget) return sum;
+  }
+  return sum;
 }
 
 // ADR-0001: YAML 1.2 core schema, unique keys, no merge keys. Custom tags are
@@ -96,6 +189,10 @@ export function parseBook(text: string): ParseBookResult {
 }
 
 function parseBookPasses(text: string): ParseBookResult {
+  // ADR-0001 "YAML pass order" step 1 (P4): bound the parse work before parsing.
+  if (parseWork(text) > PARSE_WORK_MAX) {
+    return { ok: false, reason: PARSE_WORK_REASON };
+  }
   const lineCounter = new LineCounter();
   const doc = parseDocument(text, { ...BOOK_PARSE_OPTIONS, lineCounter });
   const first = doc.errors[0] ?? doc.warnings[0];
