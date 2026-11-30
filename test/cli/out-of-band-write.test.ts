@@ -25,6 +25,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_COMMANDS, type CommandSpec } from "../../src/cli/commands.js";
 import { run, type Io } from "../../src/cli/main.js";
 import { doctor } from "../../src/core/book/doctor.js";
+import {
+  bareSha256,
+  entryLine,
+  makeEntry,
+  readLedger,
+} from "../../src/core/book/ledger.js";
 import { applyChanges } from "../../src/core/book/writer.js";
 import { fail, succeed } from "../../src/core/result.js";
 import {
@@ -432,6 +438,102 @@ describe("R-078-2: a non-canonical ledger line is refused before any byte is wri
       });
     }
   }
+});
+
+/** Ledger line `n` (1-based, no LF) replaced by `edit` of it; the other bytes kept. */
+function editLine(root: string, n: number, edit: (line: string) => string) {
+  const file = path.join(root, LEDGER);
+  const lines = readFileSync(file, "utf8").split("\n");
+  const at = n - 1;
+  const before = lines[at] as string;
+  const after = edit(before);
+  if (after === before) throw new Error("editLine: no change");
+  lines[at] = after;
+  writeFileSync(file, lines.join("\n"));
+}
+
+/** A space after the opening brace: the same value, not canonical (R-078-2 class). */
+const spaced = (line: string) => line.replace(/^\{/, "{ ");
+
+// ADR-0004 and ADR-0011 gf-arch54 (Architect note e1ded031, guards f to j): step
+// 2a checks every line, the lines in HEAD's proven prefix included. A future
+// prefix skip would let (f) and (g) through; it needs an owner decision first.
+describe("gf-arch54: step 2a skips no ledger line", () => {
+  async function expectBrokenAt(
+    root: string,
+    line: number,
+    prepare: () => void,
+  ): Promise<void> {
+    prepare();
+    const before = snapshot(root);
+    const got = await write(root);
+    expectRefused(got, doctorErrors(root));
+    expect(brief(got.body.errors)).toEqual([
+      `CHAIN_BROKEN ${LEDGER}:${String(line)}`,
+    ]);
+    expect(snapshot(root)).toEqual(before);
+  }
+
+  it("(f) b.txt edited and line 3's sha256 set to match, hash not recomputed, both git-committed: CHAIN_BROKEN line 3", async () => {
+    const root = bookA();
+    await expectBrokenAt(root, 3, () => {
+      const old = bareSha256(readFileSync(path.join(root, "b.txt")));
+      writeFileSync(path.join(root, "b.txt"), "b edited\n");
+      const now = bareSha256(readFileSync(path.join(root, "b.txt")));
+      editLine(root, 3, (l) => l.replace(old, now));
+      commitAll(root);
+    });
+  });
+
+  it("(g) a non-canonical line 3, git-committed: CHAIN_BROKEN line 3", async () => {
+    const root = bookA();
+    await expectBrokenAt(root, 3, () => {
+      editLine(root, 3, spaced);
+      commitAll(root);
+    });
+  });
+
+  it("(h) committed line 2's sha256 edited, not committed: CHAIN_BROKEN line 2", async () => {
+    const root = bookA();
+    await expectBrokenAt(root, 2, () => {
+      const sha = bareSha256(readFileSync(path.join(root, "a.txt")));
+      editLine(root, 2, (l) => l.replace(sha, "f".repeat(64)));
+    });
+  });
+
+  it("(i) an appended uncommitted non-canonical line 4: CHAIN_BROKEN line 4", async () => {
+    const root = bookA();
+    await expectBrokenAt(root, 4, () => {
+      const entry = makeEntry(readLedger(root).at(-1), {
+        at: NOW,
+        command: "test write",
+        profile: "interactive",
+        run: null,
+        files: [
+          {
+            op: "write",
+            path: "b.txt",
+            sha256: bareSha256(readFileSync(path.join(root, "b.txt"))),
+          },
+        ],
+      });
+      const file = path.join(root, LEDGER);
+      writeFileSync(
+        file,
+        `${readFileSync(file, "utf8")}${spaced(entryLine(entry))}`,
+      );
+    });
+  });
+
+  it("(j) no HEAD commit (an unborn branch) and a non-canonical line 1: CHAIN_BROKEN line 1", async () => {
+    const root = makeBook();
+    await expectBrokenAt(root, 1, () => {
+      git(root, "symbolic-ref", "HEAD", "refs/heads/unborn-c09");
+      expect(() => git(root, "rev-parse", "-q", "--verify", "HEAD")).toThrow();
+      editLine(root, 1, spaced);
+    });
+    expect(() => git(root, "rev-parse", "-q", "--verify", "HEAD")).toThrow();
+  });
 });
 
 describe("the garbage-ref pin (Security re-rates it)", () => {
