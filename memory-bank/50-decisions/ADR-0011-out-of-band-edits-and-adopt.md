@@ -33,6 +33,10 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch53). Answers CAP-086 inputs
 - A2: the price-file bound is `VERSION_FILE_MAX_BYTES` (16777216 bytes), the bound of the instrument master read.
 - A3: the gf-arch52 B1 condition holds for the prices class. The mappings class may keep the interim row in an M0 release under the conditions below.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch54). Answers the CAP-009 step 2a cost and the two `ledger adopt` choices that ADR-0026 does not give (context `cap-009`, engineer note 20261130T020107Z-software-engineer-decision-dbe42264, Orchestrator ruling 20261130T020208Z-orchestrator-decision-7fdd0ffa). The edits are marked "(gf-arch54)". No new code, and no rule of the scan changes.
+- Step 2a stays doctor's full chain check. Its cost is cut in the escape pass (ADR-0002, gf-arch54), and no line is skipped (ADR-0004, gf-arch54).
+- The `NOTHING_TO_ADOPT` message and hint, and the success output of `ledger adopt`. The engineer's text and data shape are confirmed. Each adopted path's text line gains the label `path: `.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
@@ -71,6 +75,7 @@ This covers every mutating command, including `run start`. An interactive run th
 - It is doctor's scan (ADR-0004, gf-arch24): the same book read (item 2) and the same chain rules (item 3), the HEAD prefix rule included. So no entry can hang a write or redirect its reads.
 - It computes only the blocking findings. `UNCOMMITTED` and `INSTALL_DRIFT` are not computed.
 - The HEAD prefix rule costs one git read for each write. When git cannot read the repository, step 2a skips that rule and does not refuse on that ground. The write then goes on as CAP-007 builds it: `GIT_FAILED` at step 5 under `git.autocommit: true`. doctor is the command that reports `GIT_FAILED` for the scan.
+- (gf-arch54) **No line is skipped.** Step 2a checks every ledger line against rules a to f on every write, the lines in HEAD's proven prefix included (ADR-0004, gf-arch54). The prefix proof shows that bytes are committed, not that they were checked: a `git commit` of a hand-edited ledger moves HEAD. So the cost per write is O(ledger), the same as doctor's. Measured after the escape-pass change (ADR-0004 gf-arch54 Consequences): 0.29 to 0.32 s of scan, and a 0.49 to 0.52 s write, on a 20,000-entry ledger, against 4.45 to 4.50 s and 4.67 to 4.84 s before. A book with no HEAD commit, or on an unborn branch, costs the same, because nothing depends on HEAD.
 - `errors[]` is in doctor's order, without the git and config entries. It has no cap, as for doctor (ADR-0004, gf-arch24 item 6).
 - `ledger adopt`'s `CHAIN_BROKEN` refusal uses the same chain check.
 - A read command's `OUT_OF_BAND_PENDING` warnings come from the same scan, in the same order.
@@ -164,6 +169,13 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
   | encoding | `strategy.md`, rule 6 | `strategy.md is not valid UTF-8` | `save it as UTF-8, or restore it from git, then run the command again` |
 
   The class rows cover the "everything else" list above, and each names its class and its remedy, as the table requires. The deletion, not-regular, too-large and encoding rows reuse `NOT_ADOPTABLE` rather than adding codes: each has one remedy that the hint carries (ADR-0004, gf-arch29 precedent).
+- (gf-arch54) **`NOTHING_TO_ADOPT` text** (rule 1). `message`: `there is no pending change at this path to adopt`. `hint`: `run capdesk doctor to list the pending changes`. Both are fixed ASCII text, as for the rows above. The path is in `file`, and there is no `line` or `field`.
+- (gf-arch54) **The result of an accepted adopt.**
+  - `ok: true`, exit 0, `data: {seq, adopted}`. `seq` is the new ledger entry's `seq`, a number. `adopted` is the entry's `files[].path` in entry order (sorted with `byCodeUnit`, each path once), exact in `--json`.
+  - `warnings[]` holds the lock's warnings, if any. There is no `OUT_OF_BAND_PENDING`, because adopt skips step 2a.
+  - Text mode, on stdout: one line `adopted <n> path in ledger entry <seq>` when `<n>` is 1, and `adopted <n> paths in ledger entry <seq>` otherwise. Then one line per adopted path, in `adopted` order: `  path: <path>`, with the path value-escaped (ADR-0007, gf-arch15).
+  - Why the label: a mappings file name is free text. Every other line that copies a value starts with fixed text and a label, such as `  entry: <name>` (ADR-0007, gf-arch31). The line has one value and it ends the line, so it is not quoted (ADR-0007, gf-arch51).
+  - A refused adopt carries the lock's warnings, and `data: {}`.
 
 (gf-arch52) **Prices "additions only": where the recorded entries come from (CAP-009 Q2).** The ticket that builds the prices class builds this rule.
 - Only a prices file with `FILE_MODIFIED` needs them. A new file (`FILE_UNTRACKED`) has no recorded entries, so every entry in it is an addition.
@@ -269,6 +281,8 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
 - (gf-arch53) **A row of its own for an invalid filename date.** Not chosen. It is a misnamed `prices/` file, which the other row already covers.
 - (gf-arch53) **Leave out the close currency check**, because the table does not name it. Rejected. ADR-0017 (gf-arch8) values a close in its own currency on the premise that it equals the master currency. Adopt would be the one route that breaks that premise.
 - (gf-arch53) **Require the mappings class in M0.** Rejected. It would pull CAP-018 (size M) onto the exit path, for a file that no M0 command reads.
+- (gf-arch54) **Step 2a skips rules c and d over HEAD's proven prefix.** Not chosen here: it changes "the same chain rules" above and weakens a tamper guarantee, so it is an owner proposal in context `gf-arch54` (ADR-0004, gf-arch54 Alternatives).
+- (gf-arch54) **Adopt text lines as a bare indented path** (`  <path>`, as first built). Replaced by `  path: <path>`, for the reason above. JSON is unchanged.
 
 ## Consequences
 
@@ -300,6 +314,7 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
   - while the mappings interim holds: a mapping path gives the interim row with the narrowed message;
   - mappings, in their own ticket: an invalid source segment (other row), a repeated `(kind, value)`, and an unknown target (`INSTRUMENT_UNKNOWN`, `entries[i].instrument`).
 - (gf-arch24) Neither the `errors[]` of step 2a nor the warnings of the reads is capped. Blocking findings come only from hand edits, and each one blocks every write. Whether a real book ever lists hundreds is `UNKNOWN - verify`. A cap would change NFR-04's wording, so it would go to the owner (ADR-0004, gf-arch24 item 6).
+- (gf-arch54) CAP-009 tasks and red-first tests are in the decision note in context `gf-arch54`. The adopt text line changes in `test/cli/ledger-adopt.test.ts` (the `  strategy.md` line becomes `  path: strategy.md`) and in docs/commands.md. This ADR edits no ticket.
 
 ## Rollback
 

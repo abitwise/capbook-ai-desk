@@ -30,6 +30,11 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch52). Rules CAP-009 Q4 (cont
 - The bullet says how rule f is computed, so that gitRead's 64 MiB output limit no longer turns a healthy book into a failed git read. The rule itself is not changed.
 - No new code and no new hint. Item 5's allowed reads are unchanged: `cat-file -s` is `cat-file`.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch54). Rules the cost of step 2a's chain check (CAP-009, context `cap-009`, engineer note 20261130T020107Z-software-engineer-decision-dbe42264 and Orchestrator ruling 20261130T020208Z-orchestrator-decision-7fdd0ffa). Rule f (item 3f) gains one bullet, and Alternatives and Consequences each gain lines, all marked "(gf-arch54)".
+- No rule changes. Rules a to f still run on every line, in doctor and in step 2a. The lines HEAD holds are not skipped.
+- The cost is cut in the escape pass that canonical JSON uses (ADR-0002, gf-arch54). The output is the same bytes.
+- Skipping rules c and d over the HEAD-proven prefix would weaken a tamper guarantee. It is an owner proposal in context `gf-arch54`, not part of this ADR.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -212,6 +217,7 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
        - **Cost.** Step 2 adds one git call, and step 4's blob read runs only when the proof fails. So the healthy path makes as many git calls as now, and the failing path makes one more.
        - **Where it differs from the line check as built.** Step 5 fails a HEAD whose bytes past the disk are one unterminated tail of more than 64 MiB, which the line check ignores. capdesk appends whole lines and commits after the append, so such a HEAD is not a ledger the core wrote. Rule b says that every line ends with LF.
        - **Residual: the proof trusts the blob id.** A SHA-1 collision between the disk prefix and HEAD's blob would pass it. The disk's bytes must still pass rules a to e, and collision blocks are not canonical UTF-8 JSON lines. Accepted, owner architect-design.
+     - (gf-arch54) **What the prefix proof shows, and what it does not.** It shows that the disk's first `N` bytes are HEAD's bytes. It does not show that those bytes passed rules a to e. HEAD can be any commit: this rule does not need a capdesk commit, and an owner or agent `git commit` of a hand-edited ledger moves HEAD to that ledger. So rules a to e run on every line, the lines in HEAD's prefix included, in doctor and in step 2a alike. The residual above also depends on it.
    - **One finding (SA-C08-4).**
      - The finding is `CHAIN_BROKEN`, with `file: .capdesk/ledger.jsonl` and `line` = the smallest line number that fails any of rules a to f.
      - Up to the bad line the ledger is good, so line `k` holds `seq` `k`. So `line` is the first bad `seq` that CAP-008 criterion 3 names.
@@ -361,6 +367,12 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch48) **A fixed, complete `env` on `gitRead`'s `execFileSync`** (for example only `GIT_NO_LAZY_FETCH=1`). Rejected. With an `env` option, Node looks `git` up on that env's `PATH`, never the parent's, and with no `PATH` on a default list (measured on Node v26.12.1: `/usr/bin/git` was found; a git only in a directory on the parent's `PATH` gave ENOENT). A Homebrew, Nix or `/usr/local` git would fail, or doctor and the commit would run different gits. With no `HOME`, git also skips the owner's global config, so doctor and the commit would read different configs. Adding `PATH` or `HOME` means reading the host, which the core may not do. `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM` and `GIT_TERMINAL_PROMPT=0` do not touch S-1, whose source is the repository config.
 - (gf-arch48) **`-c` options per call.** Rejected. No config key turns off lazy fetch for all remotes. `-c remote.<n>.promisor=false` does not undo `extensions.partialClone` (measured: the marker was still written). `-c protocol.allow=never` stops the transport, but a repository's own `protocol.file.allow=always` overrides it (measured: marker written), and the fetch child still wrote `.git/config`.
 - (gf-arch48) **The CLI passes an explicit env into the core,** down to `gitRead`. Not chosen. It works the same on every git, but it threads a parameter through doctor, `headState`, `headBlob` and their tests, and it covers only doctor's reads. Step 5's own reads (`git show HEAD:<ledger>`, `ls-tree HEAD`) have the same trigger.
+- (gf-arch54) **Step 2a skips rules c and d for the lines in HEAD's proven prefix** (the per-write cost, CAP-009). Not part of this ADR: it is an owner proposal in context `gf-arch54`, and the Architect recommends declining it.
+  - It weakens step 2a. Measured on a scratch copy of CAP-009 at 2c1ca22, with the skip built in: a committed hand edit of the last entry's `sha256`, with no hash recomputed, let a write through. So did a committed non-canonical line (R-078-2). Without the skip, step 2a refused both with `CHAIN_BROKEN` at the edited line. doctor would still report both.
+  - It saves little once the escape pass is fixed: on a 20,000-entry ledger, 0.10 to 0.13 s of scan time against 0.29 to 0.32 s. The JSON parse, rule b, rule e and the replay stay O(ledger), so the cost per write stays O(ledger) either way.
+  - Its effect also depends on git state. Under `git.autocommit: false` HEAD may never move, so no line is in the prefix and nothing is saved.
+- (gf-arch54) **A memo of the last verified ledger** (a hash or a line count stored in the book). Rejected. It is a new stored format. A hand edit can change the memo too, because everything in the book is out-of-band editable, and the core never writes `.git` (item 5).
+- (gf-arch54) **Compute rule d from rule c's text,** so each line takes one canonical pass instead of two. Allowed by the rules, but not chosen. Once rule c has passed, the line is the canonical JSON of its entry, and removing the `"hash"` member gives the canonical JSON of the entry without `hash`. It would save about 0.1 s on 20,000 entries, at the cost of a second derivation of the canonical form to prove and test.
 
 ## Consequences
 
@@ -430,6 +442,17 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - No core writer writes a ledgered file that large: versions are capped at 16 MiB (`VERSION_TOO_LARGE`), and input files at 1 MiB.
   - The decision note (context `gf-arch52`) recommends re-accepting it as LOW past CAP-009's merge, with the deadline Security/NFR named: before a core writer can write a ledgered file over 64 MiB.
 - (gf-arch48) NFR-01: doctor's output depends on timing only when one git read takes more than 10 s. A 60 MiB blob read through `execFileSync` took 43 to 55 ms with a warm cache (three runs, 2.53.0). A cold-cache time was not measured (`UNKNOWN - verify`).
+- (gf-arch54) **The chain check's cost (CAP-009 step 2a, doctor).** It is O(ledger lines and bytes) for every write and every doctor run, as before. Almost all of it was the escape pass, which walked each canonical string one code point at a time. ADR-0002 (gf-arch54) replaces that loop with one regular expression built from the same set. Measured on a scratch copy of 2c1ca22 on Node v26.12.1, Linux, three runs each, with the host lightly loaded (load average about 1):
+
+  | Book | Write, before | Write, after | Scan alone, before | Scan alone, after | doctor, before | doctor, after |
+  |---|---|---|---|---|---|---|
+  | 20,000 entries, committed (7.6 MB) | 4.67 to 4.84 s | 0.49 to 0.52 s | 4.45 to 4.50 s | 0.29 to 0.32 s | 4.45 to 4.59 s | 0.33 to 0.36 s |
+  | one entry with a 1 MiB approval | 0.82 to 0.86 s | 0.05 to 0.07 s | 0.80 to 0.83 s | 0.02 to 0.03 s | 0.83 to 0.90 s | 0.05 to 0.06 s |
+
+  - The worst case for the new pass is a string made only of escape-set members. A 1 MiB approval of 524,000 soft hyphens (a 3 MB line) took a 0.17 to 0.19 s write (0.28 to 0.30 s before), measured while the host carried another test run.
+  - Each line still costs two canonical passes and a hash (rules c and d). Under full-suite load the times rise, as the engineer's did (3.3 s and 5.1 s before). The after times under load were not measured (`UNKNOWN - verify`); CAP-009 measures them.
+  - No NFR names a write-latency target. A proposed one is in context `gf-arch54` for the owner.
+- (gf-arch54) Tamper coverage is unchanged, because no line is skipped. A committed hand edit (made with `git commit`) and an uncommitted one are both checked by rules a to e. An edit to a committed line that was not committed also fails rule f. A whole chain rewritten with every hash recomputed and then committed passes rules a to f, before and after. The chain uses no key, so it does not authenticate the ledger against someone who can rewrite it and commit. That limit is not new.
 
 ## Rollback
 
@@ -444,3 +467,5 @@ The ledger is append-only JSONL with a format carried by its fields; a new forma
 (gf-arch34) The modes are arguments on 7 create calls plus one chmod in `init`, with no stored format. To undo, drop them and the CAP-069 mode tests. A book made in the meantime keeps its modes, and the owner can widen them with `chmod`.
 
 (gf-arch48) The variable is one line in `src/cli/index.ts`, and the limit is two options plus the timed-out flag in `gitRead`, with no stored format. To undo either, drop it and its CAP-008 tests. S-1 or S-2 then reopens.
+
+(gf-arch54) Nothing to roll back here: no rule and no stored format changed. The escape pass rolls back under ADR-0002 (gf-arch54).
