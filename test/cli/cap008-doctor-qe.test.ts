@@ -287,7 +287,7 @@ describe("QE CAP-008: R3 at the CLI, a config read error is CONFIG_INVALID with 
           code: "FILE_MODIFIED",
           message: "the ledgered file cannot be read (EACCES)",
           file: CONFIG,
-          hint: "restore it from git, or record it with capdesk ledger adopt",
+          hint: "restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt",
         },
       ]);
       expect(rec.closes).toBe(rec.opens);

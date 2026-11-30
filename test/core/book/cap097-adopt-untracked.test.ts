@@ -267,7 +267,7 @@ describe("the hint choice by path (criterion 7)", () => {
     ["imports/mappings/a.yaml", T4],
     [".capdesk/state.yaml", T4],
     ["positions/0001-0123456789abcdef.yaml", T4],
-    ["strategy.md", T4],
+    ["strategy.md", T7],
   ])("modifiedHint(%s)", (file, hint) => {
     expect(modifiedHint(file)).toBe(hint);
   });

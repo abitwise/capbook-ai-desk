@@ -29,6 +29,7 @@ import {
   T4,
   T5,
   T6,
+  T7,
 } from "../helpers/cap097.js";
 import {
   DOCTOR_TIMEOUT_MS,
@@ -159,7 +160,7 @@ describe("criterion 2: FILE_MODIFIED by path", () => {
         code: "FILE_MODIFIED",
         message: "the ledgered path is not a regular file",
         file: "strategy.md",
-        hint: T4,
+        hint: T7,
       },
     ]);
   }, 30_000);

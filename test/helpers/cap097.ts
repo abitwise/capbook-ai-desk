@@ -15,7 +15,8 @@ export const T1 =
 export const T2 =
   "the core manages this location: record it with capdesk ledger adopt, or move it out of the book";
 /** FILE_MODIFIED at .capdesk/config.yaml (unchanged). */
-export const T3 = "restore it from git, or record it with capdesk ledger adopt";
+export const T3 =
+  "restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt";
 /** FILE_MODIFIED at every other path. */
 export const T4 =
   "restore it from git; ledger adopt cannot record a change to this file";
