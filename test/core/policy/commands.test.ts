@@ -2,15 +2,58 @@
 // `policy set` on the apply and the dry run (ADR-0006 gf-arch42, item 2), and the
 // one approval item comes from the change set (R-a). Through the library
 // functions; test/cli/policy.test.ts covers the commands through run().
-import { writeFileSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApprovalItem } from "../../../src/core/book/approval.js";
+import { outOfBandScan } from "../../../src/core/book/doctor.js";
 import type { LedgerEntry } from "../../../src/core/book/ledger.js";
 import { setPolicy } from "../../../src/core/policy/commands.js";
 import { checkShape, policyVersion } from "../../../src/core/policy/schema.js";
 import { HOST, ledger, makeBook, NOW, snapshot } from "../../helpers/book.js";
 import { basePolicy, policyText } from "../../helpers/policy.js";
+
+type RealFs = typeof import("node:fs");
+
+// T2 seam (the CAP-082 pattern, cap082-unlisted.test.ts): readdirSync of one
+// exact path throws an EACCES-shaped error once `pass` listings of it went
+// through. Disarmed (the default) it is the real readdirSync. No chmod, no skip.
+const rec = vi.hoisted(() => ({
+  fault: new Map<string, string>(),
+  pass: new Map<string, number>(),
+  count: undefined as { key: string; n: number } | undefined,
+}));
+
+vi.mock("node:fs", async (importOriginal) => {
+  const real = await importOriginal<RealFs>();
+  const wrapped = {
+    ...real,
+    readdirSync: ((p: string, ...rest: unknown[]) => {
+      const key = String(p);
+      if (rec.count?.key === key) rec.count.n += 1;
+      const pass = rec.pass.get(key) ?? 0;
+      if (pass > 0) {
+        rec.pass.set(key, pass - 1);
+        return (real.readdirSync as (...a: unknown[]) => unknown)(p, ...rest);
+      }
+      const code = rec.fault.get(key);
+      if (code !== undefined) {
+        throw Object.assign(
+          new Error(`a\ncapdesk: OK: forged ${code}: scandir '${key}'`),
+          { code, syscall: "scandir", path: key },
+        );
+      }
+      return (real.readdirSync as (...a: unknown[]) => unknown)(p, ...rest);
+    }) as RealFs["readdirSync"],
+  };
+  return { ...wrapped, default: wrapped };
+});
+
+beforeEach(() => {
+  rec.fault.clear();
+  rec.pass.clear();
+  rec.count = undefined;
+});
 
 const AS_OF = "2026-11-29";
 const ctx = {
@@ -172,4 +215,104 @@ describe("criterion 23: VERSION_TOO_LARGE on policy set", () => {
     });
     expect(cap.errors.map((e) => e.code)).toEqual(["VERSION_TOO_LARGE"]);
   });
+});
+
+// T2 (CAP-082 d987c83c, CAP-080 S80-1): `policy set` writes nothing when
+// policy/ cannot be listed. nextNumber returns `string | Unlisted`; an Unlisted
+// must refuse, never become a file name. The NFR-10 snapshot is taken while the
+// seam is disarmed, because the snapshot itself lists policy/.
+describe("T2: setPolicy with a policy/ that cannot be listed (S80-1)", () => {
+  const unlisted = {
+    code: "FILE_MODIFIED",
+    message: "the directory cannot be listed (EACCES)",
+    file: "policy",
+    hint: "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted",
+  };
+
+  /** A book whose head is V (basePolicy), and an input file holding a new policy. */
+  function headV(): { root: string; file: string } {
+    const root = makeBook();
+    const v = setPolicy(
+      root,
+      AS_OF,
+      ctx,
+      { text: "V" },
+      "p.yaml",
+      input(root),
+      {
+        dryRun: false,
+      },
+    );
+    expect(v.ok).toBe(true);
+    const next = basePolicy();
+    next.sleeves = [
+      { id: "growth", target: 0.6 },
+      { id: "income", target: 0.4 },
+    ];
+    return { root, file: input(root, policyText(next)) };
+  }
+
+  /** How many times `fn` lists policy/, with the seam disarmed. */
+  function listings(root: string, fn: () => unknown): number {
+    rec.count = { key: path.join(root, "policy"), n: 0 };
+    fn();
+    const { n } = rec.count;
+    rec.count = undefined;
+    return n;
+  }
+
+  /** Listings before setPolicy's own: the apply's step 2a scan (CAP-009). */
+  const before = (root: string, dryRun: boolean) =>
+    dryRun ? 0 : listings(root, () => outOfBandScan(root));
+
+  function call(root: string, file: string, dryRun: boolean) {
+    return setPolicy(root, AS_OF, ctx, { text: "set" }, "p.yaml", file, {
+      dryRun,
+    });
+  }
+
+  function expectRefused(
+    r: ReturnType<typeof setPolicy>,
+    root: string,
+    snap: ReturnType<typeof snapshot>,
+  ) {
+    rec.fault.clear();
+    rec.pass.clear();
+    expect(r.ok).toBe(false);
+    expect(r.errors).toEqual([unlisted]);
+    expect(r.data).toEqual({});
+    const json = JSON.stringify(r);
+    expect(json).not.toContain("forged");
+    expect(json).not.toContain("[object Object]");
+    expect(json).not.toContain(root);
+    expect(snapshot(root)).toEqual(snap);
+    expect(
+      readdirSync(path.join(root, "policy")).filter((n) =>
+        n.includes("object"),
+      ),
+    ).toEqual([]);
+  }
+
+  for (const dryRun of [true, false]) {
+    const form = dryRun ? "dry run" : "apply";
+
+    it(`(a) ${form}: armed from setPolicy's first listing, exactly that FILE_MODIFIED, data {}, book unchanged`, () => {
+      const { root, file } = headV();
+      const snap = snapshot(root);
+      rec.pass.set(path.join(root, "policy"), before(root, dryRun));
+      rec.fault.set(path.join(root, "policy"), "EACCES");
+      expectRefused(call(root, file, dryRun), root, snap);
+    });
+
+    it(`(b) ${form}: armed only on nextNumber's listing, the same refusal and no [object Object] file`, () => {
+      const { root, file } = headV();
+      // setPolicy lists policy/ twice on a new version: readVersion's lookup of
+      // the built id16, then nextNumber. Pinned on a disarmed dry run.
+      expect(listings(root, () => call(root, file, true))).toBe(2);
+      const snap = snapshot(root);
+      rec.pass.set(path.join(root, "policy"), before(root, dryRun) + 1);
+      rec.fault.set(path.join(root, "policy"), "EACCES");
+      expectRefused(call(root, file, dryRun), root, snap);
+    });
+  }
 });
