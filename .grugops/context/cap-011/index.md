@@ -1,0 +1,8 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-011
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30T21:21:27.357Z | decision | tech-lead | high |  | Tech Lead plan, CAP-011, subtask cap-tl-batch1, 2026-11-30. Planned against origin/main 569920f, local main 102e203 and the CAP-010 branch head 6892f04 (`grugops/ticket-to-pr-CAP-010`), with `git show`/`git grep` only (no worktree, no probe, no suite, no YAML parse). Inputs: ADR-0009; ADR-0006 "instruments.yaml" and "The book's instruments.yaml, the bound" (gf-arch42, gf-arch50 line, gf-arch57 measurement) and "unknowns.yaml"; ADR-0026 VERSION_TOO_LARGE row and section (gf-arch39, gf-arch50), gf-arch25 C5; ADR-0007 Output (gf-arch18, gf-arch42 cut line); ADR-0001 rows "YAML aliases", "YAML parse work (P4)", "Heavy-child test harness" (gf-arch72); ADR-0002 rule 4; gf-plan69 merge order (CAP-103). |

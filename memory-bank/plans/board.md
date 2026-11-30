@@ -154,22 +154,22 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: BA/PM, since: 2026-11-30)
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 7/8)
-- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: Tech Lead, since: 2026-11-30)
-- [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: Tech Lead, since: 2026-11-30)
+## Ready (WIP 4/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
 - [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 0/2)
+## In Design (WIP 1/2)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Architect, since: 2026-11-30)
 
-## Ready for Dev (WIP 0/6)
+## Ready for Dev (WIP 1/6)
+- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: software-engineer-mid, since: 2026-11-30)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: software-engineer-mid, since: 2026-11-30)
 
 ## In Review (WIP 1/3)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-11-30)
