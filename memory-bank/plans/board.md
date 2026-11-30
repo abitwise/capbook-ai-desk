@@ -152,6 +152,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-089] ledger adopt for saved mapping files - the mappings class (B1, after CAP-018)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
 
 ## Ready (WIP 5/8)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
