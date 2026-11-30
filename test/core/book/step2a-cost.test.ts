@@ -73,7 +73,7 @@ function medianScanMs(root: string): number {
     expect(scan.findings).toEqual([]);
     expect(scan.chain).not.toBeNull();
   }
-  return times.sort((a, b) => a - b)[1];
+  return times.sort((a, b) => a - b)[1] as number;
 }
 
 describe("step 2a's chain check stays cheap (gf-arch54 cost tests)", () => {
