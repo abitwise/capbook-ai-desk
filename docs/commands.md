@@ -118,7 +118,7 @@ Prints usage, the global flags and the commands; also printed with no arguments.
 
 ### `doctor`
 
-Reports every change made to the book outside the core, each with a stable code (ADR-0004). It takes no lock, writes nothing (no file, ledger entry, commit, git index or ref) and runs only the read-only git calls `rev-parse`, `cat-file` and `ls-tree`. Takes no `--as-of`, no flags of its own and no arguments; `--profile readonly` does not stop it. Before acting on a finding, run `capdesk doctor` again when no capdesk command is running: a write in progress can give findings that are gone a moment later.
+Reports every change made to the book outside the core, each with a stable code (ADR-0004). It takes no lock, writes nothing (no file, ledger entry, commit, git index or ref) and runs only the read-only git calls `rev-parse`, `cat-file` and `ls-tree`. Takes no `--as-of`, no flags of its own and no arguments; `--profile readonly` does not stop it. Before acting on a finding, run `capdesk doctor` again when no capdesk command is running: a write in progress can give findings that are gone a moment later. capdesk reads git with replacement refs off, so `git --no-replace-objects show HEAD:<path>` shows what doctor compares.
 
 Exit `0` when there is no finding, `1` when `GIT_FAILED` is present, otherwise `2`. On a clean book the text output is `no findings (<entries> ledger entries, <paths> ledgered paths)`. Every finding is an entry of `errors[]` as `{code, message, file, line?, field?, hint}`; `warnings[]` is empty; `data` is `{"entries": <n>, "paths": <n>}`, both `null` when the chain is broken. There is no cap and no `data.errors_total`: every finding is listed. `file` holds the book-relative path and is never part of `message` or `hint`; a name that is not valid UTF-8 shows each invalid sequence as U+FFFD.
 
@@ -128,7 +128,7 @@ What it reads: every directory is listed and every entry inspected with `lstat`;
 
 Messages and hints, by code (each is fixed text; `<ERRNO>` is the system error code):
 
-- `CHAIN_BROKEN` (`file: .capdesk/ledger.jsonl`), hint `restore .capdesk/ledger.jsonl from git, then run capdesk doctor again`:
+- `CHAIN_BROKEN` (`file: .capdesk/ledger.jsonl`), hint `copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again`:
   - `the ledger chain is broken at this line`, with `line` the first failing line (a cut tail gives the lines on disk plus 1);
   - `the ledger is more than 67108864 bytes shorter than the ledger in git HEAD`, with no `line`: the ledger on disk is otherwise intact, but the ledger committed in git HEAD is longer by more than 64 MiB (ADR-0004 rule f). A shorter cut is reported at its first missing line;
   - `the ledger is not a regular file in a real .capdesk directory`, with no `line`;
@@ -203,7 +203,7 @@ Text mode prints one line per change, in `data` order (positions, cash, accounts
 ## Recovery
 
 - **After a crash** (a capdesk process killed during a write): run `capdesk doctor`. A crash between the file renames and the ledger append leaves files that `doctor` reports. Revert them with git (or delete a new untracked file), then run the command again. Every M0 command is safe to repeat. Do not adopt what a crash left behind.
-- **After `CHAIN_BROKEN`:** restore `.capdesk/ledger.jsonl` from git, run `capdesk doctor` again, then revert or adopt (`capdesk ledger adopt <path>`) what it still reports.
+- **After `CHAIN_BROKEN`:** copy `.capdesk/ledger.jsonl` out of the book first, as it may hold entries that git lacks. Then restore it from git and run `capdesk doctor` again. If doctor is still not clean, compare the copy with `git show HEAD:.capdesk/ledger.jsonl`. Then revert or adopt (`capdesk ledger adopt <path>`) what it still reports.
 - **After `OUT_OF_BAND_PENDING`:** run `capdesk doctor` to list the pending changes, then revert each one with git, or adopt it with `capdesk ledger adopt <path>` when the `ledger adopt` path check accepts it, and run the command again.
 
 ## Codes
