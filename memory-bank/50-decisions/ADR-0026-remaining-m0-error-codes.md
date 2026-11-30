@@ -72,6 +72,8 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch55). Two points from the CA
 - R4: a wording correction in the gf-arch53 sub-bullet on `<dir>`. `<dir>` is the resolved `--book` path, not the argv text. No rule and no output changes.
 - The R1 ruling (CAP-090) is in ADR-0004 (gf-arch55). It adds no code and does not change the refusal order.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch56). Answers the open design point of CAP-092 (BA/PM note 20261130T024523Z-ba-pm-decision-7ea85845, context `gf-plan60`): `init` into a target directory that cannot be written. The gf-arch21 section gains a bullet, "(gf-arch56) A target that cannot be written", and the gf-arch55 "Not covered" line on 0500 points to it. Alternatives, Consequences and Rollback each gain lines. No new code: the refusal is `INIT_TARGET_NOT_EMPTY` with its own message and hint, and `init`'s order keeps its five steps.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -393,8 +395,32 @@ It does not cover a book file the core has already ledgered and reads itself. Th
   - **One visible change, same code.** A non-empty target at 0644 or 0600 now gets this message with an empty `data.entries`. Today it lists the entries, because it can be read without search. The code and the exit do not change.
   - **Not covered (CAP-091 scope):**
     - A target whose `stat` fails for a reason other than absence, such as a parent that cannot be searched. It is still taken as missing and ends in `INTERNAL_ERROR` at the create, under the missing-target rule above.
-    - An empty target that can be read and searched but not written (0500). It still reaches git and `GIT_FAILED`.
+    - An empty target that can be read and searched but not written (0500). ~~It still reaches git and `GIT_FAILED`.~~ (gf-arch56) Covered by the gf-arch56 bullet below (CAP-092).
   - On macOS, the errno for these modes is `UNKNOWN - verify` until a macOS leg runs.
+- **(gf-arch56) A target that cannot be written (CAP-092).**
+  - **Measured on ba6a8ac** (2026-11-30, Linux, Node 26.12.1, git 2.53.0, uid 1000, the built CLI, targets under the OS temp directory outside any repository; text mode and `--json`):
+    - An empty target at 0500 or 0555: exit 1, exactly one `GIT_FAILED`, message `git could not create the repository`, hint `make .git a git repository or remove it, then run init again`, `data` `{}`. Nothing written. There is no `.git`, so the hint misnames the fault.
+    - A target at 0500 holding only an empty git repository: git is satisfied, the `.capdesk` mkdir fails, and the result is exit 1 `INTERNAL_ERROR` with Node's `mkdir` text and path and `  stack:` lines. Nothing written.
+    - A target at 0500 holding an empty `.git` directory (not a repository): git makes `.git` a repository, writing about 20 entries into it, and then the same `INTERNAL_ERROR`. **A refused `init` writes**, against the gf-arch21 order notes and NFR-10.
+    - An empty target at 0300 is CAP-091's case (today `INTERNAL_ERROR` with `scandir` text).
+  - **Where in the order.** No new step. Step 5 gains one last check. It runs only on a target that exists and that step 5 would otherwise accept, meaning no entry other than `.git` and no history. `init` then checks that it can write the target directory with `access(<dir>, W_OK)`, Node's `accessSync(<dir>, constants.W_OK)`. When that check fails, `init` refuses here.
+    - It runs before the target is created and before git runs. A missing target is not checked and is unchanged: it is created, and a failure there is `INTERNAL_ERROR` (gf-arch21).
+    - It comes last in step 5. So `BOOK_EXISTS`, the gf-arch55 refusals, a non-empty target with its entries, and a repository with history keep their results at any mode.
+    - It writes nothing. There is no probe file, so no mtime changes either.
+    - It is a check, not git's failure mapped afterwards. `gitInit` runs git as a subprocess, so no errno reaches `init`. The gf-arch21 order notes say nothing is written until every check passes, and the empty-`.git` case shows that git writes before the failure surfaces.
+  - **The refusal.** The same as gf-arch55's, except the message and the hint.
+    - Exactly one error, `INIT_TARGET_NOT_EMPTY`, exit 2. `data.entries` is `[]`, because the target holds no entry other than `.git`. Text mode prints no `  entry:` line.
+    - Message: `cannot write to the target directory (<ERRNO>): <dir>`.
+      - `<ERRNO>` comes from errnoOf (CAP-087), validated as in gf-arch53. It is `EACCES` on Linux for 0500 and 0555, and `EROFS` on a read-only file system.
+      - No text from Node or git is used, and no stack appears.
+      - `<dir>` is the resolved `--book` path, last, as in gf-arch55.
+    - Hint: `check that the directory can be written, then run the command again`. It names neither `.git` nor `init`.
+  - **Why this code.** The same reason as gf-arch55: this is `init`'s target-check code, the remedy lies in the target directory (fix its modes or choose another directory), and the errno in the message names the fault.
+  - **Residuals (accepted).**
+    - `access` judges by the real uid and gid. capdesk never changes them, so they are the effective ones too. As root the check passes, as git and the mkdir would, so the tests skip as root (the CAP-008 `skipIf(root)` pattern).
+    - If the mode changes between the check and git, today's `GIT_FAILED` or `INTERNAL_ERROR` still appears. Only the owner sets the mode.
+    - In a writable target, a git fault stays `GIT_FAILED`, for example git missing. That case is out of CAP-092's scope, and so is its hint.
+  - On macOS, the errno is `UNKNOWN - verify` until a macOS leg runs.
 
 **(gf-arch22) Heads, stored versions, references and `NO_CHANGE`.**
 
@@ -653,6 +679,11 @@ Reasons:
   - `INPUT_FILE_UNREADABLE`: it is for an argv input file, as gf-arch53 found.
 - (gf-arch55) **A separate first target check, "the target can be searched and listed", before step 4.** Rejected. An existing book at 0100 would lose `BOOK_EXISTS`, which can be decided there.
 - (gf-arch55) **Keep `INTERNAL_ERROR` and only clean its text (CAP-079).** Rejected for `init`. The caller named the target, so a refusal names the fault. ADR-0007's exit 1 class is for faults in the book, git and the program (gf-arch15).
+- (gf-arch56) **Map git's failure instead of checking first (keep `GIT_FAILED`, or turn it into the target refusal, with a better hint).** Rejected. git runs as a subprocess, so no errno reaches `init`. A target holding an empty `.git` gets written before the failure, which breaks the gf-arch21 order notes. And `GIT_FAILED` names git, with exit 1, for a fault that lies in the target.
+- (gf-arch56) **A write probe (create and remove a temporary file in the target).** Rejected. It writes, it changes the target's mtime, and a crash leaves the file behind. `access(W_OK)` answers the same question without writing.
+- (gf-arch56) **A new code (for example `INIT_TARGET_NOT_WRITABLE`).** Rejected for the gf-arch55 reasons: the remedy is the target-check remedy, an existing code is preferred, and the errno in the message names the fault.
+- (gf-arch56) **The write check first in step 5, or before step 4.** Rejected. A non-empty target or a repository with history at 0500 would lose its entries or its history message, and a book at 0500 would lose `BOOK_EXISTS`.
+- (gf-arch56) **Reuse the gf-arch55 message and hint.** Rejected. "cannot check" and "read and searched" would misname a fault where the check succeeded and only writing fails.
 - (gf-arch25) **A new code for a broken `instruments.yaml` (`INSTRUMENTS_INVALID`).** Rejected. It is a ledgered core file holding what the core did not write, which is the `FILE_MODIFIED` row. The remedy is the same.
 - (gf-arch25) **List the faults of a broken `instruments.yaml` field by field.** Rejected. It cannot be adopted, so the only remedy is to restore it, and `doctor` already names the path.
 - (gf-arch25) **Read `instruments.yaml` before S1.** It would report a broken book before any input fault, like the head check. Not chosen. `policy validate <file>` reads no head, the master is needed only by D4 and D5, and the owner can fix the draft's syntax while the book waits for a restore.
@@ -731,6 +762,12 @@ Reasons:
   - An existing book at 0100 still gives `BOOK_EXISTS`.
   - `docs/commands.md` (the `init` paragraph) gains the case.
   - CAP-087's QE `init` tests keep passing. The new message does not hold "cannot check for a book".
+- (gf-arch56) CAP-092. BA/PM rewords criterion 1; this ADR edits no ticket.
+  - An empty target at 0500 and at 0555, a target at 0500 holding only an empty git repository, and a target at 0500 holding an empty `.git` directory all give the gf-arch56 refusal, in text mode and with `--json`. That is exit 2, exactly one `INIT_TARGET_NOT_EMPTY`, the message and hint above, and an empty `data.entries`. Nothing is written.
+  - The visible change: these cases move from exit 1 (`GIT_FAILED`, or `INTERNAL_ERROR` with Node text) to exit 2. No test on ba6a8ac or on the CAP-087 branch asserts the old text (grep by gf-arch56).
+  - `docs/commands.md` (the `init` paragraph) gains the case.
+  - Every CAP-091 and CAP-087 case keeps its result, because the check comes last in step 5.
+  - Merge order: CAP-087 (errnoOf) first, then CAP-091 (same lines of `init.ts`), then CAP-092.
 - (gf-arch39, owner-approved 2026-11-29) Tickets. BA/PM adds the criteria; this ADR edits no ticket. The positions writer-cap ticket registers `VERSION_TOO_LARGE` unless CAP-010 lands first. CAP-010 criterion 23 holds without its condition. CAP-017 and CAP-020 reach the cap through `storeScopedVersion` and run it on their dry run.
 - (gf-arch42, owner-approved 2026-11-29) Tickets. The alias ticket adds no code. CAP-007's config tests, CAP-015's heads and version tests and the first `instruments.yaml` reader (CAP-010) keep their codes. Each file gains one alias case.
 
@@ -751,3 +788,5 @@ Codes are additive until M7. Renaming one before M7 means updating the registry,
 (gf-arch39, owner-approved 2026-11-29) Removing `VERSION_TOO_LARGE` goes with removing the write cap (ADR-0006 Rollback) and needs the owner. The refusal writes nothing, so no book data changes.
 
 (gf-arch55) The `init` refusal changes by an amendment here, plus the CAP-091 tests and `docs/commands.md`. It writes nothing, so no book data changes.
+
+(gf-arch56) Removing the write check needs an amendment here, plus the CAP-092 tests and `docs/commands.md`. The refusal writes nothing, so no book data changes.
