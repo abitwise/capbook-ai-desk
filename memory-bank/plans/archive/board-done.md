@@ -1,4 +1,8 @@
 ## Done (WIP unlimited)
+- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Orchestrator, since: 2026-11-29)
+- [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-070] config.yaml open that never follows a link or blocks - O_NOFOLLOW, O_NONBLOCK and fstat (R-066-2)  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-015] Position versions, heads, the stored-version read and the diff function  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-071] Explicit 30 s budget for the contract-qe-r2 handler-result property test  (owner: Orchestrator, since: 2026-11-29)

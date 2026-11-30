@@ -211,10 +211,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-076] Ledger read and append never block on or write to a non-regular file - O_NONBLOCK and fstat (R-064-2)  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-064] Book-gate check inside the writer, a lock read that never follows a link, and the macOS U+0130 test  (owner: Orchestrator, since: 2026-11-29)
 - [CAP-074] storeScopedVersion refuses a version over 16777216 bytes with VERSION_TOO_LARGE (P1, the write cap)  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-063] src/core bans the WebSocket, navigator and crypto globals, and allow-lists node built-ins per tier  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-067] Head and version read bounds - cap the state.yaml problems and bound readBookFile  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-072] parseBook and parseLedger refuse an unpaired surrogate escape (R-066-1)  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
 
