@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-093-sec | claude-code | claude-code |  | 2026-11-30T09:57:16.454Z |
 | gf-plan64 | claude-code | claude-code |  | 2026-11-30T10:09:47.321Z |
+| cap-093-dev2 | claude-code | claude-code | senior | 2026-11-30T10:12:25.247Z |
