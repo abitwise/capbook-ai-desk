@@ -31,6 +31,8 @@ import { importOrigin } from "../../helpers/versions.js";
 
 const spy = { calls: 0, large: 0, marked: 0 };
 
+// The original, captured before the spy replaces it; called with .apply(this).
+// eslint-disable-next-line @typescript-eslint/unbound-method
 const parse = Parser.prototype.parse;
 vi.spyOn(Parser.prototype, "parse").mockImplementation(function (
   this: Parser,

@@ -59,6 +59,8 @@ const types = (text: string) =>
 /** Counts the tokens the next parser hands out, calling through. */
 function countDrawn(): { drawn: number } {
   const count = { drawn: 0 };
+  // The original, captured before the spy replaces it; called with .call(this).
+  // eslint-disable-next-line @typescript-eslint/unbound-method
   const parse = real.Parser.prototype.parse;
   vi.spyOn(Parser.prototype, "parse").mockImplementation(function* (
     this: Parser,
@@ -201,6 +203,8 @@ describe("criterion 3: the first-error parse, rule by rule (yaml 2.9.1)", () => 
   it("(2) a doc-end token before any document is UNEXPECTED_TOKEN at its offset", () => {
     // No text reaches this under yaml 2.9.1: its Parser always opens a document
     // before a doc-end. The stream is the real one with the document dropped.
+    // The original, captured before the spy replaces it; called with .call(this).
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const parse = real.Parser.prototype.parse;
     vi.spyOn(Parser.prototype, "parse").mockImplementation(function* (
       this: Parser,
@@ -225,6 +229,8 @@ describe("criterion 3: the first-error parse, rule by rule (yaml 2.9.1)", () => 
   it("an offset of -1 gives no line key", () => {
     // No text reaches -1 under yaml 2.9.1; the stream is the real one with an
     // error token at -1 in front.
+    // The original, captured before the spy replaces it; called with .call(this).
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const parse = real.Parser.prototype.parse;
     vi.spyOn(Parser.prototype, "parse").mockImplementation(function* (
       this: Parser,
