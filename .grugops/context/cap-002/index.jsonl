@@ -1,1 +1,2 @@
 {"id":"20261130T184306Z-tech-lead-decision-54066946","kind":"decision","by":"tech-lead","at":"2026-11-30T18:43:06.934Z","verified_by":"","confidence":"high","refs":["CAP-002","CAP-003","ADR-0005","ADR-0020","FEAT-008"],"supersedes":null}
+{"id":"20261130T204034Z-qe-e2e-observation-3ad8e6d6","kind":"observation","by":"qe-e2e","at":"2026-11-30T20:40:34.583Z","verified_by":"","confidence":"high","refs":["CAP-002","ADR-0005","ADR-0020","FEAT-008"],"supersedes":null}

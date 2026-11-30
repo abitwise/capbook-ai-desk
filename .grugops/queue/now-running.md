@@ -4,4 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap-103-qe2 | claude-code | claude-code |  | 2026-11-30T20:28:45.532Z |
-| cap-002-spike | claude-code | claude-code |  | 2026-11-30T20:28:45.570Z |
+| gf-arch74 | claude-code | claude-code |  | 2026-11-30T20:41:22.216Z |
