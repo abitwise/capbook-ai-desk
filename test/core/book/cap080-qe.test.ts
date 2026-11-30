@@ -70,7 +70,7 @@ const { nextNumber, readHeads, readVersion } =
 const { doctor } = await import("../../../src/core/book/doctor.js");
 const { storeScopedVersion } =
   await import("../../../src/core/positions/store.js");
-const { HOST, makeBook, NOW, recordHandEdit, snapshot, tempDir } =
+const { git, HOST, makeBook, NOW, recordHandEdit, snapshot, tempDir } =
   await import("../../helpers/book.js");
 const { installFixture } = await import("../../helpers/doctor.js");
 const { importOrigin, put, storeVersion, v1, writeState } =
@@ -423,6 +423,20 @@ describe("storeScopedVersion through the guarded writer", () => {
     // CAP-009 class A: the stray is recorded, so step 2a passes, and its lstat
     // fault is armed after step 2a's scan.
     recordHandEdit(root, stray);
+    // CAP-104: the recorded stray is committed by hand, so it is outside the
+    // write's commit scope and its faked lstat cannot leave HEAD short of it.
+    git(root, "add", "-A");
+    git(
+      root,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t.invalid",
+      "commit",
+      "-q",
+      "-m",
+      "fixture",
+    );
     rec.afterScan.set(path.join(root, stray), "EACCES");
     const result = storeScopedVersion(root, ctx, change("B", "2026-11-02"));
     rec.lstat.clear();
