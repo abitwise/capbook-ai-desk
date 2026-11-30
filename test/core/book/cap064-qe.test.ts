@@ -5,7 +5,6 @@
 // with a 5 s SIGKILL timer, as lock-nofollow.test.ts does.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
-  accessSync,
   chmodSync,
   closeSync,
   constants,
@@ -466,23 +465,12 @@ describe("CAP-064 QE: a lock that is not a regular file is held, never broken, n
     expect(existsSync(path.dirname(target))).toBe(false);
   });
 
-  it("an unreadable stale-looking lock: held and kept (as root it is readable, so it is broken)", () => {
+  it("an unreadable stale-looking lock: held and kept", () => {
     const root = makeBook();
     const text = staleText(deadPid());
     writeFileSync(lockPath(root), text);
     chmodSync(lockPath(root), 0o000);
-    let readable = true;
-    try {
-      accessSync(lockPath(root), constants.R_OK);
-    } catch {
-      readable = false;
-    }
     const result = applyChanges(root, ctx, writeA);
-    if (readable) {
-      // Running as root: the file is readable, a stale lock is broken.
-      expect(result).toMatchObject({ ok: true, warnings: [BROKEN] });
-      return;
-    }
     expectHeld(result);
     expectNoLeak(result, root);
     chmodSync(lockPath(root), 0o600);
