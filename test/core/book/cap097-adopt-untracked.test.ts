@@ -38,7 +38,7 @@ const { untrackedHint, modifiedHint } =
 const { bareSha256 } = await import("../../../src/core/book/ledger.js");
 const { tempDir } = await import("../../helpers/book.js");
 const { mkfifo } = await import("../../helpers/doctor.js");
-const { OWNER_EDIT_HINT, R_NOTREGULAR, R_POLICY, T1, T2, T3, T4, T5, T6 } =
+const { OWNER_EDIT_HINT, R_NOTREGULAR, R_POLICY, T1, T2, T3, T4, T5, T6, T7 } =
   await import("../../helpers/cap097.js");
 type Finding = import("../../../src/core/book/scan.js").Finding;
 
@@ -267,7 +267,7 @@ describe("the hint choice by path (criterion 7)", () => {
     ["imports/mappings/a.yaml", T4],
     [".capdesk/state.yaml", T4],
     ["positions/0001-0123456789abcdef.yaml", T4],
-    ["strategy.md", T4],
+    ["strategy.md", T7],
   ])("modifiedHint(%s)", (file, hint) => {
     expect(modifiedHint(file)).toBe(hint);
   });
@@ -337,6 +337,7 @@ describe("criterion 10: NFR-14, fixed ASCII with no path text", () => {
     ["T4", T4],
     ["T5", T5],
     ["T6", T6],
+    ["T7", T7],
     ["R-policy", R_POLICY],
     ["R-notregular", R_NOTREGULAR],
   ])("%s", (_, text) => {

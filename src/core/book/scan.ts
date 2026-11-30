@@ -47,9 +47,11 @@ const CHAIN_HINT =
 // A hint names `capdesk ledger adopt` only where adopt can take that finding at
 // that path (ADR-0011 gf-arch58 "Remedy hints").
 const MODIFIED_ADOPT_HINT =
-  "restore it from git, or record it with capdesk ledger adopt";
+  "restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt";
 const MODIFIED_HINT =
   "restore it from git; ledger adopt cannot record a change to this file";
+const MODIFIED_STRATEGY_HINT =
+  "make it a readable regular file and run capdesk doctor again, or restore it from git, which discards any unrecorded edit";
 const MISSING_HINT =
   "restore it from git; ledger adopt cannot record a deletion";
 const OWNER_EDIT_HINT = "record the edit with capdesk ledger adopt";
@@ -107,8 +109,14 @@ export function untrackedHint(file: string): string {
   return blocks(file) ? UNTRACKED_CORE_HINT : UNTRACKED_OTHER_HINT;
 }
 
-/** The FILE_MODIFIED hint at `file`: adopt takes an edit only of the config. */
+/**
+ * The FILE_MODIFIED hint at `file`, chosen by path: strategy.md is to be made
+ * readable (adopt then takes its edit as OWNER_EDIT; a restore discards it), the
+ * config may be adopted once its listed faults are fixed, and adopt takes no
+ * edit anywhere else.
+ */
 export function modifiedHint(file: string): string {
+  if (adoptClass(file) === "strategy") return MODIFIED_STRATEGY_HINT;
   return adoptClass(file) === "config" ? MODIFIED_ADOPT_HINT : MODIFIED_HINT;
 }
 

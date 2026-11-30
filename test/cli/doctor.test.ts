@@ -812,7 +812,7 @@ describe("CAP-008 doctor: no lock, no write, core files, the lock (criteria 25, 
             code: "FILE_MODIFIED",
             message: "the ledgered path is not a regular file",
             file: CONFIG,
-            hint: "restore it from git, or record it with capdesk ledger adopt",
+            hint: "restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt",
           },
         ],
       ]);

@@ -1,9 +1,9 @@
 // CAP-097 criteria 1 to 4 and 6 (second half), at the CLI: doctor's hints by
-// path (T1 at untracked core-managed paths, T3 at the config, T4 at every other
-// FILE_MODIFIED, T5 at every FILE_MISSING), the adopt rows unchanged, the step
-// 2a warning (T6) and the read warnings. In-process through run(), except the
-// FIFO strategy.md, which runs the built CLI in a child with a 10 s SIGKILL
-// timer (runDoctor). Synthetic temp books made by init, with hand placement.
+// path (T1 at untracked core-managed paths, T3 at the config, T7 at strategy.md,
+// T4 at every other FILE_MODIFIED, T5 at every FILE_MISSING), the adopt rows
+// unchanged, the step 2a warning (T6) and the read warnings. In-process through
+// run(), except the FIFO strategy.md, which runs the built CLI in a child with a
+// 10 s SIGKILL timer (runDoctor). Synthetic temp books made by init, with hand placement.
 import {
   chmodSync,
   mkdirSync,
@@ -29,6 +29,7 @@ import {
   T4,
   T5,
   T6,
+  T7,
 } from "../helpers/cap097.js";
 import {
   DOCTOR_TIMEOUT_MS,
@@ -146,7 +147,7 @@ describe("criterion 2: FILE_MODIFIED by path", () => {
     ]);
   });
 
-  it("a ledgered strategy.md that is now a FIFO: T4, and doctor answers within 10 s", () => {
+  it("a ledgered strategy.md that is now a FIFO: T7, and doctor answers within 10 s", () => {
     const root = makeBook();
     testWrite(root, { "strategy.md": "# strategy\n" });
     unlinkSync(path.join(root, "strategy.md"));
@@ -159,7 +160,7 @@ describe("criterion 2: FILE_MODIFIED by path", () => {
         code: "FILE_MODIFIED",
         message: "the ledgered path is not a regular file",
         file: "strategy.md",
-        hint: T4,
+        hint: T7,
       },
     ]);
   }, 30_000);
