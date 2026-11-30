@@ -169,10 +169,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: software-engineer-senior, since: 2026-11-30)
+## In Development (WIP 0/3)
 
-## In Review (WIP 2/3)
+## In Review (WIP 3/3)
+- [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-11-30)
 - [CAP-034] Kit charter and five M0 role files  (owner: QE/E2E, since: 2026-11-30)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Security/NFR, since: 2026-11-30)
 
