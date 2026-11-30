@@ -8,13 +8,15 @@
 // (n + 1 is over the budget or over the byte bound). The counts are affine in n
 // only for large n (the double-quote weight starts at 128 characters), so the
 // slope comes from two large sample points and the boundary is then checked on
-// the full texts. A child under --max-old-space-size=1536 with a 10 s SIGKILL
-// timer, one at a time, runs the full parseBook from dist (every pass, and toJS
-// for an accepted shape) and must exit normally with the pinned result. maxRSS
-// and wall time are logged, never asserted. Never skipped: it runs on every CI
-// leg, and a yaml or Node upgrade re-runs it. A heap abort or a kill on any leg
-// stops the ticket for the Architect; no weight, budget, shape or timer is
-// loosened.
+// the full texts. A child under --max-old-space-size=1536, one at a time, runs
+// the full parseBook from dist (every pass, and toJS for an accepted shape) and
+// must exit normally with the pinned result. Its SIGKILL timer, KILL_MS, is a
+// 120 s safety kill, wall recorded, not asserted (gf-arch72): it ends a hung
+// child, it is not a CPU or wall bound. maxRSS and wall time are logged, never
+// asserted. This is a heavy file (vitest.config.ts HEAVY_TEST_FILES). Never
+// skipped: it runs on every CI leg, and a yaml or Node upgrade re-runs it. A
+// heap abort or a kill on any leg stops the ticket for the Architect; no
+// weight, budget or shape is loosened.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,6 +28,8 @@ import { PARSE_WORK_MAX, parseWork } from "../../../src/core/model/yaml.js";
 const DIST = (rel: string) =>
   pathToFileURL(path.resolve(import.meta.dirname, "../../../dist", rel)).href;
 const BYTES_MAX = 16777216;
+/** 120 s safety kill, wall recorded, not asserted (gf-arch72). */
+const KILL_MS = 120_000;
 const INVALID = "the file is not valid YAML";
 const ALIASES = "YAML aliases (*name) are not allowed";
 const TAGS = "explicit YAML tags are not allowed";
@@ -204,14 +208,14 @@ function runChild(
     ],
     {
       encoding: "utf8",
-      timeout: 10_000,
+      timeout: KILL_MS,
       killSignal: "SIGKILL",
       maxBuffer: 1 << 20,
     },
   );
   const where = `shape ${arg.shape}, n ${String(arg.n)}, ${String(bytes)} bytes, node ${process.version} ${process.platform}`;
   // SIGABRT or exit 134 with "heap out of memory" is the stop rule (the
-  // Architect); SIGKILL is the 10 s timer or the OS.
+  // Architect); SIGKILL is the 120 s safety kill or the OS.
   const fault = `${where}: status ${String(child.status)}, signal ${String(child.signal)}, stderr ${child.stderr.slice(-2000)}`;
   expect(child.signal, fault).toBeNull();
   expect(child.status, fault).toBe(0);
@@ -284,7 +288,8 @@ describe("criteria 7 and B4: every gf-arch65 shape at the budget completes under
       expect(runChild({ shape, n }, bytes, (s) => void annotate(s))).toEqual(
         want,
       );
-    }, 60_000);
+      // timeout: one parse child (KILL_MS) + 60 s for the parent's work
+    }, 180_000);
   }
 
   it("the writer's cash builder at the budget: the full parseBook accepts it", ({
@@ -328,5 +333,6 @@ describe("criteria 7 and B4: every gf-arch65 shape at the budget completes under
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 300_000);
+    // timeout: the 240 s builder child + one parse child (KILL_MS) + 60 s
+  }, 420_000);
 });

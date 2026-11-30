@@ -1,8 +1,10 @@
 // CAP-103 criteria 2, 6 and B3: parseBook's outcomes on large texts (ADR-0001
 // "YAML parse work (P4)", P4b parts a to f, gf-arch65; NFR-15, NFR-10). Every
 // parse of a large text runs from dist in a child under
-// --max-old-space-size=1536 with a 10 s SIGKILL timer, one child at a time
-// (Security/NFR C3); the worker only counts (the Lexer, no CST, no nodes). Each
+// --max-old-space-size=1536, one child at a time (Security/NFR C3), with a
+// 120 s safety kill, wall recorded, not asserted (gf-arch72: KILL_MS ends a hung
+// child; it is not a CPU or wall bound). This is a heavy file (vitest.config.ts
+// HEAVY_TEST_FILES). The worker only counts (the Lexer, no CST, no nodes). Each
 // child builds its text from the shape source below and reports the byte length
 // it built. A child passes only when it exits normally (signal null, status 0)
 // with the same byte length and the pinned literal result. maxRSS and wall time
@@ -27,6 +29,8 @@ const P4_STORED =
 const HINT_MODIFIED =
   "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted";
 const INVALID = "the file is not valid YAML";
+/** 120 s safety kill, wall recorded, not asserted (gf-arch72). */
+const KILL_MS = 120_000;
 const ALIASES = "YAML aliases (*name) are not allowed";
 
 // One-line builders. The children get the same functions as source text.
@@ -104,7 +108,7 @@ function run(
     { encoding: "utf8", timeout, killSignal: "SIGKILL", maxBuffer: 1 << 20 },
   );
   // SIGABRT or exit 134 with "heap out of memory" is a heap abort; SIGKILL is
-  // the timer or the OS.
+  // the timer (the 120 s safety kill for a parse child) or the OS.
   const fault = `${JSON.stringify(arg)}, node ${process.version} ${process.platform}: status ${String(child.status)}, signal ${String(child.signal)}, stderr ${child.stderr.slice(-2000)}`;
   expect(child.signal, fault).toBeNull();
   expect(child.status, fault).toBe(0);
@@ -114,14 +118,14 @@ function run(
   };
 }
 
-/** One parseBook in a 1536 MiB child with a 10 s SIGKILL timer. */
+/** One parseBook in a 1536 MiB child with the 120 s safety kill. */
 function parseInChild(
   shape: string,
   n: number,
   log: (s: string) => void,
 ): unknown {
   const bytes = Buffer.byteLength((SHAPES[shape] as (n: number) => string)(n));
-  const { out, fault } = run(PARSE_CHILD, { shape, n }, 1536, 10_000);
+  const { out, fault } = run(PARSE_CHILD, { shape, n }, 1536, KILL_MS);
   const where = `CAP-103 child ${shape} n ${String(n)} (${String(bytes)} bytes): maxRSS ${String(out.maxRssMiB)} MiB, wall ${String(out.wallMs)} ms`;
   log(where);
   console.log(where);
@@ -163,7 +167,8 @@ describe("criterion 2: a flow list of aliases at the budget", () => {
     expect(parseWork(build(n - 1), Number.POSITIVE_INFINITY)).toBe(
       count(n - 1),
     );
-  }, 120_000);
+    // timeout: two parse children (2 x KILL_MS) + 60 s
+  }, 300_000);
 });
 
 describe("criterion 6: the 1 MiB stray ] inputs are refused, never aborted (Security/NFR C3)", () => {
@@ -187,7 +192,8 @@ describe("criterion 6: the 1 MiB stray ] inputs are refused, never aborted (Secu
         reason: INVALID,
         line: 1,
       });
-    }, 60_000);
+      // timeout: one parse child (KILL_MS) + 60 s
+    }, 180_000);
   }
 });
 
@@ -332,7 +338,7 @@ describe("B3: what b to e newly refuse, at the smallest size over the budget", (
         READ_CHILD,
         { root, id: built.id },
         1536,
-        10_000,
+        KILL_MS,
       );
       const where = `CAP-103 read child ${c.shape} n ${String(n)} (${String(built.bytes)} bytes): maxRSS ${String(out.maxRssMiB)} MiB, wall ${String(out.wallMs)} ms`;
       log(where);
@@ -352,6 +358,8 @@ describe("B3: what b to e newly refuse, at the smallest size over the budget", (
       expect(parseWork(build(n - 1), Number.POSITIVE_INFINITY)).toBe(
         c.count(n - 1),
       );
-    }, 180_000);
+      // timeout: a parse child and a read child (2 x KILL_MS), the 60 s
+      // builder child, + 60 s
+    }, 360_000);
   }
 });
