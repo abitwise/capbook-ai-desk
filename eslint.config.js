@@ -80,13 +80,16 @@ const coreProperties = [
     message:
       "Clock, randomness, env, argv and cwd are read only in src/cli and passed in (ADR-0002).",
   })),
-  ...["localeCompare", "toLocaleString", "toLocaleDateString"].map(
-    (property) => ({
-      property,
-      message:
-        "Locale-dependent; use byCodeUnit or explicit formatting (ADR-0002).",
-    }),
-  ),
+  ...[
+    "localeCompare",
+    "toLocaleString",
+    "toLocaleDateString",
+    "toLocaleTimeString",
+  ].map((property) => ({
+    property,
+    message:
+      "Locale-dependent; use byCodeUnit or explicit formatting (ADR-0002).",
+  })),
   ...[
     ["process", "getBuiltinModule"],
     ["process", "binding"],
@@ -174,6 +177,13 @@ const coreSyntax = [
       ":matches(ClassDeclaration, ClassExpression)[superClass.type='Identifier'][superClass.name='Date']",
     message:
       "No Date subclass in src/core; its constructor reads the clock under another name (ADR-0002 rule 1, gf-arch63, NFR-01).",
+  },
+  // A type wrapper on a literal key hides it from the key-reading bans.
+  {
+    selector:
+      "MemberExpression[computed=true][property.type=/^(TSAsExpression|TSSatisfiesExpression|TSTypeAssertion|TSNonNullExpression)$/]:matches([object.type='Identifier'][object.name=/^(Date|Math|Atomics|WeakRef|FinalizationRegistry)$/], :has(:matches(TSAsExpression, TSSatisfiesExpression, TSTypeAssertion, TSNonNullExpression):matches([expression.value=/^(localeCompare|toLocaleString|toLocaleDateString|toLocaleTimeString)$/], [expression.quasis.length=1][expression.quasis.0.value.cooked=/^(localeCompare|toLocaleString|toLocaleDateString|toLocaleTimeString)$/])))",
+    message:
+      "No type-wrapped key on Date, Math, Atomics, WeakRef or FinalizationRegistry, and no type-wrapped locale method key, in src/core; it hides the clock, randomness, timer, call and locale bans (ADR-0002 rule 1, gf-arch66, NFR-01).",
   },
 ];
 
