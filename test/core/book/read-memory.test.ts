@@ -83,7 +83,12 @@ it(
     };
     expect(seen.ok).toBe(true);
     expect(seen.length).toBe(SIZE);
-    expect(seen.rise).toBeGreaterThanOrEqual(SIZE);
+    // Sanity floor: the read did hold the file. The floor sits a page under
+    // SIZE because rise is peak minus a base taken before the read, and a few
+    // small ArrayBuffers alive at the base (Node's own, not the file's) can be
+    // collected by a GC during the read; under load the rise was measured
+    // 35 bytes short of SIZE (QE G1). The claim is the 1.5x ceiling below.
+    expect(seen.rise).toBeGreaterThanOrEqual(SIZE - 4096);
     expect(seen.rise).toBeLessThan(1.5 * SIZE);
   },
 );
