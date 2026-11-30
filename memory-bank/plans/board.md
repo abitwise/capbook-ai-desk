@@ -15,7 +15,7 @@ _Updated: 2026-11-30 by BA/PM
 
   HEADINGS. A column heading is an H2 whose suffix is one of exactly THREE forms:
 
-    ## In Development (WIP -1/3)         limited   — live count left, config limit right
+    ## In Development (WIP 1/3)         limited   — live count left, config limit right
     ## Backlog (WIP unlimited)          unlimited
     ## Blocked (visible, time-tracked)  blocked   — this exact name, and no WIP limit
 
