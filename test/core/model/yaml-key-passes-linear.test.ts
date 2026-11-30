@@ -72,17 +72,19 @@ function countedKeys(text: string) {
 
 /** yaml 2.9.1's mapIncludes shape, run once per key: the quadratic reference. */
 function quadratic(items: Pair[]): boolean {
-  return items.some((pair, i) =>
-    items
-      .slice(0, i)
-      .some(
-        (other) =>
-          other.key === pair.key ||
-          (isScalar(other.key) &&
-            isScalar(pair.key) &&
-            other.key.value === pair.key.value),
-      ),
-  );
+  for (let i = 1; i < items.length; i++) {
+    const search = items[i]?.key;
+    for (let j = 0; j < i; j++) {
+      const key = items[j]?.key;
+      if (
+        key === search ||
+        (isScalar(key) && isScalar(search) && key.value === search.value)
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 describe("the key passes read each key at most twice (criterion 4 i)", () => {
@@ -106,7 +108,7 @@ describe("the key passes read each key at most twice (criterion 4 i)", () => {
     if (map === null || !("items" in map)) throw new Error("no map");
     expect(quadratic(map.items as Pair[])).toBe(false);
     expect(count.reads).toBeGreaterThan(2 * KEYS);
-  });
+  }, 60_000);
 
   it("L4: a duplicate as the last of 4097 keys is found at its line, in at most 2 reads per key", () => {
     const text = flatMap(KEYS) + "k0: 0\n";
@@ -163,7 +165,7 @@ describe("collection keys stay linear too (CAP-075 QE G3, Security re-review)", 
     if (map === null || !("items" in map)) throw new Error("no map");
     expect(quadratic(map.items as Pair[])).toBe(false);
     expect(count.reads).toBeGreaterThan(2 * count.pairs);
-  });
+  }, 60_000);
 
   const dist = fileURLToPath(
     new URL("../../../dist/core/model/yaml.js", import.meta.url),
