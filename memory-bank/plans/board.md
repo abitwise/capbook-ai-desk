@@ -171,7 +171,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Software Engineer, since: 2026-11-30)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Software Engineer, since: 2026-11-30)
 
 ## In Review (WIP 0/3)
 
@@ -208,7 +209,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: Orchestrator, since: 2026-11-29)
 
 ## Blocked (visible, time-tracked)
-- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-29)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Orchestrator, since: 2026-11-29)
 
 ## Conventions

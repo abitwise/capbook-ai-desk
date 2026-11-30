@@ -22,3 +22,4 @@
 | 2026-11-29T21:23:41.714Z | observation | qe-e2e | high |  | # CAP-075 QE re-check 3 (cap-075-qe3): PASS |
 | 2026-11-29T22:40:09.027Z | decision | security-nfr | high |  | # CAP-075 Security/NFR review (cap-075-sec): BLOCKED on one owner decision (R1, HIGH) |
 | 2026-11-29T22:40:56.094Z | decision | orchestrator | high |  | CAP-075 after Security (note 43a36607, BLOCKED on an owner ruling), 2026-11-29. The CAP-075 diff itself has no defect: criteria 1-8 hold, alias expansion is impossible, and no refusal leaks file text. |
+| 2026-11-30T08:33:18.752Z | decision | tech-lead | high |  | # CAP-075 Tech Lead re-plan (cap-075-tl4): K1 replaces the key-anchor pass |
