@@ -27,6 +27,15 @@ const FORMS: readonly RegExp[] = [
   /\.only\./,
   /\.todo\(/,
   /\b(?:xit|xtest|xdescribe|fit|fdescribe)\(/,
+  // QE CAP-095: forms the six call patterns miss. A bare property access (an alias, a
+  // spaced call, or a call head whose parenthesis is on the next line).
+  /\.(?:skip|skipIf|only|todo)(?:\s+\(|\s*[;,)\]}]|\s*$)/,
+  // A computed access with a string key.
+  /\[\s*["'`](?:skip|skipIf|only|todo)["'`]\s*\]/,
+  // A test options object that sets the flag to true.
+  /\b(?:skip|only|todo)\s*:\s*true\b/,
+  // The test context's skip taken out by destructuring (a parameter or a const).
+  /\{\s*(?:[\w$]+\s*,\s*)*skip\s*(?:,\s*[\w$]+\s*)*\}\s*(?:\)|=(?!=)|:)/,
 ];
 const SCRIPT = /\.(?:ts|mts|cts|js|mjs|cjs)$/;
 
@@ -55,6 +64,11 @@ function scanTree(dir: string, label: string): string[] {
 const D = ".";
 const X = "x";
 const F = "f";
+const Q = '"';
+const S = "'";
+const B = "`";
+const C = ":";
+const K = "skip";
 const planted: readonly string[] = [
   `it${D}skip("a", f)`,
   `describe${D}skip("a", f)`,
@@ -72,6 +86,25 @@ const planted: readonly string[] = [
   `${F}describe("a", f)`,
   ` ${F}it("a", f)`,
   `(${F}it("a", f)`,
+  // QE CAP-095 additions.
+  `test${D}skip${D}for([1])("a", f)`,
+  `it${D}concurrent${D}skip("a", f)`,
+  `describe${D}skip${D}each([1])("a", f)`,
+  `it${D}skip ("a", f)`,
+  `const s = it${D}skip;`,
+  `wrap(it${D}only)`,
+  `[it${D}todo, it]`,
+  `it${D}skip`,
+  `it[${Q}skip${Q}]("a", f)`,
+  `it[${S}only${S}]("a", f)`,
+  `it[${B}todo${B}]("a")`,
+  `it("a", { skip${C} true }, f)`,
+  `describe("a", { only${C} true }, f)`,
+  `it("a", { todo${C} true })`,
+  `it("a", ({ ${K} }) => ${K}())`,
+  `it("a", async ({ expect, ${K} }) => {`,
+  `it("a", ({ ${K} }: TestContext) => {`,
+  `const { ${K} } = ctx;`,
 ];
 
 describe("no skipped, only or todo test under test/", () => {
@@ -90,6 +123,13 @@ describe("no skipped, only or todo test under test/", () => {
     "expect(a).toFit(b);",
     "onlyIf(c);",
     "const o = { skip: [] };",
+    // QE CAP-095: real option keys and counters on main and the open branches.
+    'skip: phase === "read" ? 1 : 0,',
+    "if (skip > 0) { skip -= 1; }",
+    "const WALK = { skip: [], listOnly: [] };",
+    "walk({ skip: [x] });",
+    "x.skipped;",
+    'it("a", { timeout: 30_000 }, f);',
   ])("the text %s is not reported", (text) => {
     expect(formLines(`ok\n${text}\n`)).toEqual([]);
   });
