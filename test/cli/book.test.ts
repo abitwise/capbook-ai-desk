@@ -154,6 +154,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
     ).toEqual([
       ["init", false, true],
       ["doctor", true, false],
+      ["positions diff", true, false],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
