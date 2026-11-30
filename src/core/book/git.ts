@@ -5,6 +5,7 @@
 // Hooks and signing are the owner's and are never bypassed. Git output is
 // untrusted text and is never echoed.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
 import path from "node:path";
 import { byCodeUnit } from "../model/order.js";
@@ -256,12 +257,15 @@ const GIT_READ_TIMEOUT_MS = 10000;
 
 /**
  * Runs one read-only git call; its stdout bytes, or `{ok: false}` on any
- * failure, with `timedOut` true when the 10 s limit killed it. A subcommand outside the read list is a programming error and throws
- * a fixed TypeError before anything runs.
+ * failure, with `timedOut` true when the 10 s limit killed it. `maxBuffer` is
+ * the output limit, 64 MiB unless one call names its own (rule f step 4). A
+ * subcommand outside the read list is a programming error and throws a fixed
+ * TypeError before anything runs.
  */
 export function gitRead(
   root: string,
   args: readonly string[],
+  maxBuffer: number = GIT_READ_MAX_BUFFER,
 ): { ok: true; bytes: Buffer } | { ok: false; timedOut: boolean } {
   const [sub] = args;
   if (
@@ -284,7 +288,7 @@ export function gitRead(
       {
         cwd: root,
         stdio: ["ignore", "pipe", "pipe"],
-        maxBuffer: GIT_READ_MAX_BUFFER,
+        maxBuffer,
         timeout: GIT_READ_TIMEOUT_MS,
         killSignal: "SIGKILL",
       },
@@ -322,12 +326,18 @@ export type HeadBlob =
   | { state: "other" }
   | { state: "failed" };
 
+type HeadRecord =
+  | { state: "blob"; id: string }
+  | { state: "absent" }
+  | { state: "other" }
+  | { state: "failed" };
+
 /**
- * The bytes HEAD holds at `rel` (book-relative), by `ls-tree` then `cat-file
- * blob <id>`. Only the record whose path bytes equal `rel` counts; a tree or a
- * submodule is "other"; an id that is not hex never reaches cat-file. Never throws.
+ * HEAD's record at `rel` (book-relative), by `ls-tree`. Only the record whose
+ * path bytes equal `rel` counts; a tree or a submodule is "other"; an id that is
+ * not hex is "failed", so it never reaches cat-file. Never throws.
  */
-export function headBlob(root: string, rel: string): HeadBlob {
+function headRecord(root: string, rel: string): HeadRecord {
   const listed = gitRead(root, [
     "ls-tree",
     "-z",
@@ -355,8 +365,65 @@ export function headBlob(root: string, rel: string): HeadBlob {
     }
     if (type !== "blob") return { state: "other" };
     if (!BLOB_ID.test(id)) return { state: "failed" };
-    const blob = gitRead(root, ["cat-file", "blob", id]);
-    return blob.ok ? { state: "blob", bytes: blob.bytes } : { state: "failed" };
+    return { state: "blob", id };
   }
   return { state: "absent" };
+}
+
+/**
+ * The bytes HEAD holds at `rel` (book-relative), by `ls-tree` then `cat-file
+ * blob <id>`. Only the record whose path bytes equal `rel` counts; a tree or a
+ * submodule is "other"; an id that is not hex never reaches cat-file. Never throws.
+ */
+export function headBlob(root: string, rel: string): HeadBlob {
+  const record = headRecord(root, rel);
+  if (record.state !== "blob") return record;
+  const blob = gitRead(root, ["cat-file", "blob", record.id]);
+  return blob.ok ? { state: "blob", bytes: blob.bytes } : { state: "failed" };
+}
+
+/**
+ * How many bytes HEAD's ledger may be longer than the disk ledger before rule f
+ * fails without reading HEAD's blob (ADR-0004 gf-arch52, step 5). Tests override
+ * it through the module; no writer option exists.
+ */
+export const HEAD_LEDGER_SLACK_BYTES = 67108864;
+
+export type HeadLedger =
+  | { state: "absent" }
+  /** HEAD's ledger is a byte prefix of the disk ledger; its bytes were not read. */
+  | { state: "prefix" }
+  | { state: "blob"; bytes: Buffer }
+  /** HEAD's ledger is more than `slack` bytes longer than the disk ledger. */
+  | { state: "too-short" }
+  | { state: "other" }
+  | { state: "failed" };
+
+/**
+ * Rule f's view of HEAD's ledger (ADR-0004 gf-arch52 steps 1 to 5): ls-tree;
+ * `cat-file -s`; the prefix proof (the git blob id of the disk's first N bytes
+ * equals HEAD's id, SHA-1 for 40 hex, SHA-256 for 64); else the blob, read with
+ * an output limit of N + 1, when N is at most the disk length plus `slack`;
+ * else too-short. Any failed or timed-out read is "failed". Never throws.
+ */
+export function headLedger(
+  root: string,
+  disk: Uint8Array,
+  slack: number,
+): HeadLedger {
+  const record = headRecord(root, LEDGER_FILE);
+  if (record.state !== "blob") return record;
+  const sized = gitRead(root, ["cat-file", "-s", record.id]);
+  const size = sized.ok ? parseBlobSize(sized.bytes) : undefined;
+  if (size === undefined) return { state: "failed" };
+  if (size <= disk.length) {
+    const id = createHash(record.id.length === 40 ? "sha1" : "sha256")
+      .update(`blob ${String(size)}\u{0}`)
+      .update(disk.subarray(0, size))
+      .digest("hex");
+    if (id === record.id) return { state: "prefix" };
+  }
+  if (size > disk.length + slack) return { state: "too-short" };
+  const blob = gitRead(root, ["cat-file", "blob", record.id], size + 1);
+  return blob.ok ? { state: "blob", bytes: blob.bytes } : { state: "failed" };
 }

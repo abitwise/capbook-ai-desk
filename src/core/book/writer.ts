@@ -24,6 +24,7 @@ import {
   type ApprovalItem,
 } from "./approval.js";
 import { loadConfig, type Config } from "./config.js";
+import { outOfBandScan } from "./doctor.js";
 import { commitBook } from "./git.js";
 import {
   appendEntry,
@@ -38,6 +39,7 @@ import {
 import { releaseLock, takeLock } from "./lock.js";
 import { notABook } from "./open.js";
 import { pathProblems } from "./paths.js";
+import { stripFinding } from "./scan.js";
 
 /** M0 profiles; M2 adds `monitor` and the design 10.4 path table. */
 export type Profile = "interactive" | "readonly";
@@ -271,6 +273,13 @@ export type BuildOrUnchanged = (
   config: Config,
 ) => ChangeSet | { errors: Errors } | { unchanged: Problem<WarningCode> };
 
+/** The one warning of a write refused at step 2a (ADR-0011 gf-arch52 Q1). */
+export const OUT_OF_BAND_PENDING: Problem<WarningCode> = {
+  code: "OUT_OF_BAND_PENDING",
+  message: "nothing was written: changes made outside capdesk are pending",
+  hint: "run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again",
+};
+
 /** The warning for a change equal to the head: nothing is written. CAP-010 reuses it. */
 export const NO_CHANGE: Problem<WarningCode> = {
   code: "NO_CHANGE",
@@ -302,7 +311,19 @@ function onLockedBook<R>(
   if (!locked.ok) return { ok: false, errors: locked.errors, warnings: [] };
   const { warnings } = locked;
   try {
-    // CAP-009 inserts ADR-0011 step 2a (the out-of-band scan) here.
+    // Step 2a (ADR-0011 gf-arch24, gf-arch52 Q1): the doctor scan. Any blocking
+    // finding refuses the write, in doctor's order with no cap; a git failure
+    // never refuses (rule f is skipped).
+    const [pending, ...more] = outOfBandScan(root)
+      .findings.filter((f) => f.blocking)
+      .map(stripFinding);
+    if (pending !== undefined) {
+      return {
+        ok: false,
+        errors: [pending, ...more],
+        warnings: [...warnings, OUT_OF_BAND_PENDING],
+      };
+    }
     const loaded = loadConfig(root);
     if (!loaded.ok) return { ok: false, errors: loaded.errors, warnings };
     // Group 4 (ADR-0026 gf-arch13): the approval check, before the build. It
