@@ -7,27 +7,45 @@ import { lstatSync } from "node:fs";
 import path from "node:path";
 import type { Errors } from "../result.js";
 import { LEDGER_FILE } from "./paths.js";
+import { errnoOf } from "./read.js";
 
 const BOOK_DIR = path.posix.dirname(LEDGER_FILE);
 
-/** NOT_A_BOOK naming `dir` (the caller's own argv), or undefined for a book. */
-export function notABook(dir: string): Errors | undefined {
-  let isBook = false;
-  try {
-    isBook =
-      lstatSync(path.join(dir, BOOK_DIR)).isDirectory() &&
-      lstatSync(path.join(dir, LEDGER_FILE)).isFile();
-  } catch {
-    // missing dir, .capdesk or ledger: not a book
+/**
+ * The refusal both forms of the book check give (ADR-0026 gf-arch53). An
+ * absence (no errno, ENOENT, ENOTDIR, or an entry of the wrong type) is
+ * `not a book: <dir>`. Any other lstat failure names its errno and does not
+ * send the owner to `init`. No text from Node's error is used (NFR-14).
+ */
+function refusal(dir: string, errno?: string): Errors {
+  if (errno === undefined || errno === "ENOENT" || errno === "ENOTDIR") {
+    return [
+      {
+        code: "NOT_A_BOOK",
+        message: `not a book: ${dir}`,
+        hint: "run capdesk init there, or pass --book <dir>",
+      },
+    ];
   }
-  if (isBook) return undefined;
   return [
     {
       code: "NOT_A_BOOK",
-      message: `not a book: ${dir}`,
-      hint: "run capdesk init there, or pass --book <dir>",
+      message: `cannot check for a book (${errno}): ${dir}`,
+      hint: "check that the directory and its .capdesk folder can be searched, then run the command again",
     },
   ];
+}
+
+/** NOT_A_BOOK naming `dir` (the caller's own argv), or undefined for a book. */
+export function notABook(dir: string): Errors | undefined {
+  try {
+    if (!lstatSync(path.join(dir, BOOK_DIR)).isDirectory()) return refusal(dir);
+    if (!lstatSync(path.join(dir, LEDGER_FILE)).isFile()) return refusal(dir);
+  } catch (err) {
+    // A failed lstat of .capdesk or the ledger (ADR-0026 gf-arch53).
+    return refusal(dir, errnoOf(err));
+  }
+  return undefined;
 }
 
 /**
@@ -40,14 +58,8 @@ export function notABookEntry(dir: string): Errors | undefined {
   try {
     lstatSync(path.join(dir, LEDGER_FILE));
     return undefined;
-  } catch {
-    // Same message and hint as notABook.
-    return [
-      {
-        code: "NOT_A_BOOK",
-        message: `not a book: ${dir}`,
-        hint: "run capdesk init there, or pass --book <dir>",
-      },
-    ];
+  } catch (err) {
+    // Same message and hint as notABook (ADR-0026 gf-arch53).
+    return refusal(dir, errnoOf(err));
   }
 }
