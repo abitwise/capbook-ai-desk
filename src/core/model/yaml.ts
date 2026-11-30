@@ -5,6 +5,7 @@ import {
   parseDocument,
   stringify,
   visit,
+  type Document,
   type Node,
 } from "yaml";
 import { replaceEscapeSet } from "./escape.js";
@@ -52,7 +53,7 @@ export function stringifyBook(value: unknown): string {
 const BOOK_PARSE_OPTIONS = Object.freeze({
   schema: "core",
   version: "1.2",
-  uniqueKeys: true,
+  uniqueKeys: false, // parseBook's own linear pass: ADR-0001 "YAML duplicate keys (R2)"
   merge: false,
 } as const);
 
@@ -62,7 +63,6 @@ export type ParseBookResult =
   | { ok: false; reason: string; line?: number };
 
 const REASONS: Record<string, string> = {
-  DUPLICATE_KEY: "a key appears twice in one map",
   MULTIPLE_DOCS: "the file holds more than one YAML document",
   TAG_RESOLVE_FAILED: "explicit YAML tags are not allowed",
 };
@@ -76,6 +76,9 @@ const REASONS: Record<string, string> = {
  * (`*name`) fails, naming its line, before `toJS`, so nothing is expanded
  * (ADR-0001 "YAML aliases", gf-arch42 and gf-arch43). Then any map key that is a
  * list or map fails, naming the key's line (ADR-0001 "YAML map keys", K1). A
+ * key that appears twice in one map (checked after any parser error or warning,
+ * before tags) and two keys of one map that read as the same JS key (after K1)
+ * fail, naming the key's line, in the order of ADR-0001 "YAML pass order". A
  * stack overflow anywhere in the parse is refused with `the file is not valid
  * YAML` and no line; any other error propagates.
  */
@@ -104,6 +107,11 @@ function parseBookPasses(text: string): ParseBookResult {
     return line === undefined
       ? { ok: false, reason }
       : { ok: false, reason, line };
+  }
+  // ADR-0001 "YAML pass order" step 4 (R2): yaml's own check is quadratic.
+  const duplicate = firstDuplicateKey(doc);
+  if (duplicate !== undefined) {
+    return refuseAt("a key appears twice in one map", duplicate, lineCounter);
   }
   let refused: { reason: string; node: Node } | undefined;
   visit(doc, {
@@ -182,5 +190,93 @@ function parseBookPasses(text: string): ParseBookResult {
       ? { ok: false, reason }
       : { ok: false, reason, line: lineCounter.linePos(offset).line };
   }
+  // Step 9 (K2): toJS would keep one of two such keys and drop the other.
+  const clash = firstJsKeyClash(doc);
+  if (clash !== undefined) {
+    return refuseAt(
+      "two keys in one map read as the same key",
+      clash,
+      lineCounter,
+    );
+  }
   return { ok: true, value: doc.toJS() };
+}
+
+function refuseAt(
+  reason: string,
+  node: Node,
+  lineCounter: LineCounter,
+): ParseBookResult {
+  const offset = node.range?.[0];
+  return offset === undefined
+    ? { ok: false, reason }
+    : { ok: false, reason, line: lineCounter.linePos(offset).line };
+}
+
+/**
+ * The first clash in document order: per map, the first scalar key whose id is
+ * already taken by an earlier key of the same map, and of those the one with
+ * the smallest offset. Each key value is read once; one map's ids are held at a
+ * time and nothing outlives the visit but the result (ADR-0001, NFR-15). An id
+ * of undefined equals nothing; a key that is not a scalar equals nothing.
+ */
+function firstClash(
+  doc: Document,
+  idOf: (value: unknown) => unknown,
+): Node | undefined {
+  let first: Node | undefined;
+  visit(doc, {
+    Map(_, map) {
+      if (map.items.length < 2) return;
+      const seen = new Set<unknown>();
+      for (const pair of map.items) {
+        const key = pair.key;
+        if (!isScalar(key)) continue;
+        const id = idOf(key.value);
+        if (id === undefined) continue;
+        if (seen.has(id)) {
+          if (
+            first === undefined ||
+            (key.range?.[0] ?? 0) < (first.range?.[0] ?? 0)
+          ) {
+            first = key;
+          }
+          break;
+        }
+        seen.add(id);
+      }
+    },
+  });
+  return first;
+}
+
+/**
+ * Step 4 (R2), yaml 2.9.1's `mapIncludes` in linear time: two scalar keys of one
+ * map are equal when their values are `===` (a Set's SameValueZero, with NaN
+ * equal to nothing). Exported for the linearity test only; not in src/index.ts.
+ */
+export function firstDuplicateKey(doc: Document): Node | undefined {
+  return firstClash(doc, (v) =>
+    typeof v === "number" && Number.isNaN(v) ? undefined : v,
+  );
+}
+
+/**
+ * Step 9 (K2): two scalar keys of one map clash when they read as the same JS
+ * key, yaml's `stringifyKey` for a scalar (null reads as ""). Exported for the
+ * linearity test only; not in src/index.ts.
+ */
+export function firstJsKeyClash(doc: Document): Node | undefined {
+  return firstClash(doc, (v) => {
+    if (v === null) return "";
+    if (typeof v === "string") return v;
+    if (
+      typeof v === "number" ||
+      typeof v === "boolean" ||
+      typeof v === "bigint"
+    ) {
+      return String(v);
+    }
+    return undefined;
+  });
 }
