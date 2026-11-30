@@ -233,7 +233,7 @@ describe("criteria 1 and 8: adopting an edited strategy.md", () => {
     );
     expect(r.code).toBe(0);
     expect(r.stdout).toBe(
-      `adopted 1 path in ledger entry ${String(n + 1)}\n  strategy.md\n`,
+      `adopted 1 path in ledger entry ${String(n + 1)}\n  path: strategy.md\n`,
     );
     expect(r.stderr).toBe("");
   });

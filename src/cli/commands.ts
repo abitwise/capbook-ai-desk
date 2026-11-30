@@ -187,7 +187,7 @@ export const ledgerAdoptCommand: CommandSpec = {
     const adopted = Array.isArray(result.data.adopted)
       ? result.data.adopted.map(String)
       : [];
-    return `adopted ${String(adopted.length)} ${adopted.length === 1 ? "path" : "paths"} in ledger entry ${String(result.data.seq)}\n${adopted.map((p) => `  ${escapeValue(p)}\n`).join("")}`;
+    return `adopted ${String(adopted.length)} ${adopted.length === 1 ? "path" : "paths"} in ledger entry ${String(result.data.seq)}\n${adopted.map((p) => `  path: ${escapeValue(p)}\n`).join("")}`;
   },
 };
 
