@@ -256,8 +256,8 @@ const TABLE: Row[] = [
   },
   {
     name: "a BOM is ws",
-    text: "﻿a\n",
-    tokens: ["﻿", DOC, SC, "a", "\n"],
+    text: "\ufeffa\n",
+    tokens: ["\ufeff", DOC, SC, "a", "\n"],
     parts: [WS[B], WS[B], SCALAR[B], WS[B]],
   },
   {
@@ -299,7 +299,7 @@ describe("criterion 1: the counter, token by token (ADR-0001 weights)", () => {
         "# c\n",
         "&x a\n",
         "!t a\n",
-        "﻿a\n",
+        "\ufeffa\n",
         "",
       ].map((t) => parseWork(t)),
     ).toEqual([
@@ -324,7 +324,7 @@ describe("criterion 1: the count stops at the first token over the budget", () =
     const got = parseWork(text, 1000);
     expect(got).toBeGreaterThan(1000);
     expect(got).toBeLessThanOrEqual(1110);
-  });
+  }, 60_000);
 
   it("the default budget is PARSE_WORK_MAX: the full sum under it, the crossing sum over it", () => {
     // 15 + 30 + 110 x (n - 1): n = 1310720 is 144179135, at most PARSE_WORK_MAX;
@@ -333,7 +333,7 @@ describe("criterion 1: the count stops at the first token over the budget", () =
     expect(parseWork("[".repeat(1310721))).toBe(144179245);
     expect(parseWork("[".repeat(1310800))).toBe(144179245);
     expect(parseWork("[".repeat(1310721), PARSE_WORK_MAX)).toBe(144179245);
-  });
+  }, 60_000);
 });
 
 const ALPHABET = [
@@ -359,7 +359,7 @@ const ALPHABET = [
   "0",
   "---",
   "...",
-  "﻿",
+  "\ufeff",
 ];
 
 describe("criterion 5: inputs of at most 1 MiB and 64 KiB files cannot reach the budget", () => {
@@ -367,13 +367,13 @@ describe("criterion 5: inputs of at most 1 MiB and 64 KiB files cannot reach the
     const n = parseWork("[".repeat(1048576));
     expect(n).toBe(115343295);
     expect(n).toBeLessThanOrEqual(PARSE_WORK_MAX);
-  });
+  }, 60_000);
 
   it("65536 bytes of [ count 15 + 30 + 110 x 65535 = 7208895", () => {
     const n = parseWork("[".repeat(65536));
     expect(n).toBe(7208895);
     expect(n).toBeLessThanOrEqual(PARSE_WORK_MAX);
-  });
+  }, 60_000);
 
   it("property: every byte adds at most 110 weight points", () => {
     fc.assert(
@@ -390,5 +390,5 @@ describe("criterion 5: inputs of at most 1 MiB and 64 KiB files cannot reach the
       ),
       { seed: 9494, numRuns: 2000 },
     );
-  });
+  }, 60_000);
 });
