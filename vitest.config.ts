@@ -21,7 +21,26 @@ export const HEAVY_TEST_FILES = [
 
 // Git in book tests (CAP-007) ignores the developer's global and system
 // config (signing, hooksPath, templateDir, identity), so results match CI.
-const ENV = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+//
+// CAP-113 (gf-arch78 section 2, signed by the Tech Lead, no owner item). Two more
+// pins of the environment the tests were written in:
+// - Class A: typescript-eslint infers single-run mode on a hosted runner, and from
+//   the second lint of one file path it builds a program with default compiler
+//   options (a DOM lib), so the CAP-073 host-global cases stop reporting no-undef.
+//   TSESTREE_SINGLE_RUN=false keeps one parser set-up on every machine.
+// - Class D: git's detached auto-maintenance writes under .git/objects while a
+//   doctor test compares snapshots. GIT_CONFIG_COUNT sets maintenance.auto=false
+//   and gc.auto=0 for every git child; it outranks a book's own .git/config.
+const ENV = {
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+  TSESTREE_SINGLE_RUN: "false",
+  GIT_CONFIG_COUNT: "2",
+  GIT_CONFIG_KEY_0: "maintenance.auto",
+  GIT_CONFIG_VALUE_0: "false",
+  GIT_CONFIG_KEY_1: "gc.auto",
+  GIT_CONFIG_VALUE_1: "0",
+};
 
 export default defineConfig({
   test: {
