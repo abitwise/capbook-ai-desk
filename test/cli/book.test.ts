@@ -167,6 +167,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["policy validate", true, false],
       ["policy show", true, false],
       ["policy set", true, [true, false]],
+      ["instruments set", true, [true, false]],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
@@ -213,6 +214,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       "init",
       "ledger adopt",
       "policy set",
+      "instruments set",
       "test write",
     ]);
     for (const spec of mutates) {

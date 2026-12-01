@@ -111,6 +111,10 @@ const CAP010 = [
   "SLEEVE_IN_USE",
   "EXCESS_LABELS_UNAVAILABLE",
 ];
+// The instrument master writer (CAP-011): ADR-0009 and ADR-0026 gf-arch25 (C4:
+// SLEEVE_UNKNOWN is the instruments set code). One exit-2 error and one warning;
+// VERSION_TOO_LARGE, FILE_* and NO_CHANGE are reused (ADR-0026 gf-arch76).
+const CAP011 = ["SLEEVE_UNKNOWN", "SLEEVES_UNCHECKED"];
 
 interface Row {
   code: string;
@@ -144,7 +148,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes and the 6 CAP-010 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes and the 2 CAP-011 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -154,7 +158,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(64);
+    expect(keys).toHaveLength(66);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -167,6 +171,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP062,
         ...CAP009,
         ...CAP010,
+        ...CAP011,
       ].sort(),
     );
   });
@@ -199,6 +204,39 @@ describe("code registry (criterion 5)", () => {
         },
       ]);
     }
+  });
+
+  it("has the 2 CAP-011 codes with their ADR-0009 kinds and exits, each documented once for instruments set", () => {
+    expect(CAP011).toHaveLength(2);
+    for (const code of CAP011) {
+      const warning = code === "SLEEVES_UNCHECKED";
+      expect(CODES[code as keyof typeof CODES]).toEqual(
+        warning ? { kind: "warning", exit: null } : { kind: "error", exit: 2 },
+      );
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        {
+          code,
+          kind: warning ? "warning" : "error",
+          exit: warning ? "none" : "2",
+        },
+      ]);
+    }
+  });
+
+  it("CAP-011: the VERSION_TOO_LARGE, FILE_MODIFIED and FILE_MISSING rows name instruments set and unknowns.yaml", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    const cell = (code: string) =>
+      (doc.split("\n").find((l) => l.startsWith(`| \`${code}\` `)) ?? "").split(
+        "|",
+      )[4] ?? "";
+    expect(cell("VERSION_TOO_LARGE")).toContain("`instruments set`");
+    expect(cell("FILE_MODIFIED")).toContain("`unknowns.yaml`");
+    expect(cell("FILE_MISSING")).toContain("`unknowns.yaml`");
+    expect(cell("SLEEVE_UNKNOWN")).toContain("`instruments set`");
+    expect(cell("SLEEVES_UNCHECKED")).toContain("`instruments set`");
   });
 
   it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
@@ -297,6 +335,7 @@ describe("code registry (criterion 5)", () => {
       "NO_CHANGE",
       "OUT_OF_BAND_PENDING",
       "EXCESS_LABELS_UNAVAILABLE",
+      "SLEEVES_UNCHECKED",
     ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
     expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);

@@ -3,11 +3,20 @@
 // S4 the rules. A stage that fails ends the check. Under the ADR-0007 gf-arch18
 // cap: the first CHECK_ERRORS_MAX errors in the order built, plus the total.
 // Messages are fixed text; input and book text go in `field` or `data` only.
+// CAP-011: with `--instruments <draft>` (ADR-0009), S1 reads both files and lists
+// every fault, the positional first (ADR-0026 gf-arch15); S4 reads the master,
+// checks the draft as instruments set does (without SLEEVE_UNKNOWN), and runs the
+// rules on the master merged with it.
 import { CHECK_ERRORS_MAX } from "../book/config.js";
 import { readInputFile } from "../book/input-file.js";
 import { decodeUtf8 } from "../book/versions.js";
 import type { ErrorCode, WarningCode } from "../codes.js";
-import { INSTRUMENTS_FILE, readInstruments } from "../instruments/master.js";
+import {
+  INSTRUMENTS_FILE,
+  readInstruments,
+  readMaster,
+} from "../instruments/master.js";
+import { checkInstrumentsInput, mergeMaster } from "../instruments/set.js";
 import { parseBook } from "../model/yaml.js";
 import type { Errors, Problem } from "../result.js";
 import { checkShape, type Policy } from "./schema.js";
@@ -63,18 +72,71 @@ function sumsToOne(values: readonly number[]): boolean {
   return Math.abs(sum - 1) <= SUM_TOLERANCE;
 }
 
+/** The `--instruments <draft>` as read: the argument as given and its bytes. */
+export interface Draft {
+  given: string;
+  bytes: Uint8Array;
+}
+
+/** A master entry for D4 and D5, with the file and index its SLEEVE_IN_USE names. */
+interface Row {
+  id: string;
+  sleeve?: string | null;
+  file: string;
+  index: number;
+}
+
+/**
+ * The master the rules run on: the book's in file order, or (C4, the CAP-011
+ * plan's reading) the book's merged with the draft, in the order it would be
+ * written; a draft entry names the draft and its index, a carried one
+ * instruments.yaml and its index there.
+ */
+function masterRows(
+  root: string,
+  draft: Draft | undefined,
+): Row[] | CheckFailure {
+  if (draft === undefined) {
+    const master = readInstruments(root);
+    if (!master.ok) return capped(master.errors) as CheckFailure;
+    return master.instruments.map((m, index) => ({
+      ...m,
+      file: INSTRUMENTS_FILE,
+      index,
+    }));
+  }
+  const master = readMaster(root);
+  if (!master.ok) return capped(master.errors) as CheckFailure;
+  const checked = checkInstrumentsInput(
+    draft.bytes,
+    draft.given,
+    master.entries,
+    null,
+  );
+  if (!checked.ok) return capped(checked.errors) as CheckFailure;
+  return mergeMaster(master.entries, checked.entries).map((m) => ({
+    id: m.entry.id,
+    sleeve: m.entry.sleeve,
+    file: m.from === "book" ? INSTRUMENTS_FILE : draft.given,
+    index: m.index,
+  }));
+}
+
 /**
  * S4 against the book's instruments.yaml, read first (C5): a fault there is the
- * only error. Then D1 to D5, in rule order, each in document order. Policy-side
- * errors carry `file`, the policy file as given or the stored version's path.
+ * only error. With a draft, the draft's own check comes next, and a fault there
+ * ends the check too. Then D1 to D5, in rule order, each in document order.
+ * Policy-side errors carry `file`, the policy file as given or the stored
+ * version's path.
  */
 export function checkRules(
   root: string,
   policy: Policy,
   file: string,
+  draft?: Draft,
 ): CheckFailure | undefined {
-  const master = readInstruments(root);
-  if (!master.ok) return capped(master.errors);
+  const rows = masterRows(root, draft);
+  if (!Array.isArray(rows)) return rows;
   const errors: Problem<ErrorCode>[] = [];
   const bad = (field: string, message: string) =>
     errors.push({
@@ -108,7 +170,7 @@ export function checkRules(
     }
   });
   // D4: vehicle instruments exist in the master.
-  const ids = new Set(master.instruments.map((m) => m.id));
+  const ids = new Set(rows.map((m) => m.id));
   policy.sleeves.forEach((s, i) => {
     s.vehicles?.forEach((v, j) => {
       if (ids.has(v.instrument)) return;
@@ -123,17 +185,19 @@ export function checkRules(
   });
   // D5: an instrument's sleeve names a sleeve of this policy (C4), master order.
   const pairs: SleeveInUse[] = [];
-  master.instruments.forEach((m, i) => {
-    if (m.sleeve === undefined || firstAt.has(m.sleeve)) return;
+  for (const m of rows) {
+    if (m.sleeve === undefined || m.sleeve === null || firstAt.has(m.sleeve)) {
+      continue;
+    }
     pairs.push({ instrument: m.id, sleeve: m.sleeve });
     errors.push({
       code: "SLEEVE_IN_USE",
       message: "an instrument names a sleeve this policy does not have",
-      file: INSTRUMENTS_FILE,
-      field: `[${i}].sleeve`,
+      file: m.file,
+      field: `[${m.index}].sleeve`,
       hint: "add the sleeve to the policy, or give the instrument a sleeve of this policy",
     });
-  });
+  }
   return capped(errors, pairs);
 }
 
@@ -155,14 +219,37 @@ export function excessWarnings(
     : [];
 }
 
-/** S1 to S4 on a caller's policy file. `given` is the argument as typed. */
+/** A caller's file: the argument as typed and its path resolved by src/cli. */
+export interface InputPath {
+  given: string;
+  absPath: string;
+}
+
+/**
+ * S1 to S4 on a caller's policy file. `given` is the argument as typed. With a
+ * draft, S1 reads both files and lists every fault, the positional first.
+ */
 export function checkPolicyFile(
   root: string,
   given: string,
   absPath: string,
+  instruments?: InputPath,
 ): CheckSuccess | CheckFailure {
   const read = readInputFile(absPath, given);
-  if (!read.ok) return capped([read.error]) as CheckFailure;
+  const other =
+    instruments === undefined
+      ? undefined
+      : readInputFile(instruments.absPath, instruments.given);
+  if (!read.ok || (other !== undefined && !other.ok)) {
+    const faults = [read, other].flatMap((r) =>
+      r === undefined || r.ok ? [] : [r.error],
+    );
+    return capped(faults) as CheckFailure;
+  }
+  const draft =
+    instruments === undefined || other === undefined
+      ? undefined
+      : { given: instruments.given, bytes: other.bytes };
   const malformed = (message: string, line?: number) =>
     capped([
       {
@@ -188,7 +275,7 @@ export function checkPolicyFile(
       shaped.problems.map((p) => ({ ...p, file: given })),
     ) as CheckFailure;
   }
-  const refused = checkRules(root, shaped.policy, given);
+  const refused = checkRules(root, shaped.policy, given, draft);
   if (refused !== undefined) return refused;
   return {
     ok: true,
