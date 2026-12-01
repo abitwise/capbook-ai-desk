@@ -354,6 +354,8 @@ async function evaluate(
       });
     }
   }
+  // The command's own check of the given flag values (CAP-021), after the required flags.
+  usage.push(...(spec.checkFlags?.(values) ?? []));
   const usageErrors = nonEmpty(usage);
   if (usageErrors) return { spec, result: fail(name, asOf, usageErrors) };
 
