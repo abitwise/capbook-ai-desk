@@ -118,6 +118,14 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 - Cadence + WIP: `.grugops/factory.config.json`
 - Trace: index `memory-bank/plans/traceability.md`, one file per ticket in `memory-bank/plans/traceability/`
 
+### Security/NFR findings
+
+Owner rule, 2026-12-01 (note e9d6d0bc).
+
+- **The flow:** a Security/NFR finding goes to the Architect (structure or NFR questions) or the Tech Lead (planning). They plan the fix, and a Software Engineer fixes it.
+- **Where the finding goes:** a finding directly related to the ticket under review goes back with that ticket, which returns to In Development. A finding not directly related gets a new ticket, cut by BA/PM.
+- **Record:** while `human_admission` is `off`, the note tooling cannot admit a `finding` note: it needs a stamp, and an empty or a `human:` stamp is refused (W3). So the finding's text travels in the ticket (Board notes, and the plan or fix section) and in the review's scratch body. The reviewer's hand-back is the record.
+
 ## Safety rules
 
 <!-- claim: C-28-018 -->
