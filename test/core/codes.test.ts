@@ -111,6 +111,10 @@ const CAP010 = [
   "SLEEVE_IN_USE",
   "EXCESS_LABELS_UNAVAILABLE",
 ];
+// The instrument master writer (CAP-011): ADR-0009 and ADR-0026 gf-arch25 (C4:
+// SLEEVE_UNKNOWN is the instruments set code). One exit-2 error and one warning;
+// VERSION_TOO_LARGE, FILE_* and NO_CHANGE are reused (ADR-0026 gf-arch76).
+const CAP011 = ["SLEEVE_UNKNOWN", "SLEEVES_UNCHECKED"];
 
 interface Row {
   code: string;
@@ -199,6 +203,39 @@ describe("code registry (criterion 5)", () => {
         },
       ]);
     }
+  });
+
+  it("has the 2 CAP-011 codes with their ADR-0009 kinds and exits, each documented once for instruments set", () => {
+    expect(CAP011).toHaveLength(2);
+    for (const code of CAP011) {
+      const warning = code === "SLEEVES_UNCHECKED";
+      expect(CODES[code as keyof typeof CODES]).toEqual(
+        warning ? { kind: "warning", exit: null } : { kind: "error", exit: 2 },
+      );
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        {
+          code,
+          kind: warning ? "warning" : "error",
+          exit: warning ? "none" : "2",
+        },
+      ]);
+    }
+  });
+
+  it("CAP-011: the VERSION_TOO_LARGE, FILE_MODIFIED and FILE_MISSING rows name instruments set and unknowns.yaml", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    const cell = (code: string) =>
+      (doc.split("\n").find((l) => l.startsWith(`| \`${code}\` `)) ?? "").split(
+        "|",
+      )[4] ?? "";
+    expect(cell("VERSION_TOO_LARGE")).toContain("`instruments set`");
+    expect(cell("FILE_MODIFIED")).toContain("`unknowns.yaml`");
+    expect(cell("FILE_MISSING")).toContain("`unknowns.yaml`");
+    expect(cell("SLEEVE_UNKNOWN")).toContain("`instruments set`");
+    expect(cell("SLEEVES_UNCHECKED")).toContain("`instruments set`");
   });
 
   it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
