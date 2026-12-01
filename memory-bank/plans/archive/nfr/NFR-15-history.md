@@ -22,3 +22,21 @@ Known-gap sentences replaced:
 Removed from the Source line: `; the title was "at the book read bounds"`.
 
 Struck figure removed: `~~258846~~ (gf-arch65)` (corrected to 258835 rows by gf-arch65).
+
+## Replaced 2026-12-01 (gf-arch82, room for the gf-arch81 prices target, owner W1 note 2c547605; applied by architect-design)
+
+Source line as it stood:
+
+> _Source: CAP-067 Security/NFR R-067-2 (context `cap-067`, note 20261129T181910Z-security-nfr-decision-c0cd5e92) and ADR-0006 gf-arch39 (the 16 MiB bound exists for memory). Added 2026-11-29 by architect-design (gf-arch41). Retitled 2026-11-29 by architect-design (gf-arch50) to match the target as restated under P3 (owner-approved 2026-11-29). Amended 2026-11-30 by architect-design (gf-arch57): P4 option A and K1, owner-approved (context `owner-decisions`, note 020fae18). Amended 2026-11-30 (gf-arch65; applied by ba-pm gf-plan69): Known gap narrowed, not closed; history archived. Amended 2026-12-01 (gf-arch75 path A; gf-arch76 U1; gf-arch80)._
+
+"Why 1536 MiB" bullet as it stood (its 35 per cent figure was superseded by the gf-arch44 cash-rows figure):
+
+> - **Why 1536 MiB:** one parse of a row-shaped 16 MiB version raised the heap by about 1105 to 1124 MiB (gf-arch39; Security R-067-2, Node 26.12.1), so 1536 MiB leaves about 35 per cent headroom for one parse. Pinning the limit makes the test independent of the machine. Node's default heap limit was 4192 MiB on the measuring machine; on smaller machines it is `UNKNOWN - verify`. (gf-arch44) The densest position shape the core writes, cash rows only, has less headroom: its parse of a 16777149-byte version aborts under a 1152 MiB limit and completes under 1280 MiB, so about 17 to 25 per cent.
+
+"Version writers and P1", sentences replaced by `(P1, owner-approved 2026-11-29; ADR-0006 "The write cap")`:
+
+> Without a bound, that version can be any size: a measured parse of a 23615129-byte version took 1662 MiB, over this target (gf-arch39). The owner approved P1, the write cap, on 2026-11-29 (owner decisions, fifteenth set, item 2; ADR-0006 "The write cap", gf-arch39, owner-approved 2026-11-29; amended by architect-design, gf-arch43).
+
+"Verified by", sentence removed:
+
+> It needs more heap per byte than the gf-arch39 short-row shape, which the earlier wording named.
