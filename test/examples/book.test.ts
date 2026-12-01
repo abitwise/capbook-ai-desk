@@ -407,8 +407,9 @@ describe("criterion 5: the README states the designed state, and the hand workin
     expect(max(total("sector"))).toBeLessThanOrEqual(0.29);
     expect(max(total("country"))).toBeLessThanOrEqual(0.49);
     const nonEuro = rows.reduce((a, r) => {
-      const cur = master.get(r.id)?.exposures?.currency ?? {};
-      return a + r.value * (1 - (cur.EUR ?? 0));
+      const cur = master.get(r.id)?.exposures?.currency;
+      // The gap instrument has no exposures, so it adds nothing (the gap is never a guess).
+      return cur === undefined ? a : a + r.value * (1 - (cur.EUR ?? 0));
     }, 0);
     expect(nonEuro / denominator).toBeLessThanOrEqual(0.74);
   });
