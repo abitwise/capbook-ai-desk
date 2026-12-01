@@ -117,6 +117,8 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch70). This answers the CAP-1
 - Consequences, A1 list: N1 (`Buffer.allocUnsafe`) gets a review rule and a grep. The CAP-106 QE shapes join A1-a to A1-c as examples. R4 is corrected (only an ISO date-only string is read as UTC) and its grep limit is stated.
 - Rule 1 (R3 part 2) and Alternatives: the same R4 correction.
 
+Amended 2026-12-01 (Architect/Design, subtask gf-arch78). Rules how `src/core` handles an OS error that Node cannot name (context `ci-red-diag`, QE note 20261201T065659Z-qe-e2e-decision-13e36fb9, class B2). Consequences and Rollback each gain one line, marked "(gf-arch78)". No lint rule changes.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -1214,6 +1216,7 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
   - Security/NFR reviews it. It closes CAP-101 QE G1, G2 and the `toTimeString` part of G3, and Security/NFR R1 to R3. R4 to R6 and A1-a to A1-c stay accepted.
 - (gf-arch70) **No ticket from the CAP-106 round.** M1 and M2 are already refused at the gate, and N1, the R4 correction and the new A1 examples are review text. Nothing lands in code, no existing test changes, and CAP-106 keeps its scope. Owner of the review items (the N1 rule and grep, the R4 parsing rule and the grep limit): the reviewers of each `src/core` diff, and the Architect for this text.
 - (gf-arch54) Both callers of the escape pass get faster: `canonicalJson` and `stringifyBook`. Their output does not change. The text-mode escapes (`escapeValue`, `escapeDocument`) keep their own loop; they are not on the ledger path. CAP-009 makes the change with a test that compares the new pass with the old loop (ADR-0011, gf-arch54).
+- (gf-arch78) **An OS error that Node cannot name.** When Node gives `code` "UNKNOWN", `src/core` does not identify the error from `err.errno`. Errno numbers differ by platform: 102 is EOPNOTSUPP on Darwin and ENETRESET on Linux. Telling the platforms apart needs `process.platform` or `node:os`, and rule 2 refuses both. Core code either keeps `UNKNOWN` in its result, or asks the file system a question that decides the case on every platform, as the book read does for a failed open (ADR-0004, gf-arch78). No platform branch and no errno number is added to `src/core`.
 
 ## Rollback
 
@@ -1241,3 +1244,4 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 - Book records are unaffected: values the core stores are computed by `decimal.ts` (ADR-0018), not by the formatters.
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.
 - (gf-arch54) To undo the regular expression, put the loop back in `replaceEscapeSet`. No byte changes, because both give the same output.
+- (gf-arch78) The line states a design rule and adds no check, so no code or data moves. The book-read fix rolls back under ADR-0004 (gf-arch78).

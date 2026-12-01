@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch3). Records owner decisions 2, 3 and 4 of 2026-11-27 (context `owner-decisions`, note 20261127T215026Z-orchestrator-decision-66aefe35). Supersedes the "Runtime floor" and "CI" rows of ADR-0001 and amends ADR-0002 rule 6 (the CI Node versions). Everything else in ADR-0001 stands.
 
+Amended 2026-12-01 (Architect/Design, subtask gf-arch78). Consequences gains one line on the gates job's time limit, marked "(gf-arch78)" (context `ci-red-diag`, QE note 20261201T065659Z-qe-e2e-decision-13e36fb9). The matrix is unchanged.
+
 ## Context
 
 ADR-0001 set the floor at Node `>=22.13.0` from design call 2 ("Node 22+") and left two questions to the owner: raise the floor before the public release, because Node 22 reaches end of life on 2027-04-30; and which CI host to use. NFR-13 left Windows `UNKNOWN - verify`.
@@ -78,6 +80,12 @@ That is five jobs. The exact-floor job proves the `engines` claim, and one OS is
 - Contributors need Node 24.11.0 or later.
 - Every tool in the dev tree supports both LTS lines today. The typescript-eslint peer range still holds TypeScript at 6.0.x (unchanged from ADR-0001).
 - ~~The transitive dependency tree is still unchecked, because no scaffold exists yet.~~ Updated 2026-11-27 (gf-arch5): a lockfile probe of the transitive tree found vite 8's `lightningcss` dependency (MPL-2.0). The ADR-0001 amendment pins vite 7.3.x, and the probed tree is then fully allowlisted. The licence gate (ADR-0001) re-checks the real lockfile at CAP-001.
+- (gf-arch78) **The gates job's time limit.** `.github/workflows/ci.yml` sets `timeout-minutes: 20` (1200 s) on each gates job.
+  - On the macOS legs, the unit step alone took between 264 and 1032 s in the last four runs (46503723539 to 46525254266). At its worst (run 46512420304, Node 24.x on macOS) the job reached the end of the unit step 1083 s after it started.
+  - Upload, build, licences and audit took about 3 s together on the last green run (46271657333, afbe11c), with a smaller tree. How long they take now is `UNKNOWN - verify`. That leaves about 117 s, under 10 % of the limit, and the suite grows with every batch.
+  - A job the limit kills is red. Its leg's test total is never uploaded, so the totals job fails as well.
+  - **Ruling.** A ticket must raise the limit, before or together with the fixes that make the unit step green, so that the first green attempt is not killed. Recommended: 45 minutes, about 2.5 times the worst job measured. The limit is a safety net, not a speed claim, like the kill timers of ADR-0001 (gf-arch72).
+  - Changing a CI workflow is the owner's, so this is an owner item. Why one macOS image varies about 4 times from run to run is `UNKNOWN - verify` and is not ruled here.
 
 ## Rollback
 
