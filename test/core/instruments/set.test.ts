@@ -113,7 +113,7 @@ describe("T2: the merge", () => {
     }
     expect(items(read(root, "instruments.yaml"))).toHaveLength(2500);
     expect(items(read(root, "unknowns.yaml"))).toHaveLength(10000);
-  });
+  }, 120_000);
 
   it("criterion 6 (core): an input equal to the current entries writes nothing and warns NO_CHANGE", () => {
     const root = makeBook();

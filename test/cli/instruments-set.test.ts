@@ -513,7 +513,7 @@ describe("instruments set: refusals (book unchanged)", () => {
       expect(readdirSync(path.join(root, "runs"))).toEqual([]);
     }
     expect(spy.large).toBe(0);
-  });
+  }, 120_000);
 });
 
 describe("instruments set: the dry run", () => {

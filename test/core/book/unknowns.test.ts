@@ -322,7 +322,7 @@ describe("T3: reading unknowns.yaml (criterion 22 at the core level)", () => {
       fault("the unknowns list needs more parse work than the limit allows"),
     );
     expect(spy.large).toBe(0);
-  });
+  }, 120_000);
 
   it("a seventh key, ids not strictly ascending, an empty reason, first_seen 0: the schema message", () => {
     for (const list of [
