@@ -109,7 +109,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [EPIC-006] M5 Learning loop  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-007] M6 Portability  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-008] M7 Public release  (owner: BA/PM, since: 2026-11-27)
-- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-11-27)
 - [CAP-018] Import sources, saved mappings and the map flag  (owner: BA/PM, since: 2026-11-27)
 - [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
 - [CAP-020] positions add for a change described in conversation  (owner: BA/PM, since: 2026-11-27)
@@ -156,9 +155,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
 - [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2), awaiting owner ruling O-121-1 on Node 24.11.0 npm  (owner: Human owner, since: 2026-12-01)
 
-## Ready (WIP 2/8)
+## Ready (WIP 3/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
+- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-12-01)
 
 ## In Analysis (WIP 0/2)
 
