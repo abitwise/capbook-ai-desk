@@ -3,6 +3,7 @@
 // matrix downloads every record and runs scripts/check-test-totals.mjs. The rest of the
 // workflow keeps the ADR-0016 matrix, the gate steps in order, the read-only token and
 // actions pinned by full commit SHA.
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -139,5 +140,42 @@ describe("the CI wiring of the cross-leg test total (CAP-102 criterion 8)", () =
 
   it("the workflow token stays contents: read", () => {
     expect(workflow["permissions"]).toEqual({ contents: "read" });
+  });
+});
+
+// CAP-109 (CAP-102 follow-ups G5, G8, S6). New cases only: the ignore of the local total
+// file, and the exact `with` of the totals job's setup-node and of the upload step.
+describe("the CI inputs of the cross-leg test total, pinned exactly (CAP-109)", () => {
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+
+  it.each(["test-total.json", "test/build/test-total.json"])(
+    "git ignores %s through a .gitignore line, so git add . cannot commit it (G5)",
+    (p) => {
+      const r = spawnSync(
+        "git",
+        ["check-ignore", "--no-index", "-v", "--", p],
+        {
+          cwd: root,
+          encoding: "utf8",
+        },
+      );
+      expect(r.status).toBe(0);
+      expect(r.stdout.startsWith(".gitignore:")).toBe(true);
+    },
+  );
+
+  it("the totals job's setup-node step takes exactly node-version 24.11.0 (S6)", () => {
+    const setup = totalSteps.find((s) => uses(s) === "actions/setup-node");
+    expect(setup?.["with"]).toEqual({ "node-version": "24.11.0" });
+  });
+
+  it("the upload step takes exactly its five planned inputs (G8)", () => {
+    expect(upload?.["with"]).toEqual({
+      name: "test-total-${{ matrix.node }}-${{ matrix.os }}",
+      path: "test-total.json",
+      "if-no-files-found": "error",
+      "retention-days": 1,
+      overwrite: true,
+    });
   });
 });
