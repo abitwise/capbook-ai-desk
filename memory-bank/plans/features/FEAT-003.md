@@ -43,7 +43,7 @@ FEAT-001, FEAT-002 (instrument master).
 
 ## Open items
 - JSON import is not part of the M0 exit (gf-analysis decision). It stays in this feature as ticket CAP-019, off the exit path, so FR-02 is covered before the first public release (BA/PM, gf-tickets).
-- Tickets: CAP-015, CAP-016, CAP-017, CAP-018, CAP-019, CAP-020, CAP-038 (context `gf-tickets`); CAP-062, cut from CAP-015 (context `gf-plan20`).
+- Tickets: CAP-015, CAP-016, CAP-017, CAP-018, CAP-019, CAP-020, CAP-038 (context `gf-tickets`); CAP-062, cut from CAP-015 (context `gf-plan20`); CAP-122 and CAP-123, cut from CAP-017 (context `gf-plan92`).
 
 
 ## Behavior
