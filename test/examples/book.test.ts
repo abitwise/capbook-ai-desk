@@ -259,6 +259,8 @@ function valued(): {
   rows: { id: string; sleeve: string; value: number; cost: number }[];
   cash: number;
   cashCost: number;
+  /** Each cash row's EUR value, by its own currency (ADR-0017 decision 10). */
+  cashRows: { currency: string; value: number }[];
 } {
   const master = new Map(instruments().map((i) => [i.isin, i]));
   const p = prices();
@@ -268,10 +270,13 @@ function valued(): {
   const rows: { id: string; sleeve: string; value: number; cost: number }[] =
     [];
   let cash = 0;
+  const cashRows: { currency: string; value: number }[] = [];
   for (const f of csvFiles()) {
     for (const row of csvRows(f).rows) {
       if (row.type === "cash") {
-        cash += Number(row.amount) * eur(row.currency);
+        const value = Number(row.amount) * eur(row.currency);
+        cash += value;
+        cashRows.push({ currency: row.currency, value });
         continue;
       }
       const i = master.get(row.isin ?? "");
@@ -285,16 +290,16 @@ function valued(): {
       });
     }
   }
-  return { rows, cash, cashCost: cash };
+  return { rows, cash, cashCost: cash, cashRows };
 }
 
-/** The README's `| <sleeve> | 0.xxxx |` rows, by sleeve. */
+/** The README's `| <sleeve> | 0.xxxx |` rows, by sleeve; padded cells (prettier) parse too. */
 function readmeWeights(readme: string): Map<string, number> {
   const out = new Map<string, number>();
+  const row =
+    /^\|\s*(equity-global|equity-em|bonds|cash)\s*\|\s*(0\.\d{4})\s*\|$/;
   for (const l of section(readme, "Designed state")) {
-    const m = /^\| (equity-global|equity-em|bonds|cash) \| (0\.\d{4}) \|$/.exec(
-      l,
-    );
+    const m = row.exec(l.trim());
     if (m?.[1] !== undefined && m[2] !== undefined) out.set(m[1], Number(m[2]));
   }
   return out;
@@ -380,10 +385,16 @@ describe("criterion 5: the README states the designed state, and the hand workin
   });
 
   it.each([
-    ["the gap counted as zero", false],
-    ["the gap excluded from the denominator", true],
+    [
+      "the gap counted as zero (ADR-0017 decision 10, compute's reading)",
+      false,
+    ],
+    [
+      "the gap excluded from the denominator (a stricter check, not compute's)",
+      true,
+    ],
   ] as const)("look-through limits hold with %s", (_label, excludeGap) => {
-    const { rows, cash } = valued();
+    const { rows, cash, cashRows } = valued();
     const master = new Map(instruments().map((i) => [i.id, i]));
     const v = rows.reduce((a, r) => a + r.value, cash);
     const gap = rows
@@ -406,11 +417,14 @@ describe("criterion 5: the README states the designed state, and the hand workin
       Math.max(...t.values()) / denominator;
     expect(max(total("sector"))).toBeLessThanOrEqual(0.29);
     expect(max(total("country"))).toBeLessThanOrEqual(0.49);
-    const nonEuro = rows.reduce((a, r) => {
-      const cur = master.get(r.id)?.exposures?.currency;
-      // The gap instrument has no exposures, so it adds nothing (the gap is never a guess).
-      return cur === undefined ? a : a + r.value * (1 - (cur.EUR ?? 0));
-    }, 0);
+    const nonEuro =
+      rows.reduce((a, r) => {
+        const cur = master.get(r.id)?.exposures?.currency;
+        // The gap instrument has no exposures, so it adds nothing (the gap is never a guess).
+        return cur === undefined ? a : a + r.value * (1 - (cur.EUR ?? 0));
+      }, 0) +
+      // Cash counts under its own currency (decision 10); here all of it is EUR, so it adds 0.
+      cashRows.reduce((a, c) => (c.currency === "EUR" ? a : a + c.value), 0);
     expect(nonEuro / denominator).toBeLessThanOrEqual(0.74);
   });
 });

@@ -60,12 +60,22 @@ Total value V: 200551.67 EUR
 - equity-em drift: (0.134600 - 0.10) / 0.10 = +34.6% relative, +3.46 points absolute.
 - largest single instrument: `EQ-WORLD-A`, 68187.00 / 200551.67 = 0.3400 at market (limit 0.65); at cost 61250.00 / 189429.30 = 0.3233 (limit 0.60).
 
-Look-through maxima use the exposures in `instruments.yaml`. How `compute` treats the instrument with no exposures is not settled, so both readings are shown: the gap counted as zero (denominator V), and the gap excluded (denominator V less 15663.80, which is 184887.87).
+Look-through maxima use the exposures in `instruments.yaml`. The reading is ADR-0017 decision 10: a gap adds 0 to every name, and the denominator is V. `BOND-EUR-CORP` has no exposures, so it is the one gap (15663.80 of V). The "gap counted as zero" column is `compute`'s figure.
 
-| measure | gap as zero | gap excluded | limit |
+| measure | gap counted as zero (compute's figure) | gap excluded (stricter check, not compute's reading) | limit |
 | --- | --- | --- | --- |
 | largest sector (technology: 33510.23) | 0.1671 | 0.1812 | 0.30 |
 | largest country (US: 68262.26) | 0.3404 | 0.3692 | 0.50 |
 | non-euro share (123270.51) | 0.6147 | 0.6667 | 0.75 |
+
+The "gap excluded" column divides by V less 15663.80, which is 184887.87. It is a stricter sanity bound only: it shows the limits still hold if the gap were removed from the denominator. `compute` does not report it.
+
+Coverage of each look-through dimension is a share of V: (V - 15663.80) / V = 184887.87 / 200551.67 = 0.9219, with 1 gap (`BOND-EUR-CORP`).
+
+Cash rows are known data, not gaps:
+
+- Sector and country each show one fixed line for cash, with its share of V: "Cash (no sector)" 0.0566 and "Cash (no country)" 0.0566. Neither line is a name, and neither is ever tested against a limit.
+- The sector names plus "Cash (no sector)" equal the coverage 0.9219, and so do the country names plus "Cash (no country)".
+- In currency, cash counts under its own currency. All the cash here is EUR, so the non-euro share stays 0.6147; USD cash would add to it.
 
 Largest sector value: 68187.00 x 0.24 + 44804.00 x 0.22 + 26994.33 x 0.27. Largest country value: 68187.00 x 0.62 + 44804.00 x 0.58. Non-euro value: 68187.00 x 0.86 + 44804.00 x 0.84 + 26994.33 x 1.
