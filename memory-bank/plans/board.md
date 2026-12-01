@@ -166,10 +166,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-021] prices set for manual closes and FX  (owner: SE senior, since: 2026-12-01)
+## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-021] prices set for manual closes and FX  (owner: QE+Sec, since: 2026-12-01)
 - [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: QE, since: 2026-12-01)
 
 ## In Security/NFR (WIP 0/2)
