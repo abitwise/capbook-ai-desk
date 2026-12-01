@@ -6,8 +6,9 @@ import { readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApprovalItem } from "../../../src/core/book/approval.js";
-import { outOfBandScan } from "../../../src/core/book/doctor.js";
+import { doctor, outOfBandScan } from "../../../src/core/book/doctor.js";
 import type { LedgerEntry } from "../../../src/core/book/ledger.js";
+import { OUT_OF_BAND_PENDING } from "../../../src/core/book/writer.js";
 import { parseWork } from "../../../src/core/model/yaml.js";
 import { setPolicy } from "../../../src/core/policy/commands.js";
 import { checkShape, policyVersion } from "../../../src/core/policy/schema.js";
@@ -79,6 +80,15 @@ function input(root: string, text = policyText()): string {
   return file;
 }
 
+/** doctor's own FILE_UNTRACKED hint for `file` (the scan owns its text, CAP-097). */
+function untrackedHint(root: string, file: string): string | undefined {
+  const found = doctor(root).errors.find(
+    (e) => e.code === "FILE_UNTRACKED" && e.file === file,
+  );
+  if (found === undefined) throw new Error("no FILE_UNTRACKED finding");
+  return found.hint;
+}
+
 function built() {
   const r = checkShape(basePolicy());
   if (!r.ok) throw new Error("setup");
@@ -119,6 +129,7 @@ describe("setPolicy: a broken file named with the built id16 (A2, ADR-0006 gf-ar
     const file = input(root);
     const broken = `policy/0001-${built().id.slice(7, 23)}.yaml`;
     writeFileSync(path.join(root, broken), "not the version\n");
+    const hint = untrackedHint(root, broken);
     const before = snapshot(root);
     const r = setPolicy(root, AS_OF, ctx, { text: "yes" }, "p.yaml", file, {
       dryRun: false,
@@ -129,17 +140,10 @@ describe("setPolicy: a broken file named with the built id16 (A2, ADR-0006 gf-ar
         code: "FILE_UNTRACKED",
         message: "the entry is not in the ledger",
         file: broken,
-        hint: "the core manages this location: record it with capdesk ledger adopt, or remove it",
+        hint,
       },
     ]);
-    expect(r.warnings).toEqual([
-      {
-        code: "OUT_OF_BAND_PENDING",
-        message:
-          "nothing was written: changes made outside capdesk are pending",
-        hint: "run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again",
-      },
-    ]);
+    expect(r.warnings).toEqual([OUT_OF_BAND_PENDING]);
     expect(r.data).toEqual({});
     expect(snapshot(root)).toEqual(before);
   });
