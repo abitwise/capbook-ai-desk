@@ -177,12 +177,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 1/4)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 - [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: Owner, since: 2026-12-01)
 - [CAP-013] M0 strategy preset passive core  (owner: Owner, since: 2026-12-01)
 - [CAP-119] Split parse-work-calibration-p4b into 2 heavy files to cut the CI heavy phase (QE e1)  (owner: Owner, since: 2026-12-01)
@@ -202,7 +202,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Human owner, since: 2026-11-30)
 - [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
 - [CAP-034] Kit charter and five M0 role files  (owner: Human owner, since: 2026-11-30)
-- [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: Human owner, since: 2026-11-30)
 
 ## Blocked (visible, time-tracked)
 

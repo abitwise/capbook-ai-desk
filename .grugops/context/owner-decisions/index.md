@@ -46,6 +46,7 @@
 | 2026-12-01T14:07:03.948Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01 (owner message: "pushed ; sign CAP-118 O-1..O-6, W1, 1500s"). |
 | 2026-12-01T14:09:25.560Z | decision | orchestrator | high |  | Owner ruling, 2026-12-01 (owner message: "sign CAP-119 O-1..O-2"). |
 | 2026-12-01T18:59:52.455Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01 (owner message: "1. pushed ; 2. sign CAP-011 0-1..0-7 ; 3. there are workflows, security findings should go to architect or tech lead to be planned fixes and then fixed by software engineer. The findings can go back with the ticket or new ticket can be made when the finding is not directly related to the ticket. ; 4. approve ADR-0029 O1 and O2"). |
+| 2026-12-01T20:36:56.494Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01 (owner message: "1. pushed ; 2. I select your recommendation"; earlier the same evening: "let's pause work for today, let the engineers end their work, but don't spin up new subagents"). |
 
 ## Superseded (history)
 
