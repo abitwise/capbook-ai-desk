@@ -8,6 +8,8 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch78). Consequences gains one
 
 Amended 2026-12-01 (Architect/Design, subtask gf-arch79). Alternatives gains one line, marked "(gf-arch79)": no git version floor is set (CAP-111 Security/NFR R-111-SEC-1; ADR-0004 gf-arch79). The floor, the platforms and the matrix are unchanged.
 
+Amended 2026-12-01 (Architect/Design, subtask gf-arch83). ADR-0029 §2 rules that the CAP-004 `audit` step stays fail-fast, and lists every change to it (an exception, `--omit=dev`, the level, `continue-on-error`, a schedule) as an owner item under this ADR's "Changing a CI workflow is the owner's". The workflow, the floor, the platforms and the matrix are unchanged.
+
 ## Context
 
 ADR-0001 set the floor at Node `>=22.13.0` from design call 2 ("Node 22+") and left two questions to the owner: raise the floor before the public release, because Node 22 reaches end of life on 2027-04-30; and which CI host to use. NFR-13 left Windows `UNKNOWN - verify`.

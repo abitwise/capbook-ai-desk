@@ -34,6 +34,8 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch78). Rules which parts of `
 
 Amended 2026-12-01 (Architect/Design, subtask gf-arch80). Rules the CAP-103 QE re-check 3 gaps G7 to G10 (context `cap-103`, note 20261201T092948Z-qe-e2e-decision-699c03b3) under the gf-arch75 stopping rule. Part h of the "YAML parse work (P4)" row gains one sentence on two forms it leaves uncharged (G7). The stopping rule in Consequences gains sub-bullets that apply it to G7, G8, G9 and G10, and Alternatives gains two entries. All are marked "(gf-arch80)". No weight, budget, reason, test line or owner-signed text changes, and no file the core writes changes outcome. Nothing blocks CAP-103.
 
+Amended 2026-12-01 (Architect/Design, subtask gf-arch83). ADR-0029 answers Security/NFR item A4 (context `cap-001`, note 3a508e9c), which asked this ADR for remediation time frames for vulnerable dependencies (ASVS V15.1.1) and a minimum release age. Both are owner items there, not approved (O1, O2). No row of this ADR changes.
+
 ## Context
 
 The design fixes TypeScript on Node 22+, a library with a thin `capdesk` CLI (§18 calls 2–3), few runtime dependencies (NFR-09), permissive licences only (§16), no network except the price provider and notifier (NFR-08). The greenfield plan §3 proposed a tool set; this ADR ratifies or replaces each item. Registry facts below were read from `registry.npmjs.org` on 2026-11-27 and Node's release schedule from `github.com/nodejs/Release`.
