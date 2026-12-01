@@ -155,7 +155,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 2/8)
+## Ready (WIP 3/8)
+- [CAP-120] Lockfile-only bump of cross-spawn to patched 7.1.x (GHSA-ghv9-86vm-4v8m) so CI npm audit passes (P0)  (owner: TL, since: 2026-12-01)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 
