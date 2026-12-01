@@ -4,3 +4,4 @@
 {"id":"20261130T190159Z-qe-e2e-decision-dbaecaa6","kind":"decision","by":"qe-e2e","at":"2026-11-30T19:01:59.284Z","verified_by":"","confidence":"high","refs":["CAP-103","CAP-094","ADR-0001","ADR-0006","NFR-15"],"supersedes":null}
 {"id":"20261130T202436Z-software-engineer-decision-42ef7f98","kind":"decision","by":"software-engineer","at":"2026-11-30T20:24:36.031Z","verified_by":"","confidence":"high","refs":["CAP-103","ADR-0001","ADR-0006","NFR-15"],"supersedes":null}
 {"id":"20261130T210148Z-qe-e2e-decision-16da8efd","kind":"decision","by":"qe-e2e","at":"2026-11-30T21:01:48.521Z","verified_by":"","confidence":"high","refs":["CAP-103","NFR-15","ADR-0001"],"supersedes":null}
+{"id":"20261201T075400Z-software-engineer-decision-153ff06b","kind":"decision","by":"software-engineer","at":"2026-12-01T07:54:00.606Z","verified_by":"","confidence":"high","refs":["CAP-103","ADR-0001","ADR-0006","NFR-15"],"supersedes":null}
