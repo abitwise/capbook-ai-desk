@@ -12,3 +12,13 @@ Known-gap text replaced:
 > (gf-arch65) **Narrowed by CAP-094, not closed.** At CAP-094's merge this bullet does not become "Closed by P4". Hand-placed shapes under the budget still abort on heap, pre-existing on main (QE note 633b2ee1): a block scalar of blank lines (16 MiB, 174 points), a flow list of aliases (4.3 MB), a double-quoted scalar with under-indented lines (2.67 MB), and 80-column lines of `]` at 1048560 bytes, a 1 MiB input. The gf-arch50 peak of 1360 MiB at the budget holds only for the shapes measured then. The owner re-confirms the MEDIUM acceptance with the deadline below (Security note 4948babd, C4). The bullet becomes "Closed by P4 and P4b (owner-approved <date>)" when the P4 amendment (ADR-0001 P4 row, parts a to f; ticket CAP-103) merges with the owner's ruling on parts b to e. If the owner declines b to e, parts a and f still ship, and the bullet stays open for the shapes that b to e bound (blank-line block scalars, lines of nodes with no indicator), rated as P3 rated them. Deadline (Security C3; gf-plan69): CAP-103 merges before the first ticket that runs a book-reading command unattended is pulled, or before the first of CAP-010, CAP-011, CAP-017 or CAP-020 merges a reader of an untrusted YAML input of 1 MiB or less. Unmeasured shapes, Node 24.11 and macOS stay `UNKNOWN - verify` until the calibration test runs on the CI matrix.
 
 Instruments bullet, replaced phrase: "The CAP-010 JSON-flow stand-in is then at most 6225883 bytes."
+
+## Replaced 2026-12-01 (gf-arch80 figures, CAP-103 QE note 699c03b3; applied by the Orchestrator)
+
+Known-gap sentences replaced:
+
+> at most 1513 MiB RSS: the CAP-094 and CAP-103 QE shapes (notes 633b2ee1, dbaecaa6, 16da8efd) and 542 block-nesting shapes from a grammar (gf-arch75). The worst block nests also complete under 1280 MiB, as `- [a]` does.
+
+Removed from the Source line: `; the title was "at the book read bounds"`.
+
+Struck figure removed: `~~258846~~ (gf-arch65)` (corrected to 258835 rows by gf-arch65).
