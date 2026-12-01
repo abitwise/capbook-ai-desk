@@ -155,22 +155,22 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 7/8)
+## Ready (WIP 4/8)
 - [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: TL, since: 2026-12-01)
 - [CAP-119] Split parse-work-calibration-p4b into 2 heavy files to cut the CI heavy phase (QE e1)  (owner: TL, since: 2026-12-01)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Tech Lead, since: 2026-11-30)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
-- [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
-- [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
 - [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 0/2)
+## In Design (WIP 1/2)
+- [CAP-021] prices set for manual closes and FX  (owner: Architect, since: 2026-12-01)
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 2/3)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: SE senior, since: 2026-12-01)
+- [CAP-013] M0 strategy preset passive core  (owner: SE junior, since: 2026-12-01)
 
 ## In Review (WIP 0/3)
 
