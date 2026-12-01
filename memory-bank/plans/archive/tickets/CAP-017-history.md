@@ -1,0 +1,10 @@
+# CAP-017 board notes history
+
+Archived verbatim from memory-bank/plans/tickets/CAP-017.md on 2026-12-01 by the Tech Lead (cap-tl-batch8; ticket byte budget). Live notes continue in the ticket.
+
+- 2026-11-29: BA/PM gf-plan29 placed CAP-015 Security/NFR I3 (LOW, owner-delegated acceptance): `buildScoped` refuses an import origin for another account with a fixed `TypeError` (scope bullet, criterion 27; ADR-0021 rule 7). Deadline before this ticket merges. Size L, P1, DoR still PASS; stays in Backlog.
+- 2026-11-29: BA/PM gf-plan35: the gf-plan26 CAP-065 Dependencies bullet no longer reads "if the owner approves (b)". The owner approved gf-arch31 (b) with gf-arch33 on 2026-11-29 (note 06e86e8b, item 3), so a refused-import `refusalText` prints `  <label>: <value>` lines. No criterion, size or priority changed; DoR unchanged; stays in Backlog.
+- 2026-11-29: BA/PM gf-plan47 added criterion 28 (`VERSION_TOO_LARGE` on the dry run and the apply; owner-approved P1, gf-arch39) and two hard prerequisites, CAP-074 (the write cap) and CAP-075 (aliases refused in every book YAML file). Size L, P1, DoR still PASS; stays in Backlog.
+- 2026-11-29: BA/PM gf-plan51 added criterion 29 for CAP-074 F-074-1 (MEDIUM, forward): the accepted and the refused store, measured in a child `--max-old-space-size=1536` on a dense cash-only 16 MiB head with `instruments.yaml` at its bound. The import drops the master reference before `storeScopedVersion`. The timeouts allow about 30 to 65 s of child work, and maxRSS is recorded. Size L, P1, DoR still PASS; stays in Backlog.
+- 2026-11-30: BA/PM gf-plan62: criterion 28 gains the P4 second-message case (dry run and apply); criterion 29 re-based to post-P4 sizes; CAP-094 a hard prerequisite. Size L, P1, DoR still PASS; stays in Backlog.
+- 2026-11-30: Orchestrator merge-order (CAP-094 Security C3, gf-plan69): this ticket does not merge a reader of an untrusted YAML input of 1 MiB or less before CAP-103 (P4b, at least Part A: first-error parse + alias weight) is on local main; its QE runs the CAP-103 1 MiB stray-`]` shape through its reader.
