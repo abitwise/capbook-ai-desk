@@ -1,18 +1,21 @@
 // CAP-094 criteria 3 and 6: a hand-placed canonical cash-only position version
 // of about 16 MiB is over the P4 parse-work budget (about 1546.8 units of 1408),
-// so its read refuses it with one FILE_MODIFIED before yaml's parseDocument runs
-// (ADR-0001 "YAML pass order" step 1, "YAML parse work (P4)"; ADR-0026 gf-arch25
-// R1). The fixture is built at test time in a child (heap 4096 MiB, kill timer),
-// so the worker never builds a 16 MiB document. yaml's parseDocument is wrapped
-// in a call counter (the timing-free proof of "before parsing"); the wrapper
-// also refuses to parse any text over 1 MiB, so this file never parses the
-// 16 MiB version in the worker, even on a base without the count. Messages are
-// pinned as literals, never the src constants. Wall time is never asserted.
+// so its read refuses it with one FILE_MODIFIED before yaml parses it (ADR-0001
+// "YAML pass order" step 1, "YAML parse work (P4)"; ADR-0026 gf-arch25 R1). The
+// fixture is built at test time in a child (heap 4096 MiB, kill timer), so the
+// worker never builds a 16 MiB document. yaml's Parser.prototype.parse, the one
+// yaml entry that receives the text (parseBook's first-error parse and yaml's
+// own parseDocument both call it; parseWork uses the Lexer only; CAP-103 A-2),
+// is wrapped in a call counter (the timing-free proof of "before parsing"); the
+// wrapper also refuses to parse any text over 1 MiB, so this file never parses
+// the 16 MiB version in the worker, even on a base without the count. Messages
+// are pinned as literals, never the src constants. Wall time is never asserted.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { Parser } from "yaml";
 import { readVersion } from "../../../src/core/book/versions.js";
 import type { WriteContext } from "../../../src/core/book/writer.js";
 import {
@@ -26,25 +29,25 @@ import { git, HOST, makeBook, NOW, snapshot } from "../../helpers/book.js";
 import { storeLedgered, V1 } from "../../helpers/positions-book.js";
 import { importOrigin } from "../../helpers/versions.js";
 
-const spy = vi.hoisted(() => ({ calls: 0, large: 0, marked: 0 }));
+const spy = { calls: 0, large: 0, marked: 0 };
 
-vi.mock("yaml", async (importOriginal) => {
-  const real = await importOriginal<typeof import("yaml")>();
-  return {
-    ...real,
-    parseDocument: (...a: Parameters<typeof real.parseDocument>) => {
-      spy.calls++;
-      const [text] = a;
-      if (typeof text === "string" && text.includes("ZZMARK")) spy.marked++;
-      if (typeof text === "string" && text.length > 1 << 20) {
-        spy.large++;
-        throw new Error(
-          `parse-work-read: parseDocument reached on a text of ${String(text.length)} characters (P4 must refuse it first)`,
-        );
-      }
-      return real.parseDocument(...a);
-    },
-  };
+// The original, captured before the spy replaces it; called with .apply(this).
+// eslint-disable-next-line @typescript-eslint/unbound-method
+const parse = Parser.prototype.parse;
+vi.spyOn(Parser.prototype, "parse").mockImplementation(function (
+  this: Parser,
+  ...a: Parameters<Parser["parse"]>
+) {
+  spy.calls++;
+  const [text] = a;
+  if (text.includes("ZZMARK")) spy.marked++;
+  if (text.length > 1 << 20) {
+    spy.large++;
+    throw new Error(
+      `parse-work-read: yaml's Parser reached on a text of ${String(text.length)} characters (P4 must refuse it first)`,
+    );
+  }
+  return parse.apply(this, a);
 });
 
 const MARK = "ZZMARK";
@@ -185,7 +188,7 @@ describe("criteria 3 and 6: a hand-placed 16 MiB cash version is refused before 
     const r = parseBook(text);
     expect(r).toStrictEqual({ ok: false, reason: P4_REASON });
     expect("line" in r).toBe(false);
-    // (d, reader) the version's read and parseBook made no parseDocument call
+    // (d, reader) the version's read and parseBook never reached yaml's Parser
     expect(spy.calls).toBe(0);
 
     // (c) the store path on that head: the same one error, nothing written
@@ -204,7 +207,7 @@ describe("criteria 3 and 6: a hand-placed 16 MiB cash version is refused before 
     expect(existsSync(path.join(root, ".capdesk/lock"))).toBe(false);
 
     // (d, store) the store path parses the small state.yaml and config.yaml, but
-    // parseDocument never saw the version: no call on a text over 1 MiB, none on
+    // yaml's Parser never saw the version: no call on a text over 1 MiB, none on
     // a text holding the ZZMARK account.
     expect(spy.large).toBe(0);
     expect(spy.marked).toBe(0);
@@ -220,7 +223,7 @@ describe("criteria 3 and 6: a hand-placed 16 MiB cash version is refused before 
     }
   }, 300_000);
 
-  it("control: a small stored version reads ok, and the counter sees parseDocument", () => {
+  it("control: a small stored version reads ok, and the counter sees yaml's Parser", () => {
     const root = makeBook();
     const s1 = storeLedgered(root, V1());
     spy.calls = 0;
