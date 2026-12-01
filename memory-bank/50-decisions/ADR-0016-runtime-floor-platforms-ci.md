@@ -6,6 +6,8 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch3). Records owner decisio
 
 Amended 2026-12-01 (Architect/Design, subtask gf-arch78). Consequences gains one line on the gates job's time limit, marked "(gf-arch78)" (context `ci-red-diag`, QE note 20261201T065659Z-qe-e2e-decision-13e36fb9). The matrix is unchanged.
 
+Amended 2026-12-01 (Architect/Design, subtask gf-arch79). Alternatives gains one line, marked "(gf-arch79)": no git version floor is set (CAP-111 Security/NFR R-111-SEC-1; ADR-0004 gf-arch79). The floor, the platforms and the matrix are unchanged.
+
 ## Context
 
 ADR-0001 set the floor at Node `>=22.13.0` from design call 2 ("Node 22+") and left two questions to the owner: raise the floor before the public release, because Node 22 reaches end of life on 2027-04-30; and which CI host to use. NFR-13 left Windows `UNKNOWN - verify`.
@@ -72,6 +74,7 @@ That is five jobs. The exact-floor job proves the `engines` claim, and one OS is
 - **`lts/*` instead of pinned lines in the matrix.** Rejected. It moves without a commit, so a red build could come from a Node release rather than from a change.
 - **A native Windows CI job now.** Rejected for M0. It costs minutes and fixes in every slice for a platform the first release does not promise. It belongs to the native-Windows milestone.
 - **A self-hosted or other CI host.** The owner chose GitHub Actions, and the remote is GitHub.
+- (gf-arch79) **A git floor of 2.42.0, with doctor refusing older git** (CAP-111 Security/NFR R-111-SEC-1). Not chosen. On git 2.19.0 to 2.41.x, `core.useReplaceRefs=true` turns replacement refs back on after `GIT_NO_REPLACE_OBJECTS`, and ADR-0004 (gf-arch79) closes that in `src/cli` on every git measured (2.39.5 and 2.53.0). A floor would refuse the git that supported Linux platforms ship: Debian 12 has 2.39.5 (measured) and Ubuntu 22.04 has 2.34.1. Which git the current Xcode Command Line Tools ship on macOS is `UNKNOWN - verify`; some releases have shipped Apple Git 2.39.x. A git floor would be a new refusal and a platform decision, so it stays an owner proposal (as in ADR-0004 gf-arch48). capdesk names no git floor today.
 
 ## Consequences
 
