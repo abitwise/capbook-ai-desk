@@ -7,6 +7,7 @@
 // same-id16 lookup and NO_CHANGE last (ADR-0026 gf-arch22 item 4, gf-arch25,
 // gf-arch39).
 import type { ApprovalInput } from "../book/approval.js";
+import { readInputFile } from "../book/input-file.js";
 import { bareSha256 } from "../book/ledger.js";
 import { VERSION_FILE_MAX_BYTES } from "../book/read.js";
 import {
@@ -36,6 +37,8 @@ import {
   checkRules,
   excessWarnings,
   type CheckFailure,
+  type Draft,
+  type InputPath,
 } from "./check.js";
 import { policyVersion, readStoredPolicy, type Policy } from "./schema.js";
 
@@ -76,15 +79,25 @@ function readHead(root: string): Head {
   return { ok: true, id: read.id, file: read.file, policy: stored.policy };
 }
 
-/** `policy validate [<file>]`: the named file (no head read), or the head version. */
+/**
+ * `policy validate [<file>] [--instruments <draft>]`: the named file (no head
+ * read), or the head version; with a draft, against the master merged with it
+ * (ADR-0009, CAP-011).
+ */
 export function validatePolicy(
   root: string,
   asOf: string,
-  input?: { given: string; absPath: string },
+  input?: InputPath,
+  instruments?: InputPath,
 ): CliResult {
   const command = "policy validate";
   if (input !== undefined) {
-    const checked = checkPolicyFile(root, input.given, input.absPath);
+    const checked = checkPolicyFile(
+      root,
+      input.given,
+      input.absPath,
+      instruments,
+    );
     if (!checked.ok)
       return fail(command, asOf, checked.errors, checkData(checked));
     return succeed(
@@ -96,7 +109,16 @@ export function validatePolicy(
   }
   const head = readHead(root);
   if (!head.ok) return fail(command, asOf, head.errors, head.data);
-  const refused = checkRules(root, head.policy, head.file);
+  let draft: Draft | undefined;
+  if (instruments !== undefined) {
+    // The head read takes S1's place (gf-arch25 item 8); the draft is read next.
+    const read = readInputFile(instruments.absPath, instruments.given);
+    if (!read.ok) {
+      return fail(command, asOf, [read.error], { errors_total: 1 });
+    }
+    draft = { given: instruments.given, bytes: read.bytes };
+  }
+  const refused = checkRules(root, head.policy, head.file, draft);
   if (refused !== undefined) {
     return fail(command, asOf, refused.errors, checkData(refused));
   }
@@ -152,8 +174,9 @@ function plan(
   absPath: string,
   maxVersionBytes: number,
   parseWorkBudget: number,
+  instruments?: InputPath,
 ): Plan {
-  const checked = checkPolicyFile(root, given, absPath);
+  const checked = checkPolicyFile(root, given, absPath, instruments);
   if (!checked.ok) {
     return {
       kind: "refused",
@@ -233,14 +256,31 @@ export function setPolicy(
   /**
    * `maxVersionBytes` and `parseWorkBudget` are for tests only; their defaults are
    * the read bound (criterion 23) and PARSE_WORK_MAX (P4), both imported.
+   * `instruments` is the `--instruments <draft>` of the dry run (ADR-0021).
    */
-  opts: { dryRun: boolean; maxVersionBytes?: number; parseWorkBudget?: number },
+  opts: {
+    dryRun: boolean;
+    maxVersionBytes?: number;
+    parseWorkBudget?: number;
+    instruments?: InputPath;
+  },
 ): CliResult {
   const command = "policy set";
   const max = opts.maxVersionBytes ?? VERSION_FILE_MAX_BYTES;
   const budget = opts.parseWorkBudget ?? PARSE_WORK_MAX;
+  if (opts.instruments !== undefined && !opts.dryRun) {
+    // ADR-0021 decision 1: the draft is checked, never set, by policy set.
+    return fail(command, asOf, [
+      {
+        code: "FLAG_NOT_APPLICABLE",
+        message: "--instruments applies only to policy set --dry-run",
+        field: "instruments",
+        hint: "check the pair with --dry-run, or set the policy without --instruments",
+      },
+    ]);
+  }
   if (opts.dryRun) {
-    const p = plan(root, given, absPath, max, budget);
+    const p = plan(root, given, absPath, max, budget, opts.instruments);
     if (p.kind === "refused") return fail(command, asOf, p.errors, p.data);
     return succeed(
       command,

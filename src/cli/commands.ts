@@ -306,20 +306,31 @@ function inputFile(args: CommandArgs): { given: string; absPath: string } {
 const headLines = (data: Record<string, unknown>, id: unknown) =>
   `head: ${escapeValue(String(id))}\nfile: ${escapeValue(String(data.file))}\n`;
 
-/** `capdesk policy validate [<file>]` (CAP-010). */
+/** `--instruments <draft>`, as given and resolved against the working directory (CAP-011). */
+function instrumentsFlag(
+  args: CommandArgs,
+): { given: string; absPath: string } | undefined {
+  const given = args.flags.instruments;
+  return typeof given === "string"
+    ? { given, absPath: path.resolve(args.cwd, given) }
+    : undefined;
+}
+
+/** `capdesk policy validate [<file>] [--instruments <draft>]` (CAP-010, CAP-011). */
 export const policyValidateCommand: CommandSpec = {
   name: "policy validate",
   summary: "Check a policy file, or the book's policy head",
   takesAsOf: false,
   opensBook: true,
   mutates: false,
-  options: {},
+  options: { instruments: { type: "string" } },
   positionals: { min: 0, max: 1 },
   run: (args) =>
     validatePolicy(
       args.book,
       args.asOf,
       args.positionals.length === 0 ? undefined : inputFile(args),
+      instrumentsFlag(args),
     ),
   text: (result) => {
     const applied = result.data.defaults_applied;
@@ -351,7 +362,10 @@ export const policyShowCommand: CommandSpec = {
 const applies = (flags: Record<string, string | boolean | undefined>) =>
   flags["dry-run"] !== true;
 
-/** `capdesk policy set <file> [--dry-run]`; gated when applying (CAP-010, ADR-0012). */
+/**
+ * `capdesk policy set <file> [--dry-run [--instruments <draft>]]`; gated when
+ * applying (CAP-010, ADR-0012; `--instruments` CAP-011, ADR-0021).
+ */
 export const policySetCommand: CommandSpec = {
   name: "policy set",
   summary: "Store a policy file as the book's new policy version",
@@ -359,7 +373,7 @@ export const policySetCommand: CommandSpec = {
   opensBook: true,
   mutates: applies,
   gated: applies,
-  options: { "dry-run": { type: "boolean" } },
+  options: { "dry-run": { type: "boolean" }, instruments: { type: "string" } },
   positionals: { min: 1, max: 1 },
   run: (args) => {
     const { given, absPath } = inputFile(args);
@@ -378,7 +392,7 @@ export const policySetCommand: CommandSpec = {
       args.approval,
       given,
       absPath,
-      { dryRun: !applies(args.flags) },
+      { dryRun: !applies(args.flags), instruments: instrumentsFlag(args) },
     );
   },
   text: (result) =>
