@@ -33,3 +33,17 @@ describe("CAP-116 N4: the doctor sentence and sentence W", () => {
     expect(text).toContain("GIT_NO_REPLACE_OBJECTS=1");
   });
 });
+
+describe("CAP-116 N4 R (A): the Recovery bullet carries -c core.useReplaceRefs=false in both commands", () => {
+  it("R (A): the bullet restores and compares with --no-replace-objects -c core.useReplaceRefs=false", () => {
+    const hit = lines.filter((l) => l.startsWith("- **After `CHAIN_BROKEN`"));
+    expect(hit).toHaveLength(1);
+    const text = hit[0] ?? "";
+    expect(text).toContain(
+      "git --no-replace-objects -c core.useReplaceRefs=false checkout HEAD -- .capdesk/ledger.jsonl",
+    );
+    expect(text).toContain(
+      "git --no-replace-objects -c core.useReplaceRefs=false show HEAD:.capdesk/ledger.jsonl",
+    );
+  });
+});
