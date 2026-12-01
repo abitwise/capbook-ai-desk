@@ -19,6 +19,11 @@ const HEAVY_MIB = 1536;
 // Built from parts, so this file's own source passes no heap cap.
 const DASH = "--max-old-space-" + "size";
 const UNDER = "--max_old_space_" + "size";
+// gf-arch75 (G3 residuals): Node also honours this V8 heap-cap name, and a
+// test/fixtures/**/*.test.ts file is not run by vitest, so it can only be a
+// helper: the helper line below reads it.
+const HEAP = "--max-heap-" + "size";
+const FIXTURES = join(root, "test", "fixtures") + path.sep;
 
 /**
  * The heap caps a source passes, in any spelling V8 accepts. A cap built at
@@ -29,7 +34,7 @@ const UNDER = "--max_old_space_" + "size";
 function heapCaps(source: string): number[] {
   const caps: number[] = [];
   for (const m of source.matchAll(
-    /--max[-_]old[-_]space[-_]size=(?:(\d+)|(\$\{)|(["'`]\s*\+))/g,
+    /--max[-_](?:old[-_]space|heap)[-_]size=(?:(\d+)|(\$\{)|(["'`]\s*\+))/g,
   )) {
     caps.push(m[1] === undefined ? Number.POSITIVE_INFINITY : Number(m[1]));
   }
@@ -49,7 +54,12 @@ function otherFiles(): string[] {
     recursive: true,
     withFileTypes: true,
   })
-    .filter((d) => d.isFile() && !d.name.endsWith(".test.ts"))
+    .filter(
+      (d) =>
+        d.isFile() &&
+        (!d.name.endsWith(".test.ts") ||
+          (d.parentPath + path.sep).startsWith(FIXTURES)),
+    )
     .map((d) =>
       path.relative(root, join(d.parentPath, d.name)).split(path.sep).join("/"),
     )
@@ -71,6 +81,7 @@ describe("heavy-child files, every cap spelling (gf-arch72, QE)", () => {
     // prose, not a cap
     expect(heapCaps(`// under ${DASH}, a 60 s SIGKILL timer`)).toEqual([]);
     expect(heapCaps(DASH)).toEqual([]);
+    expect(heapCaps(`"${HEAP}=1536"`)).toEqual([1536]); // gf-arch75
   });
 
   it("every test file with a heap cap of 1536 MiB or more, in any spelling, is on the list", () => {
