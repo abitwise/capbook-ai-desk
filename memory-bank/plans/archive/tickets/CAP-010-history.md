@@ -23,3 +23,12 @@ Archived verbatim from memory-bank/plans/tickets/CAP-010.md on 2026-11-30 (ticke
   - Ready for Dev check: PASS. Stays Ready for Dev, not dispatchable. It moves to In Design only if start items 1 to 4 hold while A1 is still not ruled.
 - 2026-11-29: Orchestrator confirms BA/PM gf-plan43 start item 7 (the peak-heap NFR target, R-067-2, gf-arch41) as part of the start rule (cap-067 decision db8f3fc0).
 - 2026-11-29: BA/PM gf-plan45 (gf-arch42): criteria 24 (policy half, shapes a/b/c at most 6291456 bytes) and 25 (aliases refused) added; start item 6 met; watch item shape (b) (1016-byte margin); P1, P2 owner-pending. Ready for Dev PASS.
+
+## Archived 2026-12-01 by the Orchestrator (ticket byte budget)
+
+- 2026-11-29: Start rule met (batch 7 a5ee32c; P1 approved; A1/A2; NFR-15). In Development, cap-010-dev (senior).
+- 2026-11-29: Criterion 23 made unconditional (P1 owner-approved), wording per BA/PM gf-plan47 note 7d78e6c6.
+- 2026-11-29: Blocked: waiting for CAP-075 to merge (now in its third round); then a rework round drops the parseBookNoAliases seam, resolves conflicts with CAP-074 and CAP-008, and adds criterion 26 if the owner approves P3. Moved In Development -> Blocked to free the slot.
+- 2026-11-29: P3 owner-approved (note 0449f919); BA/PM gf-plan54 added criterion 26. The rework round after CAP-075 merges also drops the parseBookNoAliases seam and resolves conflicts with CAP-074 and CAP-008.
+- 2026-11-29: Rework round: CAP-080 S80-1 (cap-080 note 401e7abd): policy set must not write when policy/ cannot be listed.
+- 2026-11-29: CAP-082 (S80-1 fix in versions.ts) must merge before CAP-010.
