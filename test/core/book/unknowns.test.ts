@@ -71,7 +71,7 @@ describe("T3: the entries instruments set writes", () => {
   it("criterion 2 (core): no sleeve adds exactly one entry with the six keys in order; a sleeve later removes it", () => {
     const root = makeBook();
     expect(setList(root, [gapFree("A")]).ok).toBe(true);
-    const { sleeve: _drop, ...noSleeve } = gapFree("B");
+    const noSleeve = gapFree("B", null);
     expect(setList(root, [noSleeve]).ok).toBe(true);
     const seq = lastSeq(root);
     const id = id16("instrument:B\nsleeve");
@@ -105,7 +105,7 @@ describe("T3: the entries instruments set writes", () => {
 
   it("criterion 19 (core): an open gap is carried byte-identical through a new name; closed, it goes; reopened, it has the new seq", () => {
     const root = makeBook();
-    const { sleeve: _a, ...noSleeve } = gapFree("A");
+    const noSleeve = gapFree("A", null);
     setList(root, [noSleeve]);
     const s = lastSeq(root);
     const first = read(root);
@@ -124,8 +124,8 @@ describe("T3: the entries instruments set writes", () => {
 
   it("criterion 20 (core): the dry run lists 1 to add without first_seen and 1 id to clear, and writes nothing", () => {
     const root = makeBook();
-    const { sleeve: _a, ...aNoSleeve } = gapFree("A");
-    const { sleeve: _b, ...bNoSleeve } = gapFree("B");
+    const aNoSleeve = gapFree("A", null);
+    const bNoSleeve = gapFree("B", null);
     setList(root, [aNoSleeve]);
     const before = snapshot(root);
     const r = setList(root, [gapFree("A"), bNoSleeve], { dryRun: true });

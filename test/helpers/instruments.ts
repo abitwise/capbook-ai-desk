@@ -20,14 +20,17 @@ export function minimal(id: string): Record<string, unknown> {
   return { id, name: "n", type: "etf", currency: "EUR" };
 }
 
-/** A sleeve and three one-key exposure maps: no gap. */
+/**
+ * A sleeve and three one-key exposure maps: no gap. With `sleeve` null the
+ * key is left out, so the entry has one gap, its sleeve.
+ */
 export function gapFree(
   id: string,
-  sleeve = "growth",
+  sleeve: string | null = "growth",
 ): Record<string, unknown> {
   return {
     ...minimal(id),
-    sleeve,
+    ...(sleeve === null ? {} : { sleeve }),
     exposures: { sector: { a: 1 }, country: { a: 1 }, currency: { a: 1 } },
   };
 }

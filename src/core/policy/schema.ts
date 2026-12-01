@@ -174,8 +174,11 @@ function isMap(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/** `key` cut to its first 64 code points plus `...`; never splits a surrogate pair. */
-function cutKey(key: string): { text: string; cut: boolean } {
+/**
+ * `key` cut to its first 64 code points plus `...`; never splits a surrogate pair.
+ * Also the instruments check's unknown-key cut (ADR-0026 C3, CAP-011).
+ */
+export function cutKey(key: string): { text: string; cut: boolean } {
   let count = 0;
   let end = 0;
   for (const ch of key) {
