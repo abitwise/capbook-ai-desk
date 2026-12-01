@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-113-dev | claude-code | claude-code | mid | 2026-12-01T10:11:46.683Z |
 | cap-010-qe4 | claude-code | claude-code |  | 2026-12-01T10:55:33.296Z |
+| cap-113-qe | claude-code | claude-code |  | 2026-12-01T11:48:08.386Z |
