@@ -119,6 +119,11 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch70). This answers the CAP-1
 
 Amended 2026-12-01 (Architect/Design, subtask gf-arch78). Rules how `src/core` handles an OS error that Node cannot name (context `ci-red-diag`, QE note 20261201T065659Z-qe-e2e-decision-13e36fb9, class B2). Consequences and Rollback each gain one line, marked "(gf-arch78)". No lint rule changes.
 
+Amended 2026-12-01 (Architect/Design, subtask gf-arch85). This answers design item A-022-1 from the BA/PM Definition-of-Ready pass (context `gf-plan91`, note 20261201T193805Z-ba-pm-decision-68ab523a), which is the open question in the gf-arch81 note 20261201T140201Z-architect-design-decision-7a3c4e58.
+- Rule 5 gains "The domain of `compute`". `compute` keeps binary64 and checks its values before they reach `num.ts`. Stored figures are shown as their stored strings, a row outside the row bound is unvalued, and the weight-based figures need V above 0 and every share inside the share domain.
+- One vector row pins the conversion of a string with more than 20 significant digits.
+- The edited text is marked "(gf-arch85)". It refuses no input that a writer accepts today, and no writer or reader changes. The unvalued reason and the warning are in ADR-0017 (gf-arch85), decisions 2 and 9.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -918,6 +923,31 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 | `1e12` | throws `RangeError` (not a safe integer) | |
 | `1e19`, `NaN`, `Infinity` | throws `RangeError` (from `formatWeight`) | |
 
+(gf-arch85) **The domain of `compute`.** Stored figures have no length bound. The rule 5 pattern has none, and `prices set` accepts a close of 131071 digits (gf-arch81). The formatters above throw at a magnitude of 1e21 or a non-finite value, and `toBasisPoints` throws past the safe-integer bound. So `compute` (CAP-022, CAP-023) checks every value against the domain below before the value reaches `num.ts`. No command relies on a formatter's `RangeError`, which stays a guard against programming errors (exit 1). With this domain, no book the writers accept makes `compute` end in `INTERNAL_ERROR` (NFR-10).
+- **Arithmetic stays binary64.** `compute` does not use decimal arithmetic (Alternatives). The M0 figures fit: below the row bound, a 2-dp amount keeps its cent digit, because the spacing of doubles near 1e13 is 2^-9, about 0.002.
+- **Conversion.** `compute` converts each stored figure it computes with once, by `Number()` of the stored string, in one `num.ts` function that the Tech Lead names. Digits after the 15th to 17th significant digit are rounded to the nearest double. This rule already accepts the same rounding for every `+ − × ÷`, so there is no significant-digit bound.
+  - ECMA-262 (RoundMVResult) leaves the conversion of a string with more than 20 significant digits implementation-defined. V8 rounds it correctly.
+  - Measured on Node v26.12.1 (gf-arch85): `Number("1.000000000000000111022302462515654042363166809082031251")` is `1 + 2^-52`. The spec's truncating option gives `1`.
+  - CAP-022 adds this row to the `num.ts` vectors, so the ADR-0016 matrix proves the conversion on every Node version.
+  - Measured: `Number()` of a 131071-digit string takes under 1 ms and gives `Infinity` (all nines) or `0` (`0.000…1`).
+- **Stored figures are shown, not formatted.** A quantity, cost basis, cash amount, close or rate that `compute` shows is shown as its stored string. `num.ts` formats computed figures only, so no stored figure of any length reaches a formatter.
+  - The rule 5 display precision for quantities (up to 6 dp) applies to computed quantities, and M0 `compute` has none.
+  - Rule 5 sets no display precision for a close or a rate. A rate formatted to 2 dp would print `"0.00"` for 0.000038.
+- **Row bound: 1e13.** A row's value in the base currency, from its stored figures and the rate, must meet three conditions:
+  - it is finite;
+  - its magnitude is below 1e13;
+  - it is 0 only if one of the row's stored figures is 0. A product of positive figures can underflow to 0: two figures of 1e-200 multiply to 0 (measured).
+
+  A row that fails any of them is unvalued with reason `FIGURE_OUT_OF_RANGE` (ADR-0017 decision 2, gf-arch85), and its value is never formatted. The Tech Lead plan fixes the order of the products.
+- **Sums need no check.** A position version holds fewer than 1e6 rows. Every row carries its fixed key names, at least 21 bytes, inside the 16777216-byte read bound. The smallest flow-style cash row is 42 bytes, so at most 399457 rows fit (measured). So V, the valued cash total, permanent cash and excess are each below 2e19 in magnitude, which is under the formatter limit of 1e21. Measured: `formatAmount(2e19)` is `"20000000000000000000.00"`.
+- **Share domain: magnitude below 1e9.** Every weight-based value side must be finite with a magnitude below 1e9. That covers each weight, the "Cash (no sleeve)" line, each absolute and relative drift, each position weight at market, each concentration share, the cash lines and each coverage share (ADR-0017 decision 10).
+  - Then `formatWeight` stays below 1e11 and `toBasisPoints` below 1e13, inside the safe-integer bound. Measured: `toBasisPoints(1e9 - 1)` is 9999999990000.
+  - When V is not above 0, or any value side is outside the domain, no weight-based figure is reported (ADR-0017 decision 9, gf-arch85).
+  - Only degenerate books reach this. A negative cash row can bring V near 0: with V = `0.1 + 0.2 - 0.3`, a row of 0.1 weighs 1.8e15 (measured). A sleeve target near 0 has the same effect: a target of 1e-12 gives a relative drift near 1e12, which `toBasisPoints` refuses (measured).
+- **A limit side of 1e9 or more** cannot be exceeded by a value inside the share domain. Policy schema 1 bounds `drift_band.abs_pp` and `drift_band.rel_pct` only from below, so `abs_pp` or `rel_pct` of 1e11 or more gives such a limit side. It raises no breach, and it is passed to neither `toBasisPoints` nor `formatWeight`. Where `compute` shows the limit, the Tech Lead plan names one fixed text for it, never a number in exponent form. Measured: `abs_pp` 9e13 gives 9000000000000000 bp, and 1e14 makes `toBasisPoints` throw. The other policy figures are shares from 0 to 1 or whole days, and exposure shares are 0 to 1 (ADR-0006), so they need no check.
+- **A coverage share needs a row.** With M = 0, valuation coverage is the count alone (ADR-0017 decision 9).
+- **What this refuses: nothing.** No writer or reader changes. Every case above exits 0 with a reported result.
+
 **6. Tests that prove it.**
 - Golden files: `compute`, `render` and `context` on the example book compared byte for byte with committed outputs.
 - A determinism test runs the same commands in child processes with different `TZ` (UTC, Pacific/Kiritimati, America/St_Johns), `LANG`/`LC_ALL`, and faked system time two years apart, and asserts identical bytes.
@@ -1038,6 +1068,17 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch70) Add `node:timers`, `node:timers/promises`, `node:buffer` and `node:url` to the lint bans (CAP-106 M1, M2). Rejected. The import-boundary checker already refuses them in every tier at the gate, so a lint entry adds only an editor message and costs a ticket cycle. Measured cost, if a later amendment wants the message: `...banModules(["timers", "timers/promises", "buffer", "url"], <message>)` after the `perf_hooks` entry in `coreImportsBase` (+4 lines, Prettier-clean) refuses the 15 static forms of rule 2 (gf-arch70) with `no-restricted-imports` in the four core places (60 of 60), gives 0 in `src/cli/x.ts`, and gives 0 policy messages and 0 fatal on all 121 distinct `src` blobs (98 in `src/core`) of the 121 local branches, the same as the 62eb7e7 config.
 - (gf-arch70) Allow only `Buffer` from `node:buffer` in lint (Security/NFR candidate). Rejected. The checker refuses the whole module, so lint would pass an import that then fails the gate. Core code uses the `Buffer` global.
 - (gf-arch70) Ban `Buffer.allocUnsafe` and `allocUnsafeSlow` (N1). Rejected in every tier, because it refuses two legitimate tier (a) uses. Rejected in tiers (b) and (c) only, where there are 0 uses, because it is outside the stopping-rule classes (not a clock, randomness, locale or time-zone read), it is LOW, and a ticket costs a full cycle. The review rule and grep in Consequences, and the rule 6 runtime matrix, cover it.
+- (gf-arch85) **Decimal arithmetic in `compute`** (`BigInt` on decimal strings, as `decimal.ts` does for stored values, ADR-0018). Rejected for M0.
+  - Weights, drift and shares divide, so it would need its own division and rounding rule, and every vector row in this rule would have to be derived again.
+  - Binary64 already meets NFR-01, and the M0 figures need no more precision than the row bound gives.
+  - It can come later behind the same `num.ts` boundary.
+- (gf-arch85) **A length or magnitude bound in the writers** (`prices set`, `positions import`, `positions add`, `ledger adopt`). Rejected.
+  - Each bound would refuse input that a writer accepts today, which is an owner item, in four writers and in the readers of stored versions.
+  - It would still leave V at or below 0, V near 0, and the unbounded drift bands.
+  - The read-side domain covers all of them and refuses nothing.
+- (gf-arch85) **A significant-digit bound (15 or 20).** Rejected. Losing digits beyond 15 to 17 is rounding, which this rule accepts, and V8 converts longer strings correctly (measured). A quantity with 18 decimals is real data.
+- (gf-arch85) **Truncate a figure to 20 significant digits before `Number()`**, to follow the spec's first option exactly. Rejected. It changes data to remove a variance that V8 does not show. The vector row pins the behaviour instead.
+- (gf-arch85) **Catch the formatter's `RangeError` and map it to a result.** Rejected. Then the domain would be whatever the formatters happen to refuse, the same fault could surface in different places, and a programming error would look like data.
 
 ## Consequences
 
@@ -1217,6 +1258,8 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - (gf-arch70) **No ticket from the CAP-106 round.** M1 and M2 are already refused at the gate, and N1, the R4 correction and the new A1 examples are review text. Nothing lands in code, no existing test changes, and CAP-106 keeps its scope. Owner of the review items (the N1 rule and grep, the R4 parsing rule and the grep limit): the reviewers of each `src/core` diff, and the Architect for this text.
 - (gf-arch54) Both callers of the escape pass get faster: `canonicalJson` and `stringifyBook`. Their output does not change. The text-mode escapes (`escapeValue`, `escapeDocument`) keep their own loop; they are not on the ledger path. CAP-009 makes the change with a test that compares the new pass with the old loop (ADR-0011, gf-arch54).
 - (gf-arch78) **An OS error that Node cannot name.** When Node gives `code` "UNKNOWN", `src/core` does not identify the error from `err.errno`. Errno numbers differ by platform: 102 is EOPNOTSUPP on Darwin and ENETRESET on Linux. Telling the platforms apart needs `process.platform` or `node:os`, and rule 2 refuses both. Core code either keeps `UNKNOWN` in its result, or asks the file system a question that decides the case on every platform, as the book read does for a failed open (ADR-0004, gf-arch78). No platform branch and no errno number is added to `src/core`.
+- (gf-arch85) **The domain of `compute` (rule 5).** CAP-022 builds the conversion function, the row bound, the share domain, the limit rule, the M = 0 rule and the rule that stored figures are shown as stored. It also adds the conversion vector row. CAP-023 applies the share domain to concentration and coverage shares. The constants 1e13 and 1e9 live in `num.ts` next to the formatter limit. No writer, reader, stored file or existing golden file changes.
+  - NFR-10 gains a `compute` case: no book that the writers accept ends in `INTERNAL_ERROR`. Owner of the line: the Tech Lead, as NFR-10 owner.
 
 ## Rollback
 
@@ -1245,3 +1288,4 @@ Lint rules can be relaxed by editing the ESLint config. Switching number represe
 - Rendered blocks in stored artifacts do carry formatter output. After a change, a later `verify` of an older artifact reports `BLOCK_STALE` as a warning (ADR-0003 step 4, "core upgrade"). It does not fail.
 - (gf-arch54) To undo the regular expression, put the loop back in `replaceEscapeSet`. No byte changes, because both give the same output.
 - (gf-arch78) The line states a design rule and adds no check, so no code or data moves. The book-read fix rolls back under ADR-0004 (gf-arch78).
+- (gf-arch85) To change the row bound or the share domain, change the constant in `num.ts` with its cases, amend rule 5, and regenerate the golden files. Unvalued rows and `WEIGHTS_UNAVAILABLE` are derived on every read, so no book data moves. To move `compute` to decimal arithmetic later, replace the conversion function and the formatters behind `num.ts`, and supersede rule 5.

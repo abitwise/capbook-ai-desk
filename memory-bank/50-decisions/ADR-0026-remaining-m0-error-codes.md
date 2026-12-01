@@ -92,6 +92,8 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch81). Answers design items E
 - E5: the reading table is in ADR-0011 (gf-arch81). The `FILE_MODIFIED` row names it.
 - Alternatives, Consequences and Rollback each gain entries.
 
+Pointer (Architect/Design, subtask gf-arch85, 2026-12-01). ADR-0017 decision 9 (gf-arch85) defines one new warning, `WEIGHTS_UNAVAILABLE` (exit null, no `file`, `line` or `field`, two fixed messages). `compute` returns it, at exit 0, when V is not above 0 or a share leaves the ADR-0002 rule 5 share domain (gf-arch85). CAP-022 registers it, which adds 1 to the `test/core/codes.test.ts` count as a declared pin edit. ADR-0017 decision 2 (gf-arch85) adds the unvalued reason `FIGURE_OUT_OF_RANGE`. Like `PRICE_NEVER` and `FX_NEVER`, it is a value in `data`, not a registered code. No refusal is added and the table is unchanged. The text below is not edited.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
