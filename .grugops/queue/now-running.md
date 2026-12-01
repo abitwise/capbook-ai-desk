@@ -4,4 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap-tl-batch4 | claude-code | claude-code |  | 2026-12-01T13:34:47.639Z |
-| gf-plan86 | claude-code | claude-code |  | 2026-12-01T13:37:11.722Z |
+| cap-tl-batch5 | claude-code | claude-code |  | 2026-12-01T13:47:41.222Z |
