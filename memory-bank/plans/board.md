@@ -112,7 +112,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-018] Import sources, saved mappings and the map flag  (owner: BA/PM, since: 2026-11-27)
 - [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
 - [CAP-020] positions add for a change described in conversation  (owner: BA/PM, since: 2026-11-27)
-- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: BA/PM, since: 2026-11-27)
 - [CAP-023] compute concentration and coverage gaps  (owner: BA/PM, since: 2026-11-27)
 - [CAP-024] Run manifests with run start, finish and status  (owner: BA/PM, since: 2026-11-27)
 - [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-11-27)
@@ -156,9 +155,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2), awaiting owner ruling O-121-1 on Node 24.11.0 npm  (owner: Human owner, since: 2026-12-01)
 - [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 2/8)
+## Ready (WIP 3/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-12-01)
+- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: BA/PM, since: 2026-12-01)
 
 ## In Analysis (WIP 0/2)
 
