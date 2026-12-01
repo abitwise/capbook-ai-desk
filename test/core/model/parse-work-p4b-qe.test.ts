@@ -14,7 +14,11 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PARSE_WORK_MAX, parseWork } from "../../../src/core/model/yaml.js";
+import {
+  PARSE_WORK_MAX,
+  parseBook,
+  parseWork,
+} from "../../../src/core/model/yaml.js";
 
 const DIST = pathToFileURL(
   path.resolve(import.meta.dirname, "../../../dist/core/model/yaml.js"),
@@ -208,6 +212,139 @@ describe("part g, QE: flow nests the gf-arch73 list does not hold complete at th
       console.log(where);
       expect(out.bytes, fault).toBe(bytes);
       expect(out.result, fault).toStrictEqual({ ok: true });
+      // timeout: one parse child (KILL_MS) + 60 s
+    }, 180_000);
+  }
+});
+
+// CAP-103 QE re-check 3 (cap-103-qe3), ADR-0001 "YAML parse work (P4)" part h
+// (gf-arch75, owner-approved 2026-12-01, note d281df06): block nests that h
+// does not charge although yaml 2.9.1 nests them. (U1) a `-` at the column of
+// a pending `?` is a list as the explicit key (`?\n- a` is {[a]: null}); the
+// rule charges a `-` at the same column only under a pending `:`. (U2) a `:`
+// indented past its map, then a `?` at that `:`'s column, is a map as the
+// value (`? a\n :\n ? b` is {a: {b: null}}); the rule charges a `?` or `:`
+// only at a greater column. Each at the largest n within PARSE_WORK_MAX (n + 1
+// is over), the full parseBook in a 1536 MiB child, one child at a time, with
+// the 120 s safety kill. QE measured each at 5b671b9: maxRSS 1061 to 1385 MiB
+// under a 1536 MiB cap, and they complete under a 1280 MiB cap too. Results
+// are literals; n is solved at test time.
+// The gf-arch75 stopping rule: a shape that completes under 1536 MiB but not
+// under 1280 MiB is a calibration addition, not a defect. Three such shapes
+// (QE at 5b671b9): a `- [a]:` staircase of 8 (a list as the value of a flow
+// key, in list items; maxRSS 1420 MiB, aborts under a 1280 MiB cap); a `- `
+// nest of 64 with a comment line after each item (1479 to 1485 MiB, aborts
+// under 1280); and a `- [:]:` staircase of 8 with a comment line after each
+// item (1571 MiB; completes under a 1408 MiB cap, aborts under 1344).
+// The child gets each builder as source text, so each one is self-contained.
+const COLLECTION_KEY_QE = "a map key is a list or map";
+const H_SHAPES: Record<string, (n: number) => string> = {
+  "dash-at-qmark-column": (n) => "?\n- a\n".repeat(n),
+  "dash-qmark-staircase-16": (n) => {
+    let s = "";
+    for (let d = 0; d < 16; d++) s += " ".repeat(2 * d) + "- ?\n";
+    return (s + " ".repeat(32) + "- a\n").repeat(n);
+  },
+  "qmark-at-value-column-8": (n) => {
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      s += "? k" + String(i) + "\n";
+      for (let d = 1; d < 8; d++)
+        s += " ".repeat(d) + ":\n" + " ".repeat(d) + "? a\n";
+      s += " ".repeat(8) + ": a\n";
+    }
+    return s;
+  },
+  "flow-key-staircase-8": (n) => {
+    let s = "";
+    for (let d = 0; d < 8; d++)
+      s += " ".repeat(2 * d) + "- [a]:" + (d < 7 ? "\n" : " b\n");
+    return s.repeat(n);
+  },
+  "dash-nest-64-comment-lines": (n) => ("- ".repeat(64) + "a\n# c\n").repeat(n),
+  "empty-pair-key-staircase-8-comment-lines": (n) => {
+    let s = "";
+    for (let d = 0; d < 8; d++)
+      s += " ".repeat(2 * d) + "- [:]:" + (d < 7 ? "\n" : " b\n");
+    return (s + "# c\n").repeat(n);
+  },
+};
+const H_RESULTS: Record<string, unknown> = {
+  "dash-at-qmark-column": { ok: false, reason: COLLECTION_KEY_QE, line: 2 },
+  "dash-qmark-staircase-16": { ok: false, reason: COLLECTION_KEY_QE, line: 2 },
+  "qmark-at-value-column-8": { ok: true },
+  "flow-key-staircase-8": { ok: false, reason: COLLECTION_KEY_QE, line: 1 },
+  "dash-nest-64-comment-lines": { ok: true },
+  "empty-pair-key-staircase-8-comment-lines": {
+    ok: false,
+    reason: COLLECTION_KEY_QE,
+    line: 1,
+  },
+};
+const H_CHILD = `
+const { parseBook } = await import(${JSON.stringify(DIST)});
+const SHAPES = {${Object.entries(H_SHAPES)
+  .map(([k, f]) => `${JSON.stringify(k)}: ${f.toString()}`)
+  .join(", ")}};
+const { shape, n } = JSON.parse(process.argv[1]);
+const text = SHAPES[shape](n);
+const t0 = performance.now();
+const r = parseBook(text);
+const wallMs = Math.round(performance.now() - t0);
+const maxRssMiB = Math.round(process.resourceUsage().maxRSS / 1024);
+process.stdout.write(JSON.stringify({ result: r.ok ? { ok: true } : r,
+  bytes: Buffer.byteLength(text), maxRssMiB, wallMs }));
+`;
+
+describe("part h, QE: block nests h leaves uncharged, and three calibration additions, complete at the budget under 1536 MiB", () => {
+  it("yaml nests them: a list as the explicit key, a map as the value", () => {
+    // Small texts, the light parse: the premise of each shape.
+    expect(parseBook("?\n- a\n")).toStrictEqual({
+      ok: false,
+      reason: COLLECTION_KEY_QE,
+      line: 2,
+    });
+    expect(parseBook("? a\n :\n ? b\n  :\n  ? c\n   : d\n")).toStrictEqual({
+      ok: true,
+      value: { a: { b: { c: "d" } } },
+    });
+  });
+
+  for (const shape of Object.keys(H_SHAPES)) {
+    it(`${shape}: the full parseBook exits normally with its pinned result`, ({
+      annotate,
+    }) => {
+      const build = H_SHAPES[shape] as (n: number) => string;
+      const n = gSolve(build);
+      const bytes = Buffer.byteLength(build(n));
+      expect(bytes).toBeLessThanOrEqual(16777216);
+      expect(parseWork(build(n))).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(parseWork(build(n + 1))).toBeGreaterThan(PARSE_WORK_MAX);
+      const child = spawnSync(
+        process.execPath,
+        [
+          "--max-old-space-size=1536",
+          "--input-type=module",
+          "-e",
+          H_CHILD,
+          JSON.stringify({ shape, n }),
+        ],
+        {
+          encoding: "utf8",
+          timeout: KILL_MS,
+          killSignal: "SIGKILL",
+          maxBuffer: 1 << 20,
+        },
+      );
+      const fault = `${shape} n ${String(n)}, node ${process.version} ${process.platform}: status ${String(child.status)}, signal ${String(child.signal)}, stderr ${child.stderr.slice(-2000)}`;
+      expect(child.signal, fault).toBeNull();
+      expect(child.status, fault).toBe(0);
+      const out = JSON.parse(child.stdout) as Record<string, unknown>;
+      const where = `CAP-103 QE part h child ${shape} n ${String(n)} (${String(bytes)} bytes): maxRSS ${String(out.maxRssMiB)} MiB, wall ${String(out.wallMs)} ms`;
+      void annotate(where);
+      console.log(where);
+      expect(out.bytes, fault).toBe(bytes);
+      expect(out.result, fault).toStrictEqual(H_RESULTS[shape]);
       // timeout: one parse child (KILL_MS) + 60 s
     }, 180_000);
   }
