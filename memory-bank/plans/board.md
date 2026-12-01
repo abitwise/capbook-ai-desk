@@ -154,9 +154,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 - [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 7/8)
-- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: TL, since: 2026-12-01)
-- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: TL, since: 2026-12-01)
+## Ready (WIP 5/8)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Tech Lead, since: 2026-11-30)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
@@ -169,7 +167,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
+## In Development (WIP 3/3)
+- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: SE mid, since: 2026-12-01)
+- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: SE mid, since: 2026-12-01)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: SE senior, since: 2026-12-01)
 
 ## In Review (WIP 0/3)
