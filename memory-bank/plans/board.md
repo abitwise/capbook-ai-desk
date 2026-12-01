@@ -173,10 +173,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 1/3)
 - [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: QE/E2E, since: 2026-12-01)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Sec/NFR, since: 2026-12-01)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 2/4)
+- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Orchestrator, since: 2026-12-01)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Human owner, since: 2026-11-30)
 
 ## In UAT (WIP 0/4)
