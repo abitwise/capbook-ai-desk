@@ -11,6 +11,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8). The edited text is mark
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch9). The edited text is marked "(gf-arch9)". The owner chose rounding option A (third decision set, item 1A, note 20261127T230124Z-orchestrator-decision-c9fc4373). Every breach that compute judges (drift bands, cap at market, concentration) compares the figures as displayed: both the value and the policy limit are rounded to 4 dp, and a value equal to its limit is not a breach. The normative rule, the helper `toBasisPoints` and the worked examples are in ADR-0002 rule 5, "Breach comparisons". This ADR adds only the coverage clarification in decision 4.
 
+Pointer (Architect/Design, subtask gf-arch81, 2026-12-01). ADR-0006 (gf-arch81) fixes what a stored rate means: one unit of `base` is worth `rate` units of `quote`. "A rate to the base currency" below is the entry whose `base` is the row's currency and whose `quote` is the policy's `base_currency`. The inverse pair is not used, and no rate is derived from other rates. A row with only the inverse rate is `FX_NEVER`. CAP-022 builds the selection. The text below is not edited.
+
 ## Context
 
 ADR-0006 selects, per held instrument, the latest close on or before the as-of, and FX on the same rule. It said "a missing price or rate is an unknown and a coverage gap" without saying how weights treat the gap. It also did not say which command writes that unknown, and `compute` and `render` are pure reads. ADR-0010 left the `stale` block without a judgement column until thresholds existed. The policy schema had `cash.excess_must_be_labelled` as a required field, but cash labels only arrive in M1, so every M0 status pack with excess cash would show an unlabelled-excess breach.
