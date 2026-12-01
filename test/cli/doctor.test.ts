@@ -39,8 +39,14 @@ import {
   socketAt,
   testWrite,
 } from "../helpers/doctor.js";
+import {
+  createNonUtf8Names,
+  entriesStartingWithF,
+  fakeNamesEnv,
+  FE,
+  FF,
+} from "../helpers/non-utf8.js";
 
-const linux = process.platform === "linux";
 const LF = "\n";
 const LEDGER = ".capdesk/ledger.jsonl";
 const CONFIG = ".capdesk/config.yaml";
@@ -218,7 +224,7 @@ describe("CAP-008 doctor: the chain (criteria 3, 8 to 13)", () => {
               message: "the ledger chain is broken at this line",
               file: LEDGER,
               line: k,
-              hint: "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again",
+              hint: "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again",
             },
           ],
         ]);
@@ -366,7 +372,7 @@ describe("CAP-008 doctor: entries that are not regular files (criteria 14 to 18)
           message:
             "the ledger is not a regular file in a real .capdesk directory",
           file: LEDGER,
-          hint: "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again",
+          hint: "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again",
         },
       ],
     ]);
@@ -579,7 +585,7 @@ describe("CAP-008 doctor: git (criteria 19, 20, 24)", () => {
             code: "FILE_MODIFIED",
             message: "the file differs from its ledger entry",
             file: "instruments.yaml",
-            hint: "restore it from git, or record it with capdesk ledger adopt",
+            hint: "restore it from git; ledger adopt cannot record a change to this file",
           },
         ]);
         expect(r.stderr).toBe("");
@@ -701,15 +707,31 @@ describe("CAP-008 doctor: the result (criteria 21 to 23)", () => {
     TIMEOUT,
   );
 
-  it.runIf(linux)(
-    "criterion 23: names that are not UTF-8 are FILE_UNTRACKED with U+FFFD, ordered by raw bytes",
+  it(
+    "criterion 23: names that are not UTF-8 are FILE_UNTRACKED with U+FFFD, one error per name",
     () => {
       const root = makeBook();
-      for (const b of [0xff, 0xfe]) {
-        writeFileSync(
-          Buffer.concat([Buffer.from(`${root}/`), Buffer.from([0x66, b])]),
-          "x",
+      const outcome = createNonUtf8Names(root);
+      // CAP-099: on every leg, the same claim through the fake-names seam, where a fresh
+      // book lists 66 FF then 66 FE with no such file on disk.
+      const seam = makeBook();
+      const s = doctorJson(seam, fakeNamesEnv(seam, [FF, FE]));
+      const fffd = `f${String.fromCodePoint(0xfffd)}`;
+      expect(s.errors.map((e) => [e.code, e.file])).toEqual([
+        ["FILE_UNTRACKED", fffd],
+        ["FILE_UNTRACKED", fffd],
+      ]);
+      for (const e of s.errors) {
+        expect(e.message).toBe(
+          "the entry is not in the ledger; its name is not valid UTF-8",
         );
+      }
+      expect(doctorJson(seam, fakeNamesEnv(seam, [FE])).errors).toEqual([
+        s.errors[0],
+      ]);
+      if (outcome === "refused") {
+        expect(entriesStartingWithF(root)).toEqual([]);
+        return;
       }
       const r = doctorJson(root);
       const shown = `f${String.fromCodePoint(0xfffd)}`;
@@ -722,12 +744,15 @@ describe("CAP-008 doctor: the result (criteria 21 to 23)", () => {
           "the entry is not in the ledger; its name is not valid UTF-8",
         );
       }
-      // The 66 FE one comes first: the same runs on a book holding only it.
+      // With only 66 FE left, doctor reports one error, equal to one of the two above; the two are identical, so the order is not observable here (read-walk.test.ts proves it).
       rmSync(
         Buffer.concat([Buffer.from(`${root}/`), Buffer.from([0x66, 0xff])]),
       );
       expect(doctorJson(root).errors).toEqual([r.errors[0]]);
+      // On a volume that accepts the names, the seam gives exactly the real findings.
+      expect(s.errors).toEqual(r.errors);
     },
+    TIMEOUT,
   );
 
   it("criterion 23: the name is only in file, and the three untracked hints differ", () => {
@@ -787,7 +812,7 @@ describe("CAP-008 doctor: no lock, no write, core files, the lock (criteria 25, 
             code: "FILE_MODIFIED",
             message: "the ledgered path is not a regular file",
             file: CONFIG,
-            hint: "restore it from git, or record it with capdesk ledger adopt",
+            hint: "restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt",
           },
         ],
       ]);
@@ -892,17 +917,20 @@ describe("CAP-008 doctor: the install list shape (R2, gf-arch37)", () => {
   const H = "a".repeat(64);
   const BS = String.fromCharCode(92);
 
-  it("an unsorted list, a duplicate path, a listed .capdesk/lock and a lone surrogate escape each give INSTALL_DRIFT naming install.json only", () => {
-    const lists = [
-      `{"files":[{"path":"b.txt","sha256":"${H}"},{"path":"a.txt","sha256":"${H}"}]}`,
-      `{"files":[{"path":"AGENTS.md","sha256":"${H}"},{"path":"AGENTS.md","sha256":"${H}"}]}`,
-      `{"files":[{"path":".capdesk/lock","sha256":"${H}"}]}`,
-      `{"files":[{"path":"AGENTS${BS}ud800.md","sha256":"${H}"}]}`,
-      `{"files":[{"path":"AGENTS.md","sha256":"sha256:${H}"}]}`,
-      `{"files":{}}`,
-      "not json",
-    ];
-    for (const list of lists) {
+  const lists = [
+    `{"files":[{"path":"b.txt","sha256":"${H}"},{"path":"a.txt","sha256":"${H}"}]}`,
+    `{"files":[{"path":"AGENTS.md","sha256":"${H}"},{"path":"AGENTS.md","sha256":"${H}"}]}`,
+    `{"files":[{"path":".capdesk/lock","sha256":"${H}"}]}`,
+    `{"files":[{"path":"AGENTS${BS}ud800.md","sha256":"${H}"}]}`,
+    `{"files":[{"path":"AGENTS.md","sha256":"sha256:${H}"}]}`,
+    `{"files":{}}`,
+    "not json",
+  ];
+
+  it.each(lists)(
+    "an unsorted list, a duplicate path, a listed .capdesk/lock and a lone surrogate escape each give INSTALL_DRIFT naming install.json only (list %#)",
+    { timeout: 10_000 },
+    (list) => {
       const root = makeBook();
       testWrite(root, { [INSTALL]: list });
       const r = doctorJson(root);
@@ -910,8 +938,8 @@ describe("CAP-008 doctor: the install list shape (R2, gf-arch37)", () => {
         2,
         [`INSTALL_DRIFT ${INSTALL}`],
       ]);
-    }
-  });
+    },
+  );
 
   it("a listed path that is not a regular file is INSTALL_DRIFT naming it", () => {
     const root = makeBook();

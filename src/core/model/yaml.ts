@@ -1,11 +1,13 @@
 import {
+  Composer,
   isCollection,
   isScalar,
   Lexer,
   LineCounter,
-  parseDocument,
+  Parser,
   stringify,
   visit,
+  type CST,
   type Document,
   type Node,
 } from "yaml";
@@ -50,19 +52,30 @@ export function stringifyBook(value: unknown): string {
 }
 
 // ADR-0001 "YAML parse work (P4)": the parse work of a text, counted over yaml's
-// Lexer tokens before parseDocument (no CST, no nodes). The weights are integers
-// in 1/100 KiB of parse heap, [block, flow], calibrated on yaml 2.9.1 and Node
+// Lexer tokens before parsing (no CST, no nodes). The weights are integers in
+// 1/100 KiB of parse heap, [block, flow], calibrated on yaml 2.9.1 and Node
 // 26.12.1; a yaml or Node upgrade re-runs the calibration test. This table and
 // PARSE_WORK_MAX are the only ones in src (ADR-0006 "The write cap", P4 line).
+// P4b (gf-arch65): alias, the block open 55, line, dq and bare; (gf-arch73)
+// part g: a close in flow mode weighs 60; (gf-arch75) part h: nest and nestQ.
 const PARSE_WEIGHTS = Object.freeze({
   ws: [15, 20],
   scalar: [12, 90],
-  open: [30, 110],
-  close: [6, 10],
+  open: [55, 110],
+  close: [6, 60], // g (gf-arch73, owner-approved 2026-11-30, note 510b0d69): a flow-mode close
   dash: [65, 90],
   qmark: [70, 90],
   colon: [90, 90],
   comma: [15, 30],
+  alias: [40, 110],
+  line: 22,
+  dqByte: 4,
+  dqFree: 128,
+  bare: 65,
+  // h (gf-arch75, owner-approved 2026-12-01, note d281df06): a block
+  // collection that is the whole content of a block indicator, block mode only.
+  nest: 30,
+  nestQ: 50, // the same under a pending `?`
 } as const);
 
 /** The parse-work budget: 1408 x 1024 x 100, that is 1408 KiB in 1/100 KiB. */
@@ -72,15 +85,48 @@ export const PARSE_WORK_MAX = 144179200;
 export const PARSE_WORK_REASON =
   "the file needs more parse work than the limit allows";
 
+function lineBreaks(token: string): number {
+  let n = 0;
+  for (let i = token.indexOf("\n"); i !== -1; i = token.indexOf("\n", i + 1)) {
+    n++;
+  }
+  return n;
+}
+
+/** Part h: the column after `token`, which starts at column `col`. */
+function columnAfter(col: number, token: string): number {
+  const k = token.lastIndexOf("\n");
+  return k === -1 ? col + token.length : token.length - k - 1;
+}
+
 /**
- * The parse work of `text` (ADR-0001 "YAML parse work (P4)"). Returns the running
- * sum, and returns at the first token that takes it over `budget`, so a caller
- * compares the result with the budget. The mode is flow while the flow depth is
- * above 0. A SCALAR marker and its body count as one scalar; a quoted token is
- * one scalar; `[`/`{` add open in the current mode, then deepen; `]`/`}` lift
- * the depth (never below 0), then add close in the new mode; the flow-error-end
- * token resets the depth to 0 and adds the block ws (gf-arch58); `-`, `?`, `:`
- * and `,` add dash, qmark, colon and comma; every other token adds ws.
+ * The parse work of `text` (ADR-0001 "YAML parse work (P4)" with P4b parts a
+ * to e). Returns the running sum, and returns at the first addition that takes
+ * it over `budget`, so a caller compares the result with the budget. The mode is
+ * flow while the flow depth is above 0. A SCALAR marker adds scalar, then its
+ * body adds line per `\n`; a quoted token adds scalar, line per `\n` and, for a
+ * `"` token longer than dqFree, dqByte per extra character, as one addition; an
+ * alias adds alias; `[`/`{` add open in the current mode, then deepen; `]`/`}`
+ * lift the depth (never below 0), then add close in the new mode; the
+ * flow-error-end token resets the depth to 0 and adds the block ws (gf-arch58);
+ * `-`, `?`, `:` and `,` add dash, qmark, colon and comma; every other token adds
+ * ws. A node token at depth 0 (a SCALAR marker other than the body marker after
+ * a block-scalar header, a quoted token, an alias, a block-scalar header, `[` or
+ * `{`) is tallied for its line; a `\n` or `\r\n` at depth 0, after its own ws,
+ * and the end of the text each end the line and add bare per tallied node when
+ * the line held no `-`, `?` or `:` at depth 0. The budget is checked after
+ * every addition.
+ * Part h (gf-arch75): the count keeps each token's column (UTF-16 code units
+ * since the last line break; the zero-width markers and the BOM add none, as
+ * in yaml's indent) and at most one pending indicator. At depth 0 a `-`, `?` or
+ * `:` pends at its own column, or, for a `:` that ends an implicit key, at the
+ * key's: the column of its first token, anchor or tag included. Spaces, line
+ * ends, comments, anchors and tags keep it; any other token clears it. Nest is
+ * part of a token's own addition, 30, or nestQ 50 when the pending indicator is
+ * `?`: (1) a `-`, `?` or `:` at a greater column, or a `-` at the same column
+ * under a pending `:`; (2) the `:` that ends an implicit key whose first token
+ * came at a greater column while a `:` or `?` was pending; (3) a `[` or `{` at
+ * a greater column under a pending `?`.
  */
 export function parseWork(
   text: string,
@@ -90,22 +136,121 @@ export function parseWork(
   let sum = 0;
   let depth = 0;
   let body = false;
+  let afterHeader = false;
+  let nodes = 0;
+  let indicator = false;
+  // Part h: the column, the pending indicator ("" for none) and its column, and
+  // the line's key: its first token's column (-1 for none), the nest its colon
+  // adds, and whether a node came since the line's last indicator.
+  let col = 0;
+  let pending = "";
+  let pendCol = 0;
+  let keyCol = -1;
+  let keyNest = 0;
+  let afterNode = false;
   for (const token of new Lexer().lex(text)) {
     if (body) {
-      // The body of a SCALAR marker: counted with its marker.
+      // The body of a SCALAR marker: its line breaks.
       body = false;
+      sum += W.line * lineBreaks(token);
+      col = columnAfter(col, token);
+      if (token.endsWith("\n")) {
+        // A block-scalar body ends its line.
+        keyCol = -1;
+        afterNode = false;
+      }
+      if (sum > budget) return sum;
       continue;
+    }
+    // Part h, before the mode changes.
+    let nest = 0;
+    const c = token[0];
+    const lineEnd = token === "\n" || token === "\r\n";
+    if (depth === 0) {
+      if (token === "-" || token === "?" || token === ":") {
+        if (token === ":" && afterNode) {
+          // It ends an implicit key: (2), and it pends at the key's column.
+          nest = keyNest;
+          pendCol = keyCol;
+        } else {
+          // (1)
+          if (
+            pending !== "" &&
+            (col > pendCol ||
+              (token === "-" && pending === ":" && col === pendCol))
+          ) {
+            nest = pending === "?" ? W.nestQ : W.nest;
+          }
+          pendCol = col;
+        }
+        pending = token;
+        keyCol = -1;
+        afterNode = false;
+      } else if (
+        c === "&" ||
+        c === "!" ||
+        c === "\x1f" ||
+        c === '"' ||
+        c === "'" ||
+        c === "*" ||
+        c === "[" ||
+        c === "{" ||
+        c === "|" ||
+        c === ">"
+      ) {
+        // An anchor, a tag or a node: the line's key starts at the first one.
+        if (keyCol === -1) {
+          keyCol = col;
+          keyNest =
+            (pending === ":" || pending === "?") && col > pendCol
+              ? pending === "?"
+                ? W.nestQ
+                : W.nest
+              : 0;
+        }
+        if (c !== "&" && c !== "!") {
+          // (3)
+          if ((c === "[" || c === "{") && pending === "?" && col > pendCol) {
+            nest = W.nestQ;
+          }
+          pending = "";
+          afterNode = true;
+        }
+      } else if (!lineEnd && c !== " " && c !== "\t" && c !== "#") {
+        pending = "";
+        keyCol = -1;
+        afterNode = false;
+      }
+    } else if (depth === 1 && (c === "]" || c === "}")) {
+      // A flow collection closed at depth 0 is a node (a key only on its line).
+      afterNode = keyCol !== -1;
+    }
+    if (lineEnd) {
+      keyCol = -1;
+      afterNode = false;
+    }
+    if (
+      token !== "\x02" &&
+      token !== "\x18" &&
+      token !== "\x1f" &&
+      token !== "\ufeff"
+    ) {
+      col = columnAfter(col, token);
     }
     const mode = depth > 0 ? 1 : 0;
     let add: number;
+    let node = false;
     switch (token) {
       case "\x1f":
         body = true;
         add = W.scalar[mode];
+        node = !afterHeader;
+        afterHeader = false;
         break;
       case "[":
       case "{":
         add = W.open[mode];
+        node = true;
         depth++;
         break;
       case "]":
@@ -119,25 +264,53 @@ export function parseWork(
         break;
       case "-":
         add = W.dash[mode];
+        indicator ||= mode === 0;
         break;
       case "?":
         add = W.qmark[mode];
+        indicator ||= mode === 0;
         break;
       case ":":
         add = W.colon[mode];
+        indicator ||= mode === 0;
         break;
       case ",":
         add = W.comma[mode];
         break;
-      default:
-        add =
-          token.startsWith('"') || token.startsWith("'")
-            ? W.scalar[mode]
-            : W.ws[mode];
+      default: {
+        const c = token[0];
+        if (c === '"' || c === "'") {
+          add = W.scalar[mode] + W.line * lineBreaks(token);
+          if (c === '"' && token.length > W.dqFree) {
+            add += W.dqByte * (token.length - W.dqFree);
+          }
+          node = true;
+        } else if (c === "*") {
+          add = W.alias[mode];
+          node = true;
+        } else {
+          add = W.ws[mode];
+          if (mode === 0 && (c === "|" || c === ">")) {
+            afterHeader = true;
+            node = true;
+          }
+        }
+      }
     }
-    sum += add;
+    if (node && mode === 0) nodes++;
+    sum += add + nest;
     if (sum > budget) return sum;
+    if ((token === "\n" || token === "\r\n") && mode === 0) {
+      // The line ends: its bare nodes, as their own addition.
+      if (!indicator) {
+        sum += W.bare * nodes;
+        if (sum > budget) return sum;
+      }
+      nodes = 0;
+      indicator = false;
+    }
   }
+  if (!indicator) sum += W.bare * nodes;
   return sum;
 }
 
@@ -159,6 +332,126 @@ const REASONS: Record<string, string> = {
   MULTIPLE_DOCS: "the file holds more than one YAML document",
   TAG_RESOLVE_FAILED: "explicit YAML tags are not allowed",
 };
+
+// Part f's stop value: thrown from the composer's error callback once the first
+// error is recorded, and caught by identity only, so every other error still
+// reaches parseBook's RangeError guard.
+const FIRST_ERROR = new Error("parseBook: the first YAML error is recorded");
+
+type ErrorSource = number | readonly [number, ...number[]] | { offset: number };
+type OnError = (
+  source: ErrorSource,
+  code: string,
+  message: string,
+  warning?: boolean,
+) => void;
+
+/**
+ * ADR-0001 "YAML parse work (P4)" part f, "YAML pass order" steps 2 and 3: the
+ * first-error parse. Drives yaml's Parser (fed to `lineCounter`) and Composer
+ * with the fixed options, and keeps only yaml's first error and first warning,
+ * as a code and an offset (yaml's `getErrorPos`), never an error object.
+ * (1) A top-level `error` token is UNEXPECTED_TOKEN at its offset and never
+ * reaches the composer; (2) so is a `doc-end` before any document. (3) The
+ * composer's private error callback is replaced: it keeps the first warning,
+ * and stops at the first error; yaml's catch blocks report again when the stop
+ * passes through them, and the callback throws again without recording. (4) A
+ * second `document` token is MULTIPLE_DOCS at its offset, and the parse stops.
+ * (5) An error or warning after the first document while a directive is
+ * pending belongs to a later document: it is held, dropped when a second
+ * document starts, and counts only when the text ends first. (6) Fail closed
+ * (gf-arch73): a composed document whose own `errors` or `warnings` list is
+ * not empty is refused with its first entry, an error before a warning, at
+ * `pos[0]`. Returns the first error, else the first warning, with its line
+ * (none for offset -1), or the composed document. Exported for the differential test only; not in
+ * src/index.ts.
+ */
+export function firstErrorParse(
+  text: string,
+  lineCounter: LineCounter,
+):
+  | { ok: false; code: string; line?: number }
+  | { ok: true; doc: Document.Parsed } {
+  let error: { code: string; offset: number } | undefined;
+  let warning: { code: string; offset: number } | undefined;
+  let heldError: { code: string; offset: number } | undefined;
+  let heldWarning: { code: string; offset: number } | undefined;
+  let seenDoc = false;
+  let pending = false;
+  const parser = new Parser(lineCounter.addNewLine);
+  const composer = new Composer({ ...BOOK_PARSE_OPTIONS });
+  const onError: OnError = (source, code, _message, isWarning) => {
+    if (error !== undefined) throw FIRST_ERROR;
+    const found = {
+      code,
+      offset:
+        typeof source === "number"
+          ? source
+          : "offset" in source
+            ? source.offset
+            : source[0],
+    };
+    if (seenDoc && pending) {
+      if (isWarning === true) heldWarning ??= found;
+      else heldError ??= found;
+      return;
+    }
+    if (isWarning === true) {
+      warning ??= found;
+      return;
+    }
+    error = found;
+    throw FIRST_ERROR;
+  };
+  (composer as unknown as { onError: OnError }).onError = onError;
+  function* tokens(): Generator<CST.Token> {
+    for (const token of parser.parse(text)) {
+      if (token.type === "error" || (token.type === "doc-end" && !seenDoc)) {
+        const found = { code: "UNEXPECTED_TOKEN", offset: token.offset };
+        if (seenDoc && pending) {
+          heldError ??= found;
+          continue;
+        }
+        error = found;
+        throw FIRST_ERROR;
+      }
+      if (token.type === "directive") pending = true;
+      if (token.type === "document") {
+        if (seenDoc) {
+          error = { code: "MULTIPLE_DOCS", offset: token.offset };
+          throw FIRST_ERROR;
+        }
+        seenDoc = true;
+        pending = false;
+      }
+      yield token;
+    }
+  }
+  const refuse = ({ code, offset }: { code: string; offset: number }) =>
+    offset === -1
+      ? { ok: false as const, code }
+      : { ok: false as const, code, line: lineCounter.linePos(offset).line };
+  let doc: Document.Parsed;
+  try {
+    // compose(..., true, ...) always yields the document, at the end of the
+    // text at the latest (yaml's parseDocument relies on the same); a second
+    // document never reaches the composer.
+    doc = composer.compose(tokens(), true, text.length).next()
+      .value as Document.Parsed;
+  } catch (err) {
+    if (err !== FIRST_ERROR || error === undefined) throw err;
+    return refuse(error);
+  }
+  const first = heldError ?? warning ?? heldWarning;
+  if (first !== undefined) return refuse(first);
+  // "Fail closed" (gf-arch73): with the callback live, yaml's own lists stay
+  // empty. Should a yaml release stop reading it, yaml records its errors and
+  // warnings here again; refuse with the first, an error before a warning.
+  const listed = doc.errors[0] ?? doc.warnings[0];
+  return listed === undefined
+    ? { ok: true, doc }
+    : refuse({ code: listed.code, offset: listed.pos[0] });
+}
 
 /**
  * Reads book YAML under the ADR-0001 options. The caller decodes the bytes
@@ -194,17 +487,17 @@ function parseBookPasses(text: string): ParseBookResult {
     return { ok: false, reason: PARSE_WORK_REASON };
   }
   const lineCounter = new LineCounter();
-  const doc = parseDocument(text, { ...BOOK_PARSE_OPTIONS, lineCounter });
-  const first = doc.errors[0] ?? doc.warnings[0];
-  if (first !== undefined) {
-    const reason = Object.hasOwn(REASONS, first.code)
-      ? (REASONS[first.code] ?? "")
+  // Steps 2 and 3 (P4b part f): the first-error parse.
+  const parsed = firstErrorParse(text, lineCounter);
+  if (!parsed.ok) {
+    const reason = Object.hasOwn(REASONS, parsed.code)
+      ? (REASONS[parsed.code] ?? "")
       : "the file is not valid YAML";
-    const line = first.linePos?.[0].line;
-    return line === undefined
+    return parsed.line === undefined
       ? { ok: false, reason }
-      : { ok: false, reason, line };
+      : { ok: false, reason, line: parsed.line };
   }
+  const doc = parsed.doc;
   // ADR-0001 "YAML pass order" step 4 (R2): yaml's own check is quadratic.
   const duplicate = firstDuplicateKey(doc);
   if (duplicate !== undefined) {

@@ -1,3 +1,5 @@
 node_modules/
 dist/
 coverage/
+# CAP-102 G5: the local test total written by the skip guard is never committed
+test-total.json

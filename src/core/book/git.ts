@@ -10,7 +10,8 @@ import { lstatSync } from "node:fs";
 import path from "node:path";
 import { byCodeUnit } from "../model/order.js";
 import type { Errors } from "../result.js";
-import type { LedgerEntry } from "./ledger.js";
+import { replay } from "./chain.js";
+import { bareSha256, type LedgerEntry } from "./ledger.js";
 import { LEDGER_FILE } from "./paths.js";
 
 const FALLBACK_IDENTITY = {
@@ -23,6 +24,18 @@ export const GIT_FAILED: Errors = [
     code: "GIT_FAILED",
     message: "git could not commit the change",
     hint: "files and ledger are consistent; the next successful write commits them",
+  },
+];
+
+/**
+ * The commit succeeded, but HEAD does not hold the ledgered state of every
+ * scope path, or a check read failed (ADR-0004 gf-arch67 item 4).
+ */
+export const GIT_UNCONFIRMED: Errors = [
+  {
+    code: "GIT_FAILED",
+    message: "git could not confirm that the commit matches the ledger",
+    hint: "a file may have changed while capdesk committed it; run capdesk doctor",
   },
 ];
 
@@ -198,12 +211,16 @@ function inHead(root: string, paths: string[]): Set<string> {
  * Commits the ledger and the paths of every entry not yet in HEAD, with message
  * `capdesk: <command>` and trailer `Capdesk-Ledger-Seq: <seq>`. A pathspec
  * commit leaves the owner's other staged changes out. Any failure is GIT_FAILED.
+ * After the commit, HEAD must hold the replayed ledger state of every scope
+ * path but the ledger (ADR-0004 gf-arch67): a mismatch or a failed read is
+ * GIT_FAILED with its own pair, and nothing is reset or committed again.
  */
 export function commitBook(
   root: string,
   command: string,
   entries: readonly LedgerEntry[],
 ): { ok: true } | { ok: false; errors: Errors } {
+  let paths: string[];
   try {
     const committed = committedCount(root);
     const scope = new Set([LEDGER_FILE]);
@@ -211,7 +228,7 @@ export function commitBook(
       if (entry.seq <= committed) continue;
       for (const file of entry.files) scope.add(file.path);
     }
-    const paths = [...scope].sort(byCodeUnit);
+    paths = [...scope].sort(byCodeUnit);
     const seq = entries.at(-1)?.seq ?? 0;
     // Stage set, read before staging: on disk or in the index. The ledger is
     // always on disk. -f: no ignore rule keeps a ledgered path out (gf-arch21
@@ -234,10 +251,39 @@ export function commitBook(
       "--",
       ...paths.filter((p) => known.has(p)),
     ]);
-    return { ok: true };
   } catch {
     return { ok: false, errors: GIT_FAILED };
   }
+  return headMatches(root, entries, paths)
+    ? { ok: true }
+    : { ok: false, errors: GIT_UNCONFIRMED };
+}
+
+/**
+ * Whether HEAD holds each scope path's last ledgered state: a blob whose
+ * SHA-256 is the ledger's for a write, nothing for a delete. This is doctor's
+ * UNCOMMITTED test (gf-arch24 item 5) through gitRead only, one HEAD blob at a
+ * time; the first mismatch or failed read ends it, so it fails closed.
+ */
+function headMatches(
+  root: string,
+  entries: readonly LedgerEntry[],
+  paths: readonly string[],
+): boolean {
+  const state = replay(entries);
+  for (const p of paths) {
+    const want = state.get(p);
+    if (p === LEDGER_FILE || want === undefined) continue;
+    if (want.op === "delete") {
+      if (headRecord(root, p).state !== "absent") return false;
+      continue;
+    }
+    const blob = headBlob(root, p);
+    if (blob.state !== "blob" || bareSha256(blob.bytes) !== want.sha256) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // The read-only calls doctor makes (ADR-0004 gf-arch24 item 5; Security gf-sec1

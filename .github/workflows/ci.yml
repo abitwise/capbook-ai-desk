@@ -2,6 +2,10 @@
 # Install runs with --ignore-scripts so no dependency install script runs in CI
 # (Security/NFR A2a); the licence gate and audit run after it in the same job
 # (A3, A4). No secrets, no vendor credentials (design section 15, ADR-0016).
+# CAP-102 R-3a: in CI the skip guard writes each leg's total of registered tests to
+# test-total.json; each leg uploads it, and the totals job fails unless all 5 legs
+# report the same total (scripts/check-test-totals.mjs). Artifact upload and download
+# within one run use the runner's own token, so permissions stay contents: read.
 name: ci
 
 on:
@@ -16,7 +20,7 @@ jobs:
   gates:
     name: node ${{ matrix.node }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -44,9 +48,39 @@ jobs:
         run: npm run typecheck
       - name: unit
         run: npm test
+      - name: upload test total
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-total-${{ matrix.node }}-${{ matrix.os }}
+          path: test-total.json
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
       - name: build
         run: npm run build
       - name: licences
         run: node scripts/check-licences.mjs
       - name: audit
         run: npm audit --audit-level=high
+
+  totals:
+    name: test totals
+    needs: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: setup node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.11.0"
+      - name: download test totals
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-total-*
+          path: totals
+      - name: compare test totals
+        run: node scripts/check-test-totals.mjs totals

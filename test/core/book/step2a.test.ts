@@ -94,7 +94,9 @@ describe("step 2a's git reads", () => {
     const root = bookA();
     rec.calls.length = 0;
     expect(write(root).ok).toBe(true);
-    expect(rec.calls.map((c) => c.args.slice(0, 2).join(" "))).toEqual([
+    expect(
+      rec.calls.slice(0, 5).map((c) => c.args.slice(0, 2).join(" ")),
+    ).toEqual([
       "rev-parse",
       "rev-parse -q",
       "rev-parse -q",
@@ -128,7 +130,10 @@ describe("a git failure never refuses a write (ADR-0011; criterion 21 last bulle
       "headState (rev-parse HEAD)",
       (a) => a[0] === "rev-parse" && a[2] === "HEAD",
     ],
-    ["ls-tree", (a) => a[0] === "ls-tree"],
+    [
+      "ls-tree",
+      (a) => a[0] === "ls-tree" && a.includes(".capdesk/ledger.jsonl"),
+    ],
     ["cat-file -s", (a) => a[0] === "cat-file" && a[1] === "-s"],
   ];
   for (const [label, match] of faults) {

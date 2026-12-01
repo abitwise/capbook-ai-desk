@@ -210,10 +210,20 @@ function openRegular(path: string): { ok: true; fd: number } | Failure {
   } catch (err) {
     const errno = errnoOf(err);
     if (errno === "ENOENT") return { ok: false, reason: "missing" };
-    // ELOOP: a link swapped in after the lstat. ENXIO (Linux) or EOPNOTSUPP
-    // (macOS): a socket swapped in after the lstat. A swapped entry is not regular.
+    // ELOOP: a link swapped in after the lstat. ENXIO: a socket swapped in after
+    // the lstat on Linux. macOS gives a socket an errno Node cannot name
+    // (UNKNOWN), so the branch below decides that case. A swapped entry is not regular.
     if (errno === "ELOOP" || errno === "ENXIO" || errno === "EOPNOTSUPP") {
       return { ok: false, reason: "not-regular" };
+    }
+    if (errno === "UNKNOWN") {
+      // gf-arch78: ask the file system what is there; it reads and opens nothing.
+      try {
+        if (!lstatSync(path).isFile())
+          return { ok: false, reason: "not-regular" };
+      } catch {
+        // shortcut: a failed second lstat keeps unreadable (UNKNOWN), upgrade if a caller must tell why.
+      }
     }
     return { ok: false, reason: "unreadable", errno };
   }

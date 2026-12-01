@@ -95,6 +95,13 @@ const { hashBookFile, readBookFile, walkBook } =
   await import("../../../src/core/book/read.js");
 const { sha256 } = await import("../../../src/core/model/hash.js");
 const { tempDir } = await import("../../helpers/book.js");
+const {
+  createNonUtf8Names,
+  entriesStartingWithF,
+  FE,
+  FF,
+  walkWithFakeNames,
+} = await import("../../helpers/non-utf8.js");
 
 const LF = "\n";
 const FORGED = `a${LF}capdesk: OK: forged`;
@@ -309,7 +316,7 @@ describe("walkBook (CAP-008 T1)", () => {
     write(root, ".git/HEAD", "x");
     write(root, ".capdesk/scratch/f", "x");
     write(root, "sub/.git/x", "x");
-    write(root, "sub/.GIT/x", "x");
+    write(root, "sub2/.GIT/x", "x");
     write(root, "real/f.txt", "x");
     symlinkSync(path.join(root, "real"), path.join(root, "link"));
     expect(kinds(walkBook(root, WALK))).toEqual([
@@ -318,8 +325,9 @@ describe("walkBook (CAP-008 T1)", () => {
       ["real", "dir"],
       ["real/f.txt", "file"],
       ["sub", "dir"],
-      ["sub/.GIT", "dir"],
       ["sub/.git", "dir"],
+      ["sub2", "dir"],
+      ["sub2/.GIT", "dir"],
     ]);
     expect(rec.opened).toEqual([]);
   });
@@ -330,17 +338,32 @@ describe("walkBook (CAP-008 T1)", () => {
     expect(kinds(walkBook(root, WALK))).toEqual([[".GIT", "dir"]]);
   });
 
-  it.runIf(process.platform === "linux")(
+  it(
     "yields names that are not UTF-8 with utf8 false and U+FFFD, ordered by raw bytes",
     () => {
       const root = tempDir();
-      const rootBuf = Buffer.from(root);
-      const slash = Buffer.from("/");
-      for (const b of [0xff, 0xfe]) {
-        writeFileSync(
-          Buffer.concat([rootBuf, slash, Buffer.from([0x66, b])]),
-          "x",
-        );
+      const outcome = createNonUtf8Names(root);
+      // CAP-099: on every leg, the same claim through the fake-names seam: dist walkBook
+      // in a child where a fresh directory lists 66 FF then 66 FE, with no such file.
+      const fffd = `f${String.fromCodePoint(0xfffd)}`;
+      const seam = walkWithFakeNames(tempDir(), WALK, [FF, FE]);
+      expect(seam).toEqual([
+        {
+          path: fffd,
+          raw: Buffer.from([0x66, 0xfe]),
+          utf8: false,
+          kind: "file",
+        },
+        {
+          path: fffd,
+          raw: Buffer.from([0x66, 0xff]),
+          utf8: false,
+          kind: "file",
+        },
+      ]);
+      if (outcome === "refused") {
+        expect(entriesStartingWithF(root)).toEqual([]);
+        return;
       }
       const shown = `f${String.fromCodePoint(0xfffd)}`;
       expect(walkBook(root, WALK)).toEqual([

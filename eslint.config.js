@@ -80,13 +80,18 @@ const coreProperties = [
     message:
       "Clock, randomness, env, argv and cwd are read only in src/cli and passed in (ADR-0002).",
   })),
-  ...["localeCompare", "toLocaleString", "toLocaleDateString"].map(
-    (property) => ({
-      property,
-      message:
-        "Locale-dependent; use byCodeUnit or explicit formatting (ADR-0002).",
-    }),
-  ),
+  ...[
+    "localeCompare",
+    "toLocaleString",
+    "toLocaleDateString",
+    "toLocaleTimeString",
+    "toLocaleLowerCase",
+    "toLocaleUpperCase",
+  ].map((property) => ({
+    property,
+    message:
+      "Locale-dependent; use byCodeUnit or explicit formatting (ADR-0002).",
+  })),
   ...[
     ["process", "getBuiltinModule"],
     ["process", "binding"],
@@ -105,6 +110,31 @@ const coreProperties = [
     property,
     message:
       "Atomics.wait and Atomics.waitAsync are timers; no timers in src/core (ADR-0002 rule 1, gf-arch46).",
+  })),
+  // Local-time Date methods read the host time zone; the getUTC/setUTC twins do not.
+  ...[
+    "getFullYear",
+    "getYear",
+    "getMonth",
+    "getDate",
+    "getDay",
+    "getHours",
+    "getMinutes",
+    "getSeconds",
+    "getTimezoneOffset",
+    "setFullYear",
+    "setYear",
+    "setMonth",
+    "setDate",
+    "setHours",
+    "setMinutes",
+    "setSeconds",
+    "toDateString",
+    "toTimeString",
+  ].map((property) => ({
+    property,
+    message:
+      "Host time zone; use the getUTC or setUTC methods, Date.UTC or toISOString (ADR-0002 rule 1, gf-arch68, NFR-01).",
   })),
 ];
 const coreSyntax = [
@@ -174,6 +204,26 @@ const coreSyntax = [
       ":matches(ClassDeclaration, ClassExpression)[superClass.type='Identifier'][superClass.name='Date']",
     message:
       "No Date subclass in src/core; its constructor reads the clock under another name (ADR-0002 rule 1, gf-arch63, NFR-01).",
+  },
+  // A type wrapper on a literal key hides it from the key-reading bans.
+  {
+    selector:
+      "MemberExpression[computed=true][property.type=/^(TSAsExpression|TSSatisfiesExpression|TSTypeAssertion|TSNonNullExpression)$/]:matches([object.type='Identifier'][object.name=/^(Date|Math|Atomics|WeakRef|FinalizationRegistry)$/], :has(:matches(TSAsExpression, TSSatisfiesExpression, TSTypeAssertion, TSNonNullExpression):matches([expression.value=/^(localeCompare|toLocaleString|toLocaleDateString|toLocaleTimeString|toLocaleLowerCase|toLocaleUpperCase)$/], [expression.quasis.length=1][expression.quasis.0.value.cooked=/^(localeCompare|toLocaleString|toLocaleDateString|toLocaleTimeString|toLocaleLowerCase|toLocaleUpperCase)$/])))",
+    message:
+      "No type-wrapped key on Date, Math, Atomics, WeakRef or FinalizationRegistry, and no type-wrapped locale method key, in src/core; it hides the clock, randomness, timer, call and locale bans (ADR-0002 rule 1, gf-arch66, NFR-01).",
+  },
+  // The same wrapper on a destructuring key hides it from no-restricted-properties.
+  {
+    selector:
+      "ObjectPattern > Property[computed=true][key.type=/^(TSAsExpression|TSSatisfiesExpression|TSTypeAssertion|TSNonNullExpression)$/]",
+    message:
+      "No type-wrapped key in a destructuring pattern in src/core; it hides the clock, randomness, timer and locale bans (ADR-0002 rule 1, gf-arch68, NFR-01).",
+  },
+  {
+    selector:
+      "NewExpression[callee.type='Identifier'][callee.name='Date']:matches([arguments.length>1], [arguments.0.type='SpreadElement'])",
+    message:
+      "new Date with date parts reads the host time zone; use new Date(Date.UTC(...)) (ADR-0002 rule 1, gf-arch68, NFR-01).",
   },
 ];
 

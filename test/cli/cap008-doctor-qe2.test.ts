@@ -46,7 +46,7 @@ const TIMEOUT = 120_000;
 const OTHER_HINT =
   "the core never reads this path: move it out of the book, or leave it";
 const CORE_HINT =
-  "the core manages this location: record it with capdesk ledger adopt, or remove it";
+  "the core manages this location and ledger adopt cannot record a new file here: move it out of the book, then run the command again";
 
 /** Directories whose mode a test changed; restored to 0700, innermost last set first. */
 const chmodded: string[] = [];

@@ -45,7 +45,7 @@ const { bookA, ledgerLine } = await import("../../helpers/doctor.js");
 
 const LEDGER = ".capdesk/ledger.jsonl";
 const CHAIN_HINT =
-  "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again";
+  "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again";
 const TOO_SHORT = {
   code: "CHAIN_BROKEN",
   message:
@@ -56,7 +56,7 @@ const TOO_SHORT = {
 const OOB = {
   code: "OUT_OF_BAND_PENDING",
   message: "nothing was written: changes made outside capdesk are pending",
-  hint: "run capdesk doctor; record an allowed edit with capdesk ledger adopt <path>, or restore the path from git; then run the command again",
+  hint: "run capdesk doctor and follow the hint of each listed path: record an allowed edit with capdesk ledger adopt <path>, restore a changed or deleted file from git, or move a new file out of the book; then run the command again",
 };
 
 interface Problem {

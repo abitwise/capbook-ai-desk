@@ -113,7 +113,7 @@ describe("criterion 10: a config refusal keeps the scan warnings", () => {
       code: "OUT_OF_BAND_PENDING",
       message: `FILE_MODIFIED: ${modified(root, ".capdesk/config.yaml")}`,
       file: ".capdesk/config.yaml",
-      hint: "restore it from git, or record it with capdesk ledger adopt",
+      hint: "restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt",
     });
     expect(w).not.toHaveProperty("line");
     expect(w).not.toHaveProperty("field");
@@ -161,7 +161,7 @@ describe("criterion 11: a read with a pending edit still answers", () => {
       message: "CHAIN_BROKEN: the ledger chain is broken at this line",
       file: ".capdesk/ledger.jsonl",
       line: 3,
-      hint: "restore .capdesk/ledger.jsonl from git, then run capdesk doctor again",
+      hint: "copy .capdesk/ledger.jsonl out of the book first, as it may hold entries that git lacks; then restore it from git and run capdesk doctor again",
     });
     expect(got.raw.stdout + got.raw.stderr).not.toContain(MARKER);
   });

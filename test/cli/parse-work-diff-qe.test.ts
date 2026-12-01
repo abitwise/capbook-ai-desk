@@ -5,9 +5,11 @@
 // P4 message, no line and no field, 0 bytes on stderr in JSON mode, no file
 // text, and the book unchanged (ADR-0001 "YAML parse work (P4)", ADR-0026
 // gf-arch25 R1, NFR-10, NFR-14, NFR-15). The fixture is a flow list of aliases
-// with one ZZMARK anchor: QE measured that parseDocument on half of it aborts
-// on heap under --max-old-space-size=1536, so a clean exit 2 in a 1536 MiB
-// child shows the count ran before parsing. The size is solved at test time
+// with one ZZMARK anchor. (CAP-103) Under P4b the alias weight puts the budget
+// at about 1.03 million aliases (about 3.1 MB), which parseBook's first-error
+// parse completes under --max-old-space-size=1536, so a clean exit 2 alone no
+// longer shows the count ran before parsing: the fixed P4 message, which only
+// step 1 gives, shows it. The size is solved at test time
 // with the exported counter, never hard-coded. Messages are literals, never the
 // src constants. Wall time is logged, never asserted.
 import { spawnSync } from "node:child_process";
