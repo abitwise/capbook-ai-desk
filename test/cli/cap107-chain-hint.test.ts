@@ -250,7 +250,7 @@ describe("CAP-107 B6: the docs", () => {
     expect(copy).toBeGreaterThan(-1);
     expect(text.slice(copy, restore)).toContain("out of the book");
     expect(restore).toBeGreaterThan(copy);
-    expect(text).toContain(`git show HEAD:${LEDGER}`);
+    expect(text).toContain(`git --no-replace-objects show HEAD:${LEDGER}`);
   });
 });
 
