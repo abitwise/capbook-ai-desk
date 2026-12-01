@@ -9,3 +9,6 @@
 - [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: Orchestrator, since: 2026-11-30)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: Human owner, since: 2026-11-30)
+- [CAP-100] src/core lint: no call, apply or bind on Date, WeakRef or FinalizationRegistry; no Date subclass  (owner: Human owner, since: 2026-11-30)
+- [CAP-088] The commit step counts HEAD's ledger past 1 MiB - no hand edit swept into a capdesk commit (committedCount)  (owner: Human owner, since: 2026-11-30)
+- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Human owner, since: 2026-11-30)

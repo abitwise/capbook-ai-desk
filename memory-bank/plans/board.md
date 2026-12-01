@@ -179,14 +179,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 1/4)
 - [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: Owner, since: 2026-12-01)
 
-## In UAT (WIP 3/4)
-- [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: Owner, since: 2026-12-01)
-- [CAP-114] macOS fixes, owner items: case-distinct names (B1), install-list test per case (C), gates job limit 45 min (O-4)  (owner: Owner, since: 2026-12-01)
-- [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: Owner, since: 2026-12-01)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: Owner, since: 2026-12-01)
+- [CAP-114] macOS fixes, owner items: case-distinct names (B1), install-list test per case (C), gates job limit 45 min (O-4)  (owner: Owner, since: 2026-12-01)
+- [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: Owner, since: 2026-12-01)
 - [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Owner, since: 2026-12-01)
 - [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: Owner, since: 2026-12-01)
 - [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-12-01)
@@ -204,9 +204,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-096] src/core lint: no import-equals alias, no wrapped or renamed process, no WeakRef subclass  (owner: Human owner, since: 2026-11-30)
 - [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-098] src/core lint: no type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry; require pin  (owner: Human owner, since: 2026-11-30)
-- [CAP-100] src/core lint: no call, apply or bind on Date, WeakRef or FinalizationRegistry; no Date subclass  (owner: Human owner, since: 2026-11-30)
-- [CAP-088] The commit step counts HEAD's ledger past 1 MiB - no hand edit swept into a capdesk commit (committedCount)  (owner: Human owner, since: 2026-11-30)
-- [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Human owner, since: 2026-11-30)
 
 ## Blocked (visible, time-tracked)
 
