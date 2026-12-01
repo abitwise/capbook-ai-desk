@@ -167,11 +167,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
-- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: SE mid, since: 2026-12-01)
+## In Development (WIP 1/3)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: SE senior, since: 2026-12-01)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: QE/E2E, since: 2026-12-01)
 - [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: QE/E2E, since: 2026-12-01)
 
 ## In Security/NFR (WIP 0/2)
