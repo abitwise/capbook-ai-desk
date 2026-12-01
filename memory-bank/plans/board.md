@@ -153,9 +153,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 - [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
-- [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 5/8)
+## Ready (WIP 6/8)
+- [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: TL, since: 2026-12-01)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Tech Lead, since: 2026-11-30)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
@@ -181,13 +181,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: Orch, since: 2026-12-01)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Human owner, since: 2026-11-30)
 
-## In UAT (WIP 2/4)
-- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Owner, since: 2026-12-01)
-- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: Owner, since: 2026-12-01)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Owner, since: 2026-12-01)
+- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: Owner, since: 2026-12-01)
 - [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-12-01)
 - [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Human owner, since: 2026-12-01)
 - [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: Human owner, since: 2026-12-01)
@@ -206,8 +206,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-100] src/core lint: no call, apply or bind on Date, WeakRef or FinalizationRegistry; no Date subclass  (owner: Human owner, since: 2026-11-30)
 - [CAP-088] The commit step counts HEAD's ledger past 1 MiB - no hand edit swept into a capdesk commit (committedCount)  (owner: Human owner, since: 2026-11-30)
 - [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Human owner, since: 2026-11-30)
-- [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-30)
-- [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: Human owner, since: 2026-11-30)
 
 ## Blocked (visible, time-tracked)
 

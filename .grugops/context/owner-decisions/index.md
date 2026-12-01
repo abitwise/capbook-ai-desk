@@ -41,6 +41,7 @@
 | 2026-11-30T22:10:15.759Z | decision | orchestrator | high |  | Owner decision, 2026-11-30 (verbatim: "sign"): |
 | 2026-11-30T22:11:03.610Z | decision | orchestrator | high |  | Integration batch 29 merged into LOCAL main (checkpoints.protected_branch_merge = notify; owner pushes). main 569920f -> 7b4d95b. |
 | 2026-12-01T06:27:27.749Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01, verbatim reply: "pushed ; yes to part h and NFR-15". |
+| 2026-12-01T08:43:10.324Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01, verbatim reply: "pushed ; sign O-1, O-2, O-3 C1, O-4 45". |
 
 ## Superseded (history)
 
