@@ -250,6 +250,43 @@ describe("CAP-107 B6: the docs", () => {
     expect(copy).toBeGreaterThan(-1);
     expect(text.slice(copy, restore)).toContain("out of the book");
     expect(restore).toBeGreaterThan(copy);
-    expect(text).toContain(`git show HEAD:${LEDGER}`);
+    expect(text).toContain(`git --no-replace-objects show HEAD:${LEDGER}`);
+  });
+});
+
+describe("CAP-111: the Recovery bullet reads HEAD with replacement refs off; the write paragraph names both GIT_NO_* variables", () => {
+  const lines = readFileSync(path.join(repo, "docs/commands.md"), "utf8").split(
+    "\n",
+  );
+  const bulletLines = lines.filter((l) =>
+    l.startsWith("- **After `CHAIN_BROKEN`"),
+  );
+  const writeLines = lines.filter((l) =>
+    l.startsWith("A write then goes through the guarded writer"),
+  );
+
+  it("T1: the bullet restores and compares with git --no-replace-objects, never a plain git show or checkout", () => {
+    expect(bulletLines).toHaveLength(1);
+    const text = bulletLines[0] ?? "";
+    expect(text).toContain(
+      `git --no-replace-objects checkout HEAD -- ${LEDGER}`,
+    );
+    expect(text).toContain(`git --no-replace-objects show HEAD:${LEDGER}`);
+    expect(text).not.toContain("git show HEAD:");
+    expect(text).not.toContain("git checkout HEAD");
+  });
+
+  it("T2: the bullet restores from HEAD, not from git", () => {
+    expect(bulletLines).toHaveLength(1);
+    const text = bulletLines[0] ?? "";
+    expect(text).toContain("restore it from HEAD");
+    expect(text).not.toContain("restore it from git");
+  });
+
+  it("T3: the write paragraph names GIT_NO_LAZY_FETCH=1 and GIT_NO_REPLACE_OBJECTS=1", () => {
+    expect(writeLines).toHaveLength(1);
+    const text = writeLines[0] ?? "";
+    expect(text).toContain("GIT_NO_LAZY_FETCH=1");
+    expect(text).toContain("GIT_NO_REPLACE_OBJECTS=1");
   });
 });
