@@ -169,11 +169,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-113] CI test env, all legs, no assertion change: lint tests under CI=true (A), git maintenance vs doctor snapshot (D)  (owner: SE mid, since: 2026-12-01)
 
-## In Development (WIP 2/3)
-- [CAP-114] macOS fixes, owner items: case-distinct names (B1), install-list test per case (C), gates job limit 45 min (O-4)  (owner: SE mid, since: 2026-12-01)
+## In Development (WIP 1/3)
 - [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: SE mid, since: 2026-12-01)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-114] macOS fixes, owner items: case-distinct names (B1), install-list test per case (C), gates job limit 45 min (O-4)  (owner: QE/E2E, since: 2026-12-01)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-12-01)
 
 ## In Security/NFR (WIP 0/2)
