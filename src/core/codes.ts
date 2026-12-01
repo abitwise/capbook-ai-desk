@@ -88,6 +88,9 @@ export const CODES = {
   INSTRUMENT_UNKNOWN: usage,
   SLEEVE_IN_USE: usage,
   EXCESS_LABELS_UNAVAILABLE: { kind: "warning", exit: null },
+  // The instrument master writer (CAP-011): ADR-0009, ADR-0026 gf-arch25 C4.
+  SLEEVE_UNKNOWN: usage,
+  SLEEVES_UNCHECKED: { kind: "warning", exit: null },
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;
