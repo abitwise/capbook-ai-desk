@@ -2,10 +2,11 @@
 // the change account (ADR-0021 rule 7, CAP-015 Security/NFR I3), before any other
 // result, with a fixed message that holds no book text (CAP-015 C3). The book is
 // made by init and written through the real writer and git.
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { WriteContext } from "../../../src/core/book/writer.js";
+import { parseBook } from "../../../src/core/model/yaml.js";
 import { storeScopedVersion } from "../../../src/core/positions/store.js";
 import {
   buildScoped,
@@ -122,9 +123,12 @@ describe("storeScopedVersion refuses an import origin for another account (CAP-1
       ctx,
       change(ID_A, "2026-11-03", importOrigin(ID_A)),
     );
-    expect(next.ok).toBe(true);
+    if (!next.ok || next.file === undefined) throw new Error("store failed");
     expect(next.file).toMatch(/^positions\/0003-[0-9a-f]{16}\.yaml$/);
     expect(positionsListing(root)).toHaveLength(3);
+    const parsed = parseBook(readFileSync(path.join(root, next.file), "utf8"));
+    if (!parsed.ok) throw new Error("not YAML");
+    expect((parsed.value as { parent: unknown }).parent).toBe(second.id);
   });
 
   it("stores a manual origin as before", () => {
@@ -139,7 +143,7 @@ describe("storeScopedVersion refuses an import origin for another account (CAP-1
         format: "trades",
       }),
     );
-    expect(r.ok).toBe(true);
+    if (!r.ok) throw new Error("store failed");
     expect(r.file).toMatch(/^positions\/0001-[0-9a-f]{16}\.yaml$/);
   });
 });
