@@ -186,6 +186,74 @@ const SHAPES: Record<string, [(n: number) => string, Result]> = {
       '- account: "a"\n  currency: "AAA"\n  amount: "1"\n'.repeat(n),
     { ok: true },
   ],
+  // gf-arch75 (CAP-103 QE G5-QE, G6-QE, and the worst of the 542-shape
+  // grammar sweep): block collections that are the whole content of a block
+  // item, key or value, under part h (ADR-0001 P4 row, owner-approved
+  // 2026-12-01, note d281df06). Without h, ? nests of 16 and 64 abort on heap
+  // at the budget. The grammar's names: KQs-a-8, QKcs-a-8, DKs1-a-16, Ds-a-8,
+  // Ks-a-8. `? [a]` is qmark-flow-keys above.
+  "qmark-nest-2": [
+    (n) => "? ? a\n".repeat(n),
+    { ok: false, reason: COLLECTION_KEY, line: 1 },
+  ],
+  "qmark-nest-16": [
+    (n) => ("? ".repeat(16) + "a\n").repeat(n),
+    { ok: false, reason: COLLECTION_KEY, line: 1 },
+  ],
+  "qmark-nest-64": [
+    (n) => ("? ".repeat(64) + "a\n").repeat(n),
+    { ok: false, reason: COLLECTION_KEY, line: 1 },
+  ],
+  "dash-nest-8": [(n) => ("- ".repeat(8) + "a\n").repeat(n), { ok: true }],
+  "dash-nest-64": [(n) => ("- ".repeat(64) + "a\n").repeat(n), { ok: true }],
+  "dash-nest-256": [(n) => ("- ".repeat(256) + "a\n").repeat(n), { ok: true }],
+  "key-qmark-staircase-8": [
+    (n) => {
+      let s = "";
+      for (let i = 0; i < n; i++) {
+        s += "k" + String(i) + ":\n  ?\n    k:\n      ?\n        k:\n";
+        s += "          ?\n            k:\n              ? a\n";
+      }
+      return s;
+    },
+    { ok: false, reason: COLLECTION_KEY, line: 3 },
+  ],
+  "qmark-key-alternation-8": [
+    (n) => "? k:\n    ? k:\n        ? k:\n            ? k: a\n".repeat(n),
+    { ok: false, reason: COLLECTION_KEY, line: 1 },
+  ],
+  "dash-key-staircase-16": [
+    (n) => {
+      let s = "";
+      for (let d = 0; d < 16; d++) {
+        s +=
+          " ".repeat(d) + (d % 2 === 0 ? "-" : "k:") + (d < 15 ? "\n" : " a\n");
+      }
+      return s.repeat(n);
+    },
+    { ok: true },
+  ],
+  "dash-staircase-8": [
+    (n) => {
+      let s = "";
+      for (let d = 0; d < 8; d++)
+        s += " ".repeat(2 * d) + (d < 7 ? "-\n" : "- a\n");
+      return s.repeat(n);
+    },
+    { ok: true },
+  ],
+  "key-staircase-8": [
+    (n) => {
+      let s = "";
+      for (let i = 0; i < n; i++) {
+        s += "k" + String(i) + ":\n";
+        for (let d = 1; d < 8; d++)
+          s += " ".repeat(2 * d) + (d < 7 ? "k:\n" : "k: a\n");
+      }
+      return s;
+    },
+    { ok: true },
+  ],
 };
 const BUILD = `const SHAPES = {${Object.entries(SHAPES)
   .map(([k, [f]]) => `${JSON.stringify(k)}: ${f.toString()}`)
