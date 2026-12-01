@@ -115,6 +115,9 @@ const CAP010 = [
 // SLEEVE_UNKNOWN is the instruments set code). One exit-2 error and one warning;
 // VERSION_TOO_LARGE, FILE_* and NO_CHANGE are reused (ADR-0026 gf-arch76).
 const CAP011 = ["SLEEVE_UNKNOWN", "SLEEVES_UNCHECKED"];
+// prices set (CAP-021): DECIMAL_INVALID (ADR-0026 gf-arch13 and gf-arch81 E3) and
+// PRICE_CONFLICT (ADR-0011 gf-arch53). Two exit-2 errors; the rest are reused.
+const CAP021 = ["DECIMAL_INVALID", "PRICE_CONFLICT"];
 
 interface Row {
   code: string;
@@ -148,7 +151,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes and the 2 CAP-011 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes and the 2 CAP-021 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -158,7 +161,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(66);
+    expect(keys).toHaveLength(68);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -172,6 +175,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP009,
         ...CAP010,
         ...CAP011,
+        ...CAP021,
       ].sort(),
     );
   });
