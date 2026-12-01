@@ -540,7 +540,7 @@ const UNIT_ALPHABET = [
 ];
 
 describe("CAP-103 B2: the bound per byte", () => {
-  it("every text made by repeating one of the 8420 units to about 30000 bytes counts at most 110 per byte plus a fixed 25", () => {
+  it("every text made by repeating one of the 8420 units to about 1500 and to about 3000 bytes counts at most 110 per byte plus a fixed 25, and its excess does not grow", () => {
     // 25 per text: the zero-byte document start (15) plus one unclosed depth-0
     // open and its bare weight (55 + 65 - 110 = 10). "[" repeated reaches it.
     const FIXED = 15 + (55 + 65 - 110);
@@ -557,16 +557,25 @@ describe("CAP-103 B2: the bound per byte", () => {
     let worst = Number.NEGATIVE_INFINITY;
     let worstUnit = "";
     const over: string[] = [];
+    // A per-period gain shows as an excess that grows with the length, so each
+    // unit runs at two lengths: the bound holds at both, and the excess at 3000
+    // bytes is not above the excess at 1500 (QE note a3b70da2, CAP-118).
+    const grew: string[] = [];
     for (const unit of units) {
-      const text = unit.repeat(Math.ceil(30000 / unit.length));
-      const excess = parseWork(text) - 110 * Buffer.byteLength(text);
-      if (excess > FIXED) over.push(unit);
+      const short = unit.repeat(Math.ceil(1500 / unit.length));
+      const long = unit.repeat(Math.ceil(3000 / unit.length));
+      const shortExcess = parseWork(short) - 110 * Buffer.byteLength(short);
+      const longExcess = parseWork(long) - 110 * Buffer.byteLength(long);
+      if (shortExcess > FIXED || longExcess > FIXED) over.push(unit);
+      if (longExcess > shortExcess) grew.push(unit);
+      const excess = Math.max(shortExcess, longExcess);
       if (excess > worst) {
         worst = excess;
         worstUnit = unit;
       }
     }
     expect(over).toEqual([]);
+    expect(grew).toEqual([]);
     expect([worst, worstUnit]).toEqual([25, "["]);
   }, 120_000);
 
