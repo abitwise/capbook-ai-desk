@@ -175,10 +175,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-114] macOS fixes, owner items: case-distinct names (B1), install-list test per case (C), gates job limit 45 min (O-4)  (owner: QE/E2E, since: 2026-12-01)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-12-01)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: Sec/NFR, since: 2026-12-01)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 2/4)
+- [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: Orch, since: 2026-12-01)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Human owner, since: 2026-11-30)
 
 ## In UAT (WIP 2/4)
