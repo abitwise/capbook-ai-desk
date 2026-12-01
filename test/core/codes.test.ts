@@ -148,7 +148,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes and the 6 CAP-010 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes and the 2 CAP-011 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -158,7 +158,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(64);
+    expect(keys).toHaveLength(66);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -171,6 +171,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP062,
         ...CAP009,
         ...CAP010,
+        ...CAP011,
       ].sort(),
     );
   });
@@ -334,6 +335,7 @@ describe("code registry (criterion 5)", () => {
       "NO_CHANGE",
       "OUT_OF_BAND_PENDING",
       "EXCESS_LABELS_UNAVAILABLE",
+      "SLEEVES_UNCHECKED",
     ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
     expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);
