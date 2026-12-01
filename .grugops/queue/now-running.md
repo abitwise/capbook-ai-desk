@@ -3,4 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-011-sec | claude-code | claude-code |  | 2026-12-01T16:19:03.873Z |
+| agents-findings | claude-code | claude-code |  | 2026-12-01T19:00:06.361Z |
+| gf-arch84 | claude-code | claude-code |  | 2026-12-01T19:00:06.399Z |
+| gf-plan90 | claude-code | claude-code |  | 2026-12-01T19:00:06.436Z |

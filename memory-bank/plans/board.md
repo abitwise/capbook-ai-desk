@@ -175,15 +175,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 1/4)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 
-## In UAT (WIP 4/4)
-- [CAP-120] Lockfile-only bump of cross-spawn to patched 7.1.x (GHSA-ghv9-86vm-4v8m) so CI npm audit passes (P0)  (owner: Owner, since: 2026-12-01)
-- [CAP-119] Split parse-work-calibration-p4b into 2 heavy files to cut the CI heavy phase (QE e1)  (owner: Owner, since: 2026-12-01)
-- [CAP-013] M0 strategy preset passive core  (owner: Owner, since: 2026-12-01)
-- [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: Owner, since: 2026-12-01)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: Owner, since: 2026-12-01)
+- [CAP-013] M0 strategy preset passive core  (owner: Owner, since: 2026-12-01)
+- [CAP-119] Split parse-work-calibration-p4b into 2 heavy files to cut the CI heavy phase (QE e1)  (owner: Owner, since: 2026-12-01)
+- [CAP-120] Lockfile-only bump of cross-spawn to patched 7.1.x (GHSA-ghv9-86vm-4v8m) so CI npm audit passes (P0)  (owner: Owner, since: 2026-12-01)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Owner, since: 2026-12-01)
 - [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: Owner, since: 2026-12-01)
 - [CAP-113] CI test env, all legs, no assertion change: lint tests under CI=true (A), git maintenance vs doctor snapshot (D)  (owner: Owner, since: 2026-12-01)
@@ -200,10 +200,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
 - [CAP-034] Kit charter and five M0 role files  (owner: Human owner, since: 2026-11-30)
 - [CAP-105] doctor FILE_MODIFIED hints: strategy.md made readable (H1), config fix-then-adopt (G2)  (owner: Human owner, since: 2026-11-30)
-- [CAP-094] P4 parse-work budget before parseDocument, and VERSION_TOO_LARGE for a built version over it  (owner: Human owner, since: 2026-11-30)
-- [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test  (owner: Human owner, since: 2026-11-30)
-- [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: Human owner, since: 2026-11-30)
-- [CAP-101] src/core lint: no type-wrapped key on the five names or a locale method; toLocaleTimeString banned  (owner: Human owner, since: 2026-11-30)
 
 ## Blocked (visible, time-tracked)
 
