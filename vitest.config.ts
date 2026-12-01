@@ -7,6 +7,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 // test/build/heavy-files.test.ts checks this list against the test sources.
 export const HEAVY_TEST_FILES = [
   "test/cli/parse-work-diff-qe.test.ts",
+  "test/cli/policy-heap.test.ts",
   "test/cli/positions-diff-heap.test.ts",
   "test/core/model/parse-work-calibration-p4b.test.ts",
   "test/core/model/parse-work-calibration.test.ts",
