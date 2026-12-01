@@ -57,7 +57,7 @@ export function stringifyBook(value: unknown): string {
 // 26.12.1; a yaml or Node upgrade re-runs the calibration test. This table and
 // PARSE_WORK_MAX are the only ones in src (ADR-0006 "The write cap", P4 line).
 // P4b (gf-arch65): alias, the block open 55, line, dq and bare; (gf-arch73)
-// part g: a close in flow mode weighs 60.
+// part g: a close in flow mode weighs 60; (gf-arch75) part h: nest and nestQ.
 const PARSE_WEIGHTS = Object.freeze({
   ws: [15, 20],
   scalar: [12, 90],
@@ -72,6 +72,10 @@ const PARSE_WEIGHTS = Object.freeze({
   dqByte: 4,
   dqFree: 128,
   bare: 65,
+  // h (gf-arch75, owner-approved 2026-12-01, note d281df06): a block
+  // collection that is the whole content of a block indicator, block mode only.
+  nest: 30,
+  nestQ: 50, // the same under a pending `?`
 } as const);
 
 /** The parse-work budget: 1408 x 1024 x 100, that is 1408 KiB in 1/100 KiB. */
@@ -87,6 +91,12 @@ function lineBreaks(token: string): number {
     n++;
   }
   return n;
+}
+
+/** Part h: the column after `token`, which starts at column `col`. */
+function columnAfter(col: number, token: string): number {
+  const k = token.lastIndexOf("\n");
+  return k === -1 ? col + token.length : token.length - k - 1;
 }
 
 /**
@@ -106,6 +116,17 @@ function lineBreaks(token: string): number {
  * and the end of the text each end the line and add bare per tallied node when
  * the line held no `-`, `?` or `:` at depth 0. The budget is checked after
  * every addition.
+ * Part h (gf-arch75): the count keeps each token's column (UTF-16 code units
+ * since the last line break; the zero-width markers and the BOM add none, as
+ * in yaml's indent) and at most one pending indicator. At depth 0 a `-`, `?` or
+ * `:` pends at its own column, or, for a `:` that ends an implicit key, at the
+ * key's: the column of its first token, anchor or tag included. Spaces, line
+ * ends, comments, anchors and tags keep it; any other token clears it. Nest is
+ * part of a token's own addition, 30, or nestQ 50 when the pending indicator is
+ * `?`: (1) a `-`, `?` or `:` at a greater column, or a `-` at the same column
+ * under a pending `:`; (2) the `:` that ends an implicit key whose first token
+ * came at a greater column while a `:` or `?` was pending; (3) a `[` or `{` at
+ * a greater column under a pending `?`.
  */
 export function parseWork(
   text: string,
@@ -118,13 +139,103 @@ export function parseWork(
   let afterHeader = false;
   let nodes = 0;
   let indicator = false;
+  // Part h: the column, the pending indicator ("" for none) and its column, and
+  // the line's key: its first token's column (-1 for none), the nest its colon
+  // adds, and whether a node came since the line's last indicator.
+  let col = 0;
+  let pending = "";
+  let pendCol = 0;
+  let keyCol = -1;
+  let keyNest = 0;
+  let afterNode = false;
   for (const token of new Lexer().lex(text)) {
     if (body) {
       // The body of a SCALAR marker: its line breaks.
       body = false;
       sum += W.line * lineBreaks(token);
+      col = columnAfter(col, token);
+      if (token.endsWith("\n")) {
+        // A block-scalar body ends its line.
+        keyCol = -1;
+        afterNode = false;
+      }
       if (sum > budget) return sum;
       continue;
+    }
+    // Part h, before the mode changes.
+    let nest = 0;
+    const c = token[0];
+    const lineEnd = token === "\n" || token === "\r\n";
+    if (depth === 0) {
+      if (token === "-" || token === "?" || token === ":") {
+        if (token === ":" && afterNode) {
+          // It ends an implicit key: (2), and it pends at the key's column.
+          nest = keyNest;
+          pendCol = keyCol;
+        } else {
+          // (1)
+          if (
+            pending !== "" &&
+            (col > pendCol ||
+              (token === "-" && pending === ":" && col === pendCol))
+          ) {
+            nest = pending === "?" ? W.nestQ : W.nest;
+          }
+          pendCol = col;
+        }
+        pending = token;
+        keyCol = -1;
+        afterNode = false;
+      } else if (
+        c === "&" ||
+        c === "!" ||
+        c === "\x1f" ||
+        c === '"' ||
+        c === "'" ||
+        c === "*" ||
+        c === "[" ||
+        c === "{" ||
+        c === "|" ||
+        c === ">"
+      ) {
+        // An anchor, a tag or a node: the line's key starts at the first one.
+        if (keyCol === -1) {
+          keyCol = col;
+          keyNest =
+            (pending === ":" || pending === "?") && col > pendCol
+              ? pending === "?"
+                ? W.nestQ
+                : W.nest
+              : 0;
+        }
+        if (c !== "&" && c !== "!") {
+          // (3)
+          if ((c === "[" || c === "{") && pending === "?" && col > pendCol) {
+            nest = W.nestQ;
+          }
+          pending = "";
+          afterNode = true;
+        }
+      } else if (!lineEnd && c !== " " && c !== "\t" && c !== "#") {
+        pending = "";
+        keyCol = -1;
+        afterNode = false;
+      }
+    } else if (depth === 1 && (c === "]" || c === "}")) {
+      // A flow collection closed at depth 0 is a node (a key only on its line).
+      afterNode = keyCol !== -1;
+    }
+    if (lineEnd) {
+      keyCol = -1;
+      afterNode = false;
+    }
+    if (
+      token !== "\x02" &&
+      token !== "\x18" &&
+      token !== "\x1f" &&
+      token !== "﻿"
+    ) {
+      col = columnAfter(col, token);
     }
     const mode = depth > 0 ? 1 : 0;
     let add: number;
@@ -187,7 +298,7 @@ export function parseWork(
       }
     }
     if (node && mode === 0) nodes++;
-    sum += add;
+    sum += add + nest;
     if (sum > budget) return sum;
     if ((token === "\n" || token === "\r\n") && mode === 0) {
       // The line ends: its bare nodes, as their own addition.
