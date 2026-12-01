@@ -170,12 +170,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-113] CI test env, all legs, no assertion change: lint tests under CI=true (A), git maintenance vs doctor snapshot (D)  (owner: QE, since: 2026-12-01)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 2/4)
+## Ready for UAT (WIP 3/4)
+- [CAP-113] CI test env, all legs, no assertion change: lint tests under CI=true (A), git maintenance vs doctor snapshot (D)  (owner: Orch, since: 2026-12-01)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Orch, since: 2026-12-01)
 - [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: Owner, since: 2026-12-01)
 
