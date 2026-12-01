@@ -175,7 +175,7 @@ describe("readBookFile", () => {
 describe("listDir", () => {
   it("lists entries with their lstat kind, sorted by code unit", () => {
     writeFileSync(join(root, "positions", "b"), "x");
-    writeFileSync(join(root, "positions", "B"), "x");
+    writeFileSync(join(root, "positions", "C"), "x");
     mkdirSync(join(root, "positions", "a-dir"));
     execFileSync("mkfifo", [join(root, "positions", "fifo")]);
     mkdirSync(join(outside, "sub"));
@@ -184,7 +184,7 @@ describe("listDir", () => {
     expect(listDir(root, "positions")).toEqual({
       ok: true,
       entries: [
-        { name: "B", kind: "file" },
+        { name: "C", kind: "file" },
         { name: "a-dir", kind: "dir" },
         { name: "b", kind: "file" },
         { name: "fifo", kind: "other" },

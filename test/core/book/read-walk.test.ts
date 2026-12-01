@@ -316,7 +316,7 @@ describe("walkBook (CAP-008 T1)", () => {
     write(root, ".git/HEAD", "x");
     write(root, ".capdesk/scratch/f", "x");
     write(root, "sub/.git/x", "x");
-    write(root, "sub/.GIT/x", "x");
+    write(root, "sub2/.GIT/x", "x");
     write(root, "real/f.txt", "x");
     symlinkSync(path.join(root, "real"), path.join(root, "link"));
     expect(kinds(walkBook(root, WALK))).toEqual([
@@ -325,8 +325,9 @@ describe("walkBook (CAP-008 T1)", () => {
       ["real", "dir"],
       ["real/f.txt", "file"],
       ["sub", "dir"],
-      ["sub/.GIT", "dir"],
       ["sub/.git", "dir"],
+      ["sub2", "dir"],
+      ["sub2/.GIT", "dir"],
     ]);
     expect(rec.opened).toEqual([]);
   });
