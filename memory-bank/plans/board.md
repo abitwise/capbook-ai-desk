@@ -155,19 +155,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
 - [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2), awaiting owner ruling O-121-1 on Node 24.11.0 npm  (owner: Human owner, since: 2026-12-01)
 
-## Ready (WIP 3/8)
+## Ready (WIP 2/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
-- [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-12-01)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 1/6)
-- [CAP-021] prices set for manual closes and FX  (owner: SE senior, since: 2026-12-01)
+## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 2/3)
+- [CAP-021] prices set for manual closes and FX  (owner: SE senior, since: 2026-12-01)
+- [CAP-014] Synthetic example book fixture  (owner: SE mid, since: 2026-12-01)
 
 ## In Review (WIP 0/3)
 
