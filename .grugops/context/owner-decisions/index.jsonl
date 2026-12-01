@@ -38,3 +38,4 @@
 {"id":"20261201T084310Z-orchestrator-decision-148ded9d","kind":"decision","by":"orchestrator","at":"2026-12-01T08:43:10.324Z","verified_by":"","confidence":"high","refs":["CAP-114","CAP-108","CAP-111","CAP-109","b5d2064"],"supersedes":null}
 {"id":"20261201T115903Z-orchestrator-decision-05113f27","kind":"decision","by":"orchestrator","at":"2026-12-01T11:59:03.277Z","verified_by":"","confidence":"high","refs":["CAP-116","CAP-103","CAP-114","CAP-115","d643b50"],"supersedes":null}
 {"id":"20261201T140703Z-orchestrator-decision-2c547605","kind":"decision","by":"orchestrator","at":"2026-12-01T14:07:03.948Z","verified_by":"","confidence":"high","refs":["CAP-118","CAP-021","CAP-113","CAP-116","CAP-010","ADR-0026","NFR-15","AGENTS.md"],"supersedes":null}
+{"id":"20261201T140925Z-orchestrator-decision-6e0e0669","kind":"decision","by":"orchestrator","at":"2026-12-01T14:09:25.560Z","verified_by":"","confidence":"high","refs":["CAP-119","ADR-0001"],"supersedes":null}

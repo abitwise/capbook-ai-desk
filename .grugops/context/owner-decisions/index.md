@@ -44,6 +44,7 @@
 | 2026-12-01T08:43:10.324Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01, verbatim reply: "pushed ; sign O-1, O-2, O-3 C1, O-4 45". |
 | 2026-12-01T11:59:03.277Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01, verbatim reply: "1. pushed ; 2. sign CAP-116 O-1..O-3 (path A, recommended)". |
 | 2026-12-01T14:07:03.948Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01 (owner message: "pushed ; sign CAP-118 O-1..O-6, W1, 1500s"). |
+| 2026-12-01T14:09:25.560Z | decision | orchestrator | high |  | Owner ruling, 2026-12-01 (owner message: "sign CAP-119 O-1..O-2"). |
 
 ## Superseded (history)
 
