@@ -122,6 +122,14 @@ describe("C3: every refusalText renderer writes labelled lines", () => {
           sleeves_in_use: [{ instrument: `a\nb`, sleeve: FORGED }],
         },
       ),
+    // CAP-011 (ADR-0007 gf-arch42): the cut line only; no pairs.
+    "instruments set": () =>
+      fail(
+        "instruments set",
+        AS_OF,
+        [{ code: "VALUE_INVALID", message: "bad" }],
+        { errors_total: 250 },
+      ),
   };
 
   for (const spec of DEFAULT_COMMANDS) {

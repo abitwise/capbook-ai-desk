@@ -12,6 +12,7 @@ import { doctor } from "../core/book/doctor.js";
 import { initBook } from "../core/book/init.js";
 import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
 import { adoptPaths, type Profile } from "../core/book/writer.js";
+import { setInstruments } from "../core/instruments/set.js";
 import {
   setPolicy,
   showPolicy,
@@ -387,6 +388,77 @@ export const policySetCommand: CommandSpec = {
   refusalText: policyRefusalText,
 };
 
+/**
+ * The `instruments set` lines in data order, each starting with fixed text: the
+ * ledger entry on an apply, then added and changed ids, then the unknowns added
+ * and cleared. Ids, subjects and fields match fixed patterns; values still go
+ * through the value escape. Nothing to list is the one line `no changes`.
+ */
+function instrumentsText(result: CliResult): string {
+  const d = result.data;
+  const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]) : []);
+  const lines: string[] = [];
+  if (typeof d.seq === "number") lines.push(`ledger entry: ${d.seq}\n`);
+  for (const id of list(d.added)) {
+    lines.push(`instrument added: ${escapeValue(String(id))}\n`);
+  }
+  for (const c of list(d.changed) as { id: unknown; fields: unknown }[]) {
+    lines.push(
+      `instrument changed: ${escapeValue(String(c.id))}; fields: ${list(c.fields).map(String).join(", ")}\n`,
+    );
+  }
+  for (const u of list(d.unknowns_added) as {
+    subject: unknown;
+    field: unknown;
+  }[]) {
+    lines.push(
+      `unknown added: ${escapeValue(String(u.subject))} ${escapeValue(String(u.field))}\n`,
+    );
+  }
+  for (const id of list(d.unknowns_cleared)) {
+    lines.push(`unknown cleared: ${escapeValue(String(id))}\n`);
+  }
+  return lines.length === 0 ? "no changes\n" : lines.join("");
+}
+
+/**
+ * `capdesk instruments set <file> [--dry-run]` (CAP-011, ADR-0009): a partial
+ * upsert of the instrument master; gated when applying (ADR-0012).
+ */
+export const instrumentsSetCommand: CommandSpec = {
+  name: "instruments set",
+  summary: "Add or replace entries in the book's instrument master",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: applies,
+  gated: applies,
+  options: { "dry-run": { type: "boolean" } },
+  positionals: { min: 1, max: 1 },
+  run: (args) => {
+    const { given, absPath } = inputFile(args);
+    return setInstruments(
+      args.book,
+      args.asOf,
+      {
+        command: "instruments set",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+      },
+      // R-a: the approval goes to the writer on every apply, even when undefined.
+      args.approval,
+      given,
+      absPath,
+      { dryRun: !applies(args.flags) },
+    );
+  },
+  text: instrumentsText,
+  // The cut line only: this check has no SLEEVE_IN_USE pairs.
+  refusalText: policyRefusalText,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
 export const DEFAULT_COMMANDS: Registry = [
   initCommand,
@@ -396,6 +468,7 @@ export const DEFAULT_COMMANDS: Registry = [
   policyValidateCommand,
   policyShowCommand,
   policySetCommand,
+  instrumentsSetCommand,
 ];
 
 function readVersion(): string {
