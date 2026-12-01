@@ -166,14 +166,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-021] prices set for manual closes and FX  (owner: SE senior, since: 2026-12-01)
 
-## In Development (WIP 1/3)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: SE senior, since: 2026-12-01)
+## In Development (WIP 0/3)
 
 ## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 
 ## In UAT (WIP 4/4)
 - [CAP-120] Lockfile-only bump of cross-spawn to patched 7.1.x (GHSA-ghv9-86vm-4v8m) so CI npm audit passes (P0)  (owner: Owner, since: 2026-12-01)
