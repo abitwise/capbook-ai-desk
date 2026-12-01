@@ -2,6 +2,8 @@
 
 ## Status
 
+accepted (2026-12-01, Architect/Design, subtask gf-arch84). The owner approved O1 and O2 on 2026-12-01 (context `owner-decisions`, note 20261201T185952Z-orchestrator-decision-e9d6d0bc, item 4). O3a to O3e are not adopted. The text below is the gf-arch83 text with only these marks changed. Where §4 and Consequences say "only if O1 (or O2) is approved", "once O1 is approved" or "pending O1 and O2", both are now approved. §5 records CAP-120, which merged before the approval, and stands as written.
+
 proposed (2026-12-01, Architect/Design, subtask gf-arch83). It answers the ADR-0001 amendment that Security/NFR required as item A4 (context `cap-001`, note 20261127T232719Z-security-nfr-decision-3a508e9c) and that CAP-004 left out of scope: remediation time frames for vulnerable dependencies (ASVS V15.1.1, L1) and a minimum release age. BA/PM flagged the gap in CAP-120 (context `gf-plan89`, note 20261201T160025Z-ba-pm-decision-0d02a064). It amends ADR-0001 (A4) and ADR-0016 (the audit step); both carry a one-line pointer.
 
 Each rule below is marked one of two ways:
@@ -28,7 +30,7 @@ Each rule below is marked one of two ways:
 
 ## Decision
 
-### 1. Remediation windows (owner item O1, not approved)
+### 1. Remediation windows (owner item O1, owner-approved 2026-12-01, note e9d6d0bc)
 
 **Classes.** Each advisory that `npm audit` reports against `package-lock.json` gets three attributes:
 - **Severity:** as the advisory database publishes it (critical, high, moderate, low). Nobody here re-rates it. If the published severity rises, the new window runs from the rise or from publication, whichever ends later.
@@ -68,7 +70,7 @@ Why:
 2. BA/PM cuts a P0 ticket with the class from §1 and its due time. CAP-120 is the model.
 3. If the fix cannot land inside the window, the ladder in §4 applies, and it ends with the owner.
 
-**Owner items, not proposed by this ADR.** Each one is a CI workflow change (ADR-0016, Consequences) or lowers the gate, so only the owner can make it. This ruling refuses all of them for now. Any role that wants one brings it to the owner by name:
+**Owner items, not proposed by this ADR. Not adopted (owner, 2026-12-01, note e9d6d0bc; gf-arch84).** Each one is a CI workflow change (ADR-0016, Consequences) or lowers the gate, so only the owner can make it. This ruling refuses all of them for now. Any role that wants one brings it to the owner by name:
 - **O3a, time-boxed audit exception.** Permits: a dev-only, unreachable advisory listed by GHSA id with an expiry date to stop failing the `audit` step. Refuses: nothing. Needs a script that reads `npm audit --json` and the list, plus a workflow edit.
 - **O3b, a runtime-only blocking audit** (`--omit=dev`). Permits: a green CI with any dev advisory. Measured: it would have hidden GHSA-ghv9-86vm-4v8m entirely.
 - **O3c, a different `--audit-level`, or `security.block_on`** in `.grugops/factory.config.json`. Permits: high advisories (at `critical`) to pass CI.
@@ -77,7 +79,7 @@ Why:
 
 **Detection between pushes (within the rules).** CI only runs on a push or a PR. At each integration batch, the Orchestrator runs `npm audit` with no level against the batch head and records every new advisory, including moderate and low, which CI does not block. BA/PM cuts a ticket inside the window.
 
-### 3. Minimum release age (owner item O2, not approved)
+### 3. Minimum release age (owner item O2, owner-approved 2026-12-01, note e9d6d0bc)
 
 **Rule.** A version enters `package-lock.json` only when it was published at least **7 days** earlier. Enforced at resolution time by one line in a new repository `.npmrc`, `min-release-age=7`. The engineer's evidence on any ticket that changes the lockfile lists each changed entry with its publish time from `npm view <package> time --json`, and QE checks it.
 

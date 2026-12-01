@@ -582,6 +582,7 @@ The policy check is the group 5 check of `policy validate <file>` and `policy se
      - indices are ascending.
    - **S4. Rules.**
      - **(C5) The book's `instruments.yaml` is read first.** A fault there is the only error of the check, and `data.errors_total` is 1. No rule runs. The plan's "a single error that stops S4" leaves open whether D1 to D3 run first. They do not.
+     - (gf-arch84) Intended: `instruments set` gives no `data.errors_total` for the same fault, because it reads `instruments.yaml` among its book reads (ADR-0009 gf-arch76; gf-arch76 "Order", plan step 1), outside its capped check, like item 8's head check and version read; `data.errors_total` belongs to the capped check (ADR-0007 gf-arch18), and here the master read is a stage of that check.
      - Then every rule runs, in rule order, each in document order: D1 duplicate sleeve ids, D2 the targets sum, D3 the weights sums in sleeve order, D4 vehicle instruments in sleeve then vehicle order, D5 instrument sleeves in `instruments.yaml` order.
    - **Sums.** Sums use binary64 `+` in list order. A sum passes when it differs from 1 by at most 1e-9. ADR-0006 states 1e-9 for targets. The same bound holds for vehicle weights, which it left unstated.
    - **`data.errors_total`** is present when any stage fails, S1 included, and absent on success (ADR-0007, gf-arch18). Criterion 13's 250 targets of 2 are 250 S3 faults. `errors[]` holds `sleeves[0].target` to `sleeves[199].target`, and the total is 250.
