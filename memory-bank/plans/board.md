@@ -151,11 +151,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
-- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: BA/PM, since: 2026-11-30)
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
-- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: BA/PM, since: 2026-11-30)
 
-## Ready (WIP 5/8)
+## Ready (WIP 7/8)
+- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: TL, since: 2026-12-01)
+- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: TL, since: 2026-12-01)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Tech Lead, since: 2026-11-30)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
@@ -168,25 +168,25 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: SE senior, since: 2026-12-01)
 
-## In Review (WIP 1/3)
-- [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: QE/E2E, since: 2026-11-30)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 1/4)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Human owner, since: 2026-11-30)
 
-## In UAT (WIP 4/4)
-- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: Owner, since: 2026-11-30)
-- [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: Human owner, since: 2026-11-30)
-- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Human owner, since: 2026-11-30)
-- [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-11-30)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-12-01)
+- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Human owner, since: 2026-12-01)
+- [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: Human owner, since: 2026-12-01)
+- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: Owner, since: 2026-12-01)
 - [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Human owner, since: 2026-11-30)
 - [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
 - [CAP-034] Kit charter and five M0 role files  (owner: Human owner, since: 2026-11-30)
@@ -203,10 +203,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-095] Every test runs: no root skips, the suite refuses uid 0, a no-skip guard, 1 MiB test budgets (R5)  (owner: Human owner, since: 2026-11-30)
 - [CAP-075] parseBook refuses YAML aliases in every book YAML file (P2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-077] src/core lint: no ambient declarations; tier (a) process allow-list (ADR-0002, gf-arch46)  (owner: Human owner, since: 2026-11-30)
-- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: Human owner, since: 2026-11-30)
-- [CAP-073] Lower-case src folders, data-only tier import rule, and a src/core host-global allow-list  (owner: Orchestrator, since: 2026-11-29)
-- [CAP-082] A store folder that cannot be listed refuses the read and the next number - no duplicate 0001 (S80-1)  (owner: Orchestrator, since: 2026-11-30)
-- [CAP-087] NOT_A_BOOK names the errno when the book root or .capdesk cannot be searched (CAP-008 QE gap A)  (owner: Orchestrator, since: 2026-11-30)
 
 ## Blocked (visible, time-tracked)
 
