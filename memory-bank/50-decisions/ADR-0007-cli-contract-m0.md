@@ -79,6 +79,8 @@ Pointer (Architect/Design, subtask gf-arch52, 2026-11-30). `OUT_OF_BAND_PENDING`
 - A read carries one `OUT_OF_BAND_PENDING` warning per finding. Its `message` starts with the finding's code and `: `, and that prefix is part of the code's contract.
 - The registry's one-kind rule, the problem shape and the CLI result check are unchanged. The text below is not edited.
 
+Amended 2026-12-01 (Architect/Design, subtask gf-arch86). Rules A-017-1 (BA/PM, context `gf-plan92`, note 20261201T195627Z-ba-pm-decision-87815af5; Tech Lead plan context `cap-tl-batch8`, note 20261201T195001Z-tech-lead-decision-d56b6a9f): the `map_command` of a `data.unmapped[]` entry whose row has no `isin` and no `symbol`. The value is `null`; the key stays. One sub-bullet under "Refused import", two Alternatives, one Consequences line and one Rollback line are marked "(gf-arch86)". The `--map` grammar of ADR-0014 does not change. No code exists for `map_command` at this date (CAP-017 is unbuilt), so no published output changes. No owner decision changes: owner decision 8's "exact command to add the instrument" is `add_command`, which stays a string on every entry. No user input is refused, so the owner is not needed.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -224,6 +226,11 @@ Pointer (Architect/Design, subtask gf-arch52, 2026-11-30). `OUT_OF_BAND_PENDING`
 **Refused import (gf-arch3, owner decision 8).** `positions import` with any unmappable or invalid row exits 2 on both `--dry-run` and apply, and writes nothing (no version, no `imports/` file, no mapping, no `unknowns.yaml` entry; NFR-10 unchanged). The result lists **every** failing row, never only the first. (gf-arch17) It lists at most 200 errors, plus `data.errors_total` (Output, "The error list is capped at 200"):
 - `errors[]`: one error per failing row, with `line`, `field` where one applies, and a stable code. An unmapped row is `ROW_UNMAPPED`; invalid values keep their own validation codes.
 - `data.unmapped[]`: one entry per unmapped row, `{line, account, identifiers {instrument?, isin?, symbol?}, currency?, reason, instrument_draft, add_command, map_command}`. `reason` is `NOT_IN_MASTER`, `AMBIGUOUS_ISIN` or `AMBIGUOUS_SYMBOL`. `instrument_draft` is the YAML entry for an `instruments set` file with the row's identifiers and currency filled in and the fields only the owner can give (`id`, `name`, `type`, `sleeve`) left as `null`, never guessed. `add_command` is the exact command to add the instrument: `capdesk instruments set .capdesk/scratch/instruments-add.yaml --dry-run` (ADR-0009, then applied with the owner's approval). `map_command` is the exact import re-run binding the identifier to an instrument already in the master (`--map <isin|symbol>:<value>=<instrument-id>`, ADR-0014), for when the instrument exists under another identifier.
+  - (gf-arch86) **`map_command` is `null` when the row has no `--map` form.** The key is in every entry. Its value is a string, or `null` exactly when the row's `identifiers` hold neither `isin` nor `symbol`, so its only identifier is the `instrument` cell. It is never absent, never an empty string and never another command. ADR-0014 binds only `isin` and `symbol`, and the `instrument` cell is already a master id, so there is nothing to bind. For that row:
+    - `reason` is `NOT_IN_MASTER` (master ids are unique, so no `AMBIGUOUS_*` arises from the cell). `add_command` is the ADR-0009 string as for any row. `instrument_draft` is unchanged: `id` stays `null`, because the cell may be a typo of an existing id and only the owner gives the id.
+    - Its `ROW_UNMAPPED` error carries the fixed hint `add the instrument with the add command, or change the instrument cell to an id in the instrument master and run the retry command`. It holds no cell text (Security/NFR L3).
+    - Text mode writes no map-command line for that entry, rather than a line with an empty or `null` value. The other lines of the entry are unchanged.
+    - A row that carries `isin` or `symbol` besides the `instrument` cell keeps a string `map_command` (the Tech Lead plan's rule: `isin` when the row has one, otherwise `symbol`).
 - `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments.
 - The text output prints the same list and commands. The owner adds the instrument and re-runs; nothing is queued.
 
@@ -347,6 +354,9 @@ Pointer (Architect/Design, subtask gf-arch52, 2026-11-30). `OUT_OF_BAND_PENDING`
 - (gf-arch51) Use the JSON string form (`JSON.stringify`). Rejected. Its `\uXXXX` escapes differ from the text-mode `\u{…}` of the value escape, so one character would show two ways in text output.
 - (gf-arch51) Use another delimiter, such as `[…]`, `«…»` or ` | ` between fields. Rejected. A value can hold any delimiter. Only a quote with an escape rule closes the boundary, and `"` with `\` is the form readers know.
 
+- (gf-arch86) Leave `map_command` out of the entry for an `instrument`-only row. Rejected. The key set would then depend on the row, and `?` in this contract means an identifier the row did not carry. A present key with `null` is one shape, and an agent tests `=== null`.
+- (gf-arch86) Add `--map instrument:<value>=<instrument-id>` to ADR-0014, or put an `instruments set` command or a hint string in `map_command`. Rejected. The first aliases one master id to another and would save a typo as a permanent mapping. The second gives `map_command` a second meaning; `add_command` and the hint already name both remedies.
+
 ## Consequences
 
 - Agents parse `--json`; humans read text. Both come from one result object, so they cannot disagree.
@@ -371,6 +381,7 @@ Pointer (Architect/Design, subtask gf-arch52, 2026-11-30). `OUT_OF_BAND_PENDING`
   - **CAP-017:** the POSIX quoting of `add_command`, `map_command` and `retry_command`, with the vectors and a shell round trip.
   - (gf-arch20) **CAP-012:** two approvals give `FLAG_NOT_APPLICABLE` as the bullet under `FLAG_NOT_APPLICABLE` says, with a case for both flags, one for a repeated flag, and one on an ungated command. BA/PM adds the criteria; this ADR edits no ticket.
   - (gf-arch22) **CAP-015:** `ARGUMENT_MISSING` for one argument, decided before `NOT_A_BOOK` and on a directory that is not a book. `ARGUMENT_UNEXPECTED` for three. The `data` shape, string equality (`"12.5"` against `"12.50"` is a change), an `as_of`-only change, the fixed line for an empty diff, and a value-escape case for an account id that holds U+202E. CAP-017 and CAP-046 call the same diff function. BA/PM adds the criteria; this ADR edits no ticket.
+  - (gf-arch86) **CAP-017, criterion 1:** an `instrument`-only unmapped row gives `map_command: null` (key present), `reason: NOT_IN_MASTER`, the string `add_command`, the gf-arch86 hint on its `ROW_UNMAPPED` error, and no map-command line in text mode. BA/PM adds the criterion; this ADR edits no ticket. `docs/commands.md` documents `string | null` when CAP-017 ships.
   - (gf-arch51) **CAP-084:** the quoted form with the vectors above, `account` quoted in the `positions diff` lines, and both `SLEEVE_IN_USE` pair values quoted. It applies on local main after CAP-062 and CAP-010 merge. If CAP-010 merges after CAP-084, CAP-010's pair line follows this rule before it merges. `--json` stays byte-identical. Golden files change only for the declared lines. BA/PM adds the criteria; this ADR edits no ticket.
   - Not ruled here, for a later Architect pass: other checks that list one fault per item of a caller-named input. `verify` reports every failing record mention in file order (ADR-0022 rule 3), so a 1 MiB artifact could give thousands of `REF_*` errors (CAP-032, CAP-033). The same may hold for the block checks of CAP-031. Both are `UNKNOWN - verify`.
 
@@ -393,3 +404,5 @@ Commands and flags are additive until M7. Renaming one before M7 means updating 
 (gf-arch33, owner-approved 2026-11-29) The stderr labels and order roll back by changing one function in `src/cli/main.ts` and the tests that pin `  stack: `. No book data and no JSON byte holds stderr text.
 
 (gf-arch51) To roll back the quoted form, the two renderers call `escapeValue` again, the quoting function goes, and the golden files are regenerated. No book data and no JSON byte holds text-mode output.
+
+(gf-arch86) To give such a row a map form later, ADR-0014 gains an amendment with the new `--map` kind and `map_command` becomes a string again; agents that test for `null` keep working. No book data holds `map_command`, because a refused import writes nothing.

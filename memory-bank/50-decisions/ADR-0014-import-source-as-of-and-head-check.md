@@ -11,6 +11,8 @@ Amended 2026-11-27 (subtask gf-arch6).
 
 Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). ADR-0026 (gf-arch22), item 4, places `NO_CHANGE` last in group 5. Inside a run, a `NO_CHANGE` apply gives no `VERDICT_REQUIRED`. A `NO_CHANGE` dry run with `--run` records no proposal, and `data.proposal` and `data.mapping_proposal` are `null`. "Rows equal" means field by field as stored strings (ADR-0007, gf-arch22). The text below is not edited.
 
+Pointer (Architect/Design, subtask gf-arch86, 2026-12-01). The `--map` grammar stays `isin|symbol`; there is no `instrument:` kind. A refused-import row whose only identifier is the `instrument` cell gets `map_command: null` (ADR-0007, gf-arch86). The text below is not edited.
+
 ## Context
 
 ADR-0006 saves mappings in `imports/mappings/<source>.yaml`, but nothing says how `<source>` is chosen per import. A position version has one `as_of`, but nothing says whether it is the export date or the import date. The generic CSV has no date column.
