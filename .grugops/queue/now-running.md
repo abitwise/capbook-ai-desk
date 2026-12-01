@@ -5,4 +5,4 @@
 | --- | --- | --- | --- | --- |
 | cap-103-qe3 | claude-code | claude-code |  | 2026-12-01T07:54:41.047Z |
 | cap-114-qe | claude-code | claude-code |  | 2026-12-01T08:03:39.000Z |
-| cap-115-qe | claude-code | claude-code |  | 2026-12-01T08:07:43.596Z |
+| cap-115-sec | claude-code | claude-code |  | 2026-12-01T08:18:07.715Z |
