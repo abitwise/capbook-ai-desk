@@ -62,7 +62,7 @@ const PARSE_WEIGHTS = Object.freeze({
   ws: [15, 20],
   scalar: [12, 90],
   open: [55, 110],
-  close: [6, 60], // g (gf-arch73, owner sign-off pending): a flow-mode close
+  close: [6, 60], // g (gf-arch73, owner-approved 2026-11-30, note 510b0d69): a flow-mode close
   dash: [65, 90],
   qmark: [70, 90],
   colon: [90, 90],
