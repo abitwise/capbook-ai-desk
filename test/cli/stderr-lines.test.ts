@@ -101,6 +101,27 @@ describe("C3: every refusalText renderer writes labelled lines", () => {
         [{ code: "INIT_TARGET_NOT_EMPTY", message: "not empty" }],
         { entries: [FORGED, `${FORGED}\nx`] },
       ),
+    // CAP-010 (ADR-0007 gf-arch42): the cut line, then the SLEEVE_IN_USE pairs.
+    "policy validate": () =>
+      fail(
+        "policy validate",
+        AS_OF,
+        [{ code: "SLEEVE_IN_USE", message: "in use" }],
+        {
+          errors_total: 250,
+          sleeves_in_use: [{ instrument: FORGED, sleeve: `${FORGED}\nx` }],
+        },
+      ),
+    "policy set": () =>
+      fail(
+        "policy set",
+        AS_OF,
+        [{ code: "SLEEVE_IN_USE", message: "in use" }],
+        {
+          errors_total: 201,
+          sleeves_in_use: [{ instrument: `a\nb`, sleeve: FORGED }],
+        },
+      ),
   };
 
   for (const spec of DEFAULT_COMMANDS) {

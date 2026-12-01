@@ -101,6 +101,16 @@ const CAP062 = ["REF_AMBIGUOUS"];
 // Out-of-band edits and ledger adopt (ADR-0011 gf-arch52 Q1 and Q3, CAP-009):
 // one warning and one exit-2 error.
 const CAP009 = ["OUT_OF_BAND_PENDING", "NOT_ADOPTABLE"];
+// The policy check (CAP-010): ADR-0026 gf-arch25, ADR-0018, ADR-0014, ADR-0009,
+// ADR-0017. VERSION_TOO_LARGE is CAP-074's (WRITE_CAP), so CAP-010 adds 6.
+const CAP010 = [
+  "YAML_MALFORMED",
+  "VALUE_MISSING",
+  "VALUE_INVALID",
+  "INSTRUMENT_UNKNOWN",
+  "SLEEVE_IN_USE",
+  "EXCESS_LABELS_UNAVAILABLE",
+];
 
 interface Row {
   code: string;
@@ -134,7 +144,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code and the 2 CAP-009 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes and the 6 CAP-010 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -144,7 +154,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(58);
+    expect(keys).toHaveLength(64);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -156,6 +166,7 @@ describe("code registry (criterion 5)", () => {
         ...WRITE_CAP,
         ...CAP062,
         ...CAP009,
+        ...CAP010,
       ].sort(),
     );
   });
@@ -171,6 +182,23 @@ describe("code registry (criterion 5)", () => {
       ]);
     }
     expect(CODES.GIT_FAILED).toEqual({ kind: "error", exit: 1 });
+  });
+
+  it("has the 6 CAP-010 codes with their ADR kinds and exits, each documented once", () => {
+    expect(CAP010).toHaveLength(6);
+    for (const code of CAP010) {
+      const warning = code === "EXCESS_LABELS_UNAVAILABLE";
+      expect(CODES[code as keyof typeof CODES]).toEqual(
+        warning ? { kind: "warning", exit: null } : { kind: "error", exit: 2 },
+      );
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        {
+          code,
+          kind: warning ? "warning" : "error",
+          exit: warning ? "none" : "2",
+        },
+      ]);
+    }
   });
 
   it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
@@ -268,6 +296,7 @@ describe("code registry (criterion 5)", () => {
       "LOCK_BROKEN",
       "NO_CHANGE",
       "OUT_OF_BAND_PENDING",
+      "EXCESS_LABELS_UNAVAILABLE",
     ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
     expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);

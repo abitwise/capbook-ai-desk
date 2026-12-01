@@ -173,19 +173,22 @@ function bookGate(
   spec: CommandSpec,
   book: string,
   profile: Profile,
+  flags: Record<string, string | boolean | undefined>,
 ): { errors?: Errors; warnings: Problem<WarningCode>[] } {
   // doctor: the existence form only; it reports every other fault itself (ADR-0026 gf-arch26).
   if (spec.diagnoses) return { errors: notABookEntry(book), warnings: [] };
+  const mutates =
+    typeof spec.mutates === "function" ? spec.mutates(flags) : spec.mutates;
   if (spec.opensBook) {
     const notBook = notABook(book);
     if (notBook) return { errors: notBook, warnings: [] };
   }
-  if (spec.mutates) {
+  if (mutates) {
     // The writer runs the same check again under the lock (step 1).
     const denied = profileDenied(profile);
     if (denied) return { errors: denied, warnings: [] };
   }
-  if (spec.opensBook && !spec.mutates) {
+  if (spec.opensBook && !mutates) {
     // The read-side out-of-band scan (ADR-0011 "Read commands", gf-arch52 Q1),
     // before the config: each blocking finding is one warning, in scan order,
     // no cap. A config refusal keeps them (ADR-0026 gf-arch10).
@@ -443,7 +446,7 @@ async function evaluate(
 
   // Stage 5: the handler, behind the book gate. A throw is INTERNAL_ERROR, exit 1.
   try {
-    const gate = bookGate(spec, book, profile);
+    const gate = bookGate(spec, book, profile, flags);
     if (gate.errors) {
       return {
         spec,
@@ -452,6 +455,7 @@ async function evaluate(
     }
     const raw: unknown = await spec.run({
       book,
+      cwd: io.cwd,
       asOf,
       profile,
       now: io.now.toISOString(),

@@ -1,0 +1,116 @@
+// The book's instrument master, `instruments.yaml` (ADR-0006), read for a check
+// (CAP-010 T2; CAP-011, CAP-017 and CAP-022 use the same read). Through the book
+// read with the explicit 16 MiB bound (ADR-0006 gf-arch42), never through a link.
+// Any fault is exactly one FILE_MISSING or FILE_MODIFIED naming the file, with no
+// field or line (ADR-0026 gf-arch25 item 6): it cannot be adopted, so the only
+// remedy is a restore. Messages are fixed text. CAP-011 extends this file.
+import { z } from "zod";
+import { readBookFile, VERSION_FILE_MAX_BYTES } from "../book/read.js";
+import {
+  decodeUtf8,
+  fileModified,
+  HINT_MISSING,
+  type VersionProblem,
+} from "../book/versions.js";
+import { PARSE_WORK_REASON, parseBook } from "../model/yaml.js";
+
+export const INSTRUMENTS_FILE = "instruments.yaml";
+
+/** ADR-0006: a map of name to share summing to 1 within 1e-9, list order. */
+const shares = z
+  .record(z.string(), z.number().min(0).max(1))
+  .refine(
+    (m) => Math.abs(Object.values(m).reduce((a, b) => a + b, 0) - 1) <= 1e-9,
+  );
+
+const instrument = z.strictObject({
+  id: z.string().regex(/^[A-Z0-9][A-Z0-9._-]*$/),
+  name: z.string().min(1),
+  type: z.enum(["etf", "fund", "stock", "bond", "cash"]),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  // A missing sleeve is an unknown, not an error (ADR-0006, ADR-0009).
+  sleeve: z.string().min(1).nullish(),
+  isin: z.string().min(1).optional(),
+  symbol: z.string().min(1).optional(),
+  exchange: z.string().min(1).optional(),
+  exposures: z
+    .strictObject({
+      sector: shares.optional(),
+      country: shares.optional(),
+      currency: shares.optional(),
+    })
+    .optional(),
+});
+
+export interface Instrument {
+  id: string;
+  /** Absent when the instrument has no sleeve. */
+  sleeve?: string;
+}
+
+export type InstrumentsResult =
+  | { ok: true; instruments: Instrument[] }
+  | { ok: false; errors: [VersionProblem] };
+
+const modified = (message: string): InstrumentsResult => ({
+  ok: false,
+  errors: [fileModified(INSTRUMENTS_FILE, message)],
+});
+
+/** The master's ids and sleeves in file order, or exactly one FILE_* problem. */
+export function readInstruments(root: string): InstrumentsResult {
+  const read = readBookFile(root, INSTRUMENTS_FILE, VERSION_FILE_MAX_BYTES);
+  if (!read.ok) {
+    switch (read.reason) {
+      case "missing":
+        return {
+          ok: false,
+          errors: [
+            {
+              code: "FILE_MISSING",
+              message: "the instrument master is missing",
+              file: INSTRUMENTS_FILE,
+              hint: HINT_MISSING,
+            },
+          ],
+        };
+      case "not-regular":
+        return modified("the instrument master is not a regular file");
+      case "too-large":
+        return modified(
+          `the instrument master is larger than ${VERSION_FILE_MAX_BYTES} bytes`,
+        );
+      default:
+        return modified(
+          `the instrument master cannot be read (${read.errno ?? "UNKNOWN"})`,
+        );
+    }
+  }
+  const text = decodeUtf8(read.bytes);
+  if (text === null)
+    return modified("the instrument master is not valid UTF-8");
+  const parsed = parseBook(text);
+  if (!parsed.ok) {
+    // P4 (ADR-0006, ADR-0026 gf-arch50): over the parse-work budget.
+    return modified(
+      parsed.reason === PARSE_WORK_REASON
+        ? "the instrument master needs more parse work than the limit allows"
+        : "the instrument master is not valid YAML",
+    );
+  }
+  const checked = z.array(instrument).safeParse(parsed.value);
+  if (!checked.success) {
+    return modified(
+      "the instrument master does not fit the instruments schema",
+    );
+  }
+  // Keep only what the checks need (NFR-15: the parsed master is released).
+  return {
+    ok: true,
+    instruments: checked.data.map((i) =>
+      i.sleeve === undefined || i.sleeve === null
+        ? { id: i.id }
+        : { id: i.id, sleeve: i.sleeve },
+    ),
+  };
+}

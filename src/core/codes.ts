@@ -80,6 +80,14 @@ export const CODES = {
   // ADR-0011 (gf-arch52 Q1, Q3): out-of-band edits and ledger adopt (CAP-009).
   OUT_OF_BAND_PENDING: { kind: "warning", exit: null },
   NOT_ADOPTABLE: usage,
+  // The policy check (CAP-010): ADR-0026 gf-arch25, ADR-0018 (YAML_MALFORMED,
+  // VALUE_*), ADR-0014 (INSTRUMENT_UNKNOWN), ADR-0009 (SLEEVE_IN_USE), ADR-0017.
+  YAML_MALFORMED: usage,
+  VALUE_MISSING: usage,
+  VALUE_INVALID: usage,
+  INSTRUMENT_UNKNOWN: usage,
+  SLEEVE_IN_USE: usage,
+  EXCESS_LABELS_UNAVAILABLE: { kind: "warning", exit: null },
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;
