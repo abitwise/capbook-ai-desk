@@ -91,6 +91,10 @@ export const CODES = {
   // The instrument master writer (CAP-011): ADR-0009, ADR-0026 gf-arch25 C4.
   SLEEVE_UNKNOWN: usage,
   SLEEVES_UNCHECKED: { kind: "warning", exit: null },
+  // prices set (CAP-021): ADR-0026 gf-arch13 and gf-arch81 E3 (DECIMAL_INVALID),
+  // ADR-0011 gf-arch53 (PRICE_CONFLICT).
+  DECIMAL_INVALID: usage,
+  PRICE_CONFLICT: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;
