@@ -14,16 +14,28 @@ import {
   HINT_MISSING,
   type VersionProblem,
 } from "../book/versions.js";
+import { byCodeUnit } from "../model/order.js";
 import { PARSE_WORK_REASON, parseBook } from "../model/yaml.js";
 
 export const INSTRUMENTS_FILE = "instruments.yaml";
 
 /** ADR-0006: a map of name to share summing to 1 within 1e-9, list order. */
-const shares = z
+export const shares = z
   .record(z.string(), z.number().min(0).max(1))
   .refine(
     (m) => Math.abs(Object.values(m).reduce((a, b) => a + b, 0) - 1) <= 1e-9,
   );
+
+/**
+ * An exposure map as this reader will see it once written (Security F1): the
+ * writer stores the keys sorted by code unit, and the parse gives a plain object,
+ * so integer-like keys come first. `shares` must hold on this form, not on the
+ * input's own order.
+ */
+export const storedShares = (
+  m: Record<string, number>,
+): Record<string, number> =>
+  Object.fromEntries(Object.entries(m).sort(([a], [b]) => byCodeUnit(a, b)));
 
 /** One master entry (ADR-0006); the read and the writer's self-parse use it. */
 export const instrumentEntry = z.strictObject({

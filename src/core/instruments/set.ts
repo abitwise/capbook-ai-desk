@@ -9,8 +9,9 @@
 // 2. the input check: the file read, the parse, the shape (a list), each entry
 //    in file order (keys in ADR-0006 order, then unknown keys by code unit), then
 //    the cross-entry rules, each in file order: a repeated id, an isin another
-//    master entry has, an exposure map not summing to 1, SLEEVE_UNKNOWN (only
-//    with a policy head); the first CHECK_ERRORS_MAX errors and data.errors_total;
+//    master entry has, an exposure map that does not hold in its stored form
+//    (keys sorted by code unit, read back as the master reader reads it:
+//    Security F1), SLEEVE_UNKNOWN (only with a policy head); the first CHECK_ERRORS_MAX errors and data.errors_total;
 // 3. VERSION_TOO_LARGE checks 1 (bytes) and 2 (parse work) on the built master;
 // 4. the unknowns built and check 3;
 // 5. the self-parse of the built master;
@@ -57,6 +58,8 @@ import {
   INSTRUMENTS_FILE,
   instrumentEntry,
   readMaster,
+  shares as storedSharesSchema,
+  storedShares,
   type InstrumentEntry,
 } from "./master.js";
 
@@ -76,12 +79,13 @@ const MAPS = ["sector", "country", "currency"] as const;
 const TYPES = ["etf", "fund", "stock", "bond", "cash"];
 const ID = /^[A-Z0-9][A-Z0-9._-]*$/;
 const CURRENCY = /^[A-Z]{3}$/;
-const SUM_TOLERANCE = 1e-9;
 const HINT_MISSING = "add the value";
 const HINT_INVALID = "correct the value";
 // The policy check's YAML hint (check.ts), for the same parse.
 const HINT_YAML =
   "write one YAML 1.2 document with unique keys and no tags, merge keys or aliases";
+// parseBook's reason when no more specific one applies (model/yaml.ts).
+const YAML_GENERIC_REASON = "the file is not valid YAML";
 
 type Shares = Record<string, number>;
 type Bad = (
@@ -105,13 +109,6 @@ function isMap(v: unknown): v is Record<string, unknown> {
 
 const own = (m: Record<string, unknown>, key: string): unknown =>
   Object.hasOwn(m, key) ? m[key] : undefined;
-
-/** Binary64 `+` in the map's order; passes within 1e-9 of 1 (ADR-0006). */
-function sumsToOne(m: Shares): boolean {
-  let sum = 0;
-  for (const v of Object.values(m)) sum += v;
-  return Math.abs(sum - 1) <= SUM_TOLERANCE;
-}
 
 const isShare = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
@@ -285,8 +282,11 @@ export function checkInstrumentsInput(
     return malformed("the instruments file is not valid UTF-8");
   const parsed = parseBook(text);
   if (!parsed.ok) {
+    // parseBook's generic reason already says "not valid YAML": not twice.
     return malformed(
-      `the instruments file is not valid YAML: ${parsed.reason}`,
+      parsed.reason === YAML_GENERIC_REASON
+        ? "the instruments file is not valid YAML"
+        : `the instruments file is not valid YAML: ${parsed.reason}`,
       parsed.line,
     );
   }
@@ -351,16 +351,23 @@ export function checkInstrumentsInput(
       );
     }
   }
+  // Security F1: each map as the master reader will see it, through the reader's
+  // own schema, so the self-parse in plan() never meets an input fault. The
+  // shares are already numbers from 0 to 1, so the schema refuses only a
+  // __proto__ key (a record cannot hold it) or the sum in the stored order.
   for (const { index, entry } of unique) {
     for (const m of MAPS) {
-      const shares = entry.exposures?.[m];
-      if (shares !== undefined && !sumsToOne(shares)) {
-        bad(
-          "VALUE_INVALID",
-          `[${index}].exposures.${m}`,
-          "the shares of this map do not sum to 1 within 1e-9",
-        );
-      }
+      const given = entry.exposures?.[m];
+      if (given === undefined) continue;
+      const stored = storedShares(given);
+      if (storedSharesSchema.safeParse(stored).success) continue;
+      bad(
+        "VALUE_INVALID",
+        `[${index}].exposures.${m}`,
+        Object.hasOwn(stored, "__proto__")
+          ? "the key __proto__ is not allowed in an exposure map"
+          : "the shares of this map do not sum to 1 within 1e-9",
+      );
     }
   }
   if (sleeves !== null) {

@@ -165,4 +165,22 @@ describe("F1: exposure maps checked in their stored form", () => {
     ]);
     expect([v.code, v.body.errors]).toEqual([0, []]);
   });
+
+  it("QE cosmetic: a file parseBook refuses with its generic reason says 'not valid YAML' once", async () => {
+    const w = workDir();
+    const root = makeBook();
+    const f = w.put("stray.yaml", "]\n");
+    const r = await w.runJson([
+      "instruments",
+      "set",
+      f,
+      "--dry-run",
+      "--book",
+      root,
+    ]);
+    expect(r.code).toBe(2);
+    expect(r.body.errors.map((e) => [e.code, e.message])).toEqual([
+      ["YAML_MALFORMED", "the instruments file is not valid YAML"],
+    ]);
+  });
 });
