@@ -1,9 +1,10 @@
 // CAP-103 criteria 7 and B4: the P4b calibration guard (ADR-0001 "YAML parse
 // work (P4)", P4b "Measured at the budget", gf-arch65; NFR-15). Not a red test;
 // CAP-094's calibration file stays as it is. For each shape below (CAP-094 QE's
-// 9, gf-arch65's 26 with ">" as its own shape, gf-arch73's collections nested
-// in flow collections (CAP-103 QE G1-QE), a block list of cash-like rows, and
-// the writer's cash builder) the parent solves the largest n whose text
+// 9, the first 19 of gf-arch65's 26 with ">" as its own shape, up to
+// "doc-starts", and the writer's cash builder; CAP-119 moved gf-arch65's last 7
+// and the shapes after them to parse-work-calibration-p4b-2.test.ts) the parent
+// solves the largest n whose text
 // counts at most PARSE_WORK_MAX under the exported counter, or the largest n of
 // at most 16777216 bytes when that comes first, and asserts the exact boundary
 // (n + 1 is over the budget or over the byte bound). The counts are affine in n
@@ -36,7 +37,6 @@ const ALIASES = "YAML aliases (*name) are not allowed";
 const TAGS = "explicit YAML tags are not allowed";
 const MULTIPLE = "the file holds more than one YAML document";
 const DUPLICATE = "a key appears twice in one map";
-const COLLECTION_KEY = "a map key is a list or map";
 
 type Result = { ok: true } | { ok: false; reason: string; line?: number };
 
@@ -129,130 +129,6 @@ const SHAPES: Record<string, [(n: number) => string, Result]> = {
   "doc-starts": [
     (n) => "---\n".repeat(n),
     { ok: false, reason: MULTIPLE, line: 2 },
-  ],
-  "dq-long": [(n) => 'k: "' + "x".repeat(n) + '"\n', { ok: true }],
-  "dq-escapes": [(n) => 'k: "' + "\\n".repeat(n) + '"\n', { ok: true }],
-  "dq-and-aliases": [
-    (n) => 'a: "' + "x".repeat(8e6) + '"\nb: [' + "*a,".repeat(n) + "]\n",
-    { ok: false, reason: ALIASES, line: 2 },
-  ],
-  "blank-block-and-flows": [
-    (n) => "a: |\n" + "\n".repeat(3e6) + "  x\nb:\n" + "- [a]\n".repeat(n),
-    { ok: true },
-  ],
-  "literal-items": [(n) => "- |\n x\n".repeat(n), { ok: true }],
-  "plain-items": [(n) => "- x\n".repeat(n), { ok: true }],
-  "empty-keys": [
-    (n) => "x:\n".repeat(n),
-    { ok: false, reason: DUPLICATE, line: 2 },
-  ],
-  // gf-arch73 (CAP-103 QE G1-QE): collections nested in flow collections.
-  // Without part g (ADR-0001 P4 row, owner decision pending), 8 levels and
-  // deeper, in block items or a flow list, abort on heap at the budget.
-  "nest-2-items": [(n) => "- [[a]]\n".repeat(n), { ok: true }],
-  "nest-3-items": [(n) => "- [[[a]]]\n".repeat(n), { ok: true }],
-  "nest-4-items": [(n) => "- [[[[a]]]]\n".repeat(n), { ok: true }],
-  "nest-5-items": [(n) => "- [[[[[a]]]]]\n".repeat(n), { ok: true }],
-  "nest-6-items": [(n) => "- [[[[[[a]]]]]]\n".repeat(n), { ok: true }],
-  "nest-7-items": [(n) => "- [[[[[[[a]]]]]]]\n".repeat(n), { ok: true }],
-  // With part g (gf-arch73): the G1-QE regression, QE's 8 levels and deeper.
-  "nest-8-items": [(n) => "- [[[[[[[[a]]]]]]]]\n".repeat(n), { ok: true }],
-  "nest-16-items": [
-    (n) => "- [[[[[[[[[[[[[[[[a]]]]]]]]]]]]]]]]\n".repeat(n),
-    { ok: true },
-  ],
-  "nest-32-items": [
-    (n) =>
-      "- [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[a]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]\n".repeat(
-        n,
-      ),
-    { ok: true },
-  ],
-  "nest-8-flow-list": [
-    (n) => "[" + "[[[[[[[[a]]]]]]]],".repeat(n) + "]\n",
-    { ok: true },
-  ],
-  "nested-one-flow-list": [(n) => "[" + "[a],".repeat(n) + "]\n", { ok: true }],
-  "qmark-flow-keys": [
-    (n) => "? [a]\n".repeat(n),
-    { ok: false, reason: COLLECTION_KEY, line: 1 },
-  ],
-  "empty-pair-items": [(n) => "- [:]\n".repeat(n), { ok: true }],
-  "flow-in-block-crlf": [(n) => "- [a]\r\n".repeat(n), { ok: true }],
-  // a block list of cash-like rows
-  "cash-like": [
-    (n) =>
-      'accounts:\n- account: "a"\n  as_of: "2026-11-02"\ncash:\n' +
-      '- account: "a"\n  currency: "AAA"\n  amount: "1"\n'.repeat(n),
-    { ok: true },
-  ],
-  // gf-arch75 (CAP-103 QE G5-QE, G6-QE, and the worst of the 542-shape
-  // grammar sweep): block collections that are the whole content of a block
-  // item, key or value, under part h (ADR-0001 P4 row, owner-approved
-  // 2026-12-01, note d281df06). Without h, ? nests of 16 and 64 abort on heap
-  // at the budget. The grammar's names: KQs-a-8, QKcs-a-8, DKs1-a-16, Ds-a-8,
-  // Ks-a-8. `? [a]` is qmark-flow-keys above.
-  "qmark-nest-2": [
-    (n) => "? ? a\n".repeat(n),
-    { ok: false, reason: COLLECTION_KEY, line: 1 },
-  ],
-  "qmark-nest-16": [
-    (n) => ("? ".repeat(16) + "a\n").repeat(n),
-    { ok: false, reason: COLLECTION_KEY, line: 1 },
-  ],
-  "qmark-nest-64": [
-    (n) => ("? ".repeat(64) + "a\n").repeat(n),
-    { ok: false, reason: COLLECTION_KEY, line: 1 },
-  ],
-  "dash-nest-8": [(n) => ("- ".repeat(8) + "a\n").repeat(n), { ok: true }],
-  "dash-nest-64": [(n) => ("- ".repeat(64) + "a\n").repeat(n), { ok: true }],
-  "dash-nest-256": [(n) => ("- ".repeat(256) + "a\n").repeat(n), { ok: true }],
-  "key-qmark-staircase-8": [
-    (n) => {
-      let s = "";
-      for (let i = 0; i < n; i++) {
-        s += "k" + String(i) + ":\n  ?\n    k:\n      ?\n        k:\n";
-        s += "          ?\n            k:\n              ? a\n";
-      }
-      return s;
-    },
-    { ok: false, reason: COLLECTION_KEY, line: 3 },
-  ],
-  "qmark-key-alternation-8": [
-    (n) => "? k:\n    ? k:\n        ? k:\n            ? k: a\n".repeat(n),
-    { ok: false, reason: COLLECTION_KEY, line: 1 },
-  ],
-  "dash-key-staircase-16": [
-    (n) => {
-      let s = "";
-      for (let d = 0; d < 16; d++) {
-        s +=
-          " ".repeat(d) + (d % 2 === 0 ? "-" : "k:") + (d < 15 ? "\n" : " a\n");
-      }
-      return s.repeat(n);
-    },
-    { ok: true },
-  ],
-  "dash-staircase-8": [
-    (n) => {
-      let s = "";
-      for (let d = 0; d < 8; d++)
-        s += " ".repeat(2 * d) + (d < 7 ? "-\n" : "- a\n");
-      return s.repeat(n);
-    },
-    { ok: true },
-  ],
-  "key-staircase-8": [
-    (n) => {
-      let s = "";
-      for (let i = 0; i < n; i++) {
-        s += "k" + String(i) + ":\n";
-        for (let d = 1; d < 8; d++)
-          s += " ".repeat(2 * d) + (d < 7 ? "k:\n" : "k: a\n");
-      }
-      return s;
-    },
-    { ok: true },
   ],
 };
 const BUILD = `const SHAPES = {${Object.entries(SHAPES)
