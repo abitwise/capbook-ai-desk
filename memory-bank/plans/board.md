@@ -166,10 +166,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-021] prices set for manual closes and FX  (owner: SE senior, since: 2026-12-01)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: SE senior, since: 2026-12-01)
 
-## In Review (WIP 1/3)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: QE+Sec, since: 2026-12-01)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
