@@ -203,7 +203,7 @@ Text mode prints one line per change, in `data` order (positions, cash, accounts
 ## Recovery
 
 - **After a crash** (a capdesk process killed during a write): run `capdesk doctor`. A crash between the file renames and the ledger append leaves files that `doctor` reports. Revert them with git (or delete a new untracked file), then run the command again. Every M0 command is safe to repeat. Do not adopt what a crash left behind.
-- **After `CHAIN_BROKEN`:** copy `.capdesk/ledger.jsonl` out of the book first, as it may hold entries that git lacks. Then restore it from HEAD with `git --no-replace-objects checkout HEAD -- .capdesk/ledger.jsonl` and run `capdesk doctor` again. If doctor is still not clean, compare the copy with `git --no-replace-objects show HEAD:.capdesk/ledger.jsonl`. Then revert or adopt (`capdesk ledger adopt <path>`) what it still reports.
+- **After `CHAIN_BROKEN`:** copy `.capdesk/ledger.jsonl` out of the book first, as it may hold entries that git lacks. Then restore it from HEAD with `git --no-replace-objects -c core.useReplaceRefs=false checkout HEAD -- .capdesk/ledger.jsonl` and run `capdesk doctor` again. If doctor is still not clean, compare the copy with `git --no-replace-objects -c core.useReplaceRefs=false show HEAD:.capdesk/ledger.jsonl`. Then revert or adopt (`capdesk ledger adopt <path>`) what it still reports.
 - **After `OUT_OF_BAND_PENDING`:** run `capdesk doctor` to list the pending changes, then revert each one with git, or adopt it with `capdesk ledger adopt <path>` when the `ledger adopt` path check accepts it, and run the command again.
 
 ## Codes

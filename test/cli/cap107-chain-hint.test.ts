@@ -250,7 +250,7 @@ describe("CAP-107 B6: the docs", () => {
     expect(copy).toBeGreaterThan(-1);
     expect(text.slice(copy, restore)).toContain("out of the book");
     expect(restore).toBeGreaterThan(copy);
-    expect(text).toContain(`git --no-replace-objects show HEAD:${LEDGER}`);
+    expect(text).toContain(`git --no-replace-objects -c core.useReplaceRefs=false show HEAD:${LEDGER}`);
   });
 });
 
@@ -269,9 +269,9 @@ describe("CAP-111: the Recovery bullet reads HEAD with replacement refs off; the
     expect(bulletLines).toHaveLength(1);
     const text = bulletLines[0] ?? "";
     expect(text).toContain(
-      `git --no-replace-objects checkout HEAD -- ${LEDGER}`,
+      `git --no-replace-objects -c core.useReplaceRefs=false checkout HEAD -- ${LEDGER}`,
     );
-    expect(text).toContain(`git --no-replace-objects show HEAD:${LEDGER}`);
+    expect(text).toContain(`git --no-replace-objects -c core.useReplaceRefs=false show HEAD:${LEDGER}`);
     expect(text).not.toContain("git show HEAD:");
     expect(text).not.toContain("git checkout HEAD");
   });
