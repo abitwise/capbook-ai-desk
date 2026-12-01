@@ -239,6 +239,40 @@ describe("code registry (criterion 5)", () => {
     expect(cell("SLEEVES_UNCHECKED")).toContain("`instruments set`");
   });
 
+  it("CAP-021 T1: DECIMAL_INVALID and PRICE_CONFLICT are exit-2 errors documented once for prices set, and the reused codes' rows name prices set", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    const cell = (code: string) =>
+      (doc.split("\n").find((l) => l.startsWith(`| \`${code}\` `)) ?? "").split(
+        "|",
+      )[4] ?? "";
+    for (const code of ["DECIMAL_INVALID", "PRICE_CONFLICT"]) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        { code, kind: "error", exit: "2" },
+      ]);
+      expect(cell(code)).toContain("`prices set`");
+    }
+    for (const code of [
+      "CURRENCY_MISMATCH",
+      "INSTRUMENT_UNKNOWN",
+      "VALUE_INVALID",
+      "NO_CHANGE",
+      "FILE_MODIFIED",
+      "VERSION_TOO_LARGE",
+    ]) {
+      expect({ code, cell: cell(code) }).toEqual({
+        code,
+        cell: expect.stringContaining("`prices set`") as unknown,
+      });
+    }
+  });
+
   it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
     const expected: Record<string, { kind: string; exit: 2 | null }> = {
       FILE_MODIFIED: { kind: "error", exit: 2 },
