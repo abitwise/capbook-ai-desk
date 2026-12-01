@@ -43,6 +43,7 @@
 | 2026-12-01T06:27:27.749Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01, verbatim reply: "pushed ; yes to part h and NFR-15". |
 | 2026-12-01T08:43:10.324Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01, verbatim reply: "pushed ; sign O-1, O-2, O-3 C1, O-4 45". |
 | 2026-12-01T11:59:03.277Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01, verbatim reply: "1. pushed ; 2. sign CAP-116 O-1..O-3 (path A, recommended)". |
+| 2026-12-01T14:07:03.948Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01 (owner message: "pushed ; sign CAP-118 O-1..O-6, W1, 1500s"). |
 
 ## Superseded (history)
 

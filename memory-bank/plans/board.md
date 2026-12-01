@@ -162,10 +162,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 1/2)
-- [CAP-021] prices set for manual closes and FX  (owner: Architect, since: 2026-12-01)
+## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 0/6)
+## Ready for Dev (WIP 1/6)
+- [CAP-021] prices set for manual closes and FX  (owner: SE senior, since: 2026-12-01)
 
 ## In Development (WIP 3/3)
 - [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: SE mid, since: 2026-12-01)
@@ -178,14 +178,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 3/4)
-- [CAP-113] CI test env, all legs, no assertion change: lint tests under CI=true (A), git maintenance vs doctor snapshot (D)  (owner: Owner, since: 2026-12-01)
-- [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: Owner, since: 2026-12-01)
-- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Owner, since: 2026-12-01)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Owner, since: 2026-12-01)
+- [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: Owner, since: 2026-12-01)
+- [CAP-113] CI test env, all legs, no assertion change: lint tests under CI=true (A), git maintenance vs doctor snapshot (D)  (owner: Owner, since: 2026-12-01)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: Owner, since: 2026-12-01)
 - [CAP-114] macOS fixes, owner items: case-distinct names (B1), install-list test per case (C), gates job limit 45 min (O-4)  (owner: Owner, since: 2026-12-01)
 - [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: Owner, since: 2026-12-01)
@@ -203,9 +203,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-099] Every test runs on every platform: no runIf, and a run-time skip or todo fails npm test  (owner: Human owner, since: 2026-11-30)
 - [CAP-097] Remedy hints name ledger adopt only where adopt can take the finding (CAP-009 R1, G2)  (owner: Human owner, since: 2026-11-30)
 - [CAP-101] src/core lint: no type-wrapped key on the five names or a locale method; toLocaleTimeString banned  (owner: Human owner, since: 2026-11-30)
-- [CAP-096] src/core lint: no import-equals alias, no wrapped or renamed process, no WeakRef subclass  (owner: Human owner, since: 2026-11-30)
-- [CAP-093] parseBook's own linear duplicate-key pass (R2) and keys that read as the same key (K2)  (owner: Human owner, since: 2026-11-30)
-- [CAP-098] src/core lint: no type-wrapped Date, Math, Atomics, WeakRef or FinalizationRegistry; require pin  (owner: Human owner, since: 2026-11-30)
 
 ## Blocked (visible, time-tracked)
 
