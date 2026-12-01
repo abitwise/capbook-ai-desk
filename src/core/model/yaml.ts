@@ -233,7 +233,7 @@ export function parseWork(
       token !== "\x02" &&
       token !== "\x18" &&
       token !== "\x1f" &&
-      token !== "﻿"
+      token !== "\ufeff"
     ) {
       col = columnAfter(col, token);
     }
