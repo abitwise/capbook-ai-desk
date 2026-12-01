@@ -1,1 +1,2 @@
 {"id":"20261201T142300Z-software-engineer-decision-a5bd6ad5","kind":"decision","by":"software-engineer","at":"2026-12-01T14:23:00.344Z","verified_by":"","confidence":"high","refs":["CAP-013","ADR-0027"],"supersedes":null}
+{"id":"20261201T142913Z-qe-e2e-decision-b8257eb9","kind":"decision","by":"qe-e2e","at":"2026-12-01T14:29:13.460Z","verified_by":"","confidence":"high","refs":["CAP-013","ADR-0027"],"supersedes":null}

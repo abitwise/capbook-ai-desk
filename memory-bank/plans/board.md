@@ -171,12 +171,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: SE mid, since: 2026-12-01)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: SE senior, since: 2026-12-01)
 
-## In Review (WIP 1/3)
-- [CAP-013] M0 strategy preset passive core  (owner: QE, since: 2026-12-01)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-013] M0 strategy preset passive core  (owner: Orch, since: 2026-12-01)
 
 ## In UAT (WIP 0/4)
 
