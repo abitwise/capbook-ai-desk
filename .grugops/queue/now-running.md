@@ -3,4 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-116-qe | claude-code | claude-code |  | 2026-12-01T09:31:55.965Z |
+| gf-plan85 | claude-code | claude-code |  | 2026-12-01T09:44:57.088Z |
+| cap-116-sec | claude-code | claude-code |  | 2026-12-01T09:47:03.334Z |
