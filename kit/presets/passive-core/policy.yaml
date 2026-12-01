@@ -1,0 +1,22 @@
+# Passive-core preset: the ADR-0027 section 2 values, policy schema 1.
+# The sentences the fields cite are in strategy.md; S1 is the whole preset.
+# A cited line ends with its sentence label. Comments never reach a book:
+# policy set re-serialises the stored version.
+schema: 1
+base_currency: EUR # S2
+sleeves:
+  - { id: equity-global, target: 0.60 } # S3
+  - { id: equity-em, target: 0.10 } # S4
+  - { id: bonds, target: 0.25 } # S5
+  - { id: cash, target: 0.05 } # S6
+drift_band: { abs_pp: 5, rel_pct: 25 } # S8
+cash:
+  floor: 0.05 # S6
+  excess_must_be_labelled: false # S7
+limits:
+  position_max_at_cost: 0.60 # S10
+  position_max_at_market: 0.65 # S9
+  sector_max: 0.30 # S11
+  country_max: 0.50 # S12
+  non_base_currency_max: 0.75 # S13
+monitoring: { stale_price_days: 7, stale_positions_days: 45 } # S14
