@@ -173,10 +173,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 1/4)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 
 ## Ready to Release (WIP 0/4)
 
