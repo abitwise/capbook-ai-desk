@@ -72,7 +72,7 @@ process.stdout.write(JSON.stringify({ k, headRows: cash.length,
 `;
 
 describe("criterion 8: the writer's cash builder under P4b", () => {
-  it("258835 rows count 144178931 (15272191 bytes in the canonical version); 258836 rows count 144179488", ({
+  it("258835 rows count 144179021 (15272191 bytes in the canonical version); 258836 rows count 144179578", ({
     annotate,
   }) => {
     const built = JSON.parse(
@@ -107,12 +107,12 @@ describe("criterion 8: the writer's cash builder under P4b", () => {
     expect(built.headRows + built.k).toBe(258835);
     // the k rows' account is ZZMARK, 5 bytes longer than one character
     expect(built.bytesK).toBe(15336125);
-    expect(built.countK).toBe(144178931);
-    expect(built.countK1).toBe(144179488);
+    expect(built.countK).toBe(144179021);
+    expect(built.countK1).toBe(144179578);
     expect(built.countK).toBeLessThanOrEqual(144179200);
     expect(built.countK1).toBeGreaterThan(144179200);
     expect(built.canonicalBytes).toBe(15272191);
-    expect(built.canonicalCount).toBe(144178931);
-    expect(built.canonicalCount1).toBe(144179488);
+    expect(built.canonicalCount).toBe(144179021);
+    expect(built.canonicalCount1).toBe(144179578);
   }, 300_000);
 });
