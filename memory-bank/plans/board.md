@@ -155,7 +155,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
 
 ## Ready (WIP 6/8)
-- [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: TL, since: 2026-12-01)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Tech Lead, since: 2026-11-30)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
@@ -171,7 +170,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: QE/E2E, since: 2026-12-01)
 
 ## In Security/NFR (WIP 1/2)
 - [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: Sec/NFR, since: 2026-12-01)
