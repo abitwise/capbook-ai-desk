@@ -44,7 +44,7 @@ decisions and cash labels; M6 and M7 need everything before them.
 
 - 96 original-plan points remain (150 total, 54 Done). Across all 123 EPIC-001 tickets, 72 are Done (58.5%), 1 is Ready for UAT, 1 is in development, 3 are Ready, and 46 are in Backlog.
 - Of the 72 follow-up tickets, 54 are Done and 18 are open (4 P1, 5 P2, 9 P3). CAP-014, CAP-021, CAP-121 and CAP-122 closed after hosted CI on `18da678` reported 8,454 passing tests on all five legs. The existing macOS scan timeout from the first attempt passed on a same-commit retry and is recorded in CAP-112. [Batch 37 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47398530766)
-- CAP-125 implements the owner's Node 26-only routine CI decision. The owner approved the exact candidate once both full local runs pass.
+- CAP-125 implements the owner's Node 26-only routine CI decision. The first full run at `9e35f6a` passed all 8,454 tests. Work paused during the standalone run, which still needs to pass before local integration.
 - CAP-035's Desk Lead routing change passed the local gate and is Ready for UAT. CAP-043 owns live harness verification. Local main `18da678` satisfies the build dependencies for CAP-017 and CAP-022. The Antigravity adapter and the three-run acceptance still depend on CAP-110.
 
 Measured over 2026-11-28 to 2026-12-01 (4 delivery days, about 45 active hours), all sessions
