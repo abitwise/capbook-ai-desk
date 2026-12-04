@@ -28,7 +28,7 @@ Size and Done use points (XS 1, S 2, M 3, L 5) over the epic's original-plan tic
 
 | Milestone | Epic | Stage | Exit test (short; full text in the epic) | Features | Size | Done | Forecast | Waits on the owner |
 |---|---|---|---|---|---|---|---|---|
-| M0 Walking skeleton | EPIC-001 | Now | setup then status passes `verify` on Claude Code, Antigravity CLI and Claude Code in forced role-load mode (3 of 3) | 8 | 150 | 49 (33%) | 10–12 active working days (low confidence, conditional on owner availability) | Confirm interactive Antigravity CLI login for CAP-110 (1.5.23 found on the current host). Run CAP-003 and CAP-043. |
+| M0 Walking skeleton | EPIC-001 | Now | setup then status passes `verify` on Claude Code, Antigravity CLI and Claude Code in forced role-load mode (3 of 3) | 8 | 150 | 54 (36%) | 10–12 active working days (low confidence, conditional on owner availability) | Confirm interactive Antigravity CLI login for CAP-110 (1.5.23 found on the current host). Run CAP-003 and CAP-043. |
 | M1 Allocations, journal, dossiers | EPIC-002 | Next | a contribution goes from `allocate` to a `RECONCILED` decision that the monthly review lists | 7 | not split | 0 | not split | — |
 | M2 Monitoring | EPIC-003 | Later | 7 simulated days of scans give exactly the expected notifications | 5 | not split | 0 | not split | — |
 | M3 Research and valuation | EPIC-004 | Later | a `ZONE` signal leads to an evidence pack citing the dossier and a linked hold, trim or sell decision | 5 | not split | 0 | not split | — |
@@ -42,9 +42,9 @@ decisions and cash labels; M6 and M7 need everything before them.
 
 ## Forecast basis (as of 2026-12-04)
 
-- 101 original-plan points remain (150 total, 49 Done). Across all 123 EPIC-001 tickets, 68 are Done (55.3%), 4 are in UAT, 1 is Ready for UAT, 1 is in development, 3 are Ready, and 46 are in Backlog.
-- Of the 72 follow-up tickets, 52 are Done and 20 are open (6 P1, 5 P2, 9 P3). CAP-124 closed after the five-leg CI matrix and test-total check passed on `51a16c4`. CAP-121 joined local main `18da678` after the combined gate passed 8,454 tests twice. The owner pushed `18da678`. Four hosted legs passed. One existing scan test timed out on Node 24.x on macOS, so the failed leg is retrying on the same commit. [Batch 37 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47398530766)
-- CAP-125 implements the owner's Node 26-only routine CI decision. The exact candidate is in local verification.
+- 96 original-plan points remain (150 total, 54 Done). Across all 123 EPIC-001 tickets, 72 are Done (58.5%), 1 is Ready for UAT, 1 is in development, 3 are Ready, and 46 are in Backlog.
+- Of the 72 follow-up tickets, 54 are Done and 18 are open (4 P1, 5 P2, 9 P3). CAP-014, CAP-021, CAP-121 and CAP-122 closed after hosted CI on `18da678` reported 8,454 passing tests on all five legs. The existing macOS scan timeout from the first attempt passed on a same-commit retry and is recorded in CAP-112. [Batch 37 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47398530766)
+- CAP-125 implements the owner's Node 26-only routine CI decision. The owner approved the exact candidate once both full local runs pass.
 - CAP-035's Desk Lead routing change passed the local gate and is Ready for UAT. CAP-043 owns live harness verification. Local main `18da678` satisfies the build dependencies for CAP-017 and CAP-022. The Antigravity adapter and the three-run acceptance still depend on CAP-110.
 
 Measured over 2026-11-28 to 2026-12-01 (4 delivery days, about 45 active hours), all sessions
@@ -57,7 +57,7 @@ and sub-agents:
 - Cost per original-plan point, follow-ups included: about 470k output tokens, 52M cache reads,
   1.4M cache writes, about 0.9 active hours.
 
-At the historical pace of 12 original-plan points per delivery day, 101 points represent about 8–9 active working days. The serial path from CAP-022 through CAP-023, CAP-030, CAP-031, CAP-033, CAP-050, CAP-051, CAP-048, CAP-036 and CAP-043 has 10 tickets after CAP-021 lands. At roughly one active day per serial step, the roadmap retains 10–12 active working days as a low-confidence planning range. Acceptance, integration, and Antigravity access affect the calendar date.
+At the historical pace of 12 original-plan points per delivery day, 96 points represent about 8 active working days. The serial path from CAP-022 through CAP-023, CAP-030, CAP-031, CAP-033, CAP-050, CAP-051, CAP-048, CAP-036 and CAP-043 has 10 tickets. CAP-021 has landed. At roughly one active day per serial step, the roadmap retains 10–12 active working days as a low-confidence planning range. Acceptance, integration, and Antigravity access affect the calendar date.
 
 M1 to M7: no forecast until BA/PM splits and sizes each epic (Workflow 03). Feature counts are
 shown for shape only; they are not a size.

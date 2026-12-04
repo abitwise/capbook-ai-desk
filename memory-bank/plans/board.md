@@ -174,15 +174,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 1/4)
 - [CAP-035] Desk Lead routing of plain-language requests  (owner: UAT Planner, since: 2026-12-04)
 
-## In UAT (WIP 4/4)
-- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
-- [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
-- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
-- [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
+- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
+- [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
+- [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
 - [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 - [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: Owner, since: 2026-12-01)
@@ -199,10 +199,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: Owner, since: 2026-12-01)
 - [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-12-01)
 - [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Human owner, since: 2026-12-01)
-- [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: Human owner, since: 2026-12-01)
-- [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: Owner, since: 2026-12-01)
-- [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Human owner, since: 2026-11-30)
-- [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
 
 ## Blocked (visible, time-tracked)
 
