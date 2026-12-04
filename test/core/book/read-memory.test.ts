@@ -21,11 +21,11 @@ const CHILD = `
 const { readBookFile } = await import(process.env.R_READ);
 globalThis.gc();
 const base = process.memoryUsage().arrayBuffers;
-let peak = base;
 const r = readBookFile(process.env.R_ROOT, "big.yaml", Number(process.env.R_MAX));
-peak = Math.max(peak, process.memoryUsage().arrayBuffers);
+const arrayBuffers = process.memoryUsage().arrayBuffers;
 process.stdout.write(JSON.stringify({
-  ok: r.ok, length: r.ok ? r.bytes.length : -1, rise: peak - base,
+  ok: r.ok, length: r.ok ? r.bytes.length : -1, arrayBuffers,
+  rise: Math.max(0, arrayBuffers - base),
 }) + "\\n");
 `;
 
@@ -79,16 +79,14 @@ it(
     const seen = JSON.parse(out) as {
       ok: boolean;
       length: number;
+      arrayBuffers: number;
       rise: number;
     };
     expect(seen.ok).toBe(true);
     expect(seen.length).toBe(SIZE);
-    // Sanity floor: the read did hold the file. The floor sits a page under
-    // SIZE because rise is peak minus a base taken before the read, and a few
-    // small ArrayBuffers alive at the base (Node's own, not the file's) can be
-    // collected by a GC during the read; under load the rise was measured
-    // 35 bytes short of SIZE (QE G1). The claim is the 1.5x ceiling below.
-    expect(seen.rise).toBeGreaterThanOrEqual(SIZE - 4096);
+    // The returned buffer is live at the post-read sample. Other buffers
+    // counted in the baseline can be collected during the read.
+    expect(seen.arrayBuffers).toBeGreaterThanOrEqual(SIZE);
     expect(seen.rise).toBeLessThan(1.5 * SIZE);
   },
 );
