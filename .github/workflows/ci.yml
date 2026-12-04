@@ -1,9 +1,9 @@
-# CAP-004: the mandatory gates on the ADR-0016 matrix (5 jobs).
+# CAP-004: the mandatory gates on the ADR-0016 Node 26 matrix (2 jobs).
 # Install runs with --ignore-scripts so no dependency install script runs in CI
 # (Security/NFR A2a); the licence gate and audit run after it in the same job
 # (A3, A4). No secrets, no vendor credentials (design section 15, ADR-0016).
 # CAP-102 R-3a: in CI the skip guard writes each leg's total of registered tests to
-# test-total.json; each leg uploads it, and the totals job fails unless all 5 legs
+# test-total.json; each leg uploads it, and the totals job fails unless both legs
 # report the same total (scripts/check-test-totals.mjs). Artifact upload and download
 # within one run use the runner's own token, so permissions stay contents: read.
 name: ci
@@ -25,9 +25,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { node: "24.11.0", os: ubuntu-latest }
-          - { node: "24.x", os: ubuntu-latest }
-          - { node: "24.x", os: macos-latest }
           - { node: "26.x", os: ubuntu-latest }
           - { node: "26.x", os: macos-latest }
     steps:
@@ -76,7 +73,7 @@ jobs:
       - name: setup node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "24.11.0"
+          node-version: "26.x"
       - name: download test totals
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
