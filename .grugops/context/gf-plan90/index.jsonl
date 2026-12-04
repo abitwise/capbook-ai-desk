@@ -4,3 +4,4 @@
 {"id":"20261204T140652Z-software-engineer-mid-observation-636b62c5","kind":"observation","by":"software-engineer-mid","at":"2026-12-04T14:06:52.976Z","verified_by":"","confidence":"high","refs":["CAP-121","ADR-0029","EPIC-001"],"supersedes":null}
 {"id":"20261204T140745Z-qe-e2e-observation-34274fbe","kind":"observation","by":"qe-e2e","at":"2026-12-04T14:07:45.936Z","verified_by":"","confidence":"high","refs":["CAP-121","ADR-0029","EPIC-001"],"supersedes":null}
 {"id":"20261204T140806Z-uat-planner-decision-f99731c2","kind":"decision","by":"uat-planner","at":"2026-12-04T14:08:06.059Z","verified_by":"","confidence":"high","refs":["CAP-121","UAT-CAP-121","ADR-0029"],"supersedes":null}
+{"id":"20261204T164020Z-agents-md-scribe-observation-e4e06744","kind":"observation","by":"agents-md-scribe","at":"2026-12-04T16:40:20.536Z","verified_by":"","confidence":"high","refs":["CAP-121","ADR-0029","AGENTS.md"],"supersedes":null}

@@ -67,6 +67,12 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 
 - Install / bootstrap: `npm ci`
 
+### Dependency updates
+
+- Before any lockfile change, run `npm -v` and record it on the ticket. Use npm 11.11.0 or later.
+- Verify each changed lockfile version and record its publish time from `npm view <package> time --json`.
+- For a published advisory that meets [ADR-0029 §3](memory-bank/50-decisions/ADR-0029-dependency-remediation-and-release-age.md#3-minimum-release-age-owner-item-o2-owner-approved-2026-12-01-note-e9d6d0bc), use `npm update <pkg> --package-lock-only --ignore-scripts --min-release-age-exclude=<pkg>`. Check the resolved version, run `npm audit signatures`, and review the published changes with `npm diff --min-release-age=0 --diff=<pkg>@<old> --diff=<pkg>@<new>`.
+
 ### Development
 
 - Dev / run: `npm run build && node dist/cli/index.js --version` (the built `capdesk` bin; `--help` lists options)
