@@ -28,7 +28,7 @@ Size and Done use points (XS 1, S 2, M 3, L 5) over the epic's original-plan tic
 
 | Milestone | Epic | Stage | Exit test (short; full text in the epic) | Features | Size | Done | Forecast | Waits on the owner |
 |---|---|---|---|---|---|---|---|---|
-| M0 Walking skeleton | EPIC-001 | Now | setup then status passes `verify` on Claude Code, Antigravity CLI and Claude Code in forced role-load mode (3 of 3) | 8 | 150 | 49 (33%) | 10–12 active working days (low confidence, conditional on owner availability) | Push local main `18da678` with CAP-014, CAP-021, CAP-122 and CAP-121. Confirm interactive Antigravity CLI login for CAP-110 (1.5.23 found on the current host). Run CAP-003 and CAP-043. |
+| M0 Walking skeleton | EPIC-001 | Now | setup then status passes `verify` on Claude Code, Antigravity CLI and Claude Code in forced role-load mode (3 of 3) | 8 | 150 | 49 (33%) | 10–12 active working days (low confidence, conditional on owner availability) | Confirm interactive Antigravity CLI login for CAP-110 (1.5.23 found on the current host). Run CAP-003 and CAP-043. |
 | M1 Allocations, journal, dossiers | EPIC-002 | Next | a contribution goes from `allocate` to a `RECONCILED` decision that the monthly review lists | 7 | not split | 0 | not split | — |
 | M2 Monitoring | EPIC-003 | Later | 7 simulated days of scans give exactly the expected notifications | 5 | not split | 0 | not split | — |
 | M3 Research and valuation | EPIC-004 | Later | a `ZONE` signal leads to an evidence pack citing the dossier and a linked hold, trim or sell decision | 5 | not split | 0 | not split | — |
@@ -43,7 +43,7 @@ decisions and cash labels; M6 and M7 need everything before them.
 ## Forecast basis (as of 2026-12-04)
 
 - 101 original-plan points remain (150 total, 49 Done). Across all 122 EPIC-001 tickets, 68 are Done (55.7%), 4 are in UAT, 1 is Ready for UAT, 3 are Ready, and 46 are in Backlog.
-- Of the 71 follow-up tickets, 52 are Done and 19 are open (5 P1, 5 P2, 9 P3). CAP-124 closed after the five-leg CI matrix and test-total check passed on `51a16c4`. CAP-121 joined local main `18da678` after the combined gate passed 8,454 tests twice. The owner push and hosted CI remain pending. [Hosted CI run](https://github.com/abitwise/capbook-ai-desk/actions/runs/47337015073)
+- Of the 71 follow-up tickets, 52 are Done and 19 are open (5 P1, 5 P2, 9 P3). CAP-124 closed after the five-leg CI matrix and test-total check passed on `51a16c4`. CAP-121 joined local main `18da678` after the combined gate passed 8,454 tests twice. The owner pushed `18da678`. Four hosted legs passed. One existing scan test timed out on Node 24.x on macOS, so the failed leg is retrying on the same commit. [Batch 37 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47398530766)
 - CAP-035's Desk Lead routing change passed the local gate and is Ready for UAT. CAP-043 owns live harness verification. Local main `18da678` satisfies the build dependencies for CAP-017 and CAP-022. The Antigravity adapter and the three-run acceptance still depend on CAP-110.
 
 Measured over 2026-11-28 to 2026-12-01 (4 delivery days, about 45 active hours), all sessions
