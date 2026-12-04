@@ -1,0 +1,10 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-125
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-04T19:40:22.851Z | decision | orchestrator | high |  | Owner directed that Node 24 versions be removed from GitHub Actions CI, with 24 tested later as needed, to reduce Actions time. CAP-125 scope is routine CI only. Keep Node 26.x Ubuntu and macOS and switch the test totals job to 26.x. Package floor and types stay as approved in ADR-0016. The prior batch 37 retry continues under its original workflow. |
+| 2026-12-04T19:40:22.971Z | decision | tech-lead | high |  | Dev tasks: remove the three Node 24 rows in .github/workflows/ci.yml, set the comparison runner to 26.x, align test/ci/workflow.test.ts and test/ci/workflow-hardening.test.ts descriptions and pins, and align test/build/test-totals-ci.test.ts, test-totals.test.ts and test-totals-qe.test.ts with real two-leg records. Preserve the existing mismatch, malformed, missing, unexpected and skip cases without changing the compare script. Run a focused red/green check and both full local gates. F1=2 six files; F2=0 exact approach and cases; F3=2 existing CI test pins; F4=0 reuse current workflow and comparator; F5=1 same test layer; F6=1 workflow used across repository. Sum 6, mid, grugops-software-engineer-mid. |
+| 2026-12-04T19:42:37.023Z | observation | software-engineer-mid | high |  | Candidate at 9e35f6a from 18da678. Workflow commit 6966dc3 removes three Node 24 legs and puts the totals job on 26.x. Exact existing-test commit 9e35f6a updates both workflow files and three totals suites. Each test case remains. Focused gate on the workflow change with the old test pins failed exactly 18 of 63. Candidate with the aligned cases passed all 63 across six files. Independent YAML and runtime parser comparison confirmed two Node 26.x rows on Ubuntu and macOS and totals setup on 26.x. No unknown Node 24 config in workflow. Full gate running on Node 26.12.1. Exact candidate has been presented to the owner for conditional acceptance. |

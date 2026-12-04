@@ -164,7 +164,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: Software Engineer, since: 2026-12-04)
 
 ## In Review (WIP 0/3)
 

@@ -3,3 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
+| cap-125-dev | grugops-software-engineer-mid | grugops-software-engineer-mid | mid | 2026-12-04T19:40:33.987Z |

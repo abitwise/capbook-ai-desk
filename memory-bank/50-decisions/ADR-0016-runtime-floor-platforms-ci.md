@@ -50,11 +50,9 @@ Toolchain engines and peers, read from `registry.npmjs.org` on 2026-11-27. Every
 
 | Node | ubuntu-latest | macos-latest |
 |---|---|---|
-| 24.11.0 (the floor, exact) | yes | — |
-| 24.x (latest 24) | yes | yes |
-| 26.x (latest LTS today) | yes | yes |
+| 26.x | yes | yes |
 
-That is five jobs. The exact-floor job proves the `engines` claim, and one OS is enough for it. The rule that keeps the matrix current: the matrix is the floor plus every LTS line at or above it. A new LTS line (Node 28 in October 2028) joins the matrix when it becomes LTS. Raising the floor needs a new decision, made before the floor line reaches end of life (Node 24: 2028-04-30).
+On 2026-12-04 the owner moved routine CI to Node 26.x on both platforms to reduce Actions usage (CAP-125). The test-total comparison also runs on Node 26.x and requires a report from each platform. The previous five-job matrix included 24.11.0 on Ubuntu and 24.x on Ubuntu and macOS. Node 24 compatibility checks now run on demand. The package runtime floor and Node 24 type dependency still define the compatibility target.
 
 **Platforms.**
 - **Supported in the first release:** Linux and macOS.
