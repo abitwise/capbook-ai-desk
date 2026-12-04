@@ -1,0 +1,5 @@
+account,type,isin,symbol,quantity,cost_basis,currency,amount
+DEMO-B-0002,position,ZZ0DEMO00025,WRLB,920,41300.00,EUR,
+DEMO-B-0002,position,ZZ0DEMO00033,EMUS,900,27900.00,USD,
+DEMO-B-0002,position,ZZ0DEMO00058,ECRP,340,15900.00,EUR,
+DEMO-B-0002,cash,,,,,EUR,3610.80

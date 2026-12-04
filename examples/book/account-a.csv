@@ -1,0 +1,4 @@
+account,type,isin,symbol,quantity,cost_basis,currency,amount
+DEMO-A-0001,position,ZZ0DEMO00017,WRLA,420,61250.00,EUR,
+DEMO-A-0001,position,ZZ0DEMO00041,EGOV,643,34100.00,EUR,
+DEMO-A-0001,cash,,,,,EUR,7740.00
