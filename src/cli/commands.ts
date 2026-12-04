@@ -3,7 +3,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ParseArgsOptionsConfig } from "node:util";
-import { fail, succeed, type CliResult } from "../core/result.js";
+import type { ErrorCode } from "../core/codes.js";
+import { fail, succeed, type CliResult, type Problem } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
 import { escapeValue, quoteValue } from "../core/model/escape.js";
 import type { ApprovalInput } from "../core/book/approval.js";
@@ -13,6 +14,8 @@ import { initBook } from "../core/book/init.js";
 import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
 import { adoptPaths, type Profile } from "../core/book/writer.js";
 import { setInstruments } from "../core/instruments/set.js";
+import { isIsoDate } from "../core/model/date.js";
+import { setPrice } from "../core/prices/set.js";
 import {
   setPolicy,
   showPolicy,
@@ -75,6 +78,14 @@ export interface CommandSpec {
   positionals: { min: number; max: number; counts?: readonly number[] };
   /** Unconditionally required flags, names without dashes (ADR-0007 gf-arch10). */
   requiredFlags?: readonly string[];
+  /**
+   * The values of the command's own flags, from argv in usage stage 2, after the
+   * required flags (CAP-021, ADR-0026 gf-arch81 step 1). Checks only flags that
+   * are present and non-empty; messages hold no argv text (ADR-0007 gf-arch22).
+   */
+  checkFlags?(
+    flags: Record<string, string | boolean | undefined>,
+  ): Problem<ErrorCode>[];
   /**
    * The command diagnoses the book (doctor, ADR-0026 gf-arch26): the book gate
    * runs only the existence form of the book check, so no profile, scan or config
@@ -473,6 +484,66 @@ export const instrumentsSetCommand: CommandSpec = {
   refusalText: policyRefusalText,
 };
 
+const CURRENCY = /^[A-Z]{3}$/;
+
+/** A non-empty string flag value; an empty one is FLAG_VALUE_INVALID already. */
+const given = (v: string | boolean | undefined): v is string =>
+  typeof v === "string" && v !== "";
+
+/**
+ * `capdesk prices set <instrument|pair> <value> --date <d> --currency <c>`
+ * (CAP-021, ADR-0026 gf-arch81): adds one manual close or FX rate. Not gated.
+ */
+export const pricesSetCommand: CommandSpec = {
+  name: "prices set",
+  summary: "Record a manual close or FX rate for a date",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: true,
+  options: { date: { type: "string" }, currency: { type: "string" } },
+  positionals: { min: 2, max: 2 },
+  requiredFlags: ["date", "currency"],
+  checkFlags: ({ date, currency }) => {
+    const faults: Problem<ErrorCode>[] = [];
+    if (given(date) && !isIsoDate(date)) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--date must be a real calendar date YYYY-MM-DD",
+        field: "date",
+      });
+    }
+    if (given(currency) && !CURRENCY.test(currency)) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--currency must be three capital letters",
+        field: "currency",
+      });
+    }
+    return faults;
+  },
+  run: (args) =>
+    setPrice(
+      args.book,
+      args.asOf,
+      {
+        command: "prices set",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+      },
+      {
+        subject: args.positionals[0] ?? "",
+        value: args.positionals[1] ?? "",
+        date: String(args.flags.date),
+        currency: String(args.flags.currency),
+      },
+    ),
+  text: (result) =>
+    `${typeof result.data.seq === "number" ? `ledger entry: ${result.data.seq}` : "no changes"}\nfile: ${escapeValue(String(result.data.file))}\n`,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
 export const DEFAULT_COMMANDS: Registry = [
   initCommand,
@@ -483,6 +554,7 @@ export const DEFAULT_COMMANDS: Registry = [
   policyShowCommand,
   policySetCommand,
   instrumentsSetCommand,
+  pricesSetCommand,
 ];
 
 function readVersion(): string {

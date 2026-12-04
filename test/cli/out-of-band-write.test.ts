@@ -548,6 +548,12 @@ describe("the garbage-ref pin (Security re-rates it)", () => {
   });
 });
 
+/** A value the step 1 check of each required flag accepts (CAP-021: --date, --currency). */
+const FLAG_VALUE: Record<string, string> = {
+  date: "2026-11-27",
+  currency: "EUR",
+};
+
 describe("every registered writer runs step 2a", () => {
   const writers = REGISTRY.filter(
     (s) => s.mutates && s.opensBook && s.name !== "ledger adopt",
@@ -562,7 +568,10 @@ describe("every registered writer runs step 2a", () => {
       const before = snapshot(root);
       const argv = [
         ...spec.name.split(" "),
-        ...(spec.requiredFlags ?? []).flatMap((f) => [`--${f}`, "x"]),
+        ...(spec.requiredFlags ?? []).flatMap((f) => [
+          `--${f}`,
+          FLAG_VALUE[f] ?? "x",
+        ]),
         ...Array<string>(spec.positionals.min).fill("x"),
         ...(spec.gated?.({}) === true ? ["--approval", "ok"] : []),
         "--book",

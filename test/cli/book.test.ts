@@ -112,11 +112,20 @@ async function runJson(argv: string[]) {
   return { code: result.code, body: JSON.parse(result.stdout) as Envelope };
 }
 
-/** argv for a spec: its words, `--<flag> x` per required flag, `x` per required positional. */
+/** A value the step 1 check of each required flag accepts (CAP-021: --date, --currency). */
+const FLAG_VALUE: Record<string, string> = {
+  date: "2026-11-27",
+  currency: "EUR",
+};
+
+/** argv for a spec: its words, `--<flag> <valid value>` per required flag, `x` per required positional. */
 function argvFor(spec: CommandSpec, book: string): string[] {
   return [
     ...spec.name.split(" "),
-    ...(spec.requiredFlags ?? []).flatMap((f) => [`--${f}`, "x"]),
+    ...(spec.requiredFlags ?? []).flatMap((f) => [
+      `--${f}`,
+      FLAG_VALUE[f] ?? "x",
+    ]),
     ...Array<string>(spec.positionals.min).fill("x"),
     "--book",
     book,
@@ -168,6 +177,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["policy show", true, false],
       ["policy set", true, [true, false]],
       ["instruments set", true, [true, false]],
+      ["prices set", true, true],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
@@ -215,6 +225,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       "ledger adopt",
       "policy set",
       "instruments set",
+      "prices set",
       "test write",
     ]);
     for (const spec of mutates) {
