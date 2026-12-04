@@ -1,0 +1,9 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-035
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-04T13:46:15.297Z | decision | ba-pm | high |  | Definition of Ready recheck on 2026-12-04. The CAP-035 problem, scope and five observable examples remain valid: configured status, unsupported request, fresh book, missing position version, and strategy adopted without a prior strategy submit. The Desk Lead role is on main from CAP-034 and CAP-097 is Done. CAP-043 owns the three live harness acceptance runs under NFR-02 and follows the routing slice. The implementation is one product-kit prose slice, sized S and P1. Existing coverage and eventual CAP-043 execution cover separate gates. The old Ready capacity constraint cleared. Move CAP-035 Backlog to Ready. |
+| 2026-12-04T13:46:35.550Z | decision | tech-lead | high |  | Dev tasks. Edit only Procedure 1 in kit/roles/desk-lead.md. Given a configured book and a request that identifies one workflow, select that workflow and proceed to run start. Given a status request on an incomplete book or an adopt-only strategy, go to setup. Given a configured book with a setup request, a request identifying two workflows with different consequences, or an unsupported workflow, give the ticket-defined response and stop before run start. Preserve all charter and approval gates. Run both existing kit role suites and the ordinary gate; CAP-043 executes the five business cases on the live harnesses. F1=0 one file; F2=0 exact prose and examples; F3=2 write-gate routing and owner approval; F4=0 existing kit procedure; F5=2 live harness acceptance; F6=0 one role with no changed CLI signatures. Sum 4, level mid, adapter grugops-software-engineer-mid. |

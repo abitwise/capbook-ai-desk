@@ -123,7 +123,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-11-27)
 - [CAP-032] verify referenced record ids  (owner: BA/PM, since: 2026-11-27)
 - [CAP-033] artifact submit stores verified artifacts and verdicts  (owner: BA/PM, since: 2026-11-27)
-- [CAP-035] Desk Lead routing of plain-language requests  (owner: BA/PM, since: 2026-11-27)
 - [CAP-036] status workflow skill and status pack template  (owner: BA/PM, since: 2026-11-27)
 - [CAP-037] setup workflow skill with owner gates  (owner: BA/PM, since: 2026-11-27)
 - [CAP-038] update workflow skill with dry run and owner confirmation  (owner: BA/PM, since: 2026-11-27)
@@ -154,11 +153,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
 - [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 4/8)
+## Ready (WIP 3/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-12-01)
 - [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: BA/PM, since: 2026-12-01)
-- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: BA/PM, since: 2026-12-04)
 
 ## In Analysis (WIP 0/2)
 
@@ -166,18 +164,20 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 2/3)
+- [CAP-035] Desk Lead routing of plain-language requests  (owner: Software Engineer, since: 2026-12-04)
+- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Software Engineer, since: 2026-12-04)
 
 ## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 3/4)
-- [CAP-014] Synthetic example book fixture  (owner: Orch, since: 2026-12-01)
-- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: UAT Planner, since: 2026-12-04)
-- [CAP-021] prices set for manual closes and FX  (owner: UAT Planner, since: 2026-12-04)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 3/4)
+- [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
+- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
+- [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
 
 ## Ready to Release (WIP 0/4)
 
