@@ -164,14 +164,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-035] Desk Lead routing of plain-language requests  (owner: Software Engineer, since: 2026-12-04)
+## In Development (WIP 0/3)
 
 ## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-035] Desk Lead routing of plain-language requests  (owner: UAT Planner, since: 2026-12-04)
 
 ## In UAT (WIP 4/4)
 - [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
