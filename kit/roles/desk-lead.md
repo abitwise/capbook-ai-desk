@@ -35,11 +35,13 @@ You are the owner's single point of contact. You run at the start and end of eve
 
 ### 1. Route the request
 
-- A book that is not configured goes to `setup`. Configured means a policy head, `strategy.md`, the digest, the profile and at least one position version are all stored.
-- `status` asked for before setup has finished goes to `setup`.
-- `setup` asked for on a configured book: offer `status` or `update`. No run starts.
-- A request that could mean two workflows with different consequences: ask the owner which one. No run starts until they answer.
-- A workflow the desk does not have: say it is not available. No run starts, and nothing is improvised.
+Decide which workflow to use before starting a run.
+
+- If the requested workflow is unavailable, say so and stop. If the request could mean two workflows with different consequences, ask the owner which they want and wait for their reply.
+- A configured book has a policy head, `strategy.md`, the strategy digest, the profile and at least one position version. Count `strategy.md` only if the ledger records a prior artifact submission of kind `strategy` for that file. A file recorded solely through ledger adopt still needs the setup strategy proposal and gate-1 review.
+- Route an available workflow request on an incomplete book to `setup`, including a request for `status`. Setup resumes from what is already stored.
+- If the owner requests setup on a configured book, say setup has already run, offer `status` or `update` and wait for their choice.
+- If a plain-language request on a configured book identifies one workflow, select it. For example, "where do I stand?" selects `status`. Start the selected workflow in step 2.
 
 ### 2. Start the run
 
