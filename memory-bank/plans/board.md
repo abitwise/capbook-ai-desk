@@ -177,12 +177,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: UAT Planner, since: 2026-12-04)
 - [CAP-021] prices set for manual closes and FX  (owner: UAT Planner, since: 2026-12-04)
 
-## In UAT (WIP 1/4)
-- [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 - [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: Owner, since: 2026-12-01)
 - [CAP-013] M0 strategy preset passive core  (owner: Owner, since: 2026-12-01)
@@ -202,7 +202,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-108] Explicit timeouts for load-flaky tests: survey default-timeout child and I/O tests, size each from load runs  (owner: Owner, since: 2026-12-01)
 - [CAP-104] commitBook checks the commit against the replayed ledger; a mismatch is GIT_FAILED (R-S4)  (owner: Human owner, since: 2026-11-30)
 - [CAP-106] src/core lint final batch: wrapped destructuring key, toLocaleLower/UpperCase, local-time Date  (owner: Human owner, since: 2026-11-30)
-- [CAP-034] Kit charter and five M0 role files  (owner: Human owner, since: 2026-11-30)
 
 ## Blocked (visible, time-tracked)
 
