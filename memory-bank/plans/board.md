@@ -172,13 +172,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 4/4)
-- [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
+## Ready for UAT (WIP 3/4)
 - [CAP-014] Synthetic example book fixture  (owner: Orch, since: 2026-12-01)
 - [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: UAT Planner, since: 2026-12-04)
 - [CAP-021] prices set for manual closes and FX  (owner: UAT Planner, since: 2026-12-04)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 1/4)
+- [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
 
 ## Ready to Release (WIP 0/4)
 
