@@ -98,15 +98,12 @@ describe("the CI wiring of the cross-leg test total (CAP-102 criterion 8)", () =
     expect(checkout?.["with"]).toEqual({ "persist-credentials": false });
   });
 
-  it("the matrix still holds exactly the 5 ADR-0016 legs", () => {
+  it("the matrix holds exactly the two Node 26 legs", () => {
     const include = ((gates["strategy"] as Obj)["matrix"] as { include: Obj[] })
       .include;
     expect(
       include.map((m) => `${String(m["node"])} ${String(m["os"])}`),
     ).toEqual([
-      "24.11.0 ubuntu-latest",
-      "24.x ubuntu-latest",
-      "24.x macos-latest",
       "26.x ubuntu-latest",
       "26.x macos-latest",
     ]);
@@ -164,9 +161,9 @@ describe("the CI inputs of the cross-leg test total, pinned exactly (CAP-109)", 
     },
   );
 
-  it("the totals job's setup-node step takes exactly node-version 24.11.0 (S6)", () => {
+  it("the totals job's setup-node step takes exactly node-version 26.x (S6)", () => {
     const setup = totalSteps.find((s) => uses(s) === "actions/setup-node");
-    expect(setup?.["with"]).toEqual({ "node-version": "24.11.0" });
+    expect(setup?.["with"]).toEqual({ "node-version": "26.x" });
   });
 
   it("the upload step takes exactly its five planned inputs (G8)", () => {

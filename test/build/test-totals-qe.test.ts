@@ -46,10 +46,10 @@ function compareIn(build: (dir: string) => void) {
   }
 }
 
-/** Five good records of 42, then `edit` on the dir. */
-const fiveThen = (edit: (dir: string) => void) =>
+/** One good record of 42 per leg, then `edit` on the dir. */
+const withTotals = (edit: (dir: string) => void) =>
   compareIn((dir) => {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < legs.length; i++) {
       mkdirSync(join(dir, record(i)));
       writeFileSync(join(dir, record(i), "test-total.json"), '{"total": 42}');
     }
@@ -84,24 +84,24 @@ describe("CAP-102 QE: the CI total stays fail closed", () => {
     ["an empty file", ""],
     ["a total of Infinity spelled as a huge number", '{"total": 1e400}'],
   ])("a record holding %s is unreadable, never equal", (_why, text) => {
-    const r = fiveThen((dir) => {
-      writeFileSync(join(dir, record(4), "test-total.json"), text);
+    const r = withTotals((dir) => {
+      writeFileSync(join(dir, record(1), "test-total.json"), text);
     });
     expect(r.code).not.toBe(0);
-    expect(r.stderr).toContain(`${label(4)}: unreadable`);
+    expect(r.stderr).toContain(`${label(1)}: unreadable`);
   });
 
   it("a record whose test-total.json is a directory is unreadable", () => {
-    const r = fiveThen((dir) => {
-      rmSync(join(dir, record(2), "test-total.json"));
-      mkdirSync(join(dir, record(2), "test-total.json"));
+    const r = withTotals((dir) => {
+      rmSync(join(dir, record(1), "test-total.json"));
+      mkdirSync(join(dir, record(1), "test-total.json"));
     });
     expect(r.code).not.toBe(0);
-    expect(r.stderr).toContain(`${label(2)}: unreadable`);
+    expect(r.stderr).toContain(`${label(1)}: unreadable`);
   });
 
   it("a record dir without test-total.json is unreadable, not missing and not 0", () => {
-    const r = fiveThen((dir) => {
+    const r = withTotals((dir) => {
       rmSync(join(dir, record(0), "test-total.json"));
     });
     expect(r.code).not.toBe(0);
@@ -110,7 +110,7 @@ describe("CAP-102 QE: the CI total stays fail closed", () => {
   });
 
   it("a stray file beside the record dirs is an unexpected record", () => {
-    const r = fiveThen((dir) => {
+    const r = withTotals((dir) => {
       writeFileSync(join(dir, "test-total.json"), '{"total": 42}');
     });
     expect(r.code).not.toBe(0);
@@ -118,18 +118,18 @@ describe("CAP-102 QE: the CI total stays fail closed", () => {
   });
 
   it("one leg reporting 0 tests differs from the rest and is named with its 0", () => {
-    const r = fiveThen((dir) => {
-      writeFileSync(join(dir, record(3), "test-total.json"), '{"total": 0}');
+    const r = withTotals((dir) => {
+      writeFileSync(join(dir, record(1), "test-total.json"), '{"total": 0}');
     });
     expect(r.code).not.toBe(0);
-    expect(r.stderr).toContain(`${label(3)}: 0`);
+    expect(r.stderr).toContain(`${label(1)}: 0`);
     expect(r.stderr).toContain(`${label(0)}: 42`);
   });
 
-  it("an empty records dir names all 5 legs missing", () => {
+  it("an empty records dir names both legs as missing", () => {
     const r = compareIn(() => undefined);
     expect(r.code).not.toBe(0);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < legs.length; i++) {
       expect(r.stderr).toContain(`${label(i)}: missing`);
     }
   });
@@ -148,16 +148,16 @@ describe("CAP-102 QE: the CI total stays fail closed", () => {
       "$1 # a trailing comment",
     );
     const fewer = matrixLegs(commented);
-    expect(fewer).toHaveLength(4);
+    expect(fewer).toHaveLength(1);
     const dir = mkdtempSync(join(tmpdir(), "capdesk-totals-qe-"));
     try {
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < legs.length; i++) {
         mkdirSync(join(dir, record(i)));
         writeFileSync(join(dir, record(i), "test-total.json"), '{"total": 42}');
       }
       const r = checkTotals(dir, fewer);
       expect(r.code).not.toBe(0);
-      expect(r.stderr).toContain(`unexpected record: ${record(4)}`);
+      expect(r.stderr).toContain(`unexpected record: ${record(1)}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

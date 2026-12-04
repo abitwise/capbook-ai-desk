@@ -1,6 +1,6 @@
 // CAP-102 R-3a (CAP-099 QE G2): every CI leg must register the same tests. In CI the skip
 // guard writes the run's total of registered tests to test-total.json, each leg uploads it,
-// and scripts/check-test-totals.mjs compares the 5 records after the matrix. These cases
+// and scripts/check-test-totals.mjs compares both records after the matrix. These cases
 // feed the comparison synthetic records (criterion 6), prove the total is written by the
 // unit step's own command with the guard still on (criterion 5), and run a registration
 // that depends on the environment end to end (criterion 7). Child runs use the repo's
@@ -60,16 +60,16 @@ const PLANT = `it("planted pass", () => {\n  expect(1).toBe(1);\n});\nconst off 
 const CI_ENV = { CI: "true", GITHUB_ACTIONS: "true" };
 
 describe("the cross-leg test total (CAP-102 R-3a)", () => {
-  it("matrixLegs reads the 5 ci.yml matrix legs, as the YAML parser does", () => {
+  it("matrixLegs reads the two ci.yml matrix legs, as the YAML parser does", () => {
     const parsed = parse(ciText) as {
       jobs: { gates: { strategy: { matrix: { include: unknown[] } } } };
     };
     expect(legs).toEqual(parsed.jobs.gates.strategy.matrix.include);
-    expect(legs).toHaveLength(5);
+    expect(legs).toHaveLength(2);
   });
 
-  it("criterion 6 (a): 5 records with the same total exit 0, with one line naming it", () => {
-    const r = compare(records([42, 42, 42, 42, 42]));
+  it("criterion 6 (a): two records with the same total exit 0, with one line naming it", () => {
+    const r = compare(records([42, 42]));
     expect(r.code).toBe(0);
     expect(r.stderr).toBe("");
     const lines = r.stdout.split("\n").filter((l) => l !== "");
@@ -78,20 +78,18 @@ describe("the cross-leg test total (CAP-102 R-3a)", () => {
   });
 
   it("criterion 6 (b): one leg that differs exits non-zero, naming every leg with its total", () => {
-    const r = compare(records([42, 42, 43, 42, 42]));
+    const r = compare(records([42, 43]));
     expect(r.code).not.toBe(0);
-    for (let i = 0; i < 5; i++) {
-      const total = i === 2 ? 43 : 42;
-      expect(r.stderr).toContain(`${label(i)}: ${String(total)}`);
-    }
+    expect(r.stderr).toContain(`${label(0)}: 42`);
+    expect(r.stderr).toContain(`${label(1)}: 43`);
   });
 
-  it("criterion 6 (c): 4 records exit non-zero, naming the missing leg", () => {
-    const texts = records([42, 42, 42, 42, 42]);
-    texts.delete(record(3));
+  it("criterion 6 (c): one record exits non-zero, naming the missing leg", () => {
+    const texts = records([42, 42]);
+    texts.delete(record(1));
     const r = compare(texts);
     expect(r.code).not.toBe(0);
-    expect(r.stderr).toContain(`${label(3)}: missing`);
+    expect(r.stderr).toContain(`${label(1)}: missing`);
   });
 
   it.each([
@@ -102,7 +100,7 @@ describe("the cross-leg test total (CAP-102 R-3a)", () => {
   ])(
     "criterion 6 (d): a record that is %s exits non-zero, naming the leg",
     (_why, text) => {
-      const texts = records([42, 42, 42, 42, 42]);
+      const texts = records([42, 42]);
       texts.set(record(1), text);
       const r = compare(texts);
       expect(r.code).not.toBe(0);
@@ -112,8 +110,8 @@ describe("the cross-leg test total (CAP-102 R-3a)", () => {
     },
   );
 
-  it("criterion 6 (e): a record count other than the 5 legs exits non-zero", () => {
-    const texts = records([42, 42, 42, 42, 42]);
+  it("criterion 6 (e): a record count other than the two legs exits non-zero", () => {
+    const texts = records([42, 42]);
     texts.set("test-total-27.x-windows-latest", JSON.stringify({ total: 42 }));
     const r = compare(texts);
     expect(r.code).not.toBe(0);
@@ -166,15 +164,7 @@ describe("the cross-leg test total (CAP-102 R-3a)", () => {
       const first = JSON.parse(without.read ?? "null") as { total: number };
       const second = JSON.parse(withExtra.read ?? "null") as { total: number };
       expect([first.total, second.total]).toEqual([1, 2]);
-      const r = compare(
-        records([
-          first.total,
-          second.total,
-          first.total,
-          first.total,
-          first.total,
-        ]),
-      );
+      const r = compare(records([first.total, second.total]));
       expect(r.code).not.toBe(0);
       expect(r.stderr).toContain(`${label(0)}: 1`);
       expect(r.stderr).toContain(`${label(1)}: 2`);
