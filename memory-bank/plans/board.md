@@ -164,9 +164,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
+## In Development (WIP 1/3)
 - [CAP-035] Desk Lead routing of plain-language requests  (owner: Software Engineer, since: 2026-12-04)
-- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Software Engineer, since: 2026-12-04)
 
 ## In Review (WIP 0/3)
 
@@ -174,7 +173,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 3/4)
+## In UAT (WIP 4/4)
+- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
 - [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
 - [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
 - [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
