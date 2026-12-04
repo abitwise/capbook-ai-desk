@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-01 by BA/PM
+_Updated: 2026-12-04 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -152,13 +152,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 - [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
-- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2), awaiting owner ruling O-121-1 on Node 24.11.0 npm  (owner: Human owner, since: 2026-12-01)
 - [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 3/8)
+## Ready (WIP 4/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-12-01)
 - [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: BA/PM, since: 2026-12-01)
+- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: BA/PM, since: 2026-12-04)
 
 ## In Analysis (WIP 0/2)
 
@@ -168,14 +168,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 2/3)
-- [CAP-021] prices set for manual closes and FX  (owner: QE+Sec, since: 2026-12-01)
-- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: QE, since: 2026-12-01)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 4/4)
+- [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
 - [CAP-014] Synthetic example book fixture  (owner: Orch, since: 2026-12-01)
+- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: UAT Planner, since: 2026-12-04)
+- [CAP-021] prices set for manual closes and FX  (owner: UAT Planner, since: 2026-12-04)
 
 ## In UAT (WIP 0/4)
 

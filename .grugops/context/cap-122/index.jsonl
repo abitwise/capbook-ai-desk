@@ -1,1 +1,5 @@
 {"id":"20261201T212748Z-software-engineer-decision-01530a10","kind":"decision","by":"software-engineer","at":"2026-12-01T21:27:48.189Z","verified_by":"","confidence":"high","refs":["CAP-122","CAP-017"],"supersedes":null}
+{"id":"20261204T122643Z-qe-e2e-observation-8e29020b","kind":"observation","by":"qe-e2e","at":"2026-12-04T12:26:43.056Z","verified_by":"","confidence":"high","refs":["CAP-122","CAP-017","ADR-0021","ADR-0007"],"supersedes":null}
+{"id":"20261204T122704Z-security-nfr-observation-fffeea57","kind":"observation","by":"security-nfr","at":"2026-12-04T12:27:04.021Z","verified_by":"","confidence":"high","refs":["CAP-122","CAP-017","NFR-01","NFR-08","NFR-10","NFR-14"],"supersedes":null}
+{"id":"20261204T122723Z-compliance-officer-observation-3bb1baf6","kind":"observation","by":"compliance-officer","at":"2026-12-04T12:27:23.475Z","verified_by":"","confidence":"high","refs":["CAP-122","ADR-0021","NFR-08","NFR-10"],"supersedes":null}
+{"id":"20261204T123402Z-uat-planner-observation-5c5a686b","kind":"observation","by":"uat-planner","at":"2026-12-04T12:34:02.688Z","verified_by":"","confidence":"high","refs":["CAP-122","UAT-CAP-122"],"supersedes":null}
