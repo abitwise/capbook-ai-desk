@@ -244,6 +244,14 @@ export function buildScoped(
   if (!change.positions.every(own) || !change.cash.every(own)) {
     throw new TypeError("buildScoped: a row names another account");
   }
+  // ADR-0021 rule 7: the revision scope comes from origin.account, so it must be
+  // the change account. The message holds no book text (CAP-015 C3).
+  if (
+    change.origin.kind === "import" &&
+    change.origin.account !== change.account
+  ) {
+    throw new TypeError("buildScoped: the import origin names another account");
+  }
   const current = head?.accounts.find(own);
   if (current !== undefined && head !== null) {
     // ISO dates compare in calendar order as strings.
