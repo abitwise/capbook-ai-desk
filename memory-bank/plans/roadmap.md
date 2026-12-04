@@ -1,5 +1,5 @@
 # Roadmap
-_Updated: 2026-12-02 by Orchestrator_
+_Updated: 2026-12-04 by Orchestrator_
 
 <!--
   FORMAT — clear voice; this is a technical file, not a role prompt.
@@ -24,11 +24,11 @@ _Updated: 2026-12-02 by Orchestrator_
 
 ## Milestones
 
-Size is in points (XS 1, S 2, M 3, L 5) over the epic's original-plan tickets.
+Size and Done use points (XS 1, S 2, M 3, L 5) over the epic's original-plan tickets. The M0 baseline covers the 51 EPIC-001 tickets in CAP-001 through CAP-052.
 
 | Milestone | Epic | Stage | Exit test (short; full text in the epic) | Features | Size | Done | Forecast | Waits on the owner |
 |---|---|---|---|---|---|---|---|---|
-| M0 Walking skeleton | EPIC-001 | Now | setup then status passes `verify` on Claude Code, Antigravity CLI and Claude Code in forced role-load mode (3 of 3) | 8 | 150 | 49 (33%) | 10-12 working days (medium) | CAP-110 Antigravity install, CAP-003 spike, CAP-043 acceptance run, batch pushes |
+| M0 Walking skeleton | EPIC-001 | Now | setup then status passes `verify` on Claude Code, Antigravity CLI and Claude Code in forced role-load mode (3 of 3) | 8 | 150 | 49 (33%) | 10–12 active working days (low confidence, conditional on owner availability) | Accept CAP-014, CAP-021 and CAP-122. Install and log in to Antigravity CLI for CAP-110. Run CAP-003 and CAP-043 and push integration batches. |
 | M1 Allocations, journal, dossiers | EPIC-002 | Next | a contribution goes from `allocate` to a `RECONCILED` decision that the monthly review lists | 7 | not split | 0 | not split | — |
 | M2 Monitoring | EPIC-003 | Later | 7 simulated days of scans give exactly the expected notifications | 5 | not split | 0 | not split | — |
 | M3 Research and valuation | EPIC-004 | Later | a `ZONE` signal leads to an evidence pack citing the dossier and a linked hold, trim or sell decision | 5 | not split | 0 | not split | — |
@@ -40,31 +40,27 @@ Size is in points (XS 1, S 2, M 3, L 5) over the epic's original-plan tickets.
 Order: each milestone depends on the ones before it (see each epic's Dependencies). M2 needs M1's
 decisions and cash labels; M6 and M7 need everything before them.
 
-## Forecast basis (as of 2026-12-02)
+## Forecast basis (as of 2026-12-04)
+
+- 101 original-plan points remain (150 total, 49 Done). Across all 122 EPIC-001 tickets, 68 are Done (55.7%), 3 are Ready for UAT, 4 are Ready, and 47 are in Backlog.
+- Of the 71 follow-up tickets, 52 are Done and 19 are open (5 P1, 5 P2, 9 P3). CAP-124 closed after the five-leg CI matrix and test-total check passed on `51a16c4`. CAP-121 is Ready under the recorded npm compatibility ruling. [Hosted CI run](https://github.com/abitwise/capbook-ai-desk/actions/runs/47337015073)
+- CAP-017 starts after CAP-014, CAP-021 and CAP-122 land. CAP-022 starts after CAP-014 and CAP-021 land. The Antigravity adapter and the three-run acceptance still depend on CAP-110.
 
 Measured over 2026-11-28 to 2026-12-01 (4 delivery days, about 45 active hours), all sessions
 and sub-agents:
 
 - Throughput: 147 points to Done, about 37 a day. Original-plan work: 49 points, about 12 a
   day, flat on every day. Follow-ups (CI, security fixes, hardening): 98 points, two thirds.
-- Scope growth: 70 follow-up tickets created in 5 days (1, 9, 23, 26, 11 a day); 19 still open
-  (5 P1, 5 P2, 9 P3).
-- Cost so far (2026-11-27 to 2026-12-02): 25.8M output tokens, 2.65B cache reads, 77.9M cache
+- Recorded cost (2026-11-27 to 2026-12-02): 25.8M output tokens, 2.65B cache reads, 77.9M cache
   writes, about 48 active hours.
 - Cost per original-plan point, follow-ups included: about 470k output tokens, 52M cache reads,
   1.4M cache writes, about 0.9 active hours.
 
-M0 remaining: about 98 original-plan points.
-
-- By pace: 98 / 12 a day = about 8 working days.
-- By critical path: 11 serial tickets after CAP-021 (022, 023, 030, 031, 033, 050, 025/051,
-  048, 036/037, 043), about one working day each from start to local merge = about 11 days.
-- The longer one binds: 10-12 working days, about 55-70M output tokens, 6-7.5B cache reads.
-- Best case about 7 days (P3 follow-ups deferred, follow-up share halved, chain tickets cut from
-  the predecessor's branch). Worst case 13-15 days (follow-ups keep two thirds of capacity).
+At the historical pace of 12 original-plan points per delivery day, 101 points represent about 8–9 active working days. The serial path from CAP-022 through CAP-023, CAP-030, CAP-031, CAP-033, CAP-050, CAP-051, CAP-048, CAP-036 and CAP-043 has 10 tickets after CAP-021 lands. At roughly one active day per serial step, the roadmap retains 10–12 active working days as a low-confidence planning range. Acceptance, integration, and Antigravity access affect the calendar date.
 
 M1 to M7: no forecast until BA/PM splits and sizes each epic (Workflow 03). Feature counts are
 shown for shape only; they are not a size.
 
 ## Changes
+- 2026-12-04 — Reconciled M0 progress and owner dependencies after CAP-124 passed hosted CI. Corrected the remaining original-plan points to 101 and lowered forecast confidence while owner dependencies remain open.
 - 2026-12-02: first version (Orchestrator, at the owner's request). M0 forecast 10-12 working days.
