@@ -1,5 +1,5 @@
 # Roadmap
-_Updated: 2026-12-04 by Orchestrator_
+_Updated: 2026-12-05 by Orchestrator_
 
 <!--
   FORMAT — clear voice; this is a technical file, not a role prompt.
@@ -28,7 +28,7 @@ Size and Done use points (XS 1, S 2, M 3, L 5) over the epic's original-plan tic
 
 | Milestone | Epic | Stage | Exit test (short; full text in the epic) | Features | Size | Done | Forecast | Waits on the owner |
 |---|---|---|---|---|---|---|---|---|
-| M0 Walking skeleton | EPIC-001 | Now | setup then status passes `verify` on Claude Code, Antigravity CLI and Claude Code in forced role-load mode (3 of 3) | 8 | 150 | 54 (36%) | 10–12 active working days (low confidence, conditional on owner availability) | Confirm interactive Antigravity CLI login for CAP-110 (1.5.23 found on the current host). Run CAP-003 and CAP-043. |
+| M0 Walking skeleton | EPIC-001 | Now | setup then status passes `verify` on Claude Code, Antigravity CLI and Claude Code in forced role-load mode (3 of 3) | 8 | 150 | 56 (37%) | 10–12 active working days (low confidence, conditional on owner availability) | Confirm interactive Antigravity CLI login for CAP-110 (1.5.23 found on the current host). Run CAP-003 and CAP-043. |
 | M1 Allocations, journal, dossiers | EPIC-002 | Next | a contribution goes from `allocate` to a `RECONCILED` decision that the monthly review lists | 7 | not split | 0 | not split | — |
 | M2 Monitoring | EPIC-003 | Later | 7 simulated days of scans give exactly the expected notifications | 5 | not split | 0 | not split | — |
 | M3 Research and valuation | EPIC-004 | Later | a `ZONE` signal leads to an evidence pack citing the dossier and a linked hold, trim or sell decision | 5 | not split | 0 | not split | — |
@@ -40,12 +40,12 @@ Size and Done use points (XS 1, S 2, M 3, L 5) over the epic's original-plan tic
 Order: each milestone depends on the ones before it (see each epic's Dependencies). M2 needs M1's
 decisions and cash labels; M6 and M7 need everything before them.
 
-## Forecast basis (as of 2026-12-04)
+## Forecast basis (as of 2026-12-05)
 
-- 96 original-plan points remain (150 total, 54 Done). Across all 123 EPIC-001 tickets, 72 are Done (58.5%), 1 is Ready for UAT, 1 is in development, 3 are Ready, and 46 are in Backlog.
-- Of the 72 follow-up tickets, 54 are Done and 18 are open (4 P1, 5 P2, 9 P3). CAP-014, CAP-021, CAP-121 and CAP-122 closed after hosted CI on `18da678` reported 8,454 passing tests on all five legs. The existing macOS scan timeout from the first attempt passed on a same-commit retry and is recorded in CAP-112. [Batch 37 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47398530766)
-- CAP-125 implements the owner's Node 26-only routine CI decision. The first full run at `9e35f6a` passed all 8,454 tests. Work paused during the standalone run, which still needs to pass before local integration.
-- CAP-035's Desk Lead routing change passed the local gate and is Ready for UAT. CAP-043 owns live harness verification. Local main `18da678` satisfies the build dependencies for CAP-017 and CAP-022. The Antigravity adapter and the three-run acceptance still depend on CAP-110.
+- 94 original-plan points remain (150 total, 56 Done). Across all 123 EPIC-001 tickets, 74 are Done (60.2%), 3 are Ready, and 46 are in Backlog.
+- Of the 72 follow-up tickets, 55 are Done and 17 are open (3 P1, 5 P2, 9 P3). CAP-014, CAP-021, CAP-121 and CAP-122 closed after hosted CI on `18da678` reported 8,454 passing tests on all five legs. The existing macOS scan timeout from the first attempt passed on a same-commit retry and is recorded in CAP-112. [Batch 37 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47398530766)
+- CAP-125 (Node 26-only routine CI) and CAP-035 (Desk Lead routing) closed in batch 38. Hosted CI on `43bc461` reported 8,454 passing tests on both Node 26 legs, and the totals job reported both legs equal. [Batch 38 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47569299649)
+- CAP-043 owns live harness verification of CAP-035's routing. Local main `43bc461` satisfies the build dependencies for CAP-017 and CAP-022. The Antigravity adapter and the three-run acceptance still depend on CAP-110.
 
 Measured over 2026-11-28 to 2026-12-01 (4 delivery days, about 45 active hours), all sessions
 and sub-agents:

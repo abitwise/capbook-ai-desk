@@ -166,8 +166,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: QE/E2E, since: 2026-12-05)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
@@ -178,6 +177,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: Human owner, since: 2026-12-05)
 - [CAP-035] Desk Lead routing of plain-language requests  (owner: Human owner, since: 2026-12-05)
 - [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
 - [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
@@ -197,7 +197,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: Owner, since: 2026-12-01)
 - [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Owner, since: 2026-12-01)
 - [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: Owner, since: 2026-12-01)
-- [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-12-01)
 
 ## Blocked (visible, time-tracked)
 
