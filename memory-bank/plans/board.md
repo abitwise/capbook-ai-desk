@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-05 by UAT Planner
+_Updated: 2026-12-05 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -15,7 +15,7 @@ _Updated: 2026-12-05 by UAT Planner
 
   HEADINGS. A column heading is an H2 whose suffix is one of exactly THREE forms:
 
-    ## In Development (WIP 1/3)         limited   — live count left, config limit right
+    ## In Development (WIP 0/3)         limited   — live count left, config limit right
     ## Backlog (WIP unlimited)          unlimited
     ## Blocked (visible, time-tracked)  blocked   — this exact name, and no WIP limit
 
@@ -164,21 +164,21 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: Software Engineer, since: 2026-12-04)
+## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: QE/E2E, since: 2026-12-05)
 
 ## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 1/4)
-- [CAP-035] Desk Lead routing of plain-language requests  (owner: UAT Planner, since: 2026-12-05)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-035] Desk Lead routing of plain-language requests  (owner: Human owner, since: 2026-12-05)
 - [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
 - [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
 - [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
@@ -198,7 +198,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Owner, since: 2026-12-01)
 - [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: Owner, since: 2026-12-01)
 - [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-12-01)
-- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Human owner, since: 2026-12-01)
 
 ## Blocked (visible, time-tracked)
 
