@@ -1,5 +1,5 @@
 # Roadmap
-_Updated: 2026-12-05 by Orchestrator_
+_Updated: 2026-12-05 by BA/PM_
 
 <!--
   FORMAT — clear voice; this is a technical file, not a role prompt.
@@ -42,8 +42,8 @@ decisions and cash labels; M6 and M7 need everything before them.
 
 ## Forecast basis (as of 2026-12-05)
 
-- 94 original-plan points remain (150 total, 56 Done). Across all 123 EPIC-001 tickets, 74 are Done (60.2%), 3 are Ready, and 46 are in Backlog.
-- Of the 72 follow-up tickets, 55 are Done and 17 are open (3 P1, 5 P2, 9 P3). CAP-014, CAP-021, CAP-121 and CAP-122 closed after hosted CI on `18da678` reported 8,454 passing tests on all five legs. The existing macOS scan timeout from the first attempt passed on a same-commit retry and is recorded in CAP-112. [Batch 37 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47398530766)
+- 94 original-plan points remain (150 total, 56 Done). Across all 125 EPIC-001 tickets, 74 are Done (59.2%), 5 are Ready, and 46 are in Backlog.
+- Of the 74 follow-up tickets, 55 are Done and 19 are open (3 P1, 6 P2, 10 P3). CAP-014, CAP-021, CAP-121 and CAP-122 closed after hosted CI on `18da678` reported 8,454 passing tests on all five legs. The existing macOS scan timeout from the first attempt passed on a same-commit retry and is recorded in CAP-112. [Batch 37 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47398530766)
 - CAP-125 (Node 26-only routine CI) and CAP-035 (Desk Lead routing) closed in batch 38. Hosted CI on `43bc461` reported 8,454 passing tests on both Node 26 legs, and the totals job reported both legs equal. [Batch 38 CI](https://github.com/abitwise/capbook-ai-desk/actions/runs/47569299649)
 - CAP-043 owns live harness verification of CAP-035's routing. Local main `43bc461` satisfies the build dependencies for CAP-017 and CAP-022. The Antigravity adapter and the three-run acceptance still depend on CAP-110.
 
@@ -63,5 +63,6 @@ M1 to M7: no forecast until BA/PM splits and sizes each epic (Workflow 03). Feat
 shown for shape only; they are not a size.
 
 ## Changes
+- 2026-12-05 — BA/PM cut follow-ups CAP-126 (minimatch advisory, P2) and CAP-127 (totals job Node, P3) into Ready; counts updated.
 - 2026-12-04 — Reconciled M0 progress and owner dependencies after CAP-124 passed hosted CI. Corrected the remaining original-plan points to 101 and lowered forecast confidence while owner dependencies remain open.
 - 2026-12-02: first version (Orchestrator, at the owner's request). M0 forecast 10-12 working days.
