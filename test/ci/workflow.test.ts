@@ -46,19 +46,11 @@ describe("ci workflow structure (CAP-004, ADR-0016)", () => {
     expect(jobs.map(([id]) => id)).toEqual(["gates", "totals"]);
   });
 
-  it("runs exactly the five ADR-0016 node/os pairs with fail-fast off", () => {
+  it("runs Node 26 on Linux and macOS with fail-fast off", () => {
     const pairs = job.strategy.matrix.include
       .map((m) => `${m.node} ${m.os}`)
       .sort();
-    expect(pairs).toEqual(
-      [
-        "24.11.0 ubuntu-latest",
-        "24.x macos-latest",
-        "24.x ubuntu-latest",
-        "26.x macos-latest",
-        "26.x ubuntu-latest",
-      ].sort(),
-    );
+    expect(pairs).toEqual(["26.x macos-latest", "26.x ubuntu-latest"]);
     expect(job.strategy["fail-fast"]).toBe(false);
   });
 
