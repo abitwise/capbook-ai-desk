@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-04 by Orchestrator
+_Updated: 2026-12-05 by UAT Planner
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -171,10 +171,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-035] Desk Lead routing of plain-language requests  (owner: UAT Planner, since: 2026-12-04)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 1/4)
+- [CAP-035] Desk Lead routing of plain-language requests  (owner: UAT Planner, since: 2026-12-05)
 
 ## Ready to Release (WIP 0/4)
 
