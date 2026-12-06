@@ -4,7 +4,7 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch). The number-handling part is scoped to M0 and is revisited before the M1 solvers (see Consequences).
 
-Amended 2026-11-27 (subtask gf-arch3). ADR-0016 changes rule 6's CI versions to Node 24.11.0 / 24.x / 26.x on Linux and macOS (the floor job on Linux only). ADR-0018 amends rule 5: a value the core **stores** (for example the cash change of a trade) is computed exactly on decimal strings with `src/core/model/decimal.ts` (`BigInt`, no dependency, no rounding); binary64 stays for reported figures rounded once at output. ADR-0017 adds age-in-days date arithmetic, computed from ISO dates by a civil-day count, never the clock.
+Amended 2026-11-27 (subtask gf-arch3). ADR-0016 changes rule 6's CI versions to Node 24.11.0 / 24.x / 26.x on Linux and macOS (the floor job on Linux only). (gf-arch88) No longer current: since CAP-125 (2026-12-04), routine CI runs Node 26.x only, on Linux and macOS. Node 24, including the 24.11.0 floor, runs only on demand (see the gf-arch88 entry below). ADR-0018 amends rule 5: a value the core **stores** (for example the cash change of a trade) is computed exactly on decimal strings with `src/core/model/decimal.ts` (`BigInt`, no dependency, no rounding); binary64 stays for reported figures rounded once at output. ADR-0017 adds age-in-days date arithmetic, computed from ISO dates by a civil-day count, never the clock.
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch6), on the CAP-001 implementation (context `cap-001`, note 20261127T222626Z-software-engineer-decision-0e453cbe). The edited rule 2 bullets are marked "(gf-arch6)".
 - The `src/core/model` `Math` ban is stated as a class. The CAP-001 additions `Math.expm1`, `log1p`, `cbrt` and `hypot` are ratified.
@@ -125,6 +125,11 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch85). This answers design it
 - The edited text is marked "(gf-arch85)". It refuses no input that a writer accepts today, and no writer or reader changes. The unvalued reason and the warning are in ADR-0017 (gf-arch85), decisions 2 and 9.
 
 Amended 2026-12-06 (Architect/Design, subtask cap-022-arch). Answers System Analyst SA-Q71 part (ii) for CAP-022 (context `cap-022`, note 20261206T075314Z-system-analyst-observation-9c06eeba). Rule 5 "Not rounded", "Amounts and costs" gains one sub-bullet, marked "(cap-022-arch)": the M0 unlabelled-excess breach is judged on the displayed amount. The bucket rule and the warning are in ADR-0017 (cap-022-arch), decision 11. No `num.ts` function and no vector row changes.
+
+Amended 2026-12-06 (Architect/Design, subtask gf-arch88). Brings this ADR in line with the CAP-125 change to ADR-0016 (ADR-0016 Status, gf-arch88). Owner decision of 2026-12-06 (context `owner-decisions`, note 20261206T221146Z-orchestrator-decision-e7f26ea8, item 2). The edited text is marked "(gf-arch88)".
+- Rule 6's Node versions: routine CI runs Node 26.x on Linux and macOS. Node 24, including the 24.11.0 floor, runs only on demand. The gf-arch3 line above and the rule 6 golden-suite bullet are corrected.
+- The "the CI matrix proves it" claims for the Node 24.11.0 floor (`node:util/types` predicates, the `num.ts` vector table, the CAP-022 conversion row) now read "only an on-demand run proves it". Routine CI last ran the floor on 2026-12-04: run 47398530766 on `18da678`, job 145270391719, Node v24.11.0, all jobs green. No on-demand Node 24.11.0 run has happened since, so the floor is `UNKNOWN - verify` for every change after `18da678`.
+- Unchanged: rules 1 to 5, the determinism helper's time zones, locales and clocks, and every lint rule. The "rule 6 runtime matrix" in Consequences and Alternatives means that time-zone, locale and clock matrix, not the Node matrix, so it stands.
 
 ## Context
 
@@ -781,7 +786,7 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
   The reason names the brand, for example "built-in Map is not a plain object". Tests assert the error class and the path, not the wording.
 - **Why `node:util/types`.** It is the runtime's own brand check. It has no side effects, throws nothing, and sees through a swapped prototype.
   - ADR-0001 makes capdesk a Node-only library, so a `node:` built-in costs no portability. The gf-arch15 import boundary allows `node:` built-ins, and rule 2 (gf-arch16) allows this one subpath in `src/core`.
-  - The Node v24 API docs (read 2026-11-28) give `util.types` as added in v10.0.0 and `require('util/types')` as exposed in v15.3.0. Every predicate in the table is v10.x or older. A run on the 24.11.0 floor is `UNKNOWN - verify`; the ADR-0016 CI matrix proves it.
+  - The Node v24 API docs (read 2026-11-28) give `util.types` as added in v10.0.0 and `require('util/types')` as exposed in v15.3.0. Every predicate in the table is v10.x or older. A run on the 24.11.0 floor is `UNKNOWN - verify`; ~~the ADR-0016 CI matrix proves it~~. (gf-arch88) Until CAP-125, routine CI ran the full suite on Node v24.11.0, last on 2026-12-04 (run 47398530766 on `18da678`, green). Since then only an on-demand Node 24.11.0 run proves it, and none has run yet (ADR-0016 Status, gf-arch88).
 - **Why two probes.** `node:util/types` on Node v26.12.1 has no WeakRef or FinalizationRegistry predicate (measured gf-arch16).
   - The first step of `deref` and of `unregister` is ECMA-262 RequireInternalSlot. So each throws a TypeError exactly when the value lacks that brand's slot.
   - Neither changes the state of the value. `unregister` with an unregistered token returns false. `deref` only keeps its target alive until the end of the current job.
@@ -815,7 +820,7 @@ Invariant 3 and NFR-01: the same book and policy version give byte-identical com
   - `-0` itself already prints `"0.00"`.
   - The rule 5 pattern for **input** decimal strings is unchanged and still accepts `"-0"`.
 - **Test vectors (normative).** This table is the source that CAP-005 criterion 4 cites. `test/core/model/num.test.ts` must hold every row verbatim, as a table-driven test. It may hold more rows, but none that contradicts this table. A change to a row needs an amendment here first.
-  - Outputs were measured on Node v26.12.1 on Linux on 2026-11-27 (subtask gf-arch7). `toFixed` and binary64 `×` are exactly specified, so the rows are expected to hold on every ADR-0016 Node version. The Node 24.11.0 floor was not run here (`UNKNOWN - verify`); the CI matrix proves it.
+  - Outputs were measured on Node v26.12.1 on Linux on 2026-11-27 (subtask gf-arch7). `toFixed` and binary64 `×` are exactly specified, so the rows are expected to hold on every ADR-0016 Node version. The Node 24.11.0 floor was not run here (`UNKNOWN - verify`); ~~the CI matrix proves it~~. (gf-arch88) Routine CI ran `test/core/model/num.test.ts` on Node v24.11.0 until CAP-125, last on 2026-12-04 (run 47398530766 on `18da678`, green). A row added or changed after that is proven on the floor only by an on-demand run.
   - The "binary64 note" column shows why a row that looks like a tie rounds the way it does.
 
 | Function | Input | Output | binary64 note |
@@ -931,7 +936,7 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 - **Conversion.** `compute` converts each stored figure it computes with once, by `Number()` of the stored string, in one `num.ts` function that the Tech Lead names. Digits after the 15th to 17th significant digit are rounded to the nearest double. This rule already accepts the same rounding for every `+ − × ÷`, so there is no significant-digit bound.
   - ECMA-262 (RoundMVResult) leaves the conversion of a string with more than 20 significant digits implementation-defined. V8 rounds it correctly.
   - Measured on Node v26.12.1 (gf-arch85): `Number("1.000000000000000111022302462515654042363166809082031251")` is `1 + 2^-52`. The spec's truncating option gives `1`.
-  - CAP-022 adds this row to the `num.ts` vectors, so the ADR-0016 matrix proves the conversion on every Node version.
+  - CAP-022 adds this row to the `num.ts` vectors, so ~~the ADR-0016 matrix proves the conversion on every Node version~~ (gf-arch88) routine CI proves the conversion on Node 26.x. CAP-022 is not on `main`, and no record shows it run on the Node 24.11.0 floor, so only an on-demand run proves it there.
   - Measured: `Number()` of a 131071-digit string takes under 1 ms and gives `Infinity` (all nines) or `0` (`0.000…1`).
 - **Stored figures are shown, not formatted.** A quantity, cost basis, cash amount, close or rate that `compute` shows is shown as its stored string. `num.ts` formats computed figures only, so no stored figure of any length reaches a formatter.
   - The rule 5 display precision for quantities (up to 6 dp) applies to computed quantities, and M0 `compute` has none.
@@ -954,7 +959,7 @@ Rows 1 and 3 show why the rule is needed. Under the unrounded test, binary64 noi
 **6. Tests that prove it.**
 - Golden files: `compute`, `render` and `context` on the example book compared byte for byte with committed outputs.
 - A determinism test runs the same commands in child processes with different `TZ` (UTC, Pacific/Kiritimati, America/St_Johns), `LANG`/`LC_ALL`, and faked system time two years apart, and asserts identical bytes.
-- CI runs the golden suite on ~~Node 22.x, 24.x and 26.x~~ the ADR-0016 matrix (Node 24.11.0, 24.x, 26.x), on Linux and macOS (ADR-0001, ADR-0016).
+- CI runs the golden suite on ~~Node 22.x, 24.x and 26.x~~ ~~the ADR-0016 matrix (Node 24.11.0, 24.x, 26.x)~~ the ADR-0016 matrix, on Linux and macOS (ADR-0001, ADR-0016). (gf-arch88) Routine CI runs it on Node 26.x only (CAP-125, 2026-12-04). It runs on Node 24.x and on the 24.11.0 floor only on demand.
 - A property test: shuffling the input order of positions, prices and instruments does not change output bytes.
 - (gf-arch68) **Two more locales when the first golden-file run lands.** `LOCALES` in `test/helpers/determinism.ts` gains `sv_SE.UTF-8` and `tr_TR.UTF-8`, in the ticket that lands the first golden-file run (the first bullet above). Owner: the Tech Lead, as NFR-01 owner.
   - **Why.** The runtime matrix is the control that catches the shapes lint accepts as A1 (Consequences, stopping rule), so it must see the variances they reach. The en_US and de_DE pair cannot see two measured ones: `"ä".localeCompare("z")` gives -1 under both and 1 under sv_SE, and `"İ".toLocaleLowerCase()` differs only under tr_TR (measured gf-arch68, Node v26.12.1). Node takes the locale from `LANG` through ICU, so the matrix needs no OS locale package (Security/NFR measured).

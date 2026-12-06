@@ -164,12 +164,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: Tech Lead, since: 2026-12-06)
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: Security/NFR, since: 2026-12-06)
+## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 0/4)
 

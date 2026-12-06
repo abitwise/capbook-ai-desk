@@ -8,7 +8,14 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch78). Consequences gains one
 
 Amended 2026-12-01 (Architect/Design, subtask gf-arch79). Alternatives gains one line, marked "(gf-arch79)": no git version floor is set (CAP-111 Security/NFR R-111-SEC-1; ADR-0004 gf-arch79). The floor, the platforms and the matrix are unchanged.
 
-Amended 2026-12-01 (Architect/Design, subtask gf-arch83). ADR-0029 §2 rules that the CAP-004 `audit` step stays fail-fast, and lists every change to it (an exception, `--omit=dev`, the level, `continue-on-error`, a schedule) as an owner item under this ADR's "Changing a CI workflow is the owner's". (gf-arch84) ADR-0029 is accepted (owner, 2026-12-01, note e9d6d0bc): O1 and O2 are approved, and those owner items, O3a to O3e, are not adopted. The workflow, the floor, the platforms and the matrix are unchanged.
+Amended 2026-12-01 (Architect/Design, subtask gf-arch83). ADR-0029 §2 rules that the CAP-004 `audit` step stays fail-fast, and lists every change to it (an exception, `--omit=dev`, the level, `continue-on-error`, a schedule) as an owner item under this ADR's "Changing a CI workflow is the owner's". (gf-arch84) ADR-0029 is accepted (owner, 2026-12-01, note e9d6d0bc): O1 and O2 are approved, and those owner items, O3a to O3e, are not adopted. The workflow, the floor, the platforms and the matrix are unchanged. (gf-arch88) That held on 2026-12-01. CAP-125 changed the matrix on 2026-12-04; see the gf-arch88 entry below.
+
+Amended 2026-12-06 (Architect/Design, subtask gf-arch88). Records CAP-125 here; that ticket changed the "CI host and matrix" text in place without an amendment line. The owner directed it on 2026-12-04 to reduce Actions usage. Owner decision of 2026-12-06 (context `owner-decisions`, note 20261206T221146Z-orchestrator-decision-e7f26ea8, item 2), on the gf-arch87 findings (context `gf-arch87`, note 20261206T220725Z-architect-design-decision-c8fa0489). The edited text is marked "(gf-arch88)".
+- **What changed.** Routine CI (push to `main`, pull request) runs Node 26.x on `ubuntu-latest` and `macos-latest`, and the totals job runs on Node 26.x. The Node 24.11.0/Ubuntu job and both Node 24.x jobs are gone. It reached `main` in `6966dc3` (merged as `8aa3317`, main `43bc461`); the first hosted run on it is 47569299649 (2026-12-05, green on both legs and totals).
+- **Unchanged.** `engines` `>=24.11.0`, `@types/node` `^24`, the platforms, the triggers, the action pins and the timeout. Node 24 is still the compatibility target.
+- **What now proves the floor.** Only an on-demand Node 24.11.0 run proves the floor, and an on-demand Node 24.x run proves the latest 24 line. Routine CI no longer does either. `ci.yml` on `main` (`43bc461`) has no on-demand trigger, because CAP-125 left the triggers out of scope. An on-demand run today is either a local run on Node 24.11.0 or a run after an owner change to the workflow.
+- **Last evidence (read-only `gh`, 2026-12-06).** The last Node 24.11.0 job is 145270391719 in run 47398530766 on `18da678` (2026-12-04T18:30Z, push to `main`, success; attempt 2 kept it). That run came from the old five-job matrix before CAP-125 reached `main`, so it was routine, not on demand. Since then the repository has one Actions run, 47569299649 on `43bc461`, with Node 26.x jobs only. It has had no `workflow_dispatch` run at all. No published note records a local Node 24.11.0 run since 2026-12-04. So no on-demand Node 24.11.0 run has happened, and the floor is unproven for every change after `18da678`. That includes CAP-035, merged in `43bc461`.
+- **Not ruled here (owner items).** These are owner items under "Changing a CI workflow is the owner's": whether to add an on-demand trigger, for example `workflow_dispatch` with a Node-version input, and when an on-demand Node 24 run is due, for example before each release or on each push. Until the owner decides, the floor is `UNKNOWN - verify` for code after `18da678`.
 
 ## Context
 
@@ -52,7 +59,7 @@ Toolchain engines and peers, read from `registry.npmjs.org` on 2026-11-27. Every
 |---|---|---|
 | 26.x | yes | yes |
 
-On 2026-12-04 the owner moved routine CI to Node 26.x on both platforms to reduce Actions usage (CAP-125). The test-total comparison also runs on Node 26.x and requires a report from each platform. The previous five-job matrix included 24.11.0 on Ubuntu and 24.x on Ubuntu and macOS. Node 24 compatibility checks now run on demand. The package runtime floor and Node 24 type dependency still define the compatibility target.
+On 2026-12-04 the owner moved routine CI to Node 26.x on both platforms to reduce Actions usage (CAP-125). The test-total comparison also runs on Node 26.x and requires a report from each platform. The previous five-job matrix included 24.11.0 on Ubuntu and 24.x on Ubuntu and macOS. Node 24 compatibility checks now run on demand. The package runtime floor and Node 24 type dependency still define the compatibility target. (gf-arch88) The Node 24.11.0 floor is now proven only by an on-demand run. `ci.yml` has no on-demand trigger today, and none has run since CAP-125 (Status, gf-arch88).
 
 **Platforms.**
 - **Supported in the first release:** Linux and macOS.
@@ -68,7 +75,7 @@ On 2026-12-04 the owner moved routine CI to Node 26.x on both platforms to reduc
 
 ## Alternatives
 
-- **Floor `>=24.0.0`.** Rejected. 24.0 to 24.10 were "current" releases, not LTS, so the owner's "Node 24 LTS" does not cover them, and CI would not test the lowest version allowed.
+- **Floor `>=24.0.0`.** Rejected. 24.0 to 24.10 were "current" releases, not LTS, so the owner's "Node 24 LTS" does not cover them~~, and CI would not test the lowest version allowed~~. (gf-arch88) Correction: since CAP-125, routine CI tests neither floor, so the rejection rests on the LTS reason alone. The lowest allowed version, 24.11.0, is tested only on demand (Decision, "CI host and matrix"; Status, gf-arch88).
 - **Floor at Node 26, the latest LTS.** The owner allows it, but it is rejected for now: it drops users still on Node 24, which has support until 2028-04-30, and it buys nothing the core needs. It can be raised later by a new decision.
 - **Keep the Node 22 floor.** Against the owner's decision, and Node 22 reaches end of life before the planned public release.
 - **`lts/*` instead of pinned lines in the matrix.** Rejected. It moves without a commit, so a red build could come from a Node release rather than from a change.

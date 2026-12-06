@@ -1,0 +1,2 @@
+{"id":"20261206T221157Z-orchestrator-decision-0f2834b7","kind":"decision","by":"orchestrator","at":"2026-12-06T22:11:57.545Z","verified_by":"","confidence":"high","refs":["AGENTS.md"],"supersedes":null}
+{"id":"20261206T221247Z-agents-md-scribe-decision-4212574e","kind":"decision","by":"agents-md-scribe","at":"2026-12-06T22:12:47.343Z","verified_by":"","confidence":"high","refs":["AGENTS.md"],"supersedes":null}
