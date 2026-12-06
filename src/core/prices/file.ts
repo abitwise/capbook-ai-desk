@@ -6,7 +6,13 @@
 // exactly one FILE_MODIFIED naming the file, with no field or line, and one of
 // the seven fixed messages of the ADR-0011 gf-arch81 reading table.
 import { z } from "zod";
-import { listDir, readBookFile, VERSION_FILE_MAX_BYTES } from "../book/read.js";
+import {
+  listDir,
+  readBookFile,
+  readListedFile,
+  type ReadBookFileResult,
+  VERSION_FILE_MAX_BYTES,
+} from "../book/read.js";
 import {
   decodeUtf8,
   fileModified,
@@ -77,12 +83,24 @@ export function readPricesFile(
   date: string,
   maxBytes: number,
 ): PricesResult {
+  return pricesFrom(
+    date,
+    readBookFile(root, pricesFile(date), maxBytes),
+    maxBytes,
+  );
+}
+
+/** The reading table of ADR-0011 gf-arch81 on one read result. */
+function pricesFrom(
+  date: string,
+  read: ReadBookFileResult,
+  maxBytes: number,
+): PricesResult {
   const file = pricesFile(date);
   const modified = (message: string): PricesResult => ({
     ok: false,
     errors: [fileModified(file, message)],
   });
-  const read = readBookFile(root, file, maxBytes);
   if (!read.ok) {
     switch (read.reason) {
       case "missing":
@@ -190,9 +208,10 @@ export type LatestPricesResult =
   | { ok: false; errors: [VersionProblem] };
 
 /**
- * Reads each date's file through readPricesFile, in the given (ascending) order;
- * the first fault is the only error. Each parse is folded and dropped before the
- * next read.
+ * Reads each date's file in the given (ascending) order; the first fault is the
+ * only error. Each file is opened by its name from the one listing
+ * (readListedFile, ADR-0006 gf-arch41) and read through the CAP-021 reading
+ * table. Each parse is folded and dropped before the next read.
  */
 export function readLatestPrices(
   root: string,
@@ -203,7 +222,11 @@ export function readLatestPrices(
   const closes = new Map<string, SelectedClose>();
   const rates = new Map<string, SelectedRate>();
   for (const date of dates) {
-    const read = readPricesFile(root, date, VERSION_FILE_MAX_BYTES);
+    const read = pricesFrom(
+      date,
+      readListedFile(root, "prices", `${date}.yaml`, VERSION_FILE_MAX_BYTES),
+      VERSION_FILE_MAX_BYTES,
+    );
     if (!read.ok) return read;
     for (const c of read.prices.closes) {
       if (held.has(c.instrument)) closes.set(c.instrument, { ...c, date });
