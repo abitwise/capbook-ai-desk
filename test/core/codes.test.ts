@@ -118,6 +118,19 @@ const CAP011 = ["SLEEVE_UNKNOWN", "SLEEVES_UNCHECKED"];
 // prices set (CAP-021): DECIMAL_INVALID (ADR-0026 gf-arch13 and gf-arch81 E3) and
 // PRICE_CONFLICT (ADR-0011 gf-arch53). Two exit-2 errors; the rest are reused.
 const CAP021 = ["DECIMAL_INVALID", "PRICE_CONFLICT"];
+// positions import (CAP-017): the six CSV_* and COLUMN_* codes (ADR-0026 gf-arch13),
+// HEAD_MOVED (ADR-0014), ROW_UNMAPPED (ADR-0007) and the warning CASH_NEGATIVE (ADR-0018).
+const CAP017 = [
+  "CSV_ENCODING_UNSUPPORTED",
+  "CSV_SEPARATOR_UNSUPPORTED",
+  "CSV_MALFORMED",
+  "COLUMN_MISSING",
+  "COLUMN_UNKNOWN",
+  "COLUMN_DUPLICATE",
+  "HEAD_MOVED",
+  "ROW_UNMAPPED",
+  "CASH_NEGATIVE",
+];
 
 interface Row {
   code: string;
@@ -151,7 +164,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes and the 2 CAP-021 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes and the 9 CAP-017 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -161,7 +174,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(68);
+    expect(keys).toHaveLength(77);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -176,6 +189,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP010,
         ...CAP011,
         ...CAP021,
+        ...CAP017,
       ].sort(),
     );
   });
@@ -374,6 +388,7 @@ describe("code registry (criterion 5)", () => {
       "OUT_OF_BAND_PENDING",
       "EXCESS_LABELS_UNAVAILABLE",
       "SLEEVES_UNCHECKED",
+      "CASH_NEGATIVE",
     ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
     expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);

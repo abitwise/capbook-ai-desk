@@ -130,6 +130,27 @@ describe("C3: every refusalText renderer writes labelled lines", () => {
         [{ code: "VALUE_INVALID", message: "bad" }],
         { errors_total: 250 },
       ),
+    "positions import": () =>
+      fail(
+        "positions import",
+        AS_OF,
+        [{ code: "ROW_UNMAPPED", message: "unmapped" }],
+        {
+          errors_total: 250,
+          unmapped: [
+            {
+              line: 2,
+              account: FORGED,
+              identifiers: { symbol: FORGED },
+              reason: "NOT_IN_MASTER",
+              instrument_draft: FORGED,
+              add_command: FORGED,
+              map_command: FORGED,
+            },
+          ],
+          retry_command: FORGED,
+        },
+      ),
   };
 
   for (const spec of DEFAULT_COMMANDS) {
