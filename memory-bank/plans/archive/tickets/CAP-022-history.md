@@ -23,3 +23,41 @@ DoR re-check (gf-plan93), 2026-12-01, after the Architect's gf-arch85 ruling. **
 
 - 2026-12-01: BA/PM gf-plan93: A-022-1 ruled (gf-arch85) and folded in; criteria 19-24 (domain, FIGURE_OUT_OF_RANGE, WEIGHTS_UNAVAILABLE, M = 0, stored strings); codes.test.ts +1 a declared owner test edit. DoR PASS, Backlog -> Ready; starts after CAP-021 and CAP-014 merge. 24 criteria, L, P1.
 - 2026-12-01: BA/PM gf-plan91 DoR re-check at main df8f6f1: not ready, stays in Backlog. Blocked by Architect A-022-1 (binary64 range and precision; `formatAmount` throws at 1e21) and CAP-021, CAP-014. Criteria 14 to 18 added (direct pair, selection, read, P4, NFR-15). 18 criteria, L, P1.
+
+## Archived 2026-12-06 by BA/PM (cap-022-ba5; R-022-2 fix round; ticket byte budget)
+
+Archived verbatim from memory-bank/plans/tickets/CAP-022.md on 2026-12-06 by BA/PM (context `cap-022`, subtask cap-022-ba5), while CAP-022 was In Development for the R-022-2 fix round (owner decision d21d5905, Tech Lead plan e9f9a22b). The ticket was 65034 bytes during the edit, against the 65536-byte budget. Each line or fragment is as it stood in the ticket.
+
+### Scope, registration: the E-1 line set at main 43bc461 (superseded by the post-CAP-017 lines in the cap-022-ba5 Scope bullet; signed in fde74343, re-declared for a new sign-off)
+
+    - (cap-022 BA/PM, correction) At main 43bc461 the same file pins more than the count: the registry case (:153 title, :164 count 68, and the code-list spread at :165-178, which gains the new code's list) and the exact warning list in the "uses upper snake case" case (:368-375, which gains `WEIGHTS_UNAVAILABLE`). Each is part of the same declared edit and the same owner sign-off. The engineer note declares the lines as they stand at the build base, since another ticket may move them first.
+
+### Test notes: the open timing question (answered by the Tech Lead in e9f9a22b; the cap-022-ba5 sentence in the ticket replaces it)
+
+The last sentence of the (gf-plan91) test-notes paragraph:
+Open for the Tech Lead plan, `UNKNOWN - verify`, not a blocker: how many prices files compute reads for one as-of (one per date on or before it, or fewer) and the wall time on a book with years of dates; no NFR sets a time target (`perf_p95_ms` is `n/a`).
+
+### Test notes: the E-4 fragment at main 43bc461 (superseded by the post-CAP-017 line :188 in the cap-022-ba5 sentence)
+
+`test/cli/book.test.ts` :171-181, one row for `compute` (E-4, Tech Lead addendum 791cabbe).
+
+### Tech Lead plan, existing-test edits: the 43bc461 "Owner's name needed" list (E-1 to E-4 were signed in fde74343; E-1 and E-4 are re-declared in the R-022-2 fix round)
+
+- **Owner's name needed before merge:**
+  - E-1, `codes.test.ts`: :153 title, :164 68 to 69, the :165-178 spread plus a `CAP022` const, and the :368-375 warning list. Confirmed by a spike.
+  - E-2 (new), `helper.test.ts`: :170 title, :172 and :188 (12 to 24). Measured failing; outside the 2026-11-30 sign-off. Criterion 13's "only" sentence then needs a BA/PM amendment.
+  - E-3 (new, comments only): `helper.test.ts:26` and `contract.test.ts:53` spawn counts.
+  - E-4 (new, addendum note 20261206T102147Z-tech-lead-decision-791cabbe), `test/cli/book.test.ts` :171-181: the pinned `DEFAULT_COMMANDS` list gains `["compute", true, false]` after :180. A registration spike found this the only such failure.
+
+### Board notes (2026-12-06, Ready -> In Analysis to the owner's route (a) on criterion 26; each is reflected in its role's note in context `cap-022`)
+
+- 2026-12-06 — Orchestrator: Ready -> In Analysis, routed to the System Analyst (task cap-022-sa), on the owner's approval in resume note 7cac7c66. Main 43bc461 (= origin/main) contains the build dependencies. DoR holds.
+- 2026-12-06 — System Analyst (notes cea16935, e626cf85, 9c06eeba): In Analysis -> In Design. Architect: SA-Q70 cash buckets below floor, SA-Q71 unlabelled-excess breach and rounding, SA-Q72 `compute --json` data layout and prices= selection JSON, SA-Q73 prices files read. BA/PM after the rulings: SA-Q69 position = row or instrument, SA-Q74, SA-Q78, SA-Q79. Tech Lead: SA-Q75-77, SA-Q80.
+- 2026-12-06 — BA/PM (context `cap-022`): SA-Q69 (position = one instrument across accounts; Needs-human confirm), SA-Q74 (proceed, no new code), SA-Q78 (criterion 9 band named: exactly 1 `drift_abs` breach), SA-Q79 (text line at 0.00; no exclusion line in `compute`) answered; ADR-0017 decisions 11 to 14 folded in. Criteria 6, 8, 9, 15, 17, 21, 22, 23 amended; 25 to 32 added. 32 criteria, L, P1. DoR PASS. Needs-human: SA-Q69 confirm; `check.test.ts` message edit sign-off.
+- 2026-12-06 — Orchestrator: In Design -> Ready for Dev. Architect rulings fb7e9d14 and e7b1991a are folded by BA/PM 968f27e4 and de87b74c; 32 criteria, L (top), P1, DoR PASS at main 43bc461. Next: the Tech Lead plan (with SA-Q75-77 and SA-Q80). Owner: SA-Q69 confirmation (default: one instrument across accounts) and the check.test.ts :401 message sign-off.
+- 2026-12-06 — Owner Olger accepted SA-Q69 (a position is one instrument summed across accounts) and signed the check.test.ts :401 message edit by name. Tech Lead plan dispatched.
+- 2026-12-06 — BA/PM (cap-022-ba3): owner signed E-1 to E-4 (note fde74343). Criterion 13 now names E-2 (helper.test.ts :170, :172, :188) and E-3 (comments at helper.test.ts:26, contract.test.ts:53); the scope line and test notes list them. No other criterion changed; column unchanged.
+- 2026-12-06 — Orchestrator: Ready for Dev -> In Development, grugops-software-engineer-senior (task cap-022-dev), branch grugops/ticket-to-pr-CAP-022 from local main 43bc461. Plan 4b30db7f + 791cabbe; test edits signed fde74343.
+- 2026-12-06 — Candidate 641a23b on grugops/ticket-to-pr-CAP-022 (from main 43bc461); engineer gates green, 8617/8617, N=0 (notes 376cba6c, 1b335046, 5afa0384, e21f655a). Engineer flags criterion 26 partly met (policy set never emits EXCESS_LABELS_UNAVAILABLE at 43bc461). In Development -> In Review, QE task cap-022-qe.
+- 2026-12-06 — QE BLOCKED_NEEDS_FIX at 641a23b (verdict 31bad0dc; gap 7f0096c9): 31/32 criteria met, gate green 8617/8617, N=0; test edits inside the signed lists (cfd24ca2). Criterion 26 not met for `policy set`: `plan()` in src/core/policy/commands.ts drops checkPolicyFile warnings at 43bc461. docs/commands.md, the excessWarnings docstring and the "all three commands" test title claim otherwise. Owner route pending: (a) fix in this ticket, or (b) BA/PM narrows criterion 26 and a follow-up ticket is opened. Either way, the false docs, docstring and title are corrected. Stays In Review until the route is chosen. Criterion 18 heap peak 1152-1280 MiB of 1536 (ec801afb), noted for CAP-023.
+- 2026-12-06 — Owner chose route (a): fix criterion 26 in this ticket. In Review -> In Development, senior engineer task cap-022-r2 from 641a23b.
