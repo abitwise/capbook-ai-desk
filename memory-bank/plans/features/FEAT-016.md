@@ -35,4 +35,4 @@ Feature-level outcomes. Tickets refine these in Workflow 03; this feature is not
 FEAT-001, FEAT-010, FEAT-015.
 
 ## Open items
-- None known.
+- ~~None known.~~ (gf-plan69) The `monitor` profile refuses every `ledger adopt`. This is CAP-097 Security/NFR R-S3, recorded as a carried condition on EPIC-003, and the ticket cut from this feature makes it a criterion.

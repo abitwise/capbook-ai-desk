@@ -1,0 +1,2 @@
+{"id":"20261129T151113Z-ba-pm-decision-9707bf85","kind":"decision","by":"ba-pm","at":"2026-11-29T15:11:13.803Z","verified_by":"","confidence":"high","refs":["CAP-008","CAP-010","CAP-011","CAP-070"],"supersedes":null}
+{"id":"20261129T151154Z-orchestrator-decision-1492efc3","kind":"decision","by":"orchestrator","at":"2026-11-29T15:11:54.305Z","verified_by":"","confidence":"high","refs":["CAP-009","CAP-011","CAP-012","CAP-070"],"supersedes":null}

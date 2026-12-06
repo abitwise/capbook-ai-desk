@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-11-28 by Orchestrator
+_Updated: 2026-12-06 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -95,10 +95,11 @@ limit (default from `factory.config.json#wip_limits`):
 WIP limits come from config (`wip_limits`); the numbers above are the lean defaults.
 
 ## Backlog (WIP unlimited)
-- [CAP-052] src/core lint closes under the ADR-0002 rule 2 amendment  (owner: BA/PM, since: 2026-11-27)
 - [CAP-053] Package file list for publishing  (owner: BA/PM, since: 2026-11-27)
-- [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Orchestrator, since: 2026-11-27)
-- [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Orchestrator, since: 2026-11-27)
+- [CAP-060] Writer and init recovery hardening  (owner: BA/PM, since: 2026-11-28)
+- [CAP-061] git runs with an environment built in src/cli, without inherited GIT_* variables  (owner: BA/PM, since: 2026-11-28)
+- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and removal  (owner: BA/PM, since: 2026-11-29)
+- [CAP-069] Book file and directory permissions on a shared machine  (owner: BA/PM, since: 2026-11-29)
 
 - [EPIC-001] M0 Walking skeleton  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-002] M1 Allocations, journal and dossiers  (owner: BA/PM, since: 2026-11-27)
@@ -108,11 +109,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [EPIC-006] M5 Learning loop  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-007] M6 Portability  (owner: BA/PM, since: 2026-11-27)
 - [EPIC-008] M7 Public release  (owner: BA/PM, since: 2026-11-27)
-- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-11-27)
 - [CAP-018] Import sources, saved mappings and the map flag  (owner: BA/PM, since: 2026-11-27)
 - [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
 - [CAP-020] positions add for a change described in conversation  (owner: BA/PM, since: 2026-11-27)
-- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: BA/PM, since: 2026-11-27)
 - [CAP-023] compute concentration and coverage gaps  (owner: BA/PM, since: 2026-11-27)
 - [CAP-024] Run manifests with run start, finish and status  (owner: BA/PM, since: 2026-11-27)
 - [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-11-27)
@@ -124,8 +123,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-11-27)
 - [CAP-032] verify referenced record ids  (owner: BA/PM, since: 2026-11-27)
 - [CAP-033] artifact submit stores verified artifacts and verdicts  (owner: BA/PM, since: 2026-11-27)
-- [CAP-034] Kit charter and five M0 role files  (owner: BA/PM, since: 2026-11-27)
-- [CAP-035] Desk Lead routing of plain-language requests  (owner: BA/PM, since: 2026-11-27)
 - [CAP-036] status workflow skill and status pack template  (owner: BA/PM, since: 2026-11-27)
 - [CAP-037] setup workflow skill with owner gates  (owner: BA/PM, since: 2026-11-27)
 - [CAP-038] update workflow skill with dry run and owner confirmation  (owner: BA/PM, since: 2026-11-27)
@@ -142,48 +139,67 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
+- [CAP-079] INTERNAL_ERROR gives fixed text for a Node system error - no absolute path from errno messages (R-076-1)  (owner: BA/PM, since: 2026-11-29)
+- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: BA/PM, since: 2026-11-29)
+- [CAP-084] Text-mode output cannot be spoofed by a free-text value such as an account id (R62-3)  (owner: BA/PM, since: 2026-11-29)
+- [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-11-29)
+- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-089] ledger adopt for saved mapping files - the mappings class (B1, after CAP-018)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
+- [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
+- [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
+- [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
+- [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: BA/PM, since: 2026-12-01)
+- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: BA/PM, since: 2026-12-06)
 
-## Ready (WIP 6/8)
-- [CAP-008] doctor reports changes made around the core  (owner: BA/PM, since: 2026-11-27)
-- [CAP-009] Out-of-band edits with ledger adopt and the pending-edit check  (owner: BA/PM, since: 2026-11-27)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: BA/PM, since: 2026-11-27)
-- [CAP-021] prices set for manual closes and FX  (owner: BA/PM, since: 2026-11-28)
-- [CAP-013] M0 strategy preset passive core  (owner: BA/PM, since: 2026-11-28)
-- [CAP-014] Synthetic example book fixture  (owner: BA/PM, since: 2026-11-28)
+## Ready (WIP 2/8)
+- [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
+- [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w); start not before 2026-12-07T19:39Z  (owner: BA/PM, since: 2026-12-05)
 
-## In Analysis (WIP 2/2)
-- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: System Analyst, since: 2026-11-28)
-- [CAP-015] Position versions, heads and positions diff  (owner: System Analyst, since: 2026-11-28)
+## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 1/6)
-- [CAP-012] Owner approval records on gated writes  (owner: Orchestrator, since: 2026-11-27)
+## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: Tech Lead, since: 2026-12-06)
 
-## In Review (WIP 1/3)
-- [CAP-007] Book init, guarded writer, hash-chained ledger and git auto-commit  (owner: QE, since: 2026-11-28)
-
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 0/4)
 
 ## In UAT (WIP 2/4)
-- [CAP-054] Interim private flag in package.json  (owner: Human owner, since: 2026-11-28)
-- [CAP-057] Shared input-file reader with the three INPUT_FILE codes  (owner: Human owner, since: 2026-11-28)
+- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: UAT Planner, since: 2026-12-06)
+- [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: UAT Planner, since: 2026-12-06)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
-- [CAP-006] CLI contract skeleton with flags, JSON envelope and exit codes  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-016] RFC 4180 CSV reader and generic row validation  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-005] Determinism primitives for canonical output and hashing  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-004] CI pipeline on the Node and OS matrix  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-001] Toolchain scaffold with lint, typecheck, test, build and licence gate  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-055] Output escape set, canonical-JSON object domain and the node:util ban  (owner: Orchestrator, since: 2026-11-28)
-- [CAP-056] src layout, file-type and import-boundary test, and no inline lint config in src/core  (owner: Orchestrator, since: 2026-11-28)
+- [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: Human owner, since: 2026-12-05)
+- [CAP-035] Desk Lead routing of plain-language requests  (owner: Human owner, since: 2026-12-05)
+- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
+- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
+- [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
+- [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
+- [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
+- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
+- [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: Owner, since: 2026-12-01)
+- [CAP-013] M0 strategy preset passive core  (owner: Owner, since: 2026-12-01)
+- [CAP-119] Split parse-work-calibration-p4b into 2 heavy files to cut the CI heavy phase (QE e1)  (owner: Owner, since: 2026-12-01)
+- [CAP-120] Lockfile-only bump of cross-spawn to patched 7.1.x (GHSA-ghv9-86vm-4v8m) so CI npm audit passes (P0)  (owner: Owner, since: 2026-12-01)
+- [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Owner, since: 2026-12-01)
+- [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: Owner, since: 2026-12-01)
+- [CAP-113] CI test env, all legs, no assertion change: lint tests under CI=true (A), git maintenance vs doctor snapshot (D)  (owner: Owner, since: 2026-12-01)
+- [CAP-103] P4b: parseBook first-error parse and alias weight; weights b-e await the owner (NFR-15 G1)  (owner: Owner, since: 2026-12-01)
+- [CAP-114] macOS fixes, owner items: case-distinct names (B1), install-list test per case (C), gates job limit 45 min (O-4)  (owner: Owner, since: 2026-12-01)
+- [CAP-115] openRegular: lstat again on errno UNKNOWN, so a macOS socket is not a regular file, not cannot be read (B2)  (owner: Owner, since: 2026-12-01)
+- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Owner, since: 2026-12-01)
+- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: Owner, since: 2026-12-01)
 
 ## Blocked (visible, time-tracked)
 

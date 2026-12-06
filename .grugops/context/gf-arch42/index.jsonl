@@ -1,0 +1,2 @@
+{"id":"20261129T183719Z-architect-design-decision-bdf9b805","kind":"decision","by":"architect-design","at":"2026-11-29T18:37:19.164Z","verified_by":"","confidence":"high","refs":["CAP-010","ADR-0001","ADR-0006","ADR-0007","ADR-0026","NFR-15","20261129T182034Z-tech-lead-decision-f5c64622"],"supersedes":null}
+{"id":"20261129T183805Z-orchestrator-decision-0d4ac8ed","kind":"decision","by":"orchestrator","at":"2026-11-29T18:38:05.200Z","verified_by":"","confidence":"high","refs":["CAP-010","ADR-0001"],"supersedes":null}

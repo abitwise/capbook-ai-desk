@@ -1,0 +1,2 @@
+{"id":"20261129T100837Z-system-analyst-observation-2922e7f5","kind":"observation","by":"system-analyst","at":"2026-11-29T10:08:37.976Z","verified_by":"","confidence":"high","refs":["FEAT-003","ADR-0026","ADR-0006"],"supersedes":null}
+{"id":"20261129T100858Z-orchestrator-decision-8894b098","kind":"decision","by":"orchestrator","at":"2026-11-29T10:08:58.449Z","verified_by":"","confidence":"high","refs":["FEAT-003","CAP-062","CAP-015"],"supersedes":null}

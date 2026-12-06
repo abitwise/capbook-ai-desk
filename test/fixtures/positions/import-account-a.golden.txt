@@ -1,0 +1,6 @@
+head: none
+id: sha256:3777859fada7f6629dbf912a7dd1703b3cf9d9259a88df881495795d95c837bc
+positions added: account: DEMO-A-0001, instrument: BOND-EUR-GOV, quantity: 643, cost_basis: 34100.00, currency: EUR
+positions added: account: DEMO-A-0001, instrument: EQ-WORLD-A, quantity: 420, cost_basis: 61250.00, currency: EUR
+cash added: account: DEMO-A-0001, currency: EUR, amount: 7740.00
+accounts added: account: DEMO-A-0001, as_of: 2026-11-27

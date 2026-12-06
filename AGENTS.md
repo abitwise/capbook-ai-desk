@@ -67,6 +67,12 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 
 - Install / bootstrap: `npm ci`
 
+### Dependency updates
+
+- Before any lockfile change, run `npm -v` and record it on the ticket. Use npm 11.11.0 or later.
+- Verify each changed lockfile version and record its publish time from `npm view <package> time --json`.
+- For a published advisory that meets [ADR-0029 §3](memory-bank/50-decisions/ADR-0029-dependency-remediation-and-release-age.md#3-minimum-release-age-owner-item-o2-owner-approved-2026-12-01-note-e9d6d0bc), use `npm update <pkg> --package-lock-only --ignore-scripts --min-release-age-exclude=<pkg>`. Check the resolved version, run `npm audit signatures`, and review the published changes with `npm diff --min-release-age=0 --diff=<pkg>@<old> --diff=<pkg>@<new>`.
+
 ### Development
 
 - Dev / run: `npm run build && node dist/cli/index.js --version` (the built `capdesk` bin; `--help` lists options)
@@ -82,7 +88,7 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 
 ### Test integrity
 
-- Gate test run (CAP-099 form, owner-approved R-1; `<scratch>` is an absolute directory outside the repo): `timeout -s KILL 600 node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run --coverage --coverage.reportOnFailure=true --reporter=default --reporter=./test/helpers/skip-guard.ts --reporter=json --outputFile=<scratch>/vitest.json` (`gtimeout` on macOS). No filter in the gate run: no `-t`, file, `file:line`, `--project` or `--config`. A CLI `--reporter` replaces the config reporters, so `--reporter=default` alone drops the guard; name it as above.
+- Gate test run (CAP-099 form, owner-approved R-1; kill bound 1500 s, owner decision 2026-12-01, note 2c547605; `<scratch>` is an absolute directory outside the repo): `timeout -s KILL 1500 node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run --coverage --coverage.reportOnFailure=true --reporter=default --reporter=./test/helpers/skip-guard.ts --reporter=json --outputFile=<scratch>/vitest.json` (`gtimeout` on macOS). No filter in the gate run: no `-t`, file, `file:line`, `--project` or `--config`. A CLI `--reporter` replaces the config reporters, so `--reporter=default` alone drops the guard; name it as above.
 - Skip-count capture: `N=$(node -e 'const j=require(process.argv[1]);process.stdout.write(String(j.numPendingTests+j.numTodoTests))' <scratch>/vitest.json)`. A missing or unparseable JSON is `UNKNOWN - verify`, never 0.
 - Skip registry check: `node tools/grugops/skip-integrity.js .grugops/test-skips.md --skip-count "$N"` (a factory tool)
 - The gate passes only when the vitest run exits 0, N is 0 with no guard line, the registry check exits 0 and `npm test` alone exits 0. On a tree cut before CAP-099 (no `test/helpers/skip-guard.ts`), drop that one `--reporter` flag. Security ran this form as probe R4 on `171d76b` (CAP-099 note fe3a2acf); the Orchestrator ran it at local `main` `898d3c3` (integration batch 27): 6402/6402, N = 0, registry clean, `npm test` alone 6402/6402.
@@ -118,12 +124,23 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 - Cadence + WIP: `.grugops/factory.config.json`
 - Trace: index `memory-bank/plans/traceability.md`, one file per ticket in `memory-bank/plans/traceability/`
 
+### Security/NFR findings
+
+Owner rule, 2026-12-01 (note e9d6d0bc).
+
+- **The flow:** a Security/NFR finding goes to the Architect (structure or NFR questions) or the Tech Lead (planning). They plan the fix, and a Software Engineer fixes it.
+- **Where the finding goes:** a finding directly related to the ticket under review goes back with that ticket, which returns to In Development. A finding not directly related gets a new ticket, cut by BA/PM.
+- **Record:** while `human_admission` is `off`, the note tooling cannot admit a `finding` note: it needs a stamp, and an empty or a `human:` stamp is refused (W3). So the finding's text travels in the ticket (Board notes, and the plan or fix section) and in the review's scratch body. The reviewer's hand-back is the record.
+
 ## Safety rules
 
 <!-- claim: C-28-018 -->
 - Do not read or expose secrets.
 - Do not run destructive commands.
-- Never merge a protected branch, with one owner-approved exception: while `checkpoints.protected_branch_merge` is `notify` (owner decision 2026-11-28, context `owner-decisions`), the Orchestrator may merge a branch into the LOCAL `main` when the ticket passed its gates and the owner accepted it, and it records each merge in a note. Agents never push, never force-push and never rewrite `main` history; the owner pushes. Never deploy prod without human confirmation.
+- Never merge a protected branch, with two owner-approved exceptions, both only while `checkpoints.protected_branch_merge` is `notify`:
+  - Ticket merges (owner decision 2026-11-28, context `owner-decisions`): the Orchestrator may merge a branch into the LOCAL `main` when the ticket passed its gates and the owner accepted it, and it records each merge in a note.
+  - Planning fast-forwards (owner decision 2026-12-06, `owner-decisions` note e7f26ea8): planning state (`memory-bank/`, `.grugops/`, `AGENTS.md`, `tools/grugops/`, the grugops agent files) lives on local `main`. Commit planning-only changes on the working branch `grugops/planning`, then fast-forward local `main` to it right after each commit (`git fetch . grugops/planning:main`, fast-forward only). While an integration batch is between its cut and its fast-forward, planning fast-forwards wait. After a batch lands, bring `grugops/planning` level with `main` before the next planning commit. The old planning branch `grugops/bootstrap-greenfield-capdesk` is retired after its one-time merge into `main` through the two-run gate.
+  - Agents never push, never force-push and never rewrite `main` history; the owner pushes. Branch guard and commit format: the kit's `_commit-convention.md`. Never deploy prod without human confirmation.
 - Do not change dependencies without reason. No unrelated refactors. No fake results.
 - Bound every exploratory command: a probe, fuzzer, stress loop or benchmark. Run it under `timeout 300` (`gtimeout` on macOS), and run `node` with `--max-old-space-size=4096`. A command moved to the background keeps running past its tool timeout, so stop every background command you started before you hand back. On 2026-11-29 an unbounded YAML probe grew to 24 GB, and the kernel OOM kill took the Orchestrator's session with it.
 - Enforcement: the git host (branch protection, deployment environments when every production deploy runs as a job that references them and the deploy credentials live solely in them: a stored deploy secret lives only in their secrets and an OIDC trust policy accepts only tokens whose subject names this repository and the environment) is the hard floor; the installer's Claude Code ask rules are a speed bump; see `install/README.md` §5.

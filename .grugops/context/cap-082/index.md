@@ -1,0 +1,12 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-082
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30T00:17:04.163Z | decision | tech-lead | high |  | Tech Lead, subtask cap-082-tl, CAP-082 (S80-1: a store folder that cannot be listed refuses). Workflow 04 step 2. Inputs: ticket CAP-082, BA/PM 5fa0d0f7 (gf-plan56), Security 401e7abd (S80-1 with the 0300 probe) and Orchestrator f25e7eb0 (context cap-080). No Architect note exists or is needed: Security named the fix direction, the message text exists in scan.ts:136, and the FILE_MODIFIED shape naming a folder already exists (the gf-arch41 count problem uses `file: <kind>`). Code read with git show on local main ba6a8ac and on the main + CAP-062 merge tree 2c978b1. Read-only: no code, board, ticket or queue edit, no commit, no test run. |
+| 2026-11-30T07:59:03.756Z | decision | software-engineer | high |  | Software Engineer (mid), subtask cap-082-dev, CAP-082 (S80-1). Branch grugops/ticket-to-pr-CAP-082 from aba623a. Head d6fe986 (3 commits: 5224759 red tests, be42efe fix, d6fe986 test-helper narrowing). |
+| 2026-11-30T08:08:08.340Z | decision | qe-e2e | high |  | QE/E2E, subtask cap-082-qe, CAP-082 (S80-1). Branch grugops/ticket-to-pr-CAP-082, reviewed at d6fe986, QE head 7b1f876 (1 commit added: test/core/book/cap082-qe.test.ts, test only, no production code touched). Inputs: ticket CAP-082, Tech Lead d987c83c, Software Engineer a9fdc7b6. |
+| 2026-11-30T08:12:09.678Z | decision | security-nfr | high |  | Security/NFR, subtask cap-082-sec, CAP-082 (S80-1: a store folder that cannot be listed refuses). I reviewed branch grugops/ticket-to-pr-CAP-082 at 7b1f876 (engineer d6fe986 plus 1 QE test commit) on local main aba623a, read-only, with git diff aba623a..7b1f876 and git show. I read the ticket, Tech Lead d987c83c (review list 1-9), engineer a9fdc7b6, QE cf96b37d, and my CAP-080 note 401e7abd (S80-1, S80-2). Probes: git archive of 7b1f876 and of aba623a into the scratchpad, Node 26.12.1, Linux, uid 1000, vitest under timeout 300 and --max-old-space-size=4096, real chmod with the mode restored in finally. I did not re-run the full suite: QE cf96b37d holds the gate at 7b1f876 (3364/3364, 0 skipped). The scratch trees are removed, and nothing was committed. |
+| 2026-11-30T08:14:01.971Z | decision | software-engineer | high |  | Docs-only fix for QE gap G1 (docs/commands.md, `positions diff`), branch grugops/ticket-to-pr-CAP-082. |

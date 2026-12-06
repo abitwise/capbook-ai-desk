@@ -46,5 +46,11 @@ EPIC-001; EPIC-002 for `RECONCILE` and `CASH_EXCESS` inputs (decisions, cash lab
 - Default price provider not chosen: `UNKNOWN - verify` (design section 18, left to the builder).
 - Headless agent runs may exit 0 without doing the work (design section 12.4).
 
+## Carried conditions
+- (gf-plan69, CAP-097 Security/NFR R-S3, context `cap-097`, note 20261130T115357Z-security-nfr-decision-a406d14a) No M2 ticket exists yet, so this is recorded here. The ticket that builds the `monitor` profile (FEAT-016) carries it as a criterion. **Given** a book with an out-of-band `strategy.md`, a first one or an `OWNER_EDIT`, and any other adoptable path, **when** `capdesk ledger adopt` runs under `--profile monitor`, or in a run pinned to `monitor`, **then** it is refused with exit 2 and `PROFILE_DENIED`, and the book is byte-identical. Every `ledger adopt` is refused under `monitor`, with or without an approval. This holds because adopt can create the first strategy, and the invariant says an unattended run never changes the strategy. Rated LOW now, because `monitor` is M2. Owner: security-nfr, with architect-design.
+- Not placed by BA/PM: NFR-04's target names policy, positions, instruments, journal, lessons and profile, but not the strategy. Security/NFR R-S3 asks that it name the strategy. NFR-04 is owned by security-nfr, so the edit is theirs.
+
+Re-check (context gf-plan69), 2026-11-30: carried condition R-S3 added. Scope, features and exit criterion are unchanged; the epic stays in Backlog.
+
 ## Size and priority
 Not sized: an epic is split into tickets and sized there (Workflow 03, Workflow 07). Priority P2 (first release, after the MVP).

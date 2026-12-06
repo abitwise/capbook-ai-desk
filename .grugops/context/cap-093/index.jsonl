@@ -1,0 +1,6 @@
+{"id":"20261130T085744Z-tech-lead-decision-2405c523","kind":"decision","by":"tech-lead","at":"2026-11-30T08:57:44.618Z","verified_by":"","confidence":"high","refs":["CAP-093","R2","K2","CAP-075","CAP-094","ADR-0001","NFR-14","NFR-10","NFR-15"],"supersedes":null}
+{"id":"20261130T093813Z-software-engineer-decision-78d33ae1","kind":"decision","by":"software-engineer","at":"2026-11-30T09:38:13.542Z","verified_by":"","confidence":"high","refs":["CAP-093","R2","K2"],"supersedes":null}
+{"id":"20261130T095615Z-qe-e2e-decision-a5c5a09f","kind":"decision","by":"qe-e2e","at":"2026-11-30T09:56:15.276Z","verified_by":"","confidence":"high","refs":["CAP-093","R2","K2"],"supersedes":null}
+{"id":"20261130T101116Z-security-nfr-decision-bf2ee06f","kind":"decision","by":"security-nfr","at":"2026-11-30T10:11:16.374Z","verified_by":"","confidence":"high","refs":["CAP-093","R2","K2","NFR-14","NFR-15"],"supersedes":null}
+{"id":"20261130T101800Z-software-engineer-decision-fca2ad2e","kind":"decision","by":"software-engineer","at":"2026-11-30T10:18:00.363Z","verified_by":"","confidence":"high","refs":["CAP-093","R2"],"supersedes":null}
+{"id":"20261130T103017Z-security-nfr-decision-137adb6e","kind":"decision","by":"security-nfr","at":"2026-11-30T10:30:17.204Z","verified_by":"","confidence":"high","refs":["CAP-093","R2","NFR-14"],"supersedes":null}

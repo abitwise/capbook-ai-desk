@@ -1,0 +1,2 @@
+{"id":"20261129T224040Z-ba-pm-decision-555cbda8","kind":"decision","by":"ba-pm","at":"2026-11-29T22:40:40.630Z","verified_by":"","confidence":"high","refs":["CAP-010","NFR-15","P3"],"supersedes":null}
+{"id":"20261129T224847Z-ba-pm-decision-5b519bba","kind":"decision","by":"ba-pm","at":"2026-11-29T22:48:47.678Z","verified_by":"","confidence":"high","refs":["CAP-076","CAP-008","CAP-078","CAP-079","CAP-080","EPIC-001","FEAT-001","FEAT-003","NFR-14","NFR-10","NFR-04","ADR-0007"],"supersedes":null}

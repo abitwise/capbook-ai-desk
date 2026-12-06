@@ -697,9 +697,11 @@ Three tiers, hardest first:
 
 The facts in this section were read from each vendor's documentation on 2026-11-27. These tools change monthly. Verify every row against the current documentation and `--help` before relying on it, and record the verified version in the conformance table.
 
+(gf-arch74) The Claude Code rows were checked on Claude Code 2.1.332 on Linux on 2026-11-30, in spike CAP-002 (`docs/harnesses/claude-code.md`, ADR-0005). The Antigravity rows are not checked yet.
+
 ### 12.1 What is common to all five
 
-- **A root `AGENTS.md` is read by every harness.** Claude Code reads it natively only when no `CLAUDE.md` exists, so the adapter ships either no `CLAUDE.md` or a one-line one that imports `AGENTS.md`.
+- **A root `AGENTS.md` is read by every harness.** Claude Code reads it natively only when no `CLAUDE.md` exists, so the adapter ships either no `CLAUDE.md` or a one-line one that imports `AGENTS.md`. (gf-arch74) In 2.1.332 the rule holds per directory: an `AGENTS.md` beside a `CLAUDE.md` is not read at any level, so the import is what loads it.
 - **Agent Skills (`SKILL.md` with `name` and `description`) are supported by every harness.** Codex, Antigravity, OpenCode and Pi read `.agents/skills/<name>/`. Claude Code reads `.claude/skills/<name>/`, which OpenCode also reads. Skills are the canonical form for workflows: one per workflow, using only the two portable front matter fields.
 - **Every harness can run a shell command**, which is all the core needs.
 - **Every harness has a one-shot headless mode** that takes a prompt and can emit JSON.
@@ -731,9 +733,16 @@ An adapter is generated from the kit, never maintained by hand as a second copy:
 | Packaging | plugin and marketplace | plugin; also reads Claude-format marketplaces | `agy plugin install`; can import Claude plugins | `opencode plugin add` | `pi install` packages |
 | Own scheduler | session and cloud scheduled tasks | none in the CLI | conversation-scoped only | none found | none found |
 
+(gf-arch74) What Claude Code 2.1.332 loaded, beyond the table (CAP-002):
+- A parent directory's `CLAUDE.md` loads, but its `.claude/` does not.
+- A subdirectory's `CLAUDE.md` and `.claude/skills` load only after the agent touches a file there.
+- HTML comments in loaded instruction files are stripped.
+- No `CLAUDE.md` or `AGENTS.md` loads under a folder laid out like an agent session scratchpad or named `.artifact-work`, while skills and subagents there still do.
+- User-level skills, subagents, plugins, MCP servers and hooks reach every session unless it is launched with `--setting-sources project,local`, which keeps the login.
+
 Known traps the headless recipe must handle:
 
-- **Claude Code:** the minimal headless mode skips discovery of skills, agents and plugins and is documented as the future default, so the recipe passes the kit location explicitly.
+- **Claude Code:** the minimal headless mode skips discovery of skills, agents and plugins and is documented as the future default, so the recipe passes the kit location explicitly. (gf-arch74) In 2.1.332 a plain `claude -p` still discovered the book's skills and subagents and the user's plugins. Which flag gives the minimal mode (`--bare` was not tried) is `UNKNOWN - verify`. The recipe keeps passing the kit location, so it works under either default. A narrow `--allowedTools` denies a compound command (`cmd; echo $?`) even when `cmd` is allowed.
 - **Codex:** project configuration loads only for trusted projects; subagents cannot be made read-only individually; `.agents/` and `.codex/` are read-only inside the sandbox, so nothing writes run-time state there.
 - **Antigravity:** headless needs a prior interactive login; an action it cannot approve is skipped and the process still exits `0`; permission rules live in user-level settings, not in the project.
 - **OpenCode:** the V2 configuration schema differs from V1; target V2.

@@ -15,7 +15,7 @@ Resolve the kit root (this adapter is the sole resolver):
 
 ```sh
 # <!-- grugops:materialized-kit -->
-KIT="/Users/olgeroeselg/.grugops/agent-factory"
+KIT="/home/olger/.grugops/agent-factory"
 # <!-- /grugops:materialized-kit -->
 # 1. (installed) the absolute kit path the installer wrote above this line.
 # 2. if absent, self-heal:

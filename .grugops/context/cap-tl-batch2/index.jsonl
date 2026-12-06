@@ -1,0 +1,2 @@
+{"id":"20261201T063338Z-tech-lead-decision-ae97ffd7","kind":"decision","by":"tech-lead","at":"2026-12-01T06:33:38.504Z","verified_by":"","confidence":"high","refs":["CAP-109","CAP-102","ADR-0016"],"supersedes":null}
+{"id":"20261201T063338Z-tech-lead-decision-77d1a98a","kind":"decision","by":"tech-lead","at":"2026-12-01T06:33:38.552Z","verified_by":"","confidence":"high","refs":["CAP-111","CAP-107","ADR-0004","NFR-03"],"supersedes":null}

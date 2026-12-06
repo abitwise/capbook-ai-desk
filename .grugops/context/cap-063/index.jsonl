@@ -1,0 +1,11 @@
+{"id":"20261129T170140Z-tech-lead-decision-68bc923b","kind":"decision","by":"tech-lead","at":"2026-11-29T17:01:40.200Z","verified_by":"","confidence":"high","refs":["CAP-063","ADR-0002"],"supersedes":null}
+{"id":"20261129T170631Z-software-engineer-decision-efb49171","kind":"decision","by":"software-engineer","at":"2026-11-29T17:06:31.281Z","verified_by":"","confidence":"high","refs":["CAP-063","ADR-0002"],"supersedes":null}
+{"id":"20261129T170733Z-orchestrator-observation-4052152b","kind":"observation","by":"orchestrator","at":"2026-11-29T17:07:33.241Z","verified_by":"","confidence":"high","refs":["CAP-063","ea866ed"],"supersedes":null}
+{"id":"20261129T171722Z-qe-e2e-observation-f323385a","kind":"observation","by":"qe-e2e","at":"2026-11-29T17:17:22.275Z","verified_by":"","confidence":"high","refs":["CAP-063","ADR-0002"],"supersedes":null}
+{"id":"20261129T172438Z-tech-lead-decision-7db84827","kind":"decision","by":"tech-lead","at":"2026-11-29T17:24:38.268Z","verified_by":"","confidence":"high","refs":["CAP-063","CAP-056"],"supersedes":null}
+{"id":"20261129T172727Z-software-engineer-decision-90711088","kind":"decision","by":"software-engineer","at":"2026-11-29T17:27:27.965Z","verified_by":"","confidence":"high","refs":["CAP-063","CAP-056"],"supersedes":null}
+{"id":"20261129T172845Z-orchestrator-observation-a584ccb0","kind":"observation","by":"orchestrator","at":"2026-11-29T17:28:45.498Z","verified_by":"","confidence":"high","refs":["CAP-063","923115c"],"supersedes":null}
+{"id":"20261129T173521Z-qe-e2e-observation-2fe71f8a","kind":"observation","by":"qe-e2e","at":"2026-11-29T17:35:21.420Z","verified_by":"","confidence":"high","refs":["CAP-063","ADR-0002"],"supersedes":null}
+{"id":"20261129T174312Z-security-nfr-decision-50509169","kind":"decision","by":"security-nfr","at":"2026-11-29T17:43:12.107Z","verified_by":"","confidence":"high","refs":["CAP-063","CAP-052","ADR-0002"],"supersedes":null}
+{"id":"20261129T174343Z-orchestrator-decision-02b54f1d","kind":"decision","by":"orchestrator","at":"2026-11-29T17:43:43.785Z","verified_by":"","confidence":"high","refs":["CAP-063","CAP-052"],"supersedes":null}
+{"id":"20261129T194236Z-orchestrator-observation-3ea5fcfa","kind":"observation","by":"orchestrator","at":"2026-11-29T19:42:36.879Z","verified_by":"","confidence":"high","refs":["CAP-063","main@46df4f9"],"supersedes":null}

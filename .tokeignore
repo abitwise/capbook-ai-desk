@@ -1,0 +1,8 @@
+# tokei: count the product only. Planning state, ADRs and the grugops tooling are not product code.
+# Hidden folders (.grugops, .claude, .github) are already skipped by tokei by default.
+memory-bank/
+tools/grugops/
+2026-11-27-capbook-ai-desk-design.md
+AGENTS.md
+CLAUDE.md
+package-lock.json
