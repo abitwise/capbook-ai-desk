@@ -557,7 +557,7 @@ describe("criteria 20 to 24: the domain of compute", () => {
   });
 });
 
-describe("criterion 26: the warning order and the message on all three commands", () => {
+describe("criterion 26: the warning order on compute, and the message on compute and policy validate", () => {
   it("excess true on the criterion 21 book with strategy.md edited: OUT_OF_BAND_PENDING, EXCESS_LABELS_UNAVAILABLE, WEIGHTS_UNAVAILABLE", async () => {
     const root = book21(true);
     editStrategy(root);
@@ -573,9 +573,6 @@ describe("criterion 26: the warning order and the message on all three commands"
     expect(data.breaches).toEqual([]);
   });
 
-  // policy set at this base emits no EXCESS_LABELS_UNAVAILABLE on either form
-  // (src/core/policy/commands.ts); the one excessWarnings text is pinned here on
-  // policy validate and above on compute.
   it("policy validate carries the same message byte for byte", async () => {
     const root = computeBook({});
     const { cwd, put } = inputDir();
@@ -597,6 +594,63 @@ describe("criterion 26: the warning order and the message on all three commands"
         field: "cash.excess_must_be_labelled",
       },
     ]);
+  });
+});
+
+describe("criterion 26: policy set carries the same message on both forms", () => {
+  const WARNING = {
+    code: "EXCESS_LABELS_UNAVAILABLE",
+    message: EXCESS_MESSAGE,
+    file: "p.yaml",
+    field: "cash.excess_must_be_labelled",
+  };
+
+  async function set(root: string, cwd: string, ...form: string[]) {
+    const r = await run(
+      ["policy", "set", "p.yaml", ...form, "--book", root, "--json"],
+      { ...io, cwd },
+    );
+    return { code: r.code, body: JSON.parse(r.stdout) as Envelope };
+  }
+
+  function excessFile(excess: boolean) {
+    const { cwd, put } = inputDir();
+    put("p.yaml", `${JSON.stringify(policyOf([["equity", 1]], { excess }))}\n`);
+    return cwd;
+  }
+
+  it("--dry-run, then the apply, then both again on the head: the warning byte for byte, before NO_CHANGE", async () => {
+    const root = computeBook({});
+    const cwd = excessFile(true);
+    const dry = await set(root, cwd, "--dry-run");
+    expect(dry.code).toBe(0);
+    expect(dry.body.warnings).toEqual([WARNING]);
+    const applied = await set(root, cwd, "--approval", "yes");
+    expect(applied.code).toBe(0);
+    expect(applied.body.warnings).toEqual([WARNING]);
+    const dryHead = await set(root, cwd, "--dry-run");
+    expect(dryHead.code).toBe(0);
+    expect(dryHead.body.warnings[0]).toEqual(WARNING);
+    expect(codes(dryHead.body.warnings)).toEqual([
+      "EXCESS_LABELS_UNAVAILABLE",
+      "NO_CHANGE",
+    ]);
+    const again = await set(root, cwd, "--approval", "yes");
+    expect(again.code).toBe(0);
+    expect(again.body.warnings[0]).toEqual(WARNING);
+    expect(codes(again.body.warnings)).toEqual([
+      "EXCESS_LABELS_UNAVAILABLE",
+      "NO_CHANGE",
+    ]);
+  });
+
+  it("excess false: neither form carries the warning", async () => {
+    const root = computeBook({});
+    const cwd = excessFile(false);
+    expect((await set(root, cwd, "--dry-run")).body.warnings).toEqual([]);
+    expect((await set(root, cwd, "--approval", "yes")).body.warnings).toEqual(
+      [],
+    );
   });
 });
 
