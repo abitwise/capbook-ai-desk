@@ -74,5 +74,6 @@ describe("R-022-2: compute lists prices/ once (ADR-0017 decision 14)", () => {
     expect(many.total).toBe(one.total);
     // The latest of the 64 closes is the one used.
     expect(JSON.stringify(many.data)).toContain('"close":"64.00"');
-  });
+    // Timeout below: 5 s was too tight under coverage (7.4 s in the gate); a bound, never an assertion.
+  }, 60_000);
 });
