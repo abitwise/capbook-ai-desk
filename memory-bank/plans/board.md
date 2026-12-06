@@ -164,7 +164,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 0/6)
 
 ## In Development (WIP 2/3)
-- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: Architect/Design, since: 2026-12-06)
+- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: Software Engineer (senior), since: 2026-12-06)
 - [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: Software Engineer (senior), since: 2026-12-06)
 
 ## In Review (WIP 0/3)

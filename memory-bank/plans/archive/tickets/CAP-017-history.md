@@ -128,3 +128,84 @@ DoR re-check (gf-plan94), 2026-12-01, after gf-arch86: **PASS**, stays in Ready.
 ### Trace (the per-context record after the ADR and requirement lists)
 
 Published as refs on the BA/PM ticket notes in contexts `gf-tickets`, `gf-plan3`, `gf-plan4`, `gf-plan5`, `gf-plan6`, `gf-plan7` and `gf-plan9`. Security/NFR items L1, L3 and L4 (context `cap-016`). (gf-plan10) ADR-0007 Output (gf-arch18), ADR-0002 rule 4 (gf-arch18), ADR-0001. Security/NFR item L5 (context `cap-016`). Refs on the BA/PM note in context `gf-plan10`. (gf-plan27) Compliance C5 on CAP-015 (note 20261129T113703Z-compliance-officer-decision-0c8593ba), Security/NFR N4 on CAP-015 (note 20261129T113332Z-security-nfr-decision-de1895b0), CAP-064 path trigger. Refs on the BA/PM note in context `gf-plan27`. (gf-plan29) Security/NFR I3 on CAP-015 (note 20261129T115450Z-security-nfr-decision-0e7af8cd), accepted in Orchestrator note 20261129T115536Z-orchestrator-decision-37f3ec71; ADR-0021 rule 7. Refs on the BA/PM note in context `gf-plan29`. (gf-plan47) ADR-0006 "The write cap" and ADR-0026 `VERSION_TOO_LARGE` (gf-arch39, owner-approved 2026-11-29); ADR-0001 "YAML aliases (gf-arch42)" (gf-arch42, owner-approved 2026-11-29); NFR-15; CAP-074, CAP-075. Refs on the BA/PM note in context `gf-plan47`. (gf-plan51) NFR-15 (gf-arch44); CAP-074 Security/NFR F-074-1 and R-074-1 (note 20261129T204045Z-security-nfr-decision-800cafb8, Orchestrator note 20261129T204124Z-orchestrator-decision-23544e43). Refs on the BA/PM note in context `gf-plan51`. (gf-plan62) ADR-0026 `VERSION_TOO_LARGE` second message (gf-arch50); ADR-0001 "YAML parse work (P4)"; NFR-15, NFR-10; CAP-094 (Tech Lead note cce71516). Refs on the BA/PM note in context `gf-plan62`. (gf-plan92) Split into CAP-122 and CAP-123 (Tech Lead note d56b6a9f). Refs on the BA/PM note in context `gf-plan92`. (cap-017-ba) ADR-0014, ADR-0007 and ADR-0026 (cap-017-arch); FR-02, NFR-01, NFR-10; System Analyst note 42969241, Architect notes 1688c5bb and 98caeda4. Refs on the BA/PM notes in context `cap-017`.
+
+## Archived 2026-12-06 by BA/PM (cap-017-ba3; ticket byte budget)
+
+Archived verbatim from memory-bank/plans/tickets/CAP-017.md on 2026-12-06 by BA/PM (context `cap-017`, subtask cap-017-ba3), before the QE G-1 to G-3 fold (Architect note 20261206T193411Z-architect-design-decision-0be47742; owner decision 20261206T192559Z-orchestrator-decision-e38bebcc). The ticket was 65066 bytes against the 65536-byte budget. Each line is as it stood in the ticket.
+
+### Board notes (2026-12-06, before the QE pass; each is reflected in a note in context `cap-017`)
+
+- 2026-12-06 — Orchestrator: Ready -> In Analysis, routed to the System Analyst (task cap-017-sa), on the owner's approval in resume note 7cac7c66. Main 43bc461 (= origin/main) contains the build dependencies. DoR holds.
+- 2026-12-06 — System Analyst (note 42969241): In Analysis -> In Design. Architect items: A1 identifier precedence (fall-through, disagreement, reported reason), A2 currency and account values in `message` vs ADR-0007 (both block development); A3-A5 do not block. BA/PM items B1-B7 are criteria edits, after the rulings.
+- 2026-12-06 — Architect (notes 1688c5bb, 98caeda4): A1-A5 ruled in ADR-0014, ADR-0007 and ADR-0026 (cap-017-arch). A4 residual pending the owner.
+- 2026-12-06 — BA/PM (cap-017-ba): rulings and B1-B7 folded. Criteria 31-35 new; 1, 3, 5, 8, 11, 15 extended. 32 criteria, L (top), P1. DoR PASS. Needs-human: B2 (empty import; default accept, criterion 34) and A4 (future `--as-of`; default accept for M0). Column unchanged; the move is the Orchestrator's.
+- 2026-12-06 — Orchestrator: In Design -> Ready for Dev. Architect rulings 1688c5bb are folded by BA/PM ca7e04ac; 32 criteria, L, P1, DoR PASS at main 43bc461. Before the cut: the Tech Lead re-scores against the new criteria (plan d56b6a9f predates them), and the owner answers B2 (criterion 34) and A4 (note 437eae9f).
+- 2026-12-06 — Owner Olger accepted B2 (header-only import accepted, criterion 34 stands) and A4 (mistyped future --as-of risk accepted for M0). Tech Lead re-plan dispatched.
+- 2026-12-06 — BA/PM (cap-022-ba3): criterion 34's "pending the owner" marker removed (B2 accepted, note 61daf04d); text unchanged. The O-1 to O-10 list matches plan f5ca42ca, owner-signed (note a2a665f7). Column unchanged.
+- 2026-12-06 — Orchestrator: Ready for Dev -> In Development, grugops-software-engineer-senior (task cap-017-dev), branch grugops/ticket-to-pr-CAP-017 from local main 43bc461. Plan f5ca42ca; test edits signed a2a665f7.
+- 2026-12-06 — Candidate 182f3d4 on grugops/ticket-to-pr-CAP-017 (from main 43bc461); engineer gates green, 8594/8594, N=0 (notes 56b64cf3, 1db99473, 42e9780a). Existing-test diff matches signed O-1..O-10 (Orchestrator check). In Development -> In Review, QE task cap-017-qe. Security/NFR follows QE (A2 message kinds, F-074-1).
+
+### Board notes (the QE gap sub-bullets of the 2026-12-06 QE pass note; ruled in note 0be47742 and the owner decision e38bebcc)
+
+  - G-1 (low; Tech Lead, then owner): retry_command/map_command do not round-trip an --account or file name starting with `-`. Fix: print `--account=<v>`, `--source=<v>` and `--` before the file, or accept the limitation.
+  - G-2 (low; Architect): a hand-edited instruments.yaml with a repeated id makes the dry run map an `instrument` cell to the first entry (dry run only; OUT_OF_BAND_PENDING is shown; apply refused). Rule like AMBIGUOUS_ISIN or record a residual.
+  - G-3 (wording; BA/PM): criterion 22 should allow the labelled `  retry:` line the scope and plan require.
+  - UNKNOWN - verify: criterion 23 on zsh/macOS. Host protection: main is unprotected.
+
+### Readiness (the cap-017-ba re-check; both owner items closed, note 61daf04d)
+
+DoR re-check (cap-017-ba), 2026-12-06, at main 43bc461, after SA note 42969241 and Architect notes 1688c5bb and 98caeda4: **PASS**. The design items are ruled: A1 and A2 (blocking), A3 and A5 (ADR-0007, ADR-0014, ADR-0026, cap-017-arch). B1 to B7 are folded: criteria 31 to 35 are new, and criteria 1, 3, 5, 8, 11 and 15 are extended. 32 criteria, numbers 1 to 26 and 30 unchanged. Problem, scope, out of scope, dependencies and NFR targets hold; no new NFR. Test notes cover the new criteria. Size L (top of L), P1. Two owner items are open; neither blocks development:
+- B2, the empty import: criterion 34 is written on the recommended default (accept). It needs the owner's answer before the cut. A refusal needs an ADR-0026 code first and rewrites criterion 34 only.
+- A4, the future `--as-of` residual: accept for M0 (recommended) or ask for a correction ticket. No criterion changes either way.
+The board move In Design -> Ready for Dev is the Orchestrator's. (Both closed 2026-12-06: the owner, Olger, accepted B2 and A4, Orchestrator note 61daf04d.)
+
+### Test notes (answered by Compliance note 20261206T122019Z-compliance-officer-observation-aa257dc4)
+
+  - Compliance C5: the import file path as given appears in `data.retry_command` and `map_command` (output only). Whether a stored run artifact can quote a dry-run result is `UNKNOWN - verify`, for the Compliance Officer.
+
+### Tech Lead plan (the closed BA/PM request at the end of the merge-order line)
+
+BA/PM: the ticket is over its 65536-byte budget, and the criterion 34 0-byte note needs a fix. (Both done, cap-017-ba2, note f0f74f39.)
+
+### Criteria text replaced by the G-1 and G-3 fold (cap-017-ba3)
+
+- Criterion 22, text mode, as it stood: "**And when** it runs in text mode, **then** stderr holds exactly one line starting with `capdesk:` for that problem, plus at most its hint line."
+- Criterion 23, second bullet, as it stood:
+
+   - `retry_command` holds the account as `'A 1'`, and `map_command` holds the `--map` value as one single-quoted argument in which the symbol's `'` is written `'\''`;
+
+### Scope (the superseded owner-pending text of the B2 and A4 bullets; closed by note 61daf04d)
+
+- (cap-017-ba, SA E5 and B2) **Empty import: a file holding only the header row.** Pending the owner (Needs-human in the BA/PM note, context `cap-017`). Criterion 34 is written on the BA/PM recommended default: accepted, as any other import. The account's rows are replaced whole by none (ADR-0014; FEAT-003 relies on this for a removal that is not a sale), and the dry-run diff shows every removed row before the approval. The version schema allows an account entry with zero rows (Architect note 98caeda4). If the owner chooses a refusal instead, the Architect adds a code to ADR-0026 first, and criterion 34 is rewritten before the cut. (cap-017-ba2) Closed 2026-12-06: the owner, Olger, accepted the default (Orchestrator note 61daf04d); criterion 34 stands.
+- (cap-017-ba) **Accepted residuals (ADR-0014 Consequences, cap-017-arch).** A4: a mistyped future `--as-of` locks the account against later true dates, with no M0 recovery; no clock check (NFR-01). Pending the owner's acceptance (Needs-human in the BA/PM note); it does not block development. (cap-017-ba2) Closed 2026-12-06: the owner, Olger, accepted A4 for M0 (Orchestrator note 61daf04d). Criterion 31 tests the mitigation the Architect relies on: the dry-run diff shows the account's new `as_of` before the approval. A5: a file edited between the dry run and the apply, outside a run, is applied as read; `origin.file` records its hash. No criterion.
+
+### Size and priority (the cap-017-ba paragraph, superseded by the cap-017-ba3 statement)
+
+(cap-017-ba) Size stays L, at the top of L. Five criteria are added (31 to 35) and six are extended (1, 3, 5, 8, 11, 15); 32 criteria in all. The new code is small and sits in files the plan already touches:
+- the agreement step in the identifier resolution, and two more `reason` and hint values;
+- two `--expect-head` checks in `checkFlags`.
+`AS_OF_BEFORE_HEAD`, `NO_CHANGE`, the empty import under the default and the `FILE_*` reads already exist in `buildScoped` and the readers; those criteria are tests. No new file or dependency. It is not XL. The Tech Lead re-scores at the plan refresh; if the sum passes the senior band, the cut seam is criteria 33 and 35 (flag forms and book-read faults), which stand apart from the import path. Criterion 32 cannot move out: without it a row whose identifiers disagree would map silently (FR-02, invariant 6). Priority P1.
+
+### Header (the gf-plan92 split note; criteria 27 to 29 and Out of scope carry the pointers)
+
+(gf-plan92) Split on the Tech Lead's `SPLIT_REQUIRED` (note d56b6a9f). Criterion 27 and the quoting-vector half of criterion 23 moved to CAP-122, the plan's G (criteria 1 and 2 there). Criteria 28 and 29 moved to CAP-123, the plan's B (criteria 1 and 2 there). The criterion numbers here are kept, so that the Tech Lead plan's references stay valid. Each criterion lives in one ticket only.
+
+### Dependencies (a resolved pointer line and three closed sentences, removed from the CAP-065, CAP-064 and CAP-067 lines)
+
+- (gf-plan47, gf-plan62; gf-plan92) The CAP-074 and CAP-094 hard-prerequisite lines moved to CAP-123 with criteria 28 and 29. Both are Done, on local main.
+- From the CAP-065 line: "No criterion here changes now. Size, priority and the Definition of Ready verdict are unchanged."
+- From the CAP-064 line: "gf-plan26 found the line missing (note 20261129T113710Z-ba-pm-decision-c71852b6, item 5)."
+- From the CAP-067 line: "If the Orchestrator folds N4 into CAP-015's pre-merge fix instead, this line is struck through."
+
+### NFRs touched (the moved-lines pointer)
+
+- (gf-plan29, gf-plan47, gf-plan51, gf-plan62; gf-plan92) The NFR lines for criteria 27 (ADR-0021 rule 7) and 28 and 29 (NFR-15 and NFR-10 at the write bounds, after P4) moved to CAP-122 and CAP-123. The F-074-1 floor stays here (scope).
+
+### Test notes (the moved-notes pointer, and the criterion 20 note answered by QE note 20261206T115322Z-qe-e2e-observation-1a6721c7: "20 PASS")
+
+- Criterion 20: Security/NFR marked text mode at 1 MiB `UNKNOWN - verify`. If text mode fails at that size, the cap is lowered by an ADR-0026 amendment before release.
+- (gf-plan29, gf-plan47, gf-plan51; gf-plan92) The test notes for criteria 27, 28 and 29 moved with them to CAP-122 and CAP-123.
+
+### Scope (the `data.unmapped[]` bullet as it stood before the G-1 and G-2 fold: four `reason` values and the two-argument `--map` form)
+
+  - `data.unmapped[]`: one entry per unmapped row, `{line, account, identifiers{instrument?, isin?, symbol?}, currency?, reason, instrument_draft, add_command, map_command}`. `reason` is `NOT_IN_MASTER`, `AMBIGUOUS_ISIN`, `AMBIGUOUS_SYMBOL` or (cap-017-ba; ADR-0014 cap-017-arch) `IDENTIFIERS_DISAGREE`, and `docs/commands.md` lists the four values. `instrument_draft` carries the row's identifiers and currency, with `id`, `name`, `type` and `sleeve` null, never guessed. `add_command` is the exact `capdesk instruments set .capdesk/scratch/instruments-add.yaml --dry-run` (ADR-0009). `map_command` is the exact import re-run with `--map <isin|symbol>:<value>=<instrument-id>` (ADR-0014). (gf-plan94) For a row whose only identifier is the `instrument` cell, `map_command` is `null` and the `ROW_UNMAPPED` hint is fixed: ADR-0007, "Refused import" (gf-arch86, A-017-1). (cap-017-ba; ADR-0007 "Multi-identifier rows", cap-017-arch, which supersedes the gf-arch86 condition and includes it) `map_command` is `null` exactly when the row carries an `instrument` cell, whatever else it carries, or when `reason` is `IDENTIFIERS_DISAGREE`. Otherwise its `--map` kind is `isin` for `AMBIGUOUS_ISIN`, `symbol` for `AMBIGUOUS_SYMBOL`, and for `NOT_IN_MASTER` `isin` when the row carries one, otherwise `symbol`. The hint is fixed text per case: the gf-arch86 hint for a row with an `instrument` cell and `NOT_IN_MASTER`; `the row's identifiers name different instruments in the instrument master; correct the row or the instrument master and run the retry command` for `IDENTIFIERS_DISAGREE`; the Tech Lead plan's text for every other reason. `add_command` stays a string on every entry.

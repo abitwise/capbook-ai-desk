@@ -86,6 +86,11 @@ Amended 2026-12-06 (Architect/Design, subtask cap-017-arch, context `cap-017`). 
 - A1 (output side): `reason` gains `IDENTIFIERS_DISAGREE`. The gf-arch86 `null` condition of `map_command` widens to every row that carries an `instrument` cell, and to `IDENTIFIERS_DISAGREE`. The resolution rules are in ADR-0014 (cap-017-arch).
 No code exists for either at main 43bc461 (CAP-017 is unbuilt), so no published output changes. No owner-approved line changes (gf-arch31, gf-arch33 untouched).
 
+Amended 2026-12-06 (Architect/Design, subtask cap-017-arch2, context `cap-017`). Rules two QE gaps on the CAP-017 candidate 182f3d4 (note 20261206T115325Z-qe-e2e-observation-1c71e88b). The edits are marked "(cap-017-arch2)".
+- G-1, which the owner chose to fix (Orchestrator note 20261206T192559Z-orchestrator-decision-e38bebcc): `retry_command` and `map_command` did not run the same import again when `--account` or the file argument started with `-`. A new sub-bullet under the gf-arch18 quoting rule gives the argument form of every exact command: each option value is part of one `--<flag>=<value>` argument, and a file argument that starts with `-` gets `./` in front. It binds every exact command, now and later. Security/NFR's forward condition (note 20261206T121556Z-security-nfr-decision-d3275519, section 5) asked for `--flag=value` and `--`. This ADR uses `./` in place of `--`, for the reason given under Alternatives.
+- G-2 (output side): `reason` gains `AMBIGUOUS_ID`, with `map_command: null` and a fixed hint. The resolution rule is in ADR-0014 (cap-017-arch2).
+No code on main holds either rule. CAP-017 is unmerged, so no published output changes. No owner-approved line changes.
+
 Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The `data` of a successful `compute`, its key set under `WEIGHTS_UNAVAILABLE`, and the order of its warnings are fixed in ADR-0017 (cap-022-arch), decision 12, as the gf-arch22 section below fixes the `data` of `positions diff`. The text below is not edited.
 
 ## Context
@@ -127,6 +132,21 @@ Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The `data` of a su
     - Vectors: `ETF-WORLD` gives `ETF-WORLD`; `A 1` gives `'A 1'`; `a'b` gives `'a'\''b'`; `$(id)` gives `'$(id)'`; `~x` gives `'~x'`; `é` gives `'é'`; the empty argument gives `''`.
     - Measured 2026-11-28 (gf-arch18), in a scratch script outside the repository: 300 generated argument lists, drawn from shell metacharacters, quotes, backslash, LF, tab, `é`, U+202E, U+E0041 and an emoji, were quoted by this rule and run through `/bin/sh` (which is `dash` there), `dash` and `bash` on Linux. Each shell received exactly the original arguments: 900 runs, 0 failures. `zsh`, the macOS default shell, was not installed: `UNKNOWN - verify`, which the ADR-0016 macOS CI job can settle. Shells that are not POSIX are not covered.
     - NUL never reaches an argument: the CSV reader refuses it (ADR-0026, gf-arch14). Which arguments each command holds, for example whether the file path is the one given or the absolute one, is not changed here.
+  - (cap-017-arch2) **The argument form of the exact commands** (CAP-017 QE G-1). Quoting makes the shell pass the right arguments. The CLI's parse must then read them the way the original call was read. `node:util` `parseArgs` takes an argument that starts with `-` as an option, so it does not accept such an argument as the value after `--account` or as the file. Each exact command is therefore built in this form before it is quoted:
+    - **An option that takes a value is one argument, `--<flag>=<value>`.** It is never written as `--<flag>` followed by the value. `parseArgs` takes everything after the first `=` as the value, even when the value starts with `-` or holds `=`. The rule covers every valued option, whatever the source of its value, so no option needs a separate decision. The argument holds `=`, so the gf-arch18 rule always single-quotes it: `'--account=DEMO-A-0001'`.
+    - **A file argument that starts with `-` is written with `./` in front of it.** For example, `-f.csv` is written `./-f.csv` and `--` is written `./--`. A path that starts with `-` is relative, so `./` names the same file from the same working directory. Every other file argument is written as given. The rule is applied once: `./-f.csv` does not start with `-`, so the next round's command is the same. On that round, `file` in the errors shows `./-f.csv`.
+    - **No `--` end-of-options marker.** A caller adds flags to the end of a returned command: `--json`, `--book`, and in the kit `--run`, `--expect-head` and `--approval-file` (Desk Lead charter, section 5). After a `--` those flags would be read as file arguments.
+    - The argument order and the boolean flags do not change.
+    - For `positions import`:
+      - `retry_command` is `capdesk positions import <file> --account=<id> [--source=<name>] --as-of=<date> --dry-run`.
+      - `map_command` adds `--map=<isin|symbol>:<value>=<instrument-id>` before `--dry-run`.
+      - `--source=` is written only when `--source` was given (unchanged).
+      - `add_command` already fits the form: it has no option value, and its fixed path does not start with `-`. Its bytes do not change.
+    - **Binds now, for every exact command.** A later exact command is built to this form when its ticket is built, with no new ruling: for example a `positions add` refusal command (CAP-020), the `--map` saves (CAP-018) and a run's dry-run commands (CAP-050). If a later exact command needs an argument that is not a file and can start with `-`, `./` cannot apply. That ticket's design then amends this bullet first, and Security/NFR re-rates it (forward condition, note d3275519).
+    - Measured 2026-12-06 (cap-017-arch2) with the candidate binary at 182f3d4, on a scratch book, through `/bin/sh` (`dash`) on Linux, with `--book` and `--json` added to the end of each command. The commands were written in this form and quoted by the gf-arch18 rule. Each ran the same import as the original call: the same codes, fields and `reason` values, with the file shown as `./<name>` where it was prefixed. The 14 cases were:
+      - the account values `-A`, `--dry-run`, `-`, `A=B` and `A 1`;
+      - the file names `-f.csv`, `--book=x`, `--help`, `--version`, `--`, `--json`, `--expect-head=none`, `-` and `--approval=x`.
+      `--map=isin:…=<instrument-id>` was read as `--map` (`FLAG_UNKNOWN map` until CAP-018). A `--run R1` added at the end was read as a flag. `zsh` is still `UNKNOWN - verify` (gf-arch18).
 - (gf-arch15) **Untrusted text stays in data slots** (Security/NFR L3, made general).
   - `message` and `hint` hold fixed text written in code. Only these are interpolated into them: numbers, codes, flag and column names from the code's own lists, and the caller's own `file` argument.
   - Text from an input file, a book file, a directory listing or a submitted artifact goes in `field` or in `data`, never in `message` or `hint`.
@@ -251,7 +271,13 @@ Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The `data` of a su
       - every other `reason`: the Tech Lead plan's text.
       No hint holds cell text (L3).
     - `add_command` stays a string on every entry (owner decision 8). `instrument_draft` keeps every identifier the row carries. On a disagreeing row, `instruments set` refuses a draft that repeats a master ISIN (ADR-0009). So that route cannot create a second instrument for one security.
-- `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments.
+  - (cap-017-arch2) **A repeated master id** (CAP-017 QE G-2; the resolution rule is in ADR-0014, cap-017-arch2).
+    - `reason` gains a fifth value, `AMBIGUOUS_ID`. It means that the instrument the row would map to has an `id` that more than one master entry holds. Only an unledgered edit of `instruments.yaml` can cause this, and only a dry run reaches it. Its code is still `ROW_UNMAPPED`. No new code.
+    - `map_command` is `null` for `AMBIGUOUS_ID` as well. So the `null` condition is: the row carries an `instrument` cell, or `reason` is `IDENTIFIERS_DISAGREE` or `AMBIGUOUS_ID`. A `--map` binds an identifier to an id, and the id is the part that is not unique, so no binding repairs the row.
+    - Its hint is fixed text, used whatever identifiers the row carries, so it comes before the gf-arch86 cell hint: `the instrument master holds more than one entry with the id this row maps to; restore the instrument master from git and run the retry command`. It holds no cell or book text (L3).
+    - `add_command` stays a string, and `instrument_draft` is built as for any row (owner decision 8).
+    - `docs/commands.md` lists five `reason` values, the wider `null` condition and the hint.
+- `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments. (cap-017-arch2) It is built in the argument form under Output, "The argument form of the exact commands", and so is `map_command`.
 - The text output prints the same list and commands. The owner adds the instrument and re-runs; nothing is queued.
 
 **CLI usage codes, flag misuse and the contract modules (gf-arch8).**
@@ -381,6 +407,12 @@ Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The `data` of a su
 - (cap-017-arch) Keep both messages fixed and reword CAP-017 criteria 6 and 15. Rejected. ADR-0018 and ADR-0026 ("naming the line, account and currency") ask the owner-facing message to name them, and the values carry no risk the data-slot rule guards against.
 - (cap-017-arch) Allow any value that passed a pattern check, such as an instrument id. Rejected. An instrument id is book text of unbounded length. The two kinds above are the ones a criterion needs.
 
+- (cap-017-arch2) Put `--` before the file argument (QE G-1's proposal, and Security/NFR's forward condition). Rejected. Callers add flags to the end of a returned exact command: `--json` and `--book` (E12), and in the kit `--run`, `--expect-head` and `--approval-file` (Desk Lead charter, section 5). After a `--`, `parseArgs` reads each of those as a file argument, so the call fails with `ARGUMENT_UNEXPECTED`, or `--json` is lost. `./` closes the same gap for a file argument and keeps the end of the command open for added flags.
+- (cap-017-arch2) Use `--<flag>=<value>` and `./` only when a value or the file starts with `-`. Rejected. It would give two forms for one slot, so each test and reader would have to know which form applies (as gf-arch51 rejected for quoting). The single form also covers values whose first character a later ticket cannot predict. For the file the condition stays, because `./` changes the text of a path. Both texts name the same file, so a reader does not need to know which one was used.
+- (cap-017-arch2) Add `=` to the gf-arch18 bare set when it is not the first character, so that `--account=A` needs no quotes. Rejected. It changes a measured rule in shell.ts (CAP-122) and its vectors to save two quote characters. With `magic_equal_subst`, `zsh` expands some text after `=`, and `zsh` is still `UNKNOWN - verify`.
+- (cap-017-arch2) Accept G-1 as a residual. Not chosen: the owner chose the fix (Orchestrator note e38bebcc).
+- (cap-017-arch2) A new error code for a repeated master id. Rejected, as for `IDENTIFIERS_DISAGREE`. The row is unmapped, and the owner's loop is the same. A `reason` value keeps one code and one entry shape.
+
 ## Consequences
 
 - Agents parse `--json`; humans read text. Both come from one result object, so they cannot disagree.
@@ -408,6 +440,12 @@ Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The `data` of a su
   - (gf-arch86) **CAP-017, criterion 1:** an `instrument`-only unmapped row gives `map_command: null` (key present), `reason: NOT_IN_MASTER`, the string `add_command`, the gf-arch86 hint on its `ROW_UNMAPPED` error, and no map-command line in text mode. BA/PM adds the criterion; this ADR edits no ticket. `docs/commands.md` documents `string | null` when CAP-017 ships.
   - (gf-arch51) **CAP-084:** the quoted form with the vectors above, `account` quoted in the `positions diff` lines, and both `SLEEVE_IN_USE` pair values quoted. It applies on local main after CAP-062 and CAP-010 merge. If CAP-010 merges after CAP-084, CAP-010's pair line follows this rule before it merges. `--json` stays byte-identical. Golden files change only for the declared lines. BA/PM adds the criteria; this ADR edits no ticket.
   - (cap-017-arch) **CAP-017:** criteria 6 and 15 stand. Criterion 1's `instrument`-only case stands. BA/PM adds the cases listed in ADR-0014 (cap-017-arch) Consequences: `IDENTIFIERS_DISAGREE` with `map_command: null` and its hint, and an `instrument` cell beside an `isin` giving `map_command: null`. `docs/commands.md` lists the four `reason` values when CAP-017 ships. Security/NFR checks the two message kinds at CAP-017's review, because they narrow its L3 item. This ADR edits no ticket.
+  - (cap-017-arch2) **CAP-017 (fix round on 182f3d4).** BA/PM adds the criteria, and this ADR edits no ticket.
+    - `retry_command` and `map_command` follow the argument form. Test the G-1 cases through `/bin/sh` with `--book` and `--json` added to the end: an account `-A`, an account `--dry-run`, and the files `-f.csv` and `--`. Each command runs the same import again, and the book is byte-identical.
+    - Criterion 23 (the POSIX quoting case) changes: `retry_command` holds the account as `'--account=A 1'`, and `map_command` holds `--map` and its value as one single-quoted argument, `'--map=symbol:…=<instrument-id>'`. The shell still passes the arguments one for one.
+    - `AMBIGUOUS_ID` appears with `map_command: null` and its hint, as ADR-0014 (cap-017-arch2) Consequences lists.
+    - These are new CAP-017 test files on the branch, not test files on main, so no owner sign-off applies. The stderr-lines C3 row (O-10) uses fixed data and does not change.
+  - (cap-017-arch2) **Later exact commands** (CAP-018, CAP-020, CAP-050 and any other) are built to the argument form. A command that needs an argument that is not a file and can start with `-` amends that bullet first.
   - Not ruled here, for a later Architect pass: other checks that list one fault per item of a caller-named input. `verify` reports every failing record mention in file order (ADR-0022 rule 3), so a 1 MiB artifact could give thousands of `REF_*` errors (CAP-032, CAP-033). The same may hold for the block checks of CAP-031. Both are `UNKNOWN - verify`.
 
 ## Rollback
@@ -433,3 +471,5 @@ Commands and flags are additive until M7. Renaming one before M7 means updating 
 (gf-arch86) To give such a row a map form later, ADR-0014 gains an amendment with the new `--map` kind and `map_command` becomes a string again; agents that test for `null` keep working. No book data holds `map_command`, because a refused import writes nothing.
 
 (cap-017-arch) The two message kinds roll back by changing two messages in CAP-017 and their golden files. No book data holds a message. `IDENTIFIERS_DISAGREE` and the wider `null` condition roll back with ADR-0014's rules. A refused import writes nothing, so no book data holds either.
+
+(cap-017-arch2) The argument form rolls back by changing two argument lists in CAP-017 (`importArgs` and the `--map` argument) and the tests that pin them. No book file holds an exact command (gf-arch18), and a refused import writes nothing. A run artifact that quotes one (CAP-029, CAP-050) is not built yet. `AMBIGUOUS_ID` rolls back with ADR-0014's rule.
