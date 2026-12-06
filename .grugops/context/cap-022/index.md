@@ -55,3 +55,4 @@
 | 2026-12-06T22:24:13.417Z | decision | tech-lead | high |  | # CAP-022 R-022-2 fix plan (cap-022-tl3): compute lists prices/ once |
 | 2026-12-06T22:24:52.917Z | decision | orchestrator | high |  | # cap-022-ba5 brief: fold the R-022-2 fix plan into CAP-022 |
 | 2026-12-06T22:27:03.170Z | decision | ba-pm | high |  | # cap-022-ba5: R-022-2 fix plan folded into CAP-022 |
+| 2026-12-06T23:11:11.318Z | decision | orchestrator | high |  | # cap-022-r3 brief: R-022-2 fix round (mid) |
