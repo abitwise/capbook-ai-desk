@@ -1,0 +1,81 @@
+# Synthetic instrument list for the example book. Invented names; the ZZ-prefixed
+# ISIN-shaped ids belong to no real security. BOND-EUR-CORP has no exposures on
+# purpose: it is the example's one coverage gap.
+- id: BOND-EUR-CORP
+  name: Dune Euro Corporate Bond Fund
+  type: fund
+  currency: EUR
+  sleeve: bonds
+  isin: ZZ0DEMO00058
+  symbol: ECRP
+- id: BOND-EUR-GOV
+  name: Elm Euro Government Bond Fund
+  type: fund
+  currency: EUR
+  sleeve: bonds
+  isin: ZZ0DEMO00041
+  symbol: EGOV
+  exposures:
+    sector: { government: 0.9, financials: 0.1 }
+    country: { DE: 0.3, FR: 0.3, IT: 0.22, ES: 0.18 }
+    currency: { EUR: 1 }
+- id: EQ-EM-USD
+  name: Cedar Emerging Markets Index Fund USD
+  type: fund
+  currency: USD
+  sleeve: equity-em
+  isin: ZZ0DEMO00033
+  symbol: EMUS
+  exposures:
+    sector:
+      {
+        technology: 0.27,
+        financials: 0.22,
+        consumer: 0.14,
+        industrials: 0.09,
+        energy: 0.08,
+        materials: 0.08,
+        other: 0.12,
+      }
+    country: { CN: 0.3, IN: 0.2, TW: 0.17, other: 0.33 }
+    currency: { CNY: 0.3, INR: 0.2, TWD: 0.17, other: 0.33 }
+- id: EQ-WORLD-A
+  name: Atlas World Index ETF
+  type: etf
+  currency: EUR
+  sleeve: equity-global
+  isin: ZZ0DEMO00017
+  symbol: WRLA
+  exposures:
+    sector:
+      {
+        technology: 0.24,
+        financials: 0.16,
+        healthcare: 0.12,
+        industrials: 0.11,
+        consumer: 0.21,
+        energy: 0.05,
+        other: 0.11,
+      }
+    country: { US: 0.62, JP: 0.06, GB: 0.04, FR: 0.03, DE: 0.03, other: 0.22 }
+    currency: { USD: 0.62, EUR: 0.14, JPY: 0.06, GBP: 0.04, other: 0.14 }
+- id: EQ-WORLD-B
+  name: Borealis All-World Equity ETF
+  type: etf
+  currency: EUR
+  sleeve: equity-global
+  isin: ZZ0DEMO00025
+  symbol: WRLB
+  exposures:
+    sector:
+      {
+        technology: 0.22,
+        financials: 0.17,
+        healthcare: 0.12,
+        industrials: 0.12,
+        consumer: 0.2,
+        energy: 0.06,
+        other: 0.11,
+      }
+    country: { US: 0.58, JP: 0.07, GB: 0.05, FR: 0.04, DE: 0.04, other: 0.22 }
+    currency: { USD: 0.58, EUR: 0.16, JPY: 0.07, GBP: 0.05, other: 0.14 }

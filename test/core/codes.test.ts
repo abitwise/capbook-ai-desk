@@ -40,6 +40,85 @@ const SEED = [
   "PROPOSAL_NOT_IN_RUN",
 ];
 
+// The 6 guarded-writer codes CAP-007 adds (ADR-0004; plan Q3 names the last four).
+const CAP007 = [
+  "PROFILE_DENIED",
+  "BOOK_LOCKED",
+  "PATH_REFUSED",
+  "FILE_IMMUTABLE",
+  "GIT_FAILED",
+  "LOCK_BROKEN",
+];
+
+// The 3 input-file codes (ADR-0026 gf-arch15, CAP-057), each an exit-2 error.
+const INPUT_FILE = [
+  "INPUT_FILE_UNREADABLE",
+  "INPUT_FILE_NOT_REGULAR",
+  "INPUT_FILE_TOO_LARGE",
+];
+
+// The 4 stored-version and position-store codes CAP-015 adds (ADR-0004, ADR-0014,
+// ADR-0026 gf-arch22 items 3 and 4): three exit-2 errors and one warning.
+const CAP015 = [
+  "FILE_MODIFIED",
+  "FILE_MISSING",
+  "NO_CHANGE",
+  "AS_OF_BEFORE_HEAD",
+];
+
+// The ADR-0026 hints, as docs/commands.md lists them under `### Input files`.
+const INPUT_FILE_HINTS: Record<string, string> = {
+  INPUT_FILE_UNREADABLE: "check the path and its permissions",
+  INPUT_FILE_NOT_REGULAR: "pass a regular file",
+  INPUT_FILE_TOO_LARGE:
+    "the limit is 1048576 bytes (1 MiB); split the file, for example one import per account",
+};
+
+// The 3 approval codes (ADR-0012, CAP-012), each an exit-2 error.
+const APPROVAL = [
+  "APPROVAL_MODE_UNSUPPORTED",
+  "APPROVAL_NOT_APPLICABLE",
+  "APPROVAL_REQUIRED",
+];
+
+// The 5 doctor codes CAP-008 adds (ADR-0004 gf-arch24 item 7), each an exit-2
+// error. FILE_MODIFIED and FILE_MISSING are CAP-015's, reused.
+const CAP008 = [
+  "CHAIN_BROKEN",
+  "FILE_UNTRACKED",
+  "INSTALL_DRIFT",
+  "OWNER_EDIT",
+  "UNCOMMITTED",
+];
+
+// The version write cap (ADR-0006 "The write cap", ADR-0026 gf-arch39, CAP-074):
+// one exit-2 error.
+const WRITE_CAP = ["VERSION_TOO_LARGE"];
+
+// The ambiguous short reference (ADR-0026 gf-arch22 item 3, CAP-062): one exit-2 error.
+const CAP062 = ["REF_AMBIGUOUS"];
+
+// Out-of-band edits and ledger adopt (ADR-0011 gf-arch52 Q1 and Q3, CAP-009):
+// one warning and one exit-2 error.
+const CAP009 = ["OUT_OF_BAND_PENDING", "NOT_ADOPTABLE"];
+// The policy check (CAP-010): ADR-0026 gf-arch25, ADR-0018, ADR-0014, ADR-0009,
+// ADR-0017. VERSION_TOO_LARGE is CAP-074's (WRITE_CAP), so CAP-010 adds 6.
+const CAP010 = [
+  "YAML_MALFORMED",
+  "VALUE_MISSING",
+  "VALUE_INVALID",
+  "INSTRUMENT_UNKNOWN",
+  "SLEEVE_IN_USE",
+  "EXCESS_LABELS_UNAVAILABLE",
+];
+// The instrument master writer (CAP-011): ADR-0009 and ADR-0026 gf-arch25 (C4:
+// SLEEVE_UNKNOWN is the instruments set code). One exit-2 error and one warning;
+// VERSION_TOO_LARGE, FILE_* and NO_CHANGE are reused (ADR-0026 gf-arch76).
+const CAP011 = ["SLEEVE_UNKNOWN", "SLEEVES_UNCHECKED"];
+// prices set (CAP-021): DECIMAL_INVALID (ADR-0026 gf-arch13 and gf-arch81 E3) and
+// PRICE_CONFLICT (ADR-0011 gf-arch53). Two exit-2 errors; the rest are reused.
+const CAP021 = ["DECIMAL_INVALID", "PRICE_CONFLICT"];
+
 interface Row {
   code: string;
   kind: string;
@@ -72,10 +151,202 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes and the 2 CAP-021 codes", () => {
     expect(SEED).toHaveLength(33);
-    expect(keys).toHaveLength(33);
-    expect([...keys].sort()).toEqual([...SEED].sort());
+    expect(CAP007).toHaveLength(6);
+    expect(INPUT_FILE).toHaveLength(3);
+    expect(CAP015).toHaveLength(4);
+    expect(APPROVAL).toHaveLength(3);
+    expect(CAP008).toHaveLength(5);
+    expect(WRITE_CAP).toHaveLength(1);
+    expect(CAP062).toHaveLength(1);
+    expect(CAP009).toHaveLength(2);
+    expect(keys).toHaveLength(68);
+    expect([...keys].sort()).toEqual(
+      [
+        ...SEED,
+        ...CAP007,
+        ...INPUT_FILE,
+        ...CAP015,
+        ...APPROVAL,
+        ...CAP008,
+        ...WRITE_CAP,
+        ...CAP062,
+        ...CAP009,
+        ...CAP010,
+        ...CAP011,
+        ...CAP021,
+      ].sort(),
+    );
+  });
+
+  it("criterion 27: has the 7 doctor codes as exit-2 errors, each documented once, and GIT_FAILED keeps exit 1", () => {
+    for (const code of [...CAP008, "FILE_MODIFIED", "FILE_MISSING"]) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        { code, kind: "error", exit: "2" },
+      ]);
+    }
+    expect(CODES.GIT_FAILED).toEqual({ kind: "error", exit: 1 });
+  });
+
+  it("has the 6 CAP-010 codes with their ADR kinds and exits, each documented once", () => {
+    expect(CAP010).toHaveLength(6);
+    for (const code of CAP010) {
+      const warning = code === "EXCESS_LABELS_UNAVAILABLE";
+      expect(CODES[code as keyof typeof CODES]).toEqual(
+        warning ? { kind: "warning", exit: null } : { kind: "error", exit: 2 },
+      );
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        {
+          code,
+          kind: warning ? "warning" : "error",
+          exit: warning ? "none" : "2",
+        },
+      ]);
+    }
+  });
+
+  it("has the 2 CAP-011 codes with their ADR-0009 kinds and exits, each documented once for instruments set", () => {
+    expect(CAP011).toHaveLength(2);
+    for (const code of CAP011) {
+      const warning = code === "SLEEVES_UNCHECKED";
+      expect(CODES[code as keyof typeof CODES]).toEqual(
+        warning ? { kind: "warning", exit: null } : { kind: "error", exit: 2 },
+      );
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        {
+          code,
+          kind: warning ? "warning" : "error",
+          exit: warning ? "none" : "2",
+        },
+      ]);
+    }
+  });
+
+  it("CAP-011: the VERSION_TOO_LARGE, FILE_MODIFIED and FILE_MISSING rows name instruments set and unknowns.yaml", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    const cell = (code: string) =>
+      (doc.split("\n").find((l) => l.startsWith(`| \`${code}\` `)) ?? "").split(
+        "|",
+      )[4] ?? "";
+    expect(cell("VERSION_TOO_LARGE")).toContain("`instruments set`");
+    expect(cell("FILE_MODIFIED")).toContain("`unknowns.yaml`");
+    expect(cell("FILE_MISSING")).toContain("`unknowns.yaml`");
+    expect(cell("SLEEVE_UNKNOWN")).toContain("`instruments set`");
+    expect(cell("SLEEVES_UNCHECKED")).toContain("`instruments set`");
+  });
+
+  it("CAP-021 T1: DECIMAL_INVALID and PRICE_CONFLICT are exit-2 errors documented once for prices set, and the reused codes' rows name prices set", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    const cell = (code: string) =>
+      (doc.split("\n").find((l) => l.startsWith(`| \`${code}\` `)) ?? "").split(
+        "|",
+      )[4] ?? "";
+    for (const code of ["DECIMAL_INVALID", "PRICE_CONFLICT"]) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        { code, kind: "error", exit: "2" },
+      ]);
+      expect(cell(code)).toContain("`prices set`");
+    }
+    for (const code of [
+      "CURRENCY_MISMATCH",
+      "INSTRUMENT_UNKNOWN",
+      "VALUE_INVALID",
+      "NO_CHANGE",
+      "FILE_MODIFIED",
+      "VERSION_TOO_LARGE",
+    ]) {
+      expect({ code, cell: cell(code) }).toEqual({
+        code,
+        cell: expect.stringContaining("`prices set`") as unknown,
+      });
+    }
+  });
+
+  it("has the CAP-015 codes with their ADR kinds and exits, documented", () => {
+    const expected: Record<string, { kind: string; exit: 2 | null }> = {
+      FILE_MODIFIED: { kind: "error", exit: 2 },
+      FILE_MISSING: { kind: "error", exit: 2 },
+      NO_CHANGE: { kind: "warning", exit: null },
+      AS_OF_BEFORE_HEAD: { kind: "error", exit: 2 },
+    };
+    for (const code of CAP015) {
+      const want = expected[code];
+      expect(CODES[code as keyof typeof CODES]).toEqual(want);
+      expect(docRows()).toContainEqual({
+        code,
+        kind: want?.kind,
+        exit: want?.exit === null ? "none" : "2",
+      });
+    }
+  });
+
+  it("has the 3 approval codes as exit-2 errors, each documented once", () => {
+    for (const code of APPROVAL) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows().filter((row) => row.code === code)).toEqual([
+        { code, kind: "error", exit: "2" },
+      ]);
+    }
+  });
+
+  it("has VERSION_TOO_LARGE as an exit-2 error, documented once with its ADR-0026 hint", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    expect(CODES.VERSION_TOO_LARGE).toEqual({ kind: "error", exit: 2 });
+    expect(docRows().filter((r) => r.code === "VERSION_TOO_LARGE")).toEqual([
+      { code: "VERSION_TOO_LARGE", kind: "error", exit: "2" },
+    ]);
+    expect(doc).toContain(
+      "\n- `VERSION_TOO_LARGE`: a version holds every account's rows, or the whole policy; the limit is 16777216 bytes (16 MiB)\n",
+    );
+    const line = doc
+      .split("\n")
+      .find((l) => l.startsWith("| `VERSION_TOO_LARGE` "));
+    const commands = (line ?? "").split("|")[4]?.trim();
+    expect(commands).toMatch(/^every command that writes a stored version/);
+    expect(line).toContain("ADR-0026 (gf-arch39)");
+  });
+
+  it("has REF_AMBIGUOUS as an exit-2 error, documented exactly once for positions diff", () => {
+    expect(CODES.REF_AMBIGUOUS).toEqual({ kind: "error", exit: 2 });
+    expect(docRows().filter((r) => r.code === "REF_AMBIGUOUS")).toEqual([
+      { code: "REF_AMBIGUOUS", kind: "error", exit: "2" },
+    ]);
+  });
+
+  it("has the 3 input-file codes as exit-2 errors with their ADR-0026 hints documented", () => {
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    for (const code of INPUT_FILE) {
+      expect(CODES[code as keyof typeof CODES]).toEqual({
+        kind: "error",
+        exit: 2,
+      });
+      expect(docRows()).toContainEqual({ code, kind: "error", exit: "2" });
+      expect(doc).toContain(`\n- \`${code}\`: ${INPUT_FILE_HINTS[code]}\n`);
+    }
   });
 
   it("has FLAG_MISSING as an exit-2 error", () => {
@@ -96,9 +367,16 @@ describe("code registry (criterion 5)", () => {
     const warnings = keys.filter(
       (k) => CODES[k as keyof typeof CODES].kind === "warning",
     );
-    expect(warnings).toEqual(["DISPATCH_FORCED"]);
+    expect(warnings).toEqual([
+      "DISPATCH_FORCED",
+      "LOCK_BROKEN",
+      "NO_CHANGE",
+      "OUT_OF_BAND_PENDING",
+      "EXCESS_LABELS_UNAVAILABLE",
+      "SLEEVES_UNCHECKED",
+    ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
-    expect(exit1).toEqual(["INTERNAL_ERROR"]);
+    expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);
   });
 
   it("equals the docs/commands.md codes table, 0 differences either way", () => {

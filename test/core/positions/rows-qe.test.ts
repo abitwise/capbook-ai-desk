@@ -206,7 +206,7 @@ describe("CAP-016 QE: passing-rows contract (criterion 11), property", () => {
     "1.5",
     "1,5",
     "=1",
-    "‮",
+    "\u202e",
     "x",
   );
   const table = fc

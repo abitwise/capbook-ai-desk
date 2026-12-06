@@ -11,6 +11,9 @@ export interface Problem<C extends string> {
   hint?: string;
 }
 
+/** A non-empty error list, the shape `fail` takes. */
+export type Errors = [Problem<ErrorCode>, ...Problem<ErrorCode>[]];
+
 export interface CliResult {
   ok: boolean;
   command: string;

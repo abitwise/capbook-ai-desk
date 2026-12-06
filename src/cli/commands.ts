@@ -1,15 +1,34 @@
 // The command registry (ADR-0007). A later command keeps its logic in src/core and
 // registers a thin spec here; src/cli only parses, injects and prints.
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { ParseArgsOptionsConfig } from "node:util";
-import { succeed, type CliResult } from "../core/result.js";
+import type { ErrorCode } from "../core/codes.js";
+import { fail, succeed, type CliResult, type Problem } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
+import { escapeValue, quoteValue } from "../core/model/escape.js";
+import type { ApprovalInput } from "../core/book/approval.js";
+import { CHECK_ERRORS_MAX } from "../core/book/config.js";
+import { doctor } from "../core/book/doctor.js";
+import { initBook } from "../core/book/init.js";
+import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
+import { adoptPaths, type Profile } from "../core/book/writer.js";
+import { setInstruments } from "../core/instruments/set.js";
+import { isIsoDate } from "../core/model/date.js";
+import { setPrice } from "../core/prices/set.js";
+import {
+  setPolicy,
+  showPolicy,
+  validatePolicy,
+} from "../core/policy/commands.js";
 
-export type Profile = "interactive" | "readonly";
+export type { Profile };
 
 export interface CommandArgs {
   /** Absolute book root: --book resolved against the working directory. */
   book: string;
+  /** The working directory, to resolve a caller's input file path. */
+  cwd: string;
   /** YYYY-MM-DD, a real calendar date. */
   asOf: string;
   profile: Profile;
@@ -19,6 +38,15 @@ export interface CommandArgs {
   positionals: string[];
   /** The command's own parsed flags (globals removed). */
   flags: Record<string, string | boolean | undefined>;
+  /** Host name and process id, for the book lock (ADR-0004 step 2). */
+  host: string;
+  pid: number;
+  /**
+   * The one approval from argv (ADR-0012), set only when `gated` is true. Pass it
+   * to the writer as WriteContext.approval.input, even when undefined, so the
+   * writer refuses a missing approval with APPROVAL_REQUIRED.
+   */
+  approval?: ApprovalInput;
 }
 
 export interface CommandSpec {
@@ -26,19 +54,508 @@ export interface CommandSpec {
   name: string;
   summary: string;
   takesAsOf: boolean;
+  /**
+   * The command acts on an existing book. The CLI then checks, before the
+   * handler: NOT_A_BOOK, then PROFILE_DENIED for a `mutates` command, then the
+   * config for a read (ADR-0026 refusal order).
+   */
+  opensBook: boolean;
+  /**
+   * The command writes the book; `--profile readonly` refuses it (NFR-04). A
+   * predicate on the command's own parsed flags when only some forms write
+   * (`policy set` without `--dry-run`).
+   */
+  mutates:
+    | boolean
+    | ((flags: Record<string, string | boolean | undefined>) => boolean);
   /** The command's own flags; the globals are added by the CLI. */
   options: ParseArgsOptionsConfig;
-  positionals: { min: number; max: number };
+  /**
+   * The positional count: `min..max`, and when `counts` is given, only those
+   * counts (ADR-0007 gf-arch22). A count inside `min..max` that is not in
+   * `counts` is ARGUMENT_MISSING, checked in usage stage 3 from argv alone.
+   */
+  positionals: { min: number; max: number; counts?: readonly number[] };
   /** Unconditionally required flags, names without dashes (ADR-0007 gf-arch10). */
   requiredFlags?: readonly string[];
+  /**
+   * The values of the command's own flags, from argv in usage stage 2, after the
+   * required flags (CAP-021, ADR-0026 gf-arch81 step 1). Checks only flags that
+   * are present and non-empty; messages hold no argv text (ADR-0007 gf-arch22).
+   */
+  checkFlags?(
+    flags: Record<string, string | boolean | undefined>,
+  ): Problem<ErrorCode>[];
+  /**
+   * The command diagnoses the book (doctor, ADR-0026 gf-arch26): the book gate
+   * runs only the existence form of the book check, so no profile, scan or config
+   * check stops it; the command reports those faults itself.
+   */
+  diagnoses?: boolean;
+  /**
+   * The gf-arch20 predicate on the command's own parsed flags: true when this run
+   * is a gated apply that needs the owner's approval (ADR-0012). Absent means not
+   * gated, so --approval and --approval-file give APPROVAL_NOT_APPLICABLE in
+   * step 1. Contract (Security/NFR R-a): when this returns true, the handler
+   * passes WriteContext.approval to the writer, or the approval is dropped.
+   */
+  gated?(flags: Record<string, string | boolean | undefined>): boolean;
   run(args: CommandArgs): CliResult | Promise<CliResult>;
   text(result: CliResult): string;
+  /**
+   * Text mode only: lines from a refusal's `data`, written to stderr after the
+   * problem lines (plan Q6). Untrusted names belong here, never in a message.
+   * Each line starts with two spaces, a lowercase label and `: ` (ADR-0007 gf-arch31).
+   */
+  refusalText?(result: CliResult): string;
 }
 
 export type Registry = readonly CommandSpec[];
 
+/** `capdesk init [--dispatch auto|role-load]` (CAP-007). */
+export const initCommand: CommandSpec = {
+  name: "init",
+  summary: "Create a book in an empty directory",
+  takesAsOf: false,
+  opensBook: false,
+  mutates: true,
+  options: { dispatch: { type: "string" } },
+  positionals: { min: 0, max: 0 },
+  run: (args) => {
+    const { dispatch } = args.flags;
+    const result = initBook({
+      book: args.book,
+      dispatch: typeof dispatch === "string" ? dispatch : undefined,
+      profile: args.profile,
+      now: args.now,
+      pid: args.pid,
+      host: args.host,
+    });
+    return result.ok
+      ? succeed("init", args.asOf, result.data, result.warnings)
+      : {
+          ...fail("init", args.asOf, result.errors, result.data),
+          warnings: result.warnings,
+        };
+  },
+  text: (result) =>
+    `initialised a book in ${escapeValue(String(result.data.book))}\n`,
+  refusalText: (result) => {
+    const { entries } = result.data;
+    return Array.isArray(entries)
+      ? entries
+          .map((name) => `  entry: ${escapeValue(String(name))}\n`)
+          .join("")
+      : "";
+  },
+};
+
+type Row = Record<string, string>;
+type Lists = { added: Row[]; removed: Row[]; changed: Row[] };
+
+/**
+ * One text line per field: `<name>: <value>`, or `<name>: <from> -> <to>` on a
+ * changed entry when the field changed. Every value goes through the value escape.
+ */
+function fieldsText(fields: readonly string[], row: Row, to?: Row): string {
+  return fields
+    .map((f) => {
+      const from = escapeValue(String(row[f]));
+      return to === undefined || to[f] === row[f]
+        ? `${f}: ${from}`
+        : `${f}: ${from} -> ${escapeValue(String(to[f]))}`;
+    })
+    .join(", ");
+}
+
+const DIFF_LISTS: readonly [string, readonly string[]][] = [
+  [
+    "positions",
+    ["account", "instrument", "quantity", "cost_basis", "currency"],
+  ],
+  ["cash", ["account", "currency", "amount"]],
+  ["accounts", ["account", "as_of"]],
+];
+
+/**
+ * `capdesk positions diff [<a> <b>]` (CAP-062): what changed between two position
+ * versions; with no argument, the head against its parent (ADR-0007 gf-arch22,
+ * ADR-0026 gf-arch22). A read: no lock, no --as-of, not gated.
+ */
+export const positionsDiffCommand: CommandSpec = {
+  name: DIFF_COMMAND,
+  summary: "Show what changed between two position versions",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  options: {},
+  positionals: { min: 0, max: 2, counts: [0, 2] },
+  run: (args) => diffPositions(args.book, args.asOf, args.positionals),
+  // One line per change in data order (positions, cash, accounts; added, removed,
+  // changed), each starting with fixed literal text. An empty diff is one line.
+  text: (result) => {
+    const lines: string[] = [];
+    for (const [list, fields] of DIFF_LISTS) {
+      const diff = result.data[list] as Lists;
+      for (const row of diff.added) {
+        lines.push(`${list} added: ${fieldsText(fields, row)}\n`);
+      }
+      for (const row of diff.removed) {
+        lines.push(`${list} removed: ${fieldsText(fields, row)}\n`);
+      }
+      for (const entry of diff.changed) {
+        const { from, to } = entry as unknown as { from: Row; to: Row };
+        lines.push(`${list} changed: ${fieldsText(fields, from, to)}\n`);
+      }
+    }
+    return lines.length === 0 ? "no changes\n" : lines.join("");
+  },
+};
+
+/** `capdesk doctor` (CAP-008): every change made around the core, with its code. */
+export const doctorCommand: CommandSpec = {
+  name: "doctor",
+  summary: "Report changes made to the book outside the core",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  diagnoses: true,
+  options: {},
+  positionals: { min: 0, max: 0 },
+  run: (args) => {
+    const { errors, data } = doctor(args.book);
+    const [first, ...rest] = errors;
+    return first === undefined
+      ? succeed("doctor", args.asOf, { ...data })
+      : fail("doctor", args.asOf, [first, ...rest], { ...data });
+  },
+  text: (result) =>
+    `no findings (${String(result.data.entries)} ledger entries, ${String(result.data.paths)} ledgered paths)\n`,
+};
+
+/**
+ * `capdesk ledger adopt <path>...` (CAP-009, ADR-0011 gf-arch52 Q3): records
+ * allowed edits made outside capdesk. Always gated (ADR-0012); exempt from step
+ * 2a but refused on CHAIN_BROKEN; takes no --run, so its entry has run: null
+ * (ADR-0024). The paths are book-relative and never opened by the CLI.
+ */
+export const ledgerAdoptCommand: CommandSpec = {
+  name: "ledger adopt",
+  summary: "Record allowed edits made outside capdesk",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: true,
+  options: {},
+  positionals: { min: 1, max: Number.MAX_SAFE_INTEGER },
+  gated: () => true,
+  run: (args) => {
+    const result = adoptPaths(
+      args.book,
+      {
+        command: "ledger adopt",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+        approval: { input: args.approval, items: () => [] },
+      },
+      args.positionals,
+    );
+    if (!result.ok) {
+      return {
+        ...fail("ledger adopt", args.asOf, result.errors),
+        warnings: result.warnings,
+      };
+    }
+    return succeed(
+      "ledger adopt",
+      args.asOf,
+      {
+        seq: result.entry.seq,
+        adopted: result.entry.files.map((f) => f.path),
+      },
+      result.warnings,
+    );
+  },
+  text: (result) => {
+    const adopted = Array.isArray(result.data.adopted)
+      ? result.data.adopted.map(String)
+      : [];
+    return `adopted ${String(adopted.length)} ${adopted.length === 1 ? "path" : "paths"} in ledger entry ${String(result.data.seq)}\n${adopted.map((p) => `  path: ${escapeValue(p)}\n`).join("")}`;
+  },
+};
+
+/**
+ * Refusal data of the capped policy check (ADR-0007 gf-arch42): the cut line
+ * directly after the last error line, then each kept SLEEVE_IN_USE pair, both
+ * values in the quoted form (gf-arch51).
+ */
+function policyRefusalText(result: CliResult): string {
+  const { errors_total: total, sleeves_in_use: pairs } = result.data;
+  const cut =
+    typeof total === "number" && total > CHECK_ERRORS_MAX
+      ? `  shown: ${CHECK_ERRORS_MAX} of ${total} errors; fix these and run the command again to see the rest.\n`
+      : "";
+  const lines = Array.isArray(pairs)
+    ? pairs
+        .map(
+          (p: { instrument?: unknown; sleeve?: unknown }) =>
+            `  instrument: ${quoteValue(String(p.instrument))}, sleeve: ${quoteValue(String(p.sleeve))}\n`,
+        )
+        .join("")
+    : "";
+  return cut + lines;
+}
+
+/** The `<file>` positional, as given and resolved against the working directory. */
+function inputFile(args: CommandArgs): { given: string; absPath: string } {
+  const given = args.positionals[0] ?? "";
+  return { given, absPath: path.resolve(args.cwd, given) };
+}
+
+const headLines = (data: Record<string, unknown>, id: unknown) =>
+  `head: ${escapeValue(String(id))}\nfile: ${escapeValue(String(data.file))}\n`;
+
+/** `--instruments <draft>`, as given and resolved against the working directory (CAP-011). */
+function instrumentsFlag(
+  args: CommandArgs,
+): { given: string; absPath: string } | undefined {
+  const given = args.flags.instruments;
+  return typeof given === "string"
+    ? { given, absPath: path.resolve(args.cwd, given) }
+    : undefined;
+}
+
+/** `capdesk policy validate [<file>] [--instruments <draft>]` (CAP-010, CAP-011). */
+export const policyValidateCommand: CommandSpec = {
+  name: "policy validate",
+  summary: "Check a policy file, or the book's policy head",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  options: { instruments: { type: "string" } },
+  positionals: { min: 0, max: 1 },
+  run: (args) =>
+    validatePolicy(
+      args.book,
+      args.asOf,
+      args.positionals.length === 0 ? undefined : inputFile(args),
+      instrumentsFlag(args),
+    ),
+  text: (result) => {
+    const applied = result.data.defaults_applied;
+    return `the policy is valid\n${
+      Array.isArray(applied)
+        ? applied
+            .map((p) => `  default applied: ${escapeValue(String(p))}\n`)
+            .join("")
+        : ""
+    }`;
+  },
+  refusalText: policyRefusalText,
+};
+
+/** `capdesk policy show` (CAP-010). */
+export const policyShowCommand: CommandSpec = {
+  name: "policy show",
+  summary: "Print the book's policy head",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  options: {},
+  positionals: { min: 0, max: 0 },
+  run: (args) => showPolicy(args.book, args.asOf),
+  text: (result) =>
+    `${headLines(result.data, result.data.head)}\n${String(result.data.policy)}`,
+};
+
+const applies = (flags: Record<string, string | boolean | undefined>) =>
+  flags["dry-run"] !== true;
+
+/**
+ * `capdesk policy set <file> [--dry-run [--instruments <draft>]]`; gated when
+ * applying (CAP-010, ADR-0012; `--instruments` CAP-011, ADR-0021).
+ */
+export const policySetCommand: CommandSpec = {
+  name: "policy set",
+  summary: "Store a policy file as the book's new policy version",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: applies,
+  gated: applies,
+  options: { "dry-run": { type: "boolean" }, instruments: { type: "string" } },
+  positionals: { min: 1, max: 1 },
+  run: (args) => {
+    const { given, absPath } = inputFile(args);
+    return setPolicy(
+      args.book,
+      args.asOf,
+      {
+        command: "policy set",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+      },
+      // R-a: the approval goes to the writer on every apply, even when undefined.
+      args.approval,
+      given,
+      absPath,
+      { dryRun: !applies(args.flags), instruments: instrumentsFlag(args) },
+    );
+  },
+  text: (result) =>
+    typeof result.data.version === "string"
+      ? `${headLines(result.data, result.data.id)}\n${result.data.version}`
+      : headLines(result.data, result.data.id),
+  refusalText: policyRefusalText,
+};
+
+/**
+ * The `instruments set` lines in data order, each starting with fixed text: the
+ * ledger entry on an apply, then added and changed ids, then the unknowns added
+ * and cleared. Ids, subjects and fields match fixed patterns; values still go
+ * through the value escape. Nothing to list is the one line `no changes`.
+ */
+function instrumentsText(result: CliResult): string {
+  const d = result.data;
+  const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]) : []);
+  const lines: string[] = [];
+  if (typeof d.seq === "number") lines.push(`ledger entry: ${d.seq}\n`);
+  for (const id of list(d.added)) {
+    lines.push(`instrument added: ${escapeValue(String(id))}\n`);
+  }
+  for (const c of list(d.changed) as { id: unknown; fields: unknown }[]) {
+    lines.push(
+      `instrument changed: ${escapeValue(String(c.id))}; fields: ${list(c.fields).map(String).join(", ")}\n`,
+    );
+  }
+  for (const u of list(d.unknowns_added) as {
+    subject: unknown;
+    field: unknown;
+  }[]) {
+    lines.push(
+      `unknown added: ${escapeValue(String(u.subject))} ${escapeValue(String(u.field))}\n`,
+    );
+  }
+  for (const id of list(d.unknowns_cleared)) {
+    lines.push(`unknown cleared: ${escapeValue(String(id))}\n`);
+  }
+  return lines.length === 0 ? "no changes\n" : lines.join("");
+}
+
+/**
+ * `capdesk instruments set <file> [--dry-run]` (CAP-011, ADR-0009): a partial
+ * upsert of the instrument master; gated when applying (ADR-0012).
+ */
+export const instrumentsSetCommand: CommandSpec = {
+  name: "instruments set",
+  summary: "Add or replace entries in the book's instrument master",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: applies,
+  gated: applies,
+  options: { "dry-run": { type: "boolean" } },
+  positionals: { min: 1, max: 1 },
+  run: (args) => {
+    const { given, absPath } = inputFile(args);
+    return setInstruments(
+      args.book,
+      args.asOf,
+      {
+        command: "instruments set",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+      },
+      // R-a: the approval goes to the writer on every apply, even when undefined.
+      args.approval,
+      given,
+      absPath,
+      { dryRun: !applies(args.flags) },
+    );
+  },
+  text: instrumentsText,
+  // The cut line only: this check has no SLEEVE_IN_USE pairs.
+  refusalText: policyRefusalText,
+};
+
+const CURRENCY = /^[A-Z]{3}$/;
+
+/** A non-empty string flag value; an empty one is FLAG_VALUE_INVALID already. */
+const given = (v: string | boolean | undefined): v is string =>
+  typeof v === "string" && v !== "";
+
+/**
+ * `capdesk prices set <instrument|pair> <value> --date <d> --currency <c>`
+ * (CAP-021, ADR-0026 gf-arch81): adds one manual close or FX rate. Not gated.
+ */
+export const pricesSetCommand: CommandSpec = {
+  name: "prices set",
+  summary: "Record a manual close or FX rate for a date",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: true,
+  options: { date: { type: "string" }, currency: { type: "string" } },
+  positionals: { min: 2, max: 2 },
+  requiredFlags: ["date", "currency"],
+  checkFlags: ({ date, currency }) => {
+    const faults: Problem<ErrorCode>[] = [];
+    if (given(date) && !isIsoDate(date)) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--date must be a real calendar date YYYY-MM-DD",
+        field: "date",
+      });
+    }
+    if (given(currency) && !CURRENCY.test(currency)) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--currency must be three capital letters",
+        field: "currency",
+      });
+    }
+    return faults;
+  },
+  run: (args) =>
+    setPrice(
+      args.book,
+      args.asOf,
+      {
+        command: "prices set",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+      },
+      {
+        subject: args.positionals[0] ?? "",
+        value: args.positionals[1] ?? "",
+        date: String(args.flags.date),
+        currency: String(args.flags.currency),
+      },
+    ),
+  text: (result) =>
+    `${typeof result.data.seq === "number" ? `ledger entry: ${result.data.seq}` : "no changes"}\nfile: ${escapeValue(String(result.data.file))}\n`,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
-export const DEFAULT_COMMANDS: Registry = [];
+export const DEFAULT_COMMANDS: Registry = [
+  initCommand,
+  doctorCommand,
+  positionsDiffCommand,
+  ledgerAdoptCommand,
+  policyValidateCommand,
+  policyShowCommand,
+  policySetCommand,
+  instrumentsSetCommand,
+  pricesSetCommand,
+];
 
 function readVersion(): string {
   // Same relative path from src/cli and dist/cli.
@@ -59,6 +576,8 @@ export const versionCommand: CommandSpec = {
   name: "version",
   summary: "Print the capdesk version",
   takesAsOf: false,
+  opensBook: false,
+  mutates: false,
   options: builtinOptions,
   positionals: { min: 0, max: 0 },
   run: ({ asOf }) => succeed("version", asOf, { version: readVersion() }),
@@ -70,6 +589,8 @@ const GLOBAL_FLAGS = `Global flags:
   --json               Print one JSON document on stdout
   --as-of <YYYY-MM-DD> As-of date for commands that take it (default: today, local)
   --profile <p>        interactive (default) or readonly
+  --approval <text>    The owner's approval, on a gated apply
+  --approval-file <f>  The owner's approval from a UTF-8 file, on a gated apply
   --version            Print the capdesk version
   --help               Print this help
 `;
@@ -83,6 +604,8 @@ export function helpCommand(registry: Registry): CommandSpec {
     name: "help",
     summary: "Print this help",
     takesAsOf: false,
+    opensBook: false,
+    mutates: false,
     options: builtinOptions,
     positionals: { min: 0, max: 0 },
     run: ({ asOf }) => succeed("help", asOf, { commands }),

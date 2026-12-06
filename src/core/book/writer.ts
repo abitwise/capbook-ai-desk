@@ -1,0 +1,481 @@
+// The guarded writer (ADR-0004 steps 1-6): the only path by which the core
+// changes a book. Nothing is written before the whole change set passes its
+// checks; a successful write adds exactly one ledger entry (NFR-03, NFR-10).
+import {
+  closeSync,
+  fsyncSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeSync,
+} from "node:fs";
+import path from "node:path";
+import type { ErrorCode, WarningCode } from "../codes.js";
+import { byCodeUnit } from "../model/order.js";
+import type { Errors, Problem } from "../result.js";
+import {
+  buildApproval,
+  readInstruction,
+  type Approval,
+  type ApprovalInput,
+  type ApprovalItem,
+} from "./approval.js";
+import { checkAdoptPaths } from "./adopt.js";
+import { readConfig, type Config } from "./config.js";
+import { outOfBandScan } from "./doctor.js";
+import { commitBook } from "./git.js";
+import {
+  appendEntry,
+  bareSha256,
+  entryLine,
+  makeEntry,
+  parseLedger,
+  readLedger,
+  type LedgerEntry,
+  type LedgerFile,
+} from "./ledger.js";
+import { releaseLock, takeLock } from "./lock.js";
+import { notABook } from "./open.js";
+import { pathProblems } from "./paths.js";
+import { stripFinding, type Finding } from "./scan.js";
+
+/** M0 profiles; M2 adds `monitor` and the design 10.4 path table. */
+export type Profile = "interactive" | "readonly";
+
+/** Book-relative POSIX path to new bytes, or null to delete (ADR-0002 rule 3: a Map). */
+export type ChangeSet = Map<string, Uint8Array | null>;
+
+export interface WriteContext {
+  command: string;
+  profile: Profile;
+  /** The run id; always null until runs exist (CAP-024). */
+  run: null;
+  /** ISO-8601 UTC from the CLI, for the entry's `at`. */
+  now: string;
+  pid: number;
+  host: string;
+  /**
+   * Present on a gated apply only (ADR-0012): the approval check (group 4) runs
+   * after the config check and before the build, and the record goes into this
+   * write's ledger entry. Contract with CommandSpec.gated (src/cli): a command
+   * whose `gated` predicate is true passes this field, or the approval step 1
+   * accepted is dropped silently (Security/NFR R-a). Each gated command's own
+   * test shows its instruction reaches its ledger entry.
+   */
+  approval?: {
+    /** The approval the CLI took from argv; undefined when none was given. */
+    input: ApprovalInput | undefined;
+    /** The items the change set approves; sorted by the writer. */
+    items(changes: ChangeSet): ApprovalItem[];
+  };
+}
+
+export type WriteResult =
+  | { ok: true; entry: LedgerEntry; warnings: Problem<WarningCode>[] }
+  | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] };
+
+/** Builds the change set from the loaded config, or refuses with its own errors. */
+export type Build = (config: Config) => ChangeSet | { errors: Errors };
+
+/** Step 1: `readonly` denies every write. The CLI book gate calls the same check. */
+export function profileDenied(profile: Profile): Errors | undefined {
+  if (profile !== "readonly") return undefined;
+  return [
+    {
+      code: "PROFILE_DENIED",
+      message: "the readonly profile denies every write",
+      field: "profile",
+      hint: "run the command without --profile readonly",
+    },
+  ];
+}
+
+// ADR-0006 content-addressed files: stored once, never rewritten or deleted.
+const IMMUTABLE = [
+  /^policy\/[0-9]{4,}-[0-9a-f]{16}\.yaml$/,
+  /^positions\/[0-9]{4,}-[0-9a-f]{16}\.yaml$/,
+  /^imports\/[0-9a-f]{16}\.[^/]+$/,
+  /^runs\/[^/]+\/proposals\/[^/]+$/,
+];
+
+function readIfExists(file: string): Uint8Array | undefined {
+  try {
+    return readFileSync(file);
+  } catch (err) {
+    if ((err as { code?: unknown }).code === "ENOENT") return undefined;
+    throw err;
+  }
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return Buffer.compare(a, b) === 0;
+}
+
+/** Is a directory, a file, or nothing at `file` (lstat; paths.ts refused symlinks). */
+function kindAt(file: string): "dir" | "file" | undefined {
+  try {
+    return lstatSync(file).isDirectory() ? "dir" : "file";
+  } catch (err) {
+    if ((err as { code?: unknown }).code === "ENOENT") return undefined;
+    throw err;
+  }
+}
+
+/**
+ * Step 3 conflicts that step 4 would otherwise hit part-way (re-plan F4,
+ * ADR-0004 gf-arch21 item 3): a directory as target, a delete of nothing, and a
+ * path whose parent is in the same change set.
+ */
+function conflict(
+  root: string,
+  changes: ChangeSet,
+  p: string,
+): string | undefined {
+  const segments = p.split("/");
+  for (let i = 1; i < segments.length; i++) {
+    if (changes.has(segments.slice(0, i).join("/")))
+      return "a parent path is in the same change set";
+  }
+  const kind = kindAt(path.join(root, p));
+  if (kind === "dir") return "the target is a directory";
+  if (kind === undefined && changes.get(p) === null)
+    return "delete of a path that does not exist";
+  return undefined;
+}
+
+/** Step 3: paths, conflicts, then immutability; every fault together, sorted by file. */
+function checkChanges(root: string, changes: ChangeSet): Problem<ErrorCode>[] {
+  const problems = pathProblems(root, changes.keys());
+  const refused = new Set(problems.map((p) => p.file));
+  for (const p of changes.keys()) {
+    if (refused.has(p)) continue;
+    const fault = conflict(root, changes, p);
+    if (fault === undefined) continue;
+    refused.add(p);
+    problems.push({
+      code: "PATH_REFUSED",
+      message: `path refused: ${fault}`,
+      file: p,
+      hint: "pass each path once, as a file, and delete only a file that exists",
+    });
+  }
+  for (const [p, bytes] of changes) {
+    if (refused.has(p) || !IMMUTABLE.some((re) => re.test(p))) continue;
+    const old = readIfExists(path.join(root, p));
+    if (old !== undefined && (bytes === null || !sameBytes(old, bytes))) {
+      problems.push({
+        code: "FILE_IMMUTABLE",
+        message: "a content-addressed file is never rewritten",
+        file: p,
+        hint: "store a correction as a new version",
+      });
+    }
+  }
+  return problems.sort((a, b) => byCodeUnit(a.file ?? "", b.file ?? ""));
+}
+
+/** Step 4: temp file in the same dir, fsync, rename. */
+function writeFile(file: string, temp: string, bytes: Uint8Array): void {
+  mkdirSync(path.dirname(file), { recursive: true });
+  // A leftover temp file with our name: we hold the lock, so no live writer
+  // owns it. `wx` still refuses to follow a symlink planted after this.
+  rmSync(temp, { force: true });
+  const fd = openSync(temp, "wx");
+  try {
+    writeSync(fd, bytes);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+  renameSync(temp, file);
+}
+
+/** True when the ledger read accepts the entry's own line. */
+function readsBack(line: string): boolean {
+  try {
+    return parseLedger(line).length === 1;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Steps 3 to 5 on a locked book: check the change set, write each file, append
+ * the ledger entry, commit when `autocommit` is on. The entry's line is built
+ * once and read back before step 4, and those exact bytes are appended, so the
+ * core never writes a line its own read refuses (ADR-0001 "YAML strings", M4). init is its only direct caller; every other
+ * writer goes through applyChanges or applyChangesOrUnchanged.
+ */
+export function writeChangeSet(
+  root: string,
+  ctx: WriteContext,
+  changes: ChangeSet,
+  autocommit: boolean,
+  approval?: Approval,
+): { ok: true; entry: LedgerEntry } | { ok: false; errors: Errors } {
+  const [fault, ...faults] = checkChanges(root, changes);
+  if (fault !== undefined) return { ok: false, errors: [fault, ...faults] };
+  const entries = readLedger(root); // a torn ledger throws here, before any write
+  const order = [...changes.keys()].sort(byCodeUnit);
+  const files: LedgerFile[] = order.map((p) => {
+    const bytes = changes.get(p) ?? null;
+    return bytes === null
+      ? { op: "delete", path: p, sha256: null }
+      : { op: "write", path: p, sha256: bareSha256(bytes) };
+  });
+  const entry = makeEntry(entries.at(-1), {
+    at: ctx.now,
+    command: ctx.command,
+    profile: ctx.profile,
+    run: ctx.run,
+    files,
+    ...(approval === undefined ? {} : { approval }),
+  });
+  const line = entryLine(entry); // built once: read back here, appended below
+  if (!readsBack(line)) {
+    throw new TypeError(
+      "writeChangeSet: the ledger entry would not read back; nothing was written",
+    );
+  }
+  let temp: string | undefined;
+  try {
+    for (const p of order) {
+      const bytes = changes.get(p) ?? null;
+      const file = path.join(root, p);
+      if (bytes === null) {
+        rmSync(file, { force: true });
+      } else {
+        temp = path.join(
+          path.dirname(file),
+          `.${path.basename(file)}.${String(ctx.pid)}.capdesk-tmp`,
+        );
+        writeFile(file, temp, bytes);
+        temp = undefined;
+      }
+    }
+  } catch (err) {
+    // Best effort: drop our temp file; the rest is doctor's (ADR-0004).
+    if (temp !== undefined) rmSync(temp, { force: true });
+    throw err;
+  }
+  appendEntry(root, entry, line);
+  if (autocommit) {
+    const committed = commitBook(root, ctx.command, [...entries, entry]);
+    if (!committed.ok) return committed;
+  }
+  return { ok: true, entry };
+}
+
+/** Like Build, or the change equals what the book holds (ADR-0026 gf-arch22 item 4). */
+export type BuildOrUnchanged = (
+  config: Config,
+) => ChangeSet | { errors: Errors } | { unchanged: Problem<WarningCode> };
+
+/** The one warning of a write refused at step 2a (ADR-0011 gf-arch52 Q1). */
+export const OUT_OF_BAND_PENDING: Problem<WarningCode> = {
+  code: "OUT_OF_BAND_PENDING",
+  message: "nothing was written: changes made outside capdesk are pending",
+  hint: "run capdesk doctor and follow the hint of each listed path: record an allowed edit with capdesk ledger adopt <path>, restore a changed or deleted file from git, or move a new file out of the book; then run the command again",
+};
+
+/** The warning for a change equal to the head: nothing is written. CAP-010 reuses it. */
+export const NO_CHANGE: Problem<WarningCode> = {
+  code: "NO_CHANGE",
+  message: "no change; nothing was written",
+};
+
+/**
+ * The book check (NOT_A_BOOK, ADR-0026 gf-arch8) and the profile check, then
+ * steps 1 and 2, the config and the approval check, then `step` on the locked
+ * book with the checked instruction (undefined when `ctx.approval` is absent);
+ * the lock is always released. The book check is first, so a root that is not
+ * a book (a linked `.capdesk` or ledger) is refused before the profile check
+ * and before any lock, ledger or config is touched (NFR-14).
+ */
+function onLockedBook<R>(
+  root: string,
+  ctx: WriteContext,
+  step: (
+    config: Config,
+    warnings: Problem<WarningCode>[],
+    instruction: string | undefined,
+  ) => R,
+): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
+  return onLocked(root, ctx, "write", (locked) =>
+    step(locked.config, locked.warnings, locked.instruction),
+  );
+}
+
+/** What a locked step gets: the checked config and approval, and the scan. */
+interface Locked {
+  config: Config;
+  warnings: Problem<WarningCode>[];
+  instruction: string | undefined;
+  /** The step 2a scan's findings (adopt mode: every finding, chain intact). */
+  findings: Finding[];
+  /** The bytes the config check read and validated. */
+  configBytes: Uint8Array;
+}
+
+/**
+ * onLockedBook's body. "write" refuses on any blocking finding at step 2a.
+ * "adopt" (ADR-0011 gf-arch52 Q3, ADR-0026 order) skips that refusal, refuses
+ * on CHAIN_BROKEN alone with no OUT_OF_BAND_PENDING, always runs the approval
+ * check (adopt is always gated), and hands the step every finding.
+ */
+function onLocked<R>(
+  root: string,
+  ctx: WriteContext,
+  mode: "write" | "adopt",
+  step: (locked: Locked) => R,
+): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
+  const notBook = notABook(root);
+  if (notBook) return { ok: false, errors: notBook, warnings: [] };
+  const denied = profileDenied(ctx.profile);
+  if (denied) return { ok: false, errors: denied, warnings: [] };
+  const locked = takeLock(root, ctx.host, ctx.pid);
+  if (!locked.ok) return { ok: false, errors: locked.errors, warnings: [] };
+  const { warnings } = locked;
+  try {
+    // Step 2a (ADR-0011 gf-arch24, gf-arch52 Q1): the doctor scan. Any blocking
+    // finding refuses the write, in doctor's order with no cap; a git failure
+    // never refuses (rule f is skipped).
+    const { findings } = outOfBandScan(root);
+    const [pending, ...more] = findings
+      .filter((f) =>
+        mode === "adopt" ? f.code === "CHAIN_BROKEN" : f.blocking,
+      )
+      .map(stripFinding);
+    if (pending !== undefined) {
+      return {
+        ok: false,
+        errors: [pending, ...more],
+        warnings:
+          mode === "adopt" ? warnings : [...warnings, OUT_OF_BAND_PENDING],
+      };
+    }
+    const read = readConfig(root);
+    if (!read.result.ok) {
+      return { ok: false, errors: read.result.errors, warnings };
+    }
+    // Group 4 (ADR-0026 gf-arch13): the approval check, before the build. It
+    // sits here so every writer on this path runs it (Security/NFR M1).
+    let instruction: string | undefined;
+    if (ctx.approval !== undefined || mode === "adopt") {
+      const checked = readInstruction(ctx.approval?.input);
+      if (!checked.ok) return { ok: false, errors: [checked.error], warnings };
+      instruction = checked.instruction;
+    }
+    return step({
+      config: read.result.config,
+      warnings,
+      instruction,
+      findings,
+      configBytes: read.bytes ?? new Uint8Array(),
+    });
+  } finally {
+    releaseLock(locked.lock);
+  }
+}
+
+/** Steps 3 to 5 for a built change set, or the build's own refusal. */
+function writeBuilt(
+  root: string,
+  ctx: WriteContext,
+  config: Config,
+  warnings: Problem<WarningCode>[],
+  instruction: string | undefined,
+  changes: ChangeSet | { errors: Errors },
+): WriteResult {
+  if (!(changes instanceof Map)) {
+    return { ok: false, errors: changes.errors, warnings };
+  }
+  const approval =
+    ctx.approval === undefined || instruction === undefined
+      ? undefined
+      : buildApproval(
+          instruction,
+          ctx.approval.items(changes),
+          config.approval_mode,
+        );
+  const written = writeChangeSet(
+    root,
+    ctx,
+    changes,
+    config.git.autocommit,
+    approval,
+  );
+  return { ...written, warnings };
+}
+
+/** Applies one command's change set to the book (ADR-0004 steps 1-6). */
+export function applyChanges(
+  root: string,
+  ctx: WriteContext,
+  build: Build,
+): WriteResult {
+  return onLockedBook(root, ctx, (config, warnings, instruction) =>
+    writeBuilt(root, ctx, config, warnings, instruction, build(config)),
+  );
+}
+
+/**
+ * applyChanges for a build that may find nothing to change. On `unchanged` it
+ * writes no file and no ledger entry, makes no git call, and returns the warning
+ * after the lock's warnings (ADR-0026 gf-arch22 item 4).
+ */
+export function applyChangesOrUnchanged(
+  root: string,
+  ctx: WriteContext,
+  build: BuildOrUnchanged,
+): WriteResult | { ok: true; entry: null; warnings: Problem<WarningCode>[] } {
+  return onLockedBook(root, ctx, (config, warnings, instruction) => {
+    const built = build(config);
+    if (!(built instanceof Map) && "unchanged" in built) {
+      return {
+        ok: true as const,
+        entry: null,
+        warnings: [...warnings, built.unchanged],
+      };
+    }
+    return writeBuilt(root, ctx, config, warnings, instruction, built);
+  });
+}
+
+/**
+ * `ledger adopt` (ADR-0011 gf-arch52 Q3): onLockedBook in adopt mode, then the
+ * path check, then steps 3 to 5 with exactly the bytes the check read and
+ * validated, and one adopt item per path from those bytes (ADR-0012). The
+ * caller's approval items are not used.
+ */
+export function adoptPaths(
+  root: string,
+  ctx: WriteContext,
+  paths: readonly string[],
+): WriteResult {
+  return onLocked(root, ctx, "adopt", (locked) => {
+    const checked = checkAdoptPaths(
+      root,
+      paths,
+      locked.findings,
+      locked.configBytes,
+    );
+    if (!checked.ok) {
+      return { ok: false, errors: checked.errors, warnings: locked.warnings };
+    }
+    return writeBuilt(
+      root,
+      {
+        ...ctx,
+        approval: { input: ctx.approval?.input, items: () => checked.items },
+      },
+      locked.config,
+      locked.warnings,
+      locked.instruction,
+      checked.changes,
+    );
+  });
+}

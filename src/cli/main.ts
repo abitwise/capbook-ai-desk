@@ -7,8 +7,15 @@
 import path from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { CODES, type ErrorCode, type WarningCode } from "../core/codes.js";
+import type { ApprovalInput } from "../core/book/approval.js";
+import { loadConfig } from "../core/book/config.js";
+import { outOfBandScan } from "../core/book/doctor.js";
+import { notABook, notABookEntry } from "../core/book/open.js";
+import type { Finding } from "../core/book/scan.js";
+import { profileDenied } from "../core/book/writer.js";
 import { canonicalJson } from "../core/model/canonical.js";
 import { isIsoDate } from "../core/model/date.js";
+import { escapeDocument, escapeValue } from "../core/model/escape.js";
 import {
   exitCodeFor,
   fail,
@@ -35,6 +42,8 @@ export interface Io {
   now: Date;
   env: Record<string, string | undefined>;
   cwd: string;
+  host: string;
+  pid: number;
 }
 
 const GLOBAL_OPTIONS = {
@@ -42,6 +51,8 @@ const GLOBAL_OPTIONS = {
   json: { type: "boolean" },
   "as-of": { type: "string" },
   profile: { type: "string" },
+  approval: { type: "string" },
+  "approval-file": { type: "string" },
 } as const satisfies ParseArgsOptionsConfig;
 
 // Ordered from least to most restrictive; a repeated --profile resolves to the
@@ -154,10 +165,58 @@ function parseFailure(
   };
 }
 
+/**
+ * The book checks every command passes before its handler, in the ADR-0026
+ * refusal order, driven by the spec so no command can skip or reorder them.
+ */
+function bookGate(
+  spec: CommandSpec,
+  book: string,
+  profile: Profile,
+  flags: Record<string, string | boolean | undefined>,
+): { errors?: Errors; warnings: Problem<WarningCode>[] } {
+  // doctor: the existence form only; it reports every other fault itself (ADR-0026 gf-arch26).
+  if (spec.diagnoses) return { errors: notABookEntry(book), warnings: [] };
+  const mutates =
+    typeof spec.mutates === "function" ? spec.mutates(flags) : spec.mutates;
+  if (spec.opensBook) {
+    const notBook = notABook(book);
+    if (notBook) return { errors: notBook, warnings: [] };
+  }
+  if (mutates) {
+    // The writer runs the same check again under the lock (step 1).
+    const denied = profileDenied(profile);
+    if (denied) return { errors: denied, warnings: [] };
+  }
+  if (spec.opensBook && !mutates) {
+    // The read-side out-of-band scan (ADR-0011 "Read commands", gf-arch52 Q1),
+    // before the config: each blocking finding is one warning, in scan order,
+    // no cap. A config refusal keeps them (ADR-0026 gf-arch10).
+    const warnings = outOfBandScan(book)
+      .findings.filter((f) => f.blocking)
+      .map(readWarning);
+    const loaded = loadConfig(book);
+    if (!loaded.ok) return { errors: loaded.errors, warnings };
+    return { warnings };
+  }
+  return { warnings: [] };
+}
+
+/** A blocking finding as a read's OUT_OF_BAND_PENDING warning (ADR-0011 gf-arch52 Q1). */
+function readWarning(finding: Finding): Problem<WarningCode> {
+  return {
+    code: "OUT_OF_BAND_PENDING",
+    message: `${finding.code}: ${finding.message}`,
+    ...(finding.file === undefined ? {} : { file: finding.file }),
+    ...(finding.line === undefined ? {} : { line: finding.line }),
+    ...(finding.hint === undefined ? {} : { hint: finding.hint }),
+  };
+}
+
 interface Outcome {
   result: CliResult;
   spec?: CommandSpec;
-  /** A thrown error's stack, written to stderr. */
+  /** A thrown error's stack, written to stderr as `  stack: ` lines. */
   stack?: string;
 }
 
@@ -261,8 +320,19 @@ async function evaluate(
     });
   }
   const positionals = parsed.positionals.slice(nameWords.length);
-  const { min, max } = spec.positionals;
-  if (positionals.length < min) {
+  const { min, max, counts } = spec.positionals;
+  if (
+    counts !== undefined &&
+    positionals.length >= min &&
+    positionals.length <= max &&
+    !counts.includes(positionals.length)
+  ) {
+    // ADR-0007 gf-arch22: the registry name and numbers only, never an argument.
+    usage.push({
+      code: "ARGUMENT_MISSING",
+      message: `${name} takes ${counts.join(" or ")} arguments, got ${positionals.length}`,
+    });
+  } else if (positionals.length < min) {
     usage.push({
       code: "ARGUMENT_MISSING",
       message: `${name} needs ${min === max ? min : `at least ${min}`} argument(s), got ${positionals.length}`,
@@ -284,8 +354,17 @@ async function evaluate(
       });
     }
   }
+  // The command's own check of the given flag values (CAP-021), after the required flags.
+  usage.push(...(spec.checkFlags?.(values) ?? []));
   const usageErrors = nonEmpty(usage);
   if (usageErrors) return { spec, result: fail(name, asOf, usageErrors) };
+
+  // The command's own flags (globals removed): stage 4's gated predicate reads them.
+  const flags = Object.fromEntries(
+    Object.entries(values).filter(
+      ([key]) => !Object.hasOwn(GLOBAL_OPTIONS, key),
+    ),
+  );
 
   // Stage 4: the globals.
   const globals: Problem<ErrorCode>[] = [];
@@ -326,27 +405,74 @@ async function evaluate(
       field: "profile",
     });
   }
+  // The approval (ADR-0026 gf-arch20, ADR-0007 gf-arch20): from the tokens, since
+  // parseArgs keeps only the last value of a repeated flag. Exactly one error
+  // however many tokens; the file is never opened here.
+  const approvals = parsed.tokens.filter(
+    (t) =>
+      t.kind === "option" &&
+      (t.name === "approval" || t.name === "approval-file"),
+  );
+  const [firstApproval, secondApproval] = approvals;
+  let approval: ApprovalInput | undefined;
+  if (firstApproval?.kind === "option") {
+    if (spec.gated?.(flags) !== true) {
+      globals.push({
+        code: "APPROVAL_NOT_APPLICABLE",
+        message: "this command takes no approval here",
+        field: firstApproval.name,
+        hint: "run it without the approval; on a dry run, pass the approval on the apply",
+      });
+    } else if (secondApproval?.kind === "option") {
+      globals.push({
+        code: "FLAG_NOT_APPLICABLE",
+        message: "only one approval can be given",
+        field: secondApproval.name,
+        hint: "pass the approval once",
+      });
+    } else {
+      const value = firstApproval.value ?? "";
+      approval =
+        firstApproval.name === "approval"
+          ? { text: value }
+          : { file: value, path: path.resolve(io.cwd, value) };
+    }
+  }
   const globalErrors = nonEmpty(globals);
   if (globalErrors) return { spec, result: fail(name, asOf, globalErrors) };
 
-  const book = typeof values.book === "string" ? values.book : ".";
-  const flags = Object.fromEntries(
-    Object.entries(values).filter(
-      ([key]) => !Object.hasOwn(GLOBAL_OPTIONS, key),
-    ),
+  const book = path.resolve(
+    io.cwd,
+    typeof values.book === "string" ? values.book : ".",
   );
 
-  // Stage 5: the handler. A throw is INTERNAL_ERROR, exit 1.
+  // Stage 5: the handler, behind the book gate. A throw is INTERNAL_ERROR, exit 1.
   try {
+    const gate = bookGate(spec, book, profile, flags);
+    if (gate.errors) {
+      return {
+        spec,
+        result: { ...fail(name, asOf, gate.errors), warnings: gate.warnings },
+      };
+    }
     const raw: unknown = await spec.run({
-      book: path.resolve(io.cwd, book),
+      book,
+      cwd: io.cwd,
       asOf,
       profile,
       now: io.now.toISOString(),
       positionals,
       flags,
+      host: io.host,
+      pid: io.pid,
+      ...(approval === undefined ? {} : { approval }),
     });
-    return { spec, result: checkResult(raw, name, asOf) };
+    const result = checkResult(raw, name, asOf);
+    // The scan warnings come before the command's own (ADR-0011 gf-arch52).
+    if (gate.warnings.length > 0) {
+      result.warnings = [...gate.warnings, ...result.warnings];
+    }
+    return { spec, result };
   } catch (err) {
     return { spec, ...internal(name, asOf, err) };
   }
@@ -508,28 +634,33 @@ function internal(command: string, asOf: string, err: unknown): Outcome {
   };
 }
 
-// Text output never carries a C0 or C1 control character other than tab and
-// newline, so no ESC (no colour, no terminal escape from echoed input) is written.
-function clean(s: string): string {
-  let out = "";
-  for (const c of s) {
-    const n = c.charCodeAt(0);
-    const control =
-      (n < 0x20 && n !== 0x09 && n !== 0x0a) || (n >= 0x7f && n <= 0x9f);
-    out += control ? `\\x${n.toString(16).padStart(2, "0")}` : c;
-  }
-  return out;
-}
-
+// One `capdesk:` line plus at most one hint line per problem. Every value goes
+// through the value escape, so the line breaks are only the ones written here
+// (ADR-0007 Output, gf-arch15). `code` is a registry literal; `line` a number.
 function problemLine(p: Problem<string>): string {
   const where = [
-    p.file === undefined ? "" : `file: ${p.file}`,
+    p.file === undefined ? "" : `file: ${escapeValue(p.file)}`,
     p.line === undefined ? "" : `line: ${p.line}`,
-    p.field === undefined ? "" : `field: ${p.field}`,
+    p.field === undefined ? "" : `field: ${escapeValue(p.field)}`,
   ].filter((s) => s !== "");
   const details = where.length === 0 ? "" : ` (${where.join(", ")})`;
-  const hint = p.hint === undefined ? "" : `  hint: ${p.hint}\n`;
-  return `capdesk: ${p.code}: ${p.message}${details}\n${hint}`;
+  const hint = p.hint === undefined ? "" : `  hint: ${escapeValue(p.hint)}\n`;
+  return `capdesk: ${p.code}: ${escapeValue(p.message)}${details}\n${hint}`;
+}
+
+// One `  stack: ` line per LF-separated part of a stack, empty parts included, so a
+// thrown message or frame can never start a line of its own (ADR-0007 gf-arch33).
+// A part of printable ASCII only holds nothing to escape: the value escape would
+// return it unchanged, so it is skipped for speed (a stack has many such parts).
+const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
+function stackLines(stack: string): string {
+  return stack
+    .split("\n")
+    .map(
+      (part) =>
+        `  stack: ${PRINTABLE_ASCII.test(part) ? part : escapeValue(part)}\n`,
+    )
+    .join("");
 }
 
 export async function run(
@@ -546,38 +677,57 @@ export async function run(
     outcome = internal("", localDate(io.now), err);
   }
   let text = "";
-  if (!json && outcome.result.ok && outcome.spec) {
+  let refusal = "";
+  if (!json && outcome.spec) {
+    const { spec } = outcome;
     try {
-      const rendered: unknown = outcome.spec.text(outcome.result);
+      const rendered: unknown = outcome.result.ok
+        ? spec.text(outcome.result)
+        : (spec.refusalText?.(outcome.result) ?? "");
       if (typeof rendered !== "string") {
         throw new InvalidResult("text() did not return a string");
       }
-      text = rendered;
+      if (outcome.result.ok) text = rendered;
+      else refusal = rendered;
     } catch (err) {
       outcome = internal(outcome.result.command, outcome.result.as_of, err);
     }
   }
   let { result } = outcome;
-  let stderr = outcome.stack === undefined ? "" : `${outcome.stack}\n`;
+  const stack = outcome.stack === undefined ? "" : stackLines(outcome.stack);
   if (json) {
+    let stderr = stack;
     let stdout: string;
     try {
       stdout = `${canonicalJson(result)}\n`;
     } catch (err) {
-      // Never half a document: a fixed envelope with empty data.
-      const message = `result could not be serialised: ${readThrown(err).message}`;
+      // Never half a document: a fixed envelope with empty data. The JSON copy
+      // is escaped by canonicalJson; the stderr line gets the value escape.
+      const thrown = readThrown(err).message;
       result = fail(result.command, result.as_of, [
-        { code: "INTERNAL_ERROR", message },
+        {
+          code: "INTERNAL_ERROR",
+          message: `result could not be serialised: ${thrown}`,
+        },
       ]);
       stdout = `${canonicalJson(result)}\n`;
-      stderr += `${message}\n`;
+      stderr += `  error: result could not be serialised: ${escapeValue(thrown)}\n`;
     }
-    return { code: exitCodeFor(result), stdout, stderr: clean(stderr) };
+    return {
+      code: exitCodeFor(result),
+      stdout,
+      stderr: escapeDocument(stderr),
+    };
   }
-  stderr += [...result.errors, ...result.warnings].map(problemLine).join("");
+  // Problem lines, refusal-data lines, then the stack last.
+  const stderr =
+    [...result.errors, ...result.warnings].map(problemLine).join("") +
+    refusal +
+    stack;
   return {
     code: exitCodeFor(result),
-    stdout: clean(text),
-    stderr: clean(stderr),
+    // The document pass: a backstop over the whole text, keeping LF and tab.
+    stdout: escapeDocument(text),
+    stderr: escapeDocument(stderr),
   };
 }

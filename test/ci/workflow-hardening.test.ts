@@ -48,7 +48,7 @@ describe("ci workflow hardening (CAP-004 QE)", () => {
     }
   });
 
-  it("given the matrix, then include is its only key, so no cross product or exclude changes the five cells", () => {
+  it("given the matrix, then include is its only key, so no cross product or exclude changes the two cells", () => {
     const strategy = job["strategy"] as Obj;
     expect(Object.keys(strategy).sort()).toEqual(["fail-fast", "matrix"]);
     expect(Object.keys(strategy["matrix"] as Obj)).toEqual(["include"]);
@@ -74,13 +74,18 @@ describe("ci workflow hardening (CAP-004 QE)", () => {
       .slice(0, 2)
       .map((s) => String(s["uses"]).split("@")[0]);
     expect(firstTwo).toEqual(["actions/checkout", "actions/setup-node"]);
-    expect(steps.slice(2).every((s) => s["uses"] === undefined)).toBe(true);
+    expect(
+      steps
+        .slice(2)
+        .filter((s) => s["uses"] !== undefined)
+        .map((s) => String(s["uses"]).split("@")[0]),
+    ).toEqual(["actions/upload-artifact"]);
   });
 
   it("given the two actions, then their inputs are exactly the planned ones", () => {
     const [checkout, setup] = steps;
     expect(checkout?.["with"]).toEqual({ "persist-credentials": false });
-    // check-latest: 24.x and 26.x resolve to the latest of the line (ADR-0016),
+    // check-latest: 26.x resolves to the latest of the line (ADR-0016),
     // not to whatever older patch the runner image caches.
     expect(setup?.["with"]).toEqual({
       "node-version": "${{ matrix.node }}",
@@ -108,6 +113,7 @@ describe("ci workflow hardening (CAP-004 QE)", () => {
       "lint",
       "typecheck",
       "unit",
+      "upload test total",
       "build",
       "licences",
       "audit",

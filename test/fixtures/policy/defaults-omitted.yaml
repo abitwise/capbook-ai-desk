@@ -1,0 +1,16 @@
+# A synthetic policy that omits the 3 defaulted fields (ADR-0017): the
+# monitoring block and cash.excess_must_be_labelled. No vehicles, so it needs
+# no instrument in the book.
+schema: 1
+base_currency: EUR
+sleeves:
+  - { id: growth, target: 0.7 }
+  - { id: income, target: 0.3 }
+drift_band: { abs_pp: 5, rel_pct: 25 }
+cash: { floor: 0.05 }
+limits:
+  position_max_at_cost: 0.06
+  position_max_at_market: 0.1
+  sector_max: 0.25
+  country_max: 0.2
+  non_base_currency_max: 0.3

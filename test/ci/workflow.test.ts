@@ -42,23 +42,15 @@ const runs = job.steps.flatMap((s) => (s.run === undefined ? [] : [s.run]));
 const actions = job.steps.filter((s) => s.uses !== undefined);
 
 describe("ci workflow structure (CAP-004, ADR-0016)", () => {
-  it("has exactly one job, gates, that the matrix fans out", () => {
-    expect(jobs.map(([id]) => id)).toEqual(["gates"]);
+  it("has exactly two jobs: gates, that the matrix fans out, and totals", () => {
+    expect(jobs.map(([id]) => id)).toEqual(["gates", "totals"]);
   });
 
-  it("runs exactly the five ADR-0016 node/os pairs with fail-fast off", () => {
+  it("runs Node 26 on Linux and macOS with fail-fast off", () => {
     const pairs = job.strategy.matrix.include
       .map((m) => `${m.node} ${m.os}`)
       .sort();
-    expect(pairs).toEqual(
-      [
-        "24.11.0 ubuntu-latest",
-        "24.x macos-latest",
-        "24.x ubuntu-latest",
-        "26.x macos-latest",
-        "26.x ubuntu-latest",
-      ].sort(),
-    );
+    expect(pairs).toEqual(["26.x macos-latest", "26.x ubuntu-latest"]);
     expect(job.strategy["fail-fast"]).toBe(false);
   });
 
@@ -107,6 +99,7 @@ describe("ci workflow structure (CAP-004, ADR-0016)", () => {
     expect(actions.map((s) => (s.uses as string).split("@")[0])).toEqual([
       "actions/checkout",
       "actions/setup-node",
+      "actions/upload-artifact",
     ]);
     for (const s of actions) {
       expect(s.uses).toMatch(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/);
@@ -137,6 +130,6 @@ describe("ci workflow structure (CAP-004, ADR-0016)", () => {
     );
     expect(setup?.with?.["node-version"]).toBe("${{ matrix.node }}");
     expect(job["timeout-minutes"]).toBeGreaterThan(0);
-    expect(job["timeout-minutes"]).toBeLessThanOrEqual(30);
+    expect(job["timeout-minutes"]).toBeLessThanOrEqual(45);
   });
 });

@@ -45,6 +45,56 @@ export const CODES = {
   NOTHING_TO_ADOPT: usage,
   PACK_UNDEFINED: usage,
   PROPOSAL_NOT_IN_RUN: usage,
+  // ADR-0004 guarded writer (CAP-007). PATH_REFUSED, FILE_IMMUTABLE, GIT_FAILED
+  // and LOCK_BROKEN are Tech Lead names awaiting the Architect (plan Q3).
+  PROFILE_DENIED: usage,
+  BOOK_LOCKED: { kind: "error", exit: 1 },
+  PATH_REFUSED: usage,
+  FILE_IMMUTABLE: usage,
+  GIT_FAILED: { kind: "error", exit: 1 },
+  LOCK_BROKEN: { kind: "warning", exit: null },
+  // ADR-0026 gf-arch15, reading an input file (CAP-057).
+  INPUT_FILE_UNREADABLE: usage,
+  INPUT_FILE_NOT_REGULAR: usage,
+  INPUT_FILE_TOO_LARGE: usage,
+  // Stored versions and the position store (CAP-015): ADR-0004 and ADR-0026
+  // gf-arch22 item 3 (FILE_*), item 4 (NO_CHANGE), ADR-0014 (AS_OF_BEFORE_HEAD).
+  FILE_MODIFIED: usage,
+  FILE_MISSING: usage,
+  NO_CHANGE: { kind: "warning", exit: null },
+  AS_OF_BEFORE_HEAD: usage,
+  // ADR-0012 (CAP-012), owner approval records on gated writes.
+  APPROVAL_MODE_UNSUPPORTED: usage,
+  APPROVAL_NOT_APPLICABLE: usage,
+  APPROVAL_REQUIRED: usage,
+  // ADR-0004 gf-arch24 item 7, doctor (CAP-008).
+  CHAIN_BROKEN: usage,
+  FILE_UNTRACKED: usage,
+  INSTALL_DRIFT: usage,
+  OWNER_EDIT: usage,
+  UNCOMMITTED: usage,
+  // The version write cap (CAP-074): ADR-0006 "The write cap", ADR-0026 gf-arch39.
+  VERSION_TOO_LARGE: usage,
+  // ADR-0026 gf-arch22 item 3 (CAP-062).
+  REF_AMBIGUOUS: usage,
+  // ADR-0011 (gf-arch52 Q1, Q3): out-of-band edits and ledger adopt (CAP-009).
+  OUT_OF_BAND_PENDING: { kind: "warning", exit: null },
+  NOT_ADOPTABLE: usage,
+  // The policy check (CAP-010): ADR-0026 gf-arch25, ADR-0018 (YAML_MALFORMED,
+  // VALUE_*), ADR-0014 (INSTRUMENT_UNKNOWN), ADR-0009 (SLEEVE_IN_USE), ADR-0017.
+  YAML_MALFORMED: usage,
+  VALUE_MISSING: usage,
+  VALUE_INVALID: usage,
+  INSTRUMENT_UNKNOWN: usage,
+  SLEEVE_IN_USE: usage,
+  EXCESS_LABELS_UNAVAILABLE: { kind: "warning", exit: null },
+  // The instrument master writer (CAP-011): ADR-0009, ADR-0026 gf-arch25 C4.
+  SLEEVE_UNKNOWN: usage,
+  SLEEVES_UNCHECKED: { kind: "warning", exit: null },
+  // prices set (CAP-021): ADR-0026 gf-arch13 and gf-arch81 E3 (DECIMAL_INVALID),
+  // ADR-0011 gf-arch53 (PRICE_CONFLICT).
+  DECIMAL_INVALID: usage,
+  PRICE_CONFLICT: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

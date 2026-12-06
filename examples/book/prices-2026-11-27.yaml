@@ -1,0 +1,10 @@
+# Manual closes and FX for 2026-11-27, in the form `prices set` writes. Input for the
+# Bookkeeper to transcribe; never copied into a book's prices/ directory.
+closes:
+  - { instrument: BOND-EUR-CORP, close: "46.07", currency: EUR, source: manual }
+  - { instrument: BOND-EUR-GOV, close: "52.18", currency: EUR, source: manual }
+  - { instrument: EQ-EM-USD, close: "32.78", currency: USD, source: manual }
+  - { instrument: EQ-WORLD-A, close: "162.35", currency: EUR, source: manual }
+  - { instrument: EQ-WORLD-B, close: "48.70", currency: EUR, source: manual }
+fx:
+  - { base: USD, quote: EUR, rate: "0.915", source: manual }
