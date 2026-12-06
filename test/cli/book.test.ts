@@ -178,6 +178,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["policy set", true, [true, false]],
       ["instruments set", true, [true, false]],
       ["prices set", true, true],
+      ["compute", true, false],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });

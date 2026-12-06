@@ -11,6 +11,8 @@ import type { ApprovalInput } from "../core/book/approval.js";
 import { CHECK_ERRORS_MAX } from "../core/book/config.js";
 import { doctor } from "../core/book/doctor.js";
 import { initBook } from "../core/book/init.js";
+import { COMPUTE_COMMAND, compute } from "../core/compute/command.js";
+import type { ComputeData } from "../core/compute/figures.js";
 import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
 import { adoptPaths, type Profile } from "../core/book/writer.js";
 import { setInstruments } from "../core/instruments/set.js";
@@ -544,6 +546,112 @@ export const pricesSetCommand: CommandSpec = {
     `${typeof result.data.seq === "number" ? `ledger entry: ${result.data.seq}` : "no changes"}\nfile: ${escapeValue(String(result.data.file))}\n`,
 };
 
+/** A text-mode line of `compute` lists one `<label> <value>` per limit; null is not checked. */
+const limitText = (label: string, v: string | null, unit: string) =>
+  v === null ? `${label} not checked` : `${label} ${v}${unit}`;
+
+/**
+ * The `compute` lines in data order, each starting with fixed text (CAP-022 plan).
+ * Sleeve and account ids are owner text in the quoted form (ADR-0007 gf-arch51);
+ * every other book value goes through the value escape. Stored figures print as
+ * stored.
+ */
+function computeText(result: CliResult): string {
+  const d = result.data as ComputeData;
+  const e = (s: string) => escapeValue(s);
+  const lines = [
+    `policy: ${e(d.inputs.policy)}`,
+    `positions: ${e(d.inputs.positions)}`,
+    `prices: ${e(d.inputs.prices)}`,
+    `base currency: ${e(d.base_currency)}`,
+    ...d.prices.closes.map(
+      (c) =>
+        `close: ${e(c.instrument)}, date: ${e(c.date)}, close: ${e(c.close)}, currency: ${e(c.currency)}, age: ${c.age}, stale: ${c.stale ? "yes" : "no"}`,
+    ),
+    ...d.prices.fx.map(
+      (r) =>
+        `rate: ${e(r.base)}/${e(r.quote)}, date: ${e(r.date)}, rate: ${e(r.rate)}, age: ${r.age}, stale: ${r.stale ? "yes" : "no"}`,
+    ),
+    `value: ${d.value} ${e(d.base_currency)}`,
+    d.coverage.share_pct === null
+      ? `coverage: valued ${d.coverage.valued} of ${d.coverage.holdings} holdings`
+      : `coverage: valued ${d.coverage.valued} of ${d.coverage.holdings} holdings (${d.coverage.share_pct}%)`,
+    ...d.unvalued.positions.map(
+      (p) =>
+        `unvalued position: account: ${quoteValue(p.account)}, instrument: ${e(p.instrument)}, quantity: ${e(p.quantity)}, cost basis: ${e(p.cost_basis)}, currency: ${e(p.currency)}, reason: ${p.reason}`,
+    ),
+    ...d.unvalued.cash.map(
+      (c) =>
+        `unvalued cash: account: ${quoteValue(c.account)}, currency: ${e(c.currency)}, amount: ${e(c.amount)}, reason: ${c.reason}`,
+    ),
+    ...d.no_sleeve.map((i) => `no sleeve: ${e(i)}`),
+    `limits: ${[
+      limitText("drift abs", d.limits.drift_abs_pp, " pp"),
+      limitText("drift rel", d.limits.drift_rel_pct, "%"),
+      limitText(
+        "position max at market",
+        d.limits.position_max_at_market_pct,
+        "%",
+      ),
+    ].join(", ")}`,
+  ];
+  if (d.weights === null) {
+    lines.push("weights: not computed (see warnings)");
+  } else {
+    for (const p of d.weights.positions) {
+      lines.push(
+        `position: ${e(p.instrument)}, value: ${p.value}, weight: ${p.weight_pct}%`,
+      );
+    }
+    for (const s of d.weights.sleeves) {
+      const rel =
+        s.drift_rel_pct === null
+          ? "drift rel: none (target 0)"
+          : `drift rel: ${s.drift_rel_pct}%`;
+      lines.push(
+        `sleeve: ${quoteValue(s.sleeve)}, target: ${s.target_pct}%, value: ${s.value}, weight: ${s.weight_pct}%, drift: ${s.drift_pp} pp, ${rel}`,
+      );
+    }
+    const c = d.weights.cash_no_sleeve;
+    if (c !== null) {
+      lines.push(
+        `Cash (no sleeve): value: ${c.value}, weight: ${c.weight_pct}%`,
+      );
+    }
+  }
+  const b = d.cash_buckets;
+  lines.push(
+    b === null
+      ? "cash buckets: not computed (see warnings)"
+      : `cash buckets: cash ${b.cash}, permanent ${b.permanent}, excess ${b.excess}, shortfall ${b.shortfall}`,
+  );
+  if (d.weights !== null) {
+    if (d.breaches.length === 0) lines.push("breaches: none");
+    for (const x of d.breaches) {
+      lines.push(
+        `breach: ${x.type}${x.sleeve === null ? "" : `, sleeve: ${quoteValue(x.sleeve)}`}${x.instrument === null ? "" : `, instrument: ${e(x.instrument)}`}`,
+      );
+    }
+  }
+  return lines.map((l) => `${l}\n`).join("");
+}
+
+/**
+ * `capdesk compute [--as-of <d>]` (CAP-022): weights, drift, cash buckets and the
+ * cap at market at the as-of (ADR-0017). A read: no lock, not gated.
+ */
+export const computeCommand: CommandSpec = {
+  name: COMPUTE_COMMAND,
+  summary: "Show weights, drift, cash buckets and the cap at market",
+  takesAsOf: true,
+  opensBook: true,
+  mutates: false,
+  options: {},
+  positionals: { min: 0, max: 0 },
+  run: (args) => compute(args.book, args.asOf),
+  text: computeText,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
 export const DEFAULT_COMMANDS: Registry = [
   initCommand,
@@ -555,6 +663,7 @@ export const DEFAULT_COMMANDS: Registry = [
   policySetCommand,
   instrumentsSetCommand,
   pricesSetCommand,
+  computeCommand,
 ];
 
 function readVersion(): string {
