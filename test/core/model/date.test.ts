@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isIsoDate } from "../../../src/core/model/date.js";
+import { civilDays, isIsoDate } from "../../../src/core/model/date.js";
 
 describe("isIsoDate", () => {
   it.each([
@@ -23,5 +23,21 @@ describe("isIsoDate", () => {
     ["", false],
   ])("%j is %s", (input, expected) => {
     expect(isIsoDate(input)).toBe(expected);
+  });
+});
+
+// CAP-022 T1: ages by a civil-day count from the ISO dates, never from the clock
+// (ADR-0017, ADR-0002).
+describe("civilDays", () => {
+  it.each([
+    ["2026-11-27", "2026-11-27", 0],
+    ["2026-02-28", "2026-03-01", 1],
+    ["2024-02-28", "2024-03-01", 2],
+    ["2025-12-31", "2026-01-01", 1],
+    ["2000-01-01", "2400-01-01", 146097],
+    ["2026-11-20", "2026-11-27", 7],
+    ["2026-11-27", "2026-11-24", -3],
+  ])("%s to %s is %d", (from, to, days) => {
+    expect(civilDays(from, to)).toBe(days);
   });
 });
