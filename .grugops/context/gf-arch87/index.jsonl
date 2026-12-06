@@ -1,0 +1,2 @@
+{"id":"20261206T220545Z-orchestrator-decision-4690c4d9","kind":"decision","by":"orchestrator","at":"2026-12-06T22:05:45.351Z","verified_by":"","confidence":"high","refs":["memory-bank/30-architecture.md"],"supersedes":null}
+{"id":"20261206T220725Z-architect-design-decision-c8fa0489","kind":"decision","by":"architect-design","at":"2026-12-06T22:07:25.633Z","verified_by":"","confidence":"high","refs":["memory-bank/30-architecture.md"],"supersedes":null}
