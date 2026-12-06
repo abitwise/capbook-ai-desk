@@ -12,6 +12,8 @@ import { CHECK_ERRORS_MAX } from "../core/book/config.js";
 import { doctor } from "../core/book/doctor.js";
 import { initBook } from "../core/book/init.js";
 import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
+import { importPositions } from "../core/positions/import.js";
+import { FULL_ID } from "../core/book/versions.js";
 import { adoptPaths, type Profile } from "../core/book/writer.js";
 import { setInstruments } from "../core/instruments/set.js";
 import { isIsoDate } from "../core/model/date.js";
@@ -178,6 +180,28 @@ const DIFF_LISTS: readonly [string, readonly string[]][] = [
 ];
 
 /**
+ * One line per change in data order (positions, cash, accounts; added, removed,
+ * changed), each starting with fixed literal text. An empty diff is one line.
+ */
+function diffText(diffData: Record<string, unknown>): string {
+  const lines: string[] = [];
+  for (const [list, fields] of DIFF_LISTS) {
+    const diff = diffData[list] as Lists;
+    for (const row of diff.added) {
+      lines.push(`${list} added: ${fieldsText(fields, row)}\n`);
+    }
+    for (const row of diff.removed) {
+      lines.push(`${list} removed: ${fieldsText(fields, row)}\n`);
+    }
+    for (const entry of diff.changed) {
+      const { from, to } = entry as unknown as { from: Row; to: Row };
+      lines.push(`${list} changed: ${fieldsText(fields, from, to)}\n`);
+    }
+  }
+  return lines.length === 0 ? "no changes\n" : lines.join("");
+}
+
+/**
  * `capdesk positions diff [<a> <b>]` (CAP-062): what changed between two position
  * versions; with no argument, the head against its parent (ADR-0007 gf-arch22,
  * ADR-0026 gf-arch22). A read: no lock, no --as-of, not gated.
@@ -191,25 +215,7 @@ export const positionsDiffCommand: CommandSpec = {
   options: {},
   positionals: { min: 0, max: 2, counts: [0, 2] },
   run: (args) => diffPositions(args.book, args.asOf, args.positionals),
-  // One line per change in data order (positions, cash, accounts; added, removed,
-  // changed), each starting with fixed literal text. An empty diff is one line.
-  text: (result) => {
-    const lines: string[] = [];
-    for (const [list, fields] of DIFF_LISTS) {
-      const diff = result.data[list] as Lists;
-      for (const row of diff.added) {
-        lines.push(`${list} added: ${fieldsText(fields, row)}\n`);
-      }
-      for (const row of diff.removed) {
-        lines.push(`${list} removed: ${fieldsText(fields, row)}\n`);
-      }
-      for (const entry of diff.changed) {
-        const { from, to } = entry as unknown as { from: Row; to: Row };
-        lines.push(`${list} changed: ${fieldsText(fields, from, to)}\n`);
-      }
-    }
-    return lines.length === 0 ? "no changes\n" : lines.join("");
-  },
+  text: (result) => diffText(result.data),
 };
 
 /** `capdesk doctor` (CAP-008): every change made around the core, with its code. */
@@ -544,6 +550,146 @@ export const pricesSetCommand: CommandSpec = {
     `${typeof result.data.seq === "number" ? `ledger entry: ${result.data.seq}` : "no changes"}\nfile: ${escapeValue(String(result.data.file))}\n`,
 };
 
+const SOURCE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+/**
+ * Refusal data of a refused import (ADR-0007 "Refused import", Tech Lead plan):
+ * the cut line, then per kept unmapped row its line and reason, the identifiers
+ * it carried (quoted form), the add command, the map command (none when null)
+ * and the draft, then the retry command. Values go through the value escape.
+ * Nothing when `data` has no `unmapped` (a usage, head or book refusal).
+ */
+function importRefusalText(result: CliResult): string {
+  const { errors_total: total, unmapped, retry_command: retry } = result.data;
+  if (!Array.isArray(unmapped)) return "";
+  const cut =
+    typeof total === "number" && total > CHECK_ERRORS_MAX
+      ? `  shown: ${CHECK_ERRORS_MAX} of ${total} errors; fix these and run the command again to see the rest.\n`
+      : "";
+  const entries = (unmapped as Record<string, unknown>[]).map((u) => {
+    const ids = (u.identifiers ?? {}) as Record<string, unknown>;
+    return [
+      `  unmapped: line ${String(u.line)}, reason ${String(u.reason)}\n`,
+      ...(["instrument", "isin", "symbol"] as const)
+        .filter((key) => typeof ids[key] === "string")
+        .map((key) => `  ${key}: ${quoteValue(String(ids[key]))}\n`),
+      `  add: ${escapeValue(String(u.add_command))}\n`,
+      typeof u.map_command === "string"
+        ? `  map: ${escapeValue(u.map_command)}\n`
+        : "",
+      `  draft: ${escapeValue(String(u.instrument_draft))}\n`,
+    ].join("");
+  });
+  return `${cut}${entries.join("")}  retry: ${escapeValue(String(retry))}\n`;
+}
+
+/**
+ * `capdesk positions import <file> --account <id> [--source <name>] [--dry-run]
+ * [--expect-head <id|none>]` (CAP-017; ADR-0007, ADR-0014, ADR-0026): replaces
+ * one account's rows from a broker CSV export; gated when applying (ADR-0012).
+ */
+export const positionsImportCommand: CommandSpec = {
+  name: "positions import",
+  summary: "Replace one account's positions from a broker CSV export",
+  takesAsOf: true,
+  opensBook: true,
+  mutates: applies,
+  gated: applies,
+  options: {
+    account: { type: "string" },
+    source: { type: "string" },
+    "dry-run": { type: "boolean" },
+    "expect-head": { type: "string" },
+  },
+  positionals: { min: 1, max: 1 },
+  requiredFlags: ["account"],
+  // From argv, after the required flags: --expect-head, then --source. An empty
+  // value is FLAG_VALUE_INVALID already, so it is skipped here (SA E3).
+  checkFlags: (flags) => {
+    const faults: Problem<ErrorCode>[] = [];
+    const head = flags["expect-head"];
+    if (applies(flags) && head === undefined) {
+      faults.push({
+        code: "FLAG_MISSING",
+        message: "positions import requires --expect-head without --dry-run",
+        field: "expect-head",
+        hint: "pass --expect-head with the dry run's data.head",
+      });
+    } else if (given(head) && !applies(flags)) {
+      faults.push({
+        code: "FLAG_NOT_APPLICABLE",
+        message:
+          "--expect-head applies only to positions import without --dry-run",
+        field: "expect-head",
+        hint: "run the dry run without --expect-head and pass its data.head on the apply",
+      });
+    } else if (given(head) && head !== "none" && !FULL_ID.test(head)) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message:
+          "--expect-head must be none or sha256: followed by 64 lowercase hex digits",
+        field: "expect-head",
+        hint: "pass the dry run's data.head as it is",
+      });
+    }
+    const { source } = flags;
+    if (given(source) && !SOURCE.test(source)) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message:
+          "--source must be 1 to 64 of a-z, 0-9 and -, starting with a letter or digit",
+        field: "source",
+      });
+    }
+    return faults;
+  },
+  run: (args) => {
+    const { given: file, absPath } = inputFile(args);
+    const { source } = args.flags;
+    const head = args.flags["expect-head"];
+    return importPositions(
+      args.book,
+      {
+        command: "positions import",
+        profile: args.profile,
+        run: null,
+        now: args.now,
+        pid: args.pid,
+        host: args.host,
+      },
+      // R-a: the approval goes to the writer on every apply, even when undefined.
+      args.approval,
+      {
+        given: file,
+        absPath,
+        account: String(args.flags.account),
+        source: typeof source === "string" ? source : undefined,
+        asOf: args.asOf,
+      },
+      applies(args.flags)
+        ? { dryRun: false, expectHead: String(head) }
+        : { dryRun: true },
+    );
+  },
+  // The dry run: the head, the built id (none on NO_CHANGE) and the diff lines;
+  // the apply: the stored id and file, or `no changes` on NO_CHANGE.
+  text: (result) => {
+    const d = result.data;
+    if (!("head" in d)) {
+      return typeof d.id === "string"
+        ? `id: ${escapeValue(d.id)}\nfile: ${escapeValue(String(d.file))}\n`
+        : "no changes\n";
+    }
+    const id = typeof d.id === "string" ? d.id : "none";
+    const diff =
+      d.diff === null
+        ? "no changes\n"
+        : diffText(d.diff as Record<string, unknown>);
+    return `head: ${escapeValue(String(d.head))}\nid: ${escapeValue(id)}\n${diff}`;
+  },
+  refusalText: importRefusalText,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
 export const DEFAULT_COMMANDS: Registry = [
   initCommand,
@@ -555,6 +701,7 @@ export const DEFAULT_COMMANDS: Registry = [
   policySetCommand,
   instrumentsSetCommand,
   pricesSetCommand,
+  positionsImportCommand,
 ];
 
 function readVersion(): string {

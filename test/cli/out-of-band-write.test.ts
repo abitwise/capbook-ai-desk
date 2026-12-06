@@ -554,6 +554,11 @@ const FLAG_VALUE: Record<string, string> = {
   currency: "EUR",
 };
 
+/** Flags a command requires on some forms only (CAP-017: --expect-head on the positions import apply). */
+const FORM_FLAGS: Record<string, string[]> = {
+  "positions import": ["--expect-head", "none"],
+};
+
 describe("every registered writer runs step 2a", () => {
   const writers = REGISTRY.filter(
     (s) => s.mutates && s.opensBook && s.name !== "ledger adopt",
@@ -572,6 +577,7 @@ describe("every registered writer runs step 2a", () => {
           `--${f}`,
           FLAG_VALUE[f] ?? "x",
         ]),
+        ...(FORM_FLAGS[spec.name] ?? []),
         ...Array<string>(spec.positionals.min).fill("x"),
         ...(spec.gated?.({}) === true ? ["--approval", "ok"] : []),
         "--book",
