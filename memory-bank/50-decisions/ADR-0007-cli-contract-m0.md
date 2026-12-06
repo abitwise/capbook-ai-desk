@@ -81,6 +81,13 @@ Pointer (Architect/Design, subtask gf-arch52, 2026-11-30). `OUT_OF_BAND_PENDING`
 
 Amended 2026-12-01 (Architect/Design, subtask gf-arch86). Rules A-017-1 (BA/PM, context `gf-plan92`, note 20261201T195627Z-ba-pm-decision-87815af5; Tech Lead plan context `cap-tl-batch8`, note 20261201T195001Z-tech-lead-decision-d56b6a9f): the `map_command` of a `data.unmapped[]` entry whose row has no `isin` and no `symbol`. The value is `null`; the key stays. One sub-bullet under "Refused import", two Alternatives, one Consequences line and one Rollback line are marked "(gf-arch86)". The `--map` grammar of ADR-0014 does not change. No code exists for `map_command` at this date (CAP-017 is unbuilt), so no published output changes. No owner decision changes: owner decision 8's "exact command to add the instrument" is `add_command`, which stays a string on every entry. No user input is refused, so the owner is not needed.
 
+Amended 2026-12-06 (Architect/Design, subtask cap-017-arch, context `cap-017`). Answers the System Analyst's open items A1 and A2 for CAP-017 (note 20261206T075149Z-system-analyst-observation-42969241). The edits are marked "(cap-017-arch)".
+- A2: two narrow kinds of value may go into a `message`. One is a currency code that the core has checked against `^[A-Z]{3}$`. The other, on `positions import` only, is the caller's own `--account` value. It is one sub-bullet under "Untrusted text stays in data slots". No `hint` changes, and no other cell or book text is allowed. CAP-017 criteria 6 and 15 stand as written.
+- A1 (output side): `reason` gains `IDENTIFIERS_DISAGREE`. The gf-arch86 `null` condition of `map_command` widens to every row that carries an `instrument` cell, and to `IDENTIFIERS_DISAGREE`. The resolution rules are in ADR-0014 (cap-017-arch).
+No code exists for either at main 43bc461 (CAP-017 is unbuilt), so no published output changes. No owner-approved line changes (gf-arch31, gf-arch33 untouched).
+
+Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The `data` of a successful `compute`, its key set under `WEIGHTS_UNAVAILABLE`, and the order of its warnings are fixed in ADR-0017 (cap-022-arch), decision 12, as the gf-arch22 section below fixes the `data` of `positions diff`. The text below is not edited.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -124,6 +131,10 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch86). Rules A-017-1 (BA/PM, 
   - `message` and `hint` hold fixed text written in code. Only these are interpolated into them: numbers, codes, flag and column names from the code's own lists, and the caller's own `file` argument.
   - Text from an input file, a book file, a directory listing or a submitted artifact goes in `field` or in `data`, never in `message` or `hint`.
   - The CAP-006 usage messages already echo argv, the caller's own input. The value escape covers them.
+  - (cap-017-arch) **Two more kinds of value in `message`** (CAP-017 A2). They are allowed in `message` only, never in `hint`:
+    - **A checked currency code.** This is a currency the core has already checked against `^[A-Z]{3}$`: the CSV rows stage for a row's `currency` (CAP-016), or the master schema for an instrument's `currency` (ADR-0006). It is three ASCII capitals, so it holds no member of the escape set, cannot break a line or forge a code, and carries no free text. It counts as a code. Any command may use it. A currency that has not passed the check stays in `field` or `data`.
+    - **The caller's own `--account` value, on `positions import`.** It is taken from argv, never from the cell bytes. The rows stage makes them equal (`ROW_ACCOUNT_MISMATCH`), but the source in code is argv. It is the caller's own argument, like `file`. Text mode applies the value escape, and `--json` applies ADR-0002 rule 4. It is not cut, as argv echoed in a usage message is not. A test that asserts an ASCII-only `message` uses an ASCII account.
+    - In M0 these feed CAP-017's `CURRENCY_MISMATCH` message, which names the row's currency and the master's, and its `CASH_NEGATIVE` message, which names the `--account` value and the row's currency. An instrument id, a cell, a header name, an identifier and a book path still go only in `field` or `data`.
   - (gf-arch24) **`file` is a data slot too.** Besides the caller's own file argument, `file` may hold a book-relative path taken from a directory listing, the ledger or `.capdesk/install.json`. That is book text, so it is never interpolated into `message` or `hint`.
     - doctor and step 2a use it for every finding (ADR-0004, gf-arch24 item 6).
     - The value escape above already lists `file` for text mode. With `--json`, ADR-0002 rule 4 applies.
@@ -230,7 +241,16 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch86). Rules A-017-1 (BA/PM, 
     - `reason` is `NOT_IN_MASTER` (master ids are unique, so no `AMBIGUOUS_*` arises from the cell). `add_command` is the ADR-0009 string as for any row. `instrument_draft` is unchanged: `id` stays `null`, because the cell may be a typo of an existing id and only the owner gives the id.
     - Its `ROW_UNMAPPED` error carries the fixed hint `add the instrument with the add command, or change the instrument cell to an id in the instrument master and run the retry command`. It holds no cell text (Security/NFR L3).
     - Text mode writes no map-command line for that entry, rather than a line with an empty or `null` value. The other lines of the entry are unchanged.
-    - A row that carries `isin` or `symbol` besides the `instrument` cell keeps a string `map_command` (the Tech Lead plan's rule: `isin` when the row has one, otherwise `symbol`).
+    - ~~A row that carries `isin` or `symbol` besides the `instrument` cell keeps a string `map_command` (the Tech Lead plan's rule: `isin` when the row has one, otherwise `symbol`).~~ (cap-017-arch) Superseded by the next bullet. A `--map` binding is tried after the `instrument` cell, so it cannot repair a row whose cell failed.
+  - (cap-017-arch) **Multi-identifier rows** (CAP-017 A1; the resolution rules are in ADR-0014, cap-017-arch).
+    - `reason` is `NOT_IN_MASTER`, `AMBIGUOUS_ISIN`, `AMBIGUOUS_SYMBOL` or `IDENTIFIERS_DISAGREE`. `IDENTIFIERS_DISAGREE` means one identifier decided an instrument and another identifier on the row names a different one. Its code is still `ROW_UNMAPPED`.
+    - `map_command` is `null` exactly when the row carries an `instrument` cell, or when `reason` is `IDENTIFIERS_DISAGREE`. This replaces the gf-arch86 condition and includes it: an `instrument`-only row carries the cell. Otherwise it is a string, and its `--map` kind is `isin` for `AMBIGUOUS_ISIN`, `symbol` for `AMBIGUOUS_SYMBOL`, and for `NOT_IN_MASTER` `isin` when the row carries one, otherwise `symbol`. Text mode writes no map-command line for a `null`, as gf-arch86 says.
+    - The hint of a `ROW_UNMAPPED` error is fixed text:
+      - a row that carries an `instrument` cell, `NOT_IN_MASTER`: the gf-arch86 hint, whatever other identifiers the row carries;
+      - `IDENTIFIERS_DISAGREE`: `the row's identifiers name different instruments in the instrument master; correct the row or the instrument master and run the retry command`;
+      - every other `reason`: the Tech Lead plan's text.
+      No hint holds cell text (L3).
+    - `add_command` stays a string on every entry (owner decision 8). `instrument_draft` keeps every identifier the row carries. On a disagreeing row, `instruments set` refuses a draft that repeats a master ISIN (ADR-0009). So that route cannot create a second instrument for one security.
 - `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments.
 - The text output prints the same list and commands. The owner adds the instrument and re-runs; nothing is queued.
 
@@ -357,6 +377,10 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch86). Rules A-017-1 (BA/PM, 
 - (gf-arch86) Leave `map_command` out of the entry for an `instrument`-only row. Rejected. The key set would then depend on the row, and `?` in this contract means an identifier the row did not carry. A present key with `null` is one shape, and an agent tests `=== null`.
 - (gf-arch86) Add `--map instrument:<value>=<instrument-id>` to ADR-0014, or put an `instruments set` command or a hint string in `map_command`. Rejected. The first aliases one master id to another and would save a typo as a permanent mapping. The second gives `map_command` a second meaning; `add_command` and the hint already name both remedies.
 
+- (cap-017-arch) Add a `data` slot to the error and warning shape, and put the currencies and the account there. Rejected. It changes the problem shape every command, the registry check and every renderer share, for two messages. A checked currency code is as safe as a code, and `--account` is the caller's own argument, as `file` is.
+- (cap-017-arch) Keep both messages fixed and reword CAP-017 criteria 6 and 15. Rejected. ADR-0018 and ADR-0026 ("naming the line, account and currency") ask the owner-facing message to name them, and the values carry no risk the data-slot rule guards against.
+- (cap-017-arch) Allow any value that passed a pattern check, such as an instrument id. Rejected. An instrument id is book text of unbounded length. The two kinds above are the ones a criterion needs.
+
 ## Consequences
 
 - Agents parse `--json`; humans read text. Both come from one result object, so they cannot disagree.
@@ -383,6 +407,7 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch86). Rules A-017-1 (BA/PM, 
   - (gf-arch22) **CAP-015:** `ARGUMENT_MISSING` for one argument, decided before `NOT_A_BOOK` and on a directory that is not a book. `ARGUMENT_UNEXPECTED` for three. The `data` shape, string equality (`"12.5"` against `"12.50"` is a change), an `as_of`-only change, the fixed line for an empty diff, and a value-escape case for an account id that holds U+202E. CAP-017 and CAP-046 call the same diff function. BA/PM adds the criteria; this ADR edits no ticket.
   - (gf-arch86) **CAP-017, criterion 1:** an `instrument`-only unmapped row gives `map_command: null` (key present), `reason: NOT_IN_MASTER`, the string `add_command`, the gf-arch86 hint on its `ROW_UNMAPPED` error, and no map-command line in text mode. BA/PM adds the criterion; this ADR edits no ticket. `docs/commands.md` documents `string | null` when CAP-017 ships.
   - (gf-arch51) **CAP-084:** the quoted form with the vectors above, `account` quoted in the `positions diff` lines, and both `SLEEVE_IN_USE` pair values quoted. It applies on local main after CAP-062 and CAP-010 merge. If CAP-010 merges after CAP-084, CAP-010's pair line follows this rule before it merges. `--json` stays byte-identical. Golden files change only for the declared lines. BA/PM adds the criteria; this ADR edits no ticket.
+  - (cap-017-arch) **CAP-017:** criteria 6 and 15 stand. Criterion 1's `instrument`-only case stands. BA/PM adds the cases listed in ADR-0014 (cap-017-arch) Consequences: `IDENTIFIERS_DISAGREE` with `map_command: null` and its hint, and an `instrument` cell beside an `isin` giving `map_command: null`. `docs/commands.md` lists the four `reason` values when CAP-017 ships. Security/NFR checks the two message kinds at CAP-017's review, because they narrow its L3 item. This ADR edits no ticket.
   - Not ruled here, for a later Architect pass: other checks that list one fault per item of a caller-named input. `verify` reports every failing record mention in file order (ADR-0022 rule 3), so a 1 MiB artifact could give thousands of `REF_*` errors (CAP-032, CAP-033). The same may hold for the block checks of CAP-031. Both are `UNKNOWN - verify`.
 
 ## Rollback
@@ -406,3 +431,5 @@ Commands and flags are additive until M7. Renaming one before M7 means updating 
 (gf-arch51) To roll back the quoted form, the two renderers call `escapeValue` again, the quoting function goes, and the golden files are regenerated. No book data and no JSON byte holds text-mode output.
 
 (gf-arch86) To give such a row a map form later, ADR-0014 gains an amendment with the new `--map` kind and `map_command` becomes a string again; agents that test for `null` keep working. No book data holds `map_command`, because a refused import writes nothing.
+
+(cap-017-arch) The two message kinds roll back by changing two messages in CAP-017 and their golden files. No book data holds a message. `IDENTIFIERS_DISAGREE` and the wider `null` condition roll back with ADR-0014's rules. A refused import writes nothing, so no book data holds either.

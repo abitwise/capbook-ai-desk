@@ -153,17 +153,17 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
 - [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 4/8)
+## Ready (WIP 2/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
-- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: BA/PM, since: 2026-12-01)
-- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: BA/PM, since: 2026-12-01)
 - [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w); start not before 2026-12-07T19:39Z  (owner: BA/PM, since: 2026-12-05)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 0/6)
+## Ready for Dev (WIP 2/6)
+- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: Orchestrator, since: 2026-12-06)
+- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: Orchestrator, since: 2026-12-06)
 
 ## In Development (WIP 0/3)
 

@@ -94,6 +94,8 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch81). Answers design items E
 
 Pointer (Architect/Design, subtask gf-arch85, 2026-12-01). ADR-0017 decision 9 (gf-arch85) defines one new warning, `WEIGHTS_UNAVAILABLE` (exit null, no `file`, `line` or `field`, two fixed messages). `compute` returns it, at exit 0, when V is not above 0 or a share leaves the ADR-0002 rule 5 share domain (gf-arch85). CAP-022 registers it, which adds 1 to the `test/core/codes.test.ts` count as a declared pin edit. ADR-0017 decision 2 (gf-arch85) adds the unvalued reason `FIGURE_OUT_OF_RANGE`. Like `PRICE_NEVER` and `FX_NEVER`, it is a value in `data`, not a registered code. No refusal is added and the table is unchanged. The text below is not edited.
 
+Amended 2026-12-06 (Architect/Design, subtask cap-017-arch, context `cap-017`). Answers System Analyst item A3 for CAP-017 (note 20261206T075149Z-system-analyst-observation-42969241): what "its usual data" in gf-arch22 item 4 means for a `NO_CHANGE` import dry run. One sub-bullet under item 4, "The dry run", marked "(cap-017-arch)". No new code. The import's other rulings (A1, A2, A4, A5) are in ADR-0014 and ADR-0007 (cap-017-arch).
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
@@ -499,6 +501,7 @@ It does not cover a book file the core has already ledgered and reads itself. Th
      - The command ends there. Group 6 does not run, so a `NO_CHANGE` inside a run gives no `VERDICT_REQUIRED`: there is no item to gate.
    - **The dry run.**
      - It returns its usual data (the bytes and id, or the diff and `data.head`) plus the `NO_CHANGE` warning, exit 0.
+       - (cap-017-arch) **`positions import`.** "Usual data" means the same keys as a passing dry run, `{head, id, positions, cash, diff}`. `head`, `positions` and `cash` hold their values. `id` and `diff` are `null`, with the keys present. These two describe the version the apply would write, and a `NO_CHANGE` apply writes none. The built bytes can still differ from the head, in `origin.file` (other raw bytes, same rows) and in the top-level `as_of`. So a non-empty diff would show changes that never happen, and an empty diff would not be the real difference. The `NO_CHANGE` warning carries the meaning. `policy set` and `instruments set` keep their id, because their built id or bytes equal the head's.
      - With `--run`, it is still a write in the order: it takes the lock, runs the scan, and `readonly` denies it. It records no proposal: no file under `runs/`, no manifest change, no ledger entry.
      - `data.proposal` is `null`, and so is `data.mapping_proposal` for an import (the ADR-0025 precedent for "nothing would be added").
      - The rule 7 `REVISION_LIMIT` check is not reached, because no new proposal would be written (ADR-0021 rule 7, "Re-record").
@@ -765,6 +768,7 @@ Reasons:
 - (gf-arch22) **Resolve an ambiguous id16 to the lowest `<NNNN>`.** Rejected. The read would silently pick one of two versions, which breaks the rule that the core never guesses.
 - (gf-arch22) **`NO_CHANGE` after the gate (group 6), so a run still needs a `PASS`.** Rejected. The gate checks what enters the book, and nothing does. It would cost a Compliance review of a no-op.
 - (gf-arch22) **Record a `NO_CHANGE` dry run's proposal under `--run`.** Rejected. That proposal is not what the apply would store, and the gate would review a no-op.
+- (cap-017-arch) **A `NO_CHANGE` import dry run returns the built id and `diffVersions(head, built)`.** Rejected. It names a version that is never written, and its diff can show `origin` and top-level `as_of` changes for a step that changes nothing.
 - (gf-arch25) **Policy-specific codes (`POLICY_INVALID`, `TARGETS_SUM_INVALID` and the like).** Rejected. The generic codes were named for reuse ("Generic names on purpose", above), and the remedy is the one `VALUE_INVALID` already gives. The message states the rule.
 - (gf-arch25) **`SLEEVE_UNKNOWN` for an instrument sleeve the policy lacks when no earlier policy had it (setup).** Rejected. ADR-0009 gives the policy side `SLEEVE_IN_USE`. Two codes for one check on one command would make the agent branch on history it cannot see.
 - (gf-arch53) **A new code for a directory the book check cannot search (for example `BOOK_UNREADABLE`).** Rejected. Every command would gain a code in its refusal docs, and its place and exit 2 would be `NOT_A_BOOK`'s. The errno in the message names the fault, as doctor's do. Also rejected: `INPUT_FILE_UNREADABLE`, which is a code for an argv input file, and the errno in `field`, which names a field of a file (ADR-0007).
@@ -847,6 +851,7 @@ Reasons:
   - **CAP-010:** the policy rows of the gf-arch22 case table, and the `NO_CHANGE` apply and dry run with and without `--run`. It registers `NO_CHANGE` if it is first.
   - **CAP-011:** the `instruments set` `NO_CHANGE` dry run with `--run`.
   - **CAP-017:** the import `NO_CHANGE` dry run with `--run`, with `data.proposal` and `data.mapping_proposal` both `null`.
+  - (cap-017-arch) **CAP-017:** the import `NO_CHANGE` dry run without `--run` gives `data.id: null` and `data.diff: null` with `head`, `positions` and `cash` present (SA gap G2). BA/PM adds the criterion; this ADR edits no ticket.
   - **CAP-015:** the `positions diff` rows of the case table. Also: an id16 shared by two crafted files with different bytes gives `REF_AMBIGUOUS` with both full ids. The same bytes under two names resolve. A changed byte in the parent gives `FILE_MODIFIED`.
   - **CAP-022, CAP-026 to CAP-030:** a broken head refuses with `FILE_MODIFIED` or `FILE_MISSING`. That includes a Desk Lead pack, whose head section is not required.
   - **CAP-046:** the `--since` reference codes, with `field: since`.
@@ -914,3 +919,5 @@ Codes are additive until M7. Renaming one before M7 means updating the registry,
 (gf-arch56) Removing the write check needs an amendment here, plus the CAP-092 tests and `docs/commands.md`. The refusal writes nothing, so no book data changes.
 
 (gf-arch81) The `prices set` codes, the pair form and the byte comparison change by an amendment here, plus the registry, `docs/commands.md` and the CAP-021 tests. The pair spelling becomes a published input once CAP-021 merges, and the stored `{base, quote}` form is ADR-0006's. Moving the comparison to decimal values must move adopt stage 7 in the same change (ADR-0011, gf-arch81). Removing the write check needs the owner (W1), and it lets `prices set` write a file its own read refuses. Each refusal writes nothing, so no book data changes.
+
+(cap-017-arch) Returning the built id and diff on a `NO_CHANGE` import dry run later is a change to `data` only, by an amendment here and new golden files. A dry run writes nothing, so no book data changes.

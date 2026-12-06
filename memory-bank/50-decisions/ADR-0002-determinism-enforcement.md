@@ -124,6 +124,8 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch85). This answers design it
 - One vector row pins the conversion of a string with more than 20 significant digits.
 - The edited text is marked "(gf-arch85)". It refuses no input that a writer accepts today, and no writer or reader changes. The unvalued reason and the warning are in ADR-0017 (gf-arch85), decisions 2 and 9.
 
+Amended 2026-12-06 (Architect/Design, subtask cap-022-arch). Answers System Analyst SA-Q71 part (ii) for CAP-022 (context `cap-022`, note 20261206T075314Z-system-analyst-observation-9c06eeba). Rule 5 "Not rounded", "Amounts and costs" gains one sub-bullet, marked "(cap-022-arch)": the M0 unlabelled-excess breach is judged on the displayed amount. The bucket rule and the warning are in ADR-0017 (cap-022-arch), decision 11. No `num.ts` function and no vector row changes.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.
@@ -886,6 +888,7 @@ A property test sits beside the table. For any finite double `x` with |x| < 1e21
   - **Coverage.** Valuation coverage (ADR-0017 decision 4) and exposure coverage (CAP-023) have no policy limit in M0. "Below 100%", the exclusion line and every gap listing are decided on the counts and the gap list, never on the rounded share. So 199999 valued of 200000 prints "100.00%" and still carries the exclusion line.
   - **Tolerances.** Validation and test tolerances are unchanged: targets summing to 1 within 1e-9 (ADR-0006), and CAP-022's "weights sum to 1 within 1e-9".
   - **Amounts and costs.** The unlabelled-excess breach applies in M0 only when `excess_must_be_labelled: true` is set explicitly. It is a test on an amount, not on a share, so it is unchanged, and the M1 cash-labels ADR owns it. ADR-0018 decision 6 is unchanged.
+    - (cap-022-arch) **The M0 excess test is on the displayed amount** (SA-Q71). `compute` raises it only when `formatAmount(excess)` is not `"0.00"`. Excess is never below 0 (ADR-0017 decision 11), so that means the amount rounds to at least 0.01. It does not go through `toBasisPoints`, because it is an amount, not a share. Measured (Node v26.12.1): floor 0.29, V 100 and cash 29 give an excess of 3.552713678800501e-15, displayed `"0.00"`, so no breach. This applies decision 1A to the one amount breach of M0, so the flag and the printed amount cannot disagree. The M1 cash-labels ADR still owns the labelled test.
   - **Cash floor.** In M0 the cash floor only sizes the permanent bucket, and no breach test uses it. A later floor breach would use this rule, with "breach when value < limit".
   - **Ages.** Ages are whole days and are not rounded.
 - **Worked examples (normative).** CAP-022 and CAP-023 hold these rows as tests. The values were measured on Node v26.12.1 on Linux on 2026-11-27 (gf-arch9). The policy values come from the proposed ADR-0027 preset, except row 7.

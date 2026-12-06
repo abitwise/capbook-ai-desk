@@ -50,6 +50,8 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch75). Answers the CAP-103 QE
 
 Amended 2026-12-01 (Architect/Design, subtask gf-arch81). Answers design items E1 and E2 of the CAP-021 Tech Lead plan (context `cap-tl-batch4`, note 20261201T134720Z-tech-lead-decision-7dd271de). One paragraph is added after "Prices and FX": the written form, the meaning of a rate, the sort keys and the bound. It is marked "(gf-arch81)". The codes and the write check are in ADR-0026 (gf-arch81), and the reader and the adopt comparison in ADR-0011 (gf-arch81). The write check narrows what `prices set` accepts, so its line is marked "owner decision pending, item W1" and is not built until the owner rules. (gf-arch82) The owner approved W1 on 2026-12-01 (note 2c547605), so it is built.
 
+Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The canonical JSON of the **price selection** in "Prices and FX", and so the `prices=` id, is fixed in ADR-0017 (cap-022-arch), decision 13: `{closes: [{instrument, date, close, currency, source}], fx: [{base, quote, date, rate, source}]}`, with only the held instruments that have a close and only the needed rates, built by one function. Which files are read is ADR-0017 decision 14. The text below is not edited.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.

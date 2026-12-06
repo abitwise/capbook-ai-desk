@@ -66,6 +66,8 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch81). Answers design items E
 - E5: a new paragraph, "Reading a prices file in a command", gives the reader, its schema and its fault rows. Stage 4 gains the FX pair form (E2).
 - Alternatives, Consequences and Rollback each gain entries.
 
+Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). Which `prices/` files `compute` reads with the reader of "Reading a prices file in a command" is in ADR-0017 (cap-022-arch), decision 14: every real-date file on or before the as-of, in ascending date order, with the first fault as the sole error; other names are not read and stay with the scan; a `prices/` that cannot be listed is one `FILE_MODIFIED`, `file: prices`. The text below is not edited.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
