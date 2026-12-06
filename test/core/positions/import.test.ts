@@ -4,7 +4,7 @@
 // read placed after the header stage (B6), the 200 cut and its unmapped
 // entries, the 64-code-point cut, the per-reason hints and map kinds, the draft,
 // expectHead, and AMBIGUOUS_ISIN over an out-of-band master. Synthetic data only.
-import { writeFileSync } from "node:fs";
+import { appendFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { InstrumentEntry } from "../../../src/core/instruments/master.js";
@@ -101,6 +101,29 @@ describe("resolveRows (ADR-0014, a row with more than one identifier)", () => {
     const twin = [e("P", "DUP", "SP"), e("Q", "DUP", "SQ")];
     const [r] = resolveRows([row({ isin: "DUP", symbol: "SP" })], twin);
     expect(r).toEqual({ ok: false, reason: "AMBIGUOUS_ISIN" });
+  });
+
+  it("a repeated id (an out-of-band master) gives AMBIGUOUS_ID by cell, isin and symbol; a unique id still maps (ADR-0014 step 2, cap-017-arch2)", () => {
+    const twin = [
+      e("D", "ISIN-D1", "SD1"),
+      { ...e("D", "ISIN-D2", "SD2"), currency: "USD" },
+      e("U", "ISIN-U", "SU"),
+    ];
+    const got = (ids: Partial<CsvRow>) => {
+      const [r] = resolveRows([row(ids)], twin);
+      return r?.ok === true ? r.entry.id : r?.reason;
+    };
+    expect(got({ instrument: "D" })).toBe("AMBIGUOUS_ID");
+    expect(got({ instrument: "D", isin: "ISIN-D1" })).toBe("AMBIGUOUS_ID");
+    expect(got({ isin: "ISIN-D1" })).toBe("AMBIGUOUS_ID");
+    expect(got({ isin: "ISIN-D2" })).toBe("AMBIGUOUS_ID");
+    expect(got({ symbol: "SD2" })).toBe("AMBIGUOUS_ID");
+    expect(got({ isin: "NEW", symbol: "SD1" })).toBe("AMBIGUOUS_ID");
+    expect(got({ instrument: "U" })).toBe("U");
+    expect(got({ isin: "ISIN-U", symbol: "SU" })).toBe("U");
+    const shared = [e("D", undefined, "SX"), e("D", undefined, "SX")];
+    const [r] = resolveRows([row({ symbol: "SX" })], shared);
+    expect(r).toEqual({ ok: false, reason: "AMBIGUOUS_SYMBOL" });
   });
 });
 
@@ -272,13 +295,13 @@ describe("hints, map kinds and the draft per reason", () => {
       "add the instrument with the add command, or bind the identifier to an instrument in the instrument master with the map command, then run the retry command",
     );
     expect(u?.map_command).toBe(
-      "capdesk positions import in.csv --account A --as-of 2026-11-27 --map 'isin:ZZ9X=<instrument-id>' --dry-run",
+      "capdesk positions import in.csv '--account=A' '--as-of=2026-11-27' '--map=isin:ZZ9X=<instrument-id>' --dry-run",
     );
   });
 
   it("NOT_IN_MASTER with a symbol only binds the symbol", () => {
     expect(one({ symbol: "NOSYM" }).u?.map_command).toContain(
-      "--map 'symbol:NOSYM=<instrument-id>'",
+      "'--map=symbol:NOSYM=<instrument-id>'",
     );
   });
 
@@ -302,6 +325,45 @@ describe("hints, map kinds and the draft per reason", () => {
       '- "id": null\n  "name": null\n  "type": null\n  "currency": "EUR"\n  "sleeve": null\n  "isin": "ZZ9X"\n  "symbol": "NOSYM"\n',
     );
     expect(parseBook(String(u?.instrument_draft)).ok).toBe(true);
+  });
+
+  // OUT_OF_BAND_PENDING comes from the CLI's scan, so the CLI half asserts it.
+  it("AMBIGUOUS_ID: map_command null, the fixed hint and an unchanged book", () => {
+    const root = importBook(MASTER);
+    const file = path.join(root, "instruments.yaml");
+    appendFileSync(
+      file,
+      "- id: ETF-ONE\n  name: n\n  type: etf\n  currency: USD\n  isin: ZZ0T9\n  symbol: ONEU\n",
+    );
+    const before = snapshot(root);
+    const r = dry(
+      root,
+      input(
+        csv(
+          pos("A", { instrument: "ETF-ONE" }),
+          pos("A", { isin: "ZZ0T9" }, "1", "1", "USD"),
+          pos("A", { symbol: "ONEU" }, "1", "1", "USD"),
+          pos("A", { isin: "ZZ0T2" }),
+        ),
+      ),
+    );
+    const unmapped = r.data.unmapped as Record<string, unknown>[];
+    expect(unmapped.map((u) => [u.line, u.reason, u.map_command])).toEqual([
+      [2, "AMBIGUOUS_ID", null],
+      [3, "AMBIGUOUS_ID", null],
+      [4, "AMBIGUOUS_ID", null],
+    ]);
+    expect(unmapped[0]?.add_command).toBe(
+      "capdesk instruments set .capdesk/scratch/instruments-add.yaml --dry-run",
+    );
+    expect(r.errors.map((x) => [x.code, x.line, x.hint])).toEqual(
+      [2, 3, 4].map((line) => [
+        "ROW_UNMAPPED",
+        line,
+        "the instrument master holds more than one entry with the id this row maps to; restore the instrument master from git and run the retry command",
+      ]),
+    );
+    expect(snapshot(root)).toEqual(before);
   });
 
   it("every ROW_UNMAPPED has field instrument", () => {

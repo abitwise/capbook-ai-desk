@@ -68,7 +68,8 @@ export type Reason =
   | "NOT_IN_MASTER"
   | "AMBIGUOUS_ISIN"
   | "AMBIGUOUS_SYMBOL"
-  | "IDENTIFIERS_DISAGREE";
+  | "IDENTIFIERS_DISAGREE"
+  | "AMBIGUOUS_ID";
 
 export type Resolution =
   { ok: true; entry: InstrumentEntry } | { ok: false; reason: Reason };
@@ -81,6 +82,9 @@ const HINT_NOT_IN_MASTER =
   "add the instrument with the add command, or bind the identifier to an instrument in the instrument master with the map command, then run the retry command";
 const HINT_AMBIGUOUS =
   "the identifier matches more than one instrument in the instrument master; bind it to one with the map command, then run the retry command";
+
+const HINT_AMBIGUOUS_ID =
+  "the instrument master holds more than one entry with the id this row maps to; restore the instrument master from git and run the retry command";
 
 const ADD_COMMAND = joinCommand([
   "capdesk",
@@ -131,6 +135,9 @@ export function resolveRows(
     let decided: InstrumentEntry;
     let by: keyof typeof found;
     if (found.instrument !== undefined) {
+      // ADR-0014 step 2 (cap-017-arch2): a repeated id is never a silent pick.
+      if (found.instrument.length > 1)
+        return { ok: false, reason: "AMBIGUOUS_ID" };
       const [one] = found.instrument;
       if (one === undefined) return { ok: false, reason: "NOT_IN_MASTER" };
       [decided, by] = [one, "instrument"];
@@ -144,6 +151,9 @@ export function resolveRows(
       return { ok: false, reason: "AMBIGUOUS_SYMBOL" };
     } else {
       [decided, by] = [found.symbol[0] as InstrumentEntry, "symbol"];
+    }
+    if (master.id(decided.id).length > 1) {
+      return { ok: false, reason: "AMBIGUOUS_ID" };
     }
     for (const key of ["instrument", "isin", "symbol"] as const) {
       const candidates = found[key];
@@ -163,7 +173,11 @@ export function resolveRows(
 
 /** The `--map` kind of an unmapped row, or null when it has none (ADR-0007 cap-017-arch). */
 function mapKind(row: CsvRow, reason: Reason): "isin" | "symbol" | null {
-  if (row.instrument !== undefined || reason === "IDENTIFIERS_DISAGREE") {
+  if (
+    row.instrument !== undefined ||
+    reason === "IDENTIFIERS_DISAGREE" ||
+    reason === "AMBIGUOUS_ID"
+  ) {
     return null;
   }
   if (reason === "AMBIGUOUS_ISIN") return "isin";
@@ -172,23 +186,27 @@ function mapKind(row: CsvRow, reason: Reason): "isin" | "symbol" | null {
 }
 
 function hintFor(row: CsvRow, reason: Reason): string {
+  if (reason === "AMBIGUOUS_ID") return HINT_AMBIGUOUS_ID;
   if (reason === "IDENTIFIERS_DISAGREE") return HINT_DISAGREE;
   if (row.instrument !== undefined) return HINT_CELL;
   return reason === "NOT_IN_MASTER" ? HINT_NOT_IN_MASTER : HINT_AMBIGUOUS;
 }
 
-/** The exact import arguments, before `--dry-run` (Tech Lead plan, CAP-122 joinCommand). */
+/**
+ * The exact import arguments, before `--dry-run` (ADR-0007 Output, cap-017-arch2):
+ * each valued option is one `--<flag>=<value>` argument and a file that starts
+ * with `-` gets `./`, so a dash-leading value is never parsed as an option and
+ * flags a caller adds to the end still parse as flags. Quoted by joinCommand.
+ */
 function importArgs(input: ImportInput): string[] {
   return [
     "capdesk",
     "positions",
     "import",
-    input.given,
-    "--account",
-    input.account,
-    ...(input.source === undefined ? [] : ["--source", input.source]),
-    "--as-of",
-    input.asOf,
+    input.given.startsWith("-") ? `./${input.given}` : input.given,
+    `--account=${input.account}`,
+    ...(input.source === undefined ? [] : [`--source=${input.source}`]),
+    `--as-of=${input.asOf}`,
   ];
 }
 
@@ -234,8 +252,7 @@ function unmappedEntry(
         ? null
         : joinCommand([
             ...importArgs(input),
-            "--map",
-            `${kind}:${value}=<instrument-id>`,
+            `--map=${kind}:${value}=<instrument-id>`,
             "--dry-run",
           ]),
   };

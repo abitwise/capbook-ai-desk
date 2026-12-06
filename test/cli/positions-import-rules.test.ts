@@ -2,7 +2,12 @@
 // criteria 31 to 35, the 0-byte file, the B5 warning order and the B7 `field`
 // values (Tech Lead plan f5ca42ca). Every refusal asserts the NFR-10 compare.
 // Every run passes --as-of (NFR-01). Synthetic data only.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../../src/core/book/ledger.js";
@@ -233,7 +238,62 @@ describe("criterion 32: rows with more than one identifier", () => {
     expect(unmapped[0]?.reason).toBe(outcome);
     expect(typeof unmapped[0]?.add_command).toBe("string");
     if (kind === null) expect(unmapped[0]?.map_command).toBeNull();
-    else expect(unmapped[0]?.map_command).toContain(`--map '${kind}:`);
+    else expect(unmapped[0]?.map_command).toContain(`'--map=${kind}:`);
+  });
+});
+
+describe("G-2: a repeated master id (ADR-0014 step 2, cap-017-arch2)", () => {
+  const HINT_ID =
+    "the instrument master holds more than one entry with the id this row maps to; restore the instrument master from git and run the retry command";
+
+  /** The default master plus an unledgered second ETF-WORLD entry in USD. */
+  function twinBook() {
+    const root = importBook();
+    appendFileSync(
+      path.join(root, "instruments.yaml"),
+      "- id: ETF-WORLD\n  name: Twin\n  type: etf\n  currency: USD\n  isin: ZZ0TEST00094\n  symbol: WRLDU\n",
+    );
+    return root;
+  }
+
+  it.each([
+    ["the instrument cell", { instrument: "ETF-WORLD" }, "EUR"],
+    ["the isin", { isin: "ZZ0TEST00094" }, "USD"],
+    ["the symbol", { symbol: "WRLDU" }, "USD"],
+  ])(
+    "by %s: ROW_UNMAPPED AMBIGUOUS_ID, map_command null, the fixed hint, OUT_OF_BAND_PENDING, book unchanged",
+    async (_, ids, currency) => {
+      const root = twinBook();
+      const body = await refused(root, () =>
+        dryRun(root, csv(pos("A", ids, "1", "1.00", currency))),
+      );
+      expect(body.errors.map((e) => [e.code, e.line, e.hint])).toEqual([
+        ["ROW_UNMAPPED", 2, HINT_ID],
+      ]);
+      const [u] = body.data.unmapped as Record<string, unknown>[];
+      expect(u?.reason).toBe("AMBIGUOUS_ID");
+      expect(u?.map_command).toBeNull();
+      expect(typeof u?.add_command).toBe("string");
+      expect(body.warnings.map((w) => w.code)).toContain("OUT_OF_BAND_PENDING");
+    },
+  );
+
+  it("a row on a unique id in the same book still maps; the apply is refused by the scan before the row check", async () => {
+    const root = twinBook();
+    const file = csv(pos("A", { isin: "ZZ0TEST00029" }));
+    const before = state(root);
+    const d = await dryRun(root, file);
+    expect(d.code).toBe(0);
+    expect(d.body.errors).toEqual([]);
+    expect(d.body.warnings.map((w) => w.code)).toContain("OUT_OF_BAND_PENDING");
+    expect(state(root)).toEqual(before);
+    const a = await refused(root, () =>
+      apply(root, csv(pos("A", { instrument: "ETF-WORLD" }))),
+    );
+    expect(a.errors.length).toBeGreaterThan(0);
+    expect(a.errors.map((e) => e.code)).not.toContain("ROW_UNMAPPED");
+    expect(a.data).not.toHaveProperty("unmapped");
+    expect(a.warnings.map((w) => w.code)).toContain("OUT_OF_BAND_PENDING");
   });
 });
 
@@ -391,7 +451,7 @@ describe("the 0-byte file", () => {
       errors_total: 1,
       unmapped: [],
       retry_command:
-        "capdesk positions import import.csv --account A --as-of 2026-11-27 --dry-run",
+        "capdesk positions import import.csv '--account=A' '--as-of=2026-11-27' --dry-run",
     });
   });
 });

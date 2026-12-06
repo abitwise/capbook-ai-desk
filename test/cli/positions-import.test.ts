@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { run } from "../../src/cli/main.js";
 import { readLedger } from "../../src/core/book/ledger.js";
 import { inEscapeSet } from "../../src/core/model/escape.js";
 import { parseBook } from "../../src/core/model/yaml.js";
@@ -23,6 +24,7 @@ import {
   importArgv,
   importBook,
   inputFile,
+  ioAt,
   MASTER,
   pos,
   runIn,
@@ -85,7 +87,7 @@ describe("criteria 1 and 2: one unmapped row, apply and dry run", () => {
       reason: "NOT_IN_MASTER",
       instrument_draft: expect.any(String) as string,
       add_command: ADD,
-      map_command: `capdesk positions import import.csv --account A --as-of ${AS_OF} --map 'isin:${UNKNOWN_ISIN}=<instrument-id>' --dry-run`,
+      map_command: `capdesk positions import import.csv '--account=A' '--as-of=${AS_OF}' '--map=isin:${UNKNOWN_ISIN}=<instrument-id>' --dry-run`,
     });
     const draft = draftOf(u ?? {});
     expect(draft).toEqual({
@@ -102,7 +104,7 @@ describe("criteria 1 and 2: one unmapped row, apply and dry run", () => {
       ],
     });
     expect(body.data.retry_command).toBe(
-      `capdesk positions import import.csv --account A --as-of ${AS_OF} --dry-run`,
+      `capdesk positions import import.csv '--account=A' '--as-of=${AS_OF}' --dry-run`,
     );
     expect(body.data.errors_total).toBe(1);
   });
@@ -356,7 +358,7 @@ describe("criterion 8: AMBIGUOUS_SYMBOL", () => {
     );
     const [u] = body.data.unmapped as Record<string, unknown>[];
     expect(u?.reason).toBe("AMBIGUOUS_SYMBOL");
-    expect(u?.map_command).toContain("--map 'symbol:TWIN=<instrument-id>'");
+    expect(u?.map_command).toContain("'--map=symbol:TWIN=<instrument-id>'");
   });
 });
 
@@ -625,18 +627,16 @@ describe("criterion 23: POSIX quoting, CLI half", () => {
     const data = first.body?.data as Record<string, unknown>;
     const [u] = data.unmapped as Record<string, string>[];
     const retry = String(data.retry_command);
-    expect(retry).toContain("--account 'A 1'");
+    expect(retry).toContain("'--account=A 1'");
     expect(u?.map_command).toContain(
-      `'symbol:a'\\''b $(id);~x${RLO}=<instrument-id>'`,
+      `'--map=symbol:a'\\''b $(id);~x${RLO}=<instrument-id>'`,
     );
     const base = [
       "positions",
       "import",
       NAME,
-      "--account",
-      "A 1",
-      "--as-of",
-      AS_OF,
+      "--account=A 1",
+      `--as-of=${AS_OF}`,
     ];
     expect(shellArgs(retry)).toEqual([...base, "--dry-run"]);
     expect(shellArgs(String(u?.add_command))).toEqual([
@@ -647,8 +647,7 @@ describe("criterion 23: POSIX quoting, CLI half", () => {
     ]);
     expect(shellArgs(String(u?.map_command))).toEqual([
       ...base,
-      "--map",
-      `symbol:${SYMBOL}=<instrument-id>`,
+      `--map=symbol:${SYMBOL}=<instrument-id>`,
       "--dry-run",
     ]);
     const second = await runIn(f.cwd, argv);
@@ -672,6 +671,83 @@ describe("criterion 23: POSIX quoting, CLI half", () => {
     expect(r.stderr).toContain(`  add: ${ADD}\n`);
     expect(r.stderr).toMatch(/^ {2}retry: capdesk positions import /m);
   });
+
+  // G-1 (ADR-0007 Output, cap-017-arch2): `--<flag>=<value>` and `./` before a
+  // dash-leading file, so the command round-trips with flags added to the end.
+  /** The core's argv for `command` through /bin/sh, plus `--book` and `--json`. */
+  const viaShell = (command: string, root: string) => [
+    ...shellArgs(command),
+    "--book",
+    root,
+    "--json",
+  ];
+  const outcome = (body: Envelope) => ({
+    errors: body.errors.map((x) => `${x.code} ${x.line} ${x.field}`),
+    reasons: (body.data.unmapped as { reason: string }[]).map((u) => u.reason),
+  });
+
+  it.each([
+    ["account -A", "-A", "import.csv"],
+    ["account --dry-run", "--dry-run", "import.csv"],
+    ["file -f.csv", "A", "-f.csv"],
+    ["file --", "A", "--"],
+  ])(
+    "%s: the retry command run through /bin/sh runs the same import, twice, with no double ./",
+    async (_, account, name) => {
+      const root = importBook();
+      const f = inputFile(
+        csv(
+          pos(account, { isin: UNKNOWN_ISIN }),
+          pos(account, { symbol: "WRLD" }),
+        ),
+        name,
+      );
+      const argv = [
+        "positions",
+        "import",
+        `--account=${account}`,
+        `--as-of=${AS_OF}`,
+        "--book",
+        root,
+        "--dry-run",
+        "--json",
+        "--",
+        name,
+      ];
+      const before = state(root);
+      const first = await run(argv, ioAt(f.cwd));
+      const one = JSON.parse(first.stdout) as Envelope;
+      expect(first.code).toBe(2);
+      expect(outcome(one).reasons).toEqual(["NOT_IN_MASTER"]);
+      const retry = String(one.data.retry_command);
+      const file = name.startsWith("-") ? `./${name}` : name;
+      expect(shellArgs(retry)).toEqual([
+        "positions",
+        "import",
+        file,
+        `--account=${account}`,
+        `--as-of=${AS_OF}`,
+        "--dry-run",
+      ]);
+      const second = await run(viaShell(retry, root), ioAt(f.cwd));
+      const two = JSON.parse(second.stdout) as Envelope;
+      expect(second.code).toBe(2);
+      expect(outcome(two)).toEqual(outcome(one));
+      expect(two.errors[0]?.file).toBe(file);
+      expect(two.data.retry_command).toBe(retry);
+      const [u] = two.data.unmapped as Record<string, string>[];
+      expect(shellArgs(String(u?.map_command))).toEqual([
+        "positions",
+        "import",
+        file,
+        `--account=${account}`,
+        `--as-of=${AS_OF}`,
+        `--map=isin:${UNKNOWN_ISIN}=<instrument-id>`,
+        "--dry-run",
+      ]);
+      expect(state(root)).toEqual(before);
+    },
+  );
 });
 
 describe("criterion 24: YAML escaping of the account id", () => {
@@ -841,7 +917,7 @@ describe("criterion 26: origin carries no free text (Compliance C5)", () => {
       "broker-x",
     );
     expect(bad.body.data.retry_command).toBe(
-      `capdesk positions import import.csv --account A --source broker-x --as-of ${AS_OF} --dry-run`,
+      `capdesk positions import import.csv '--account=A' '--source=broker-x' '--as-of=${AS_OF}' --dry-run`,
     );
   });
 });
