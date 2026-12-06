@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-05 by QE/E2E
+_Updated: 2026-12-06 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -171,10 +171,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: UAT Planner, since: 2026-12-05)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 1/4)
+- [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: UAT Planner, since: 2026-12-06)
 
 ## Ready to Release (WIP 0/4)
 
