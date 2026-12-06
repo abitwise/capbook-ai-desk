@@ -25,3 +25,4 @@
 {"id":"20261206T115933Z-qe-e2e-observation-ec801afb","kind":"observation","by":"qe-e2e","at":"2026-12-06T11:59:33.469Z","verified_by":"","confidence":"high","refs":["CAP-022","NFR-15","20261206T101937Z-tech-lead-decision-4b30db7f"],"supersedes":null}
 {"id":"20261206T115933Z-qe-e2e-observation-ca46c105","kind":"observation","by":"qe-e2e","at":"2026-12-06T11:59:33.531Z","verified_by":"","confidence":"high","refs":["CAP-022","FEAT-004","FR-04"],"supersedes":null}
 {"id":"20261206T115933Z-qe-e2e-claim-31bad0dc","kind":"claim","by":"qe-e2e","at":"2026-12-06T11:59:33.574Z","verified_by":"","confidence":"UNKNOWN - verify","refs":["CAP-022","FEAT-004"],"supersedes":null}
+{"id":"20261206T192559Z-orchestrator-decision-2c0653d2","kind":"decision","by":"orchestrator","at":"2026-12-06T19:25:59.228Z","verified_by":"","confidence":"high","refs":["CAP-022","20261206T115933Z-qe-e2e-claim-31bad0dc","20261206T115933Z-qe-e2e-claim-7f0096c9"],"supersedes":null}
