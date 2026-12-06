@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-022-r3 | grugops-software-engineer-mid | grugops-software-engineer-mid | mid | 2026-12-06T23:11:11.381Z |
+| cap-022-qe3 | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-06T23:56:21.473Z |

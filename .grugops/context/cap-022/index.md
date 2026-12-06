@@ -56,3 +56,5 @@
 | 2026-12-06T22:24:52.917Z | decision | orchestrator | high |  | # cap-022-ba5 brief: fold the R-022-2 fix plan into CAP-022 |
 | 2026-12-06T22:27:03.170Z | decision | ba-pm | high |  | # cap-022-ba5: R-022-2 fix plan folded into CAP-022 |
 | 2026-12-06T23:11:11.318Z | decision | orchestrator | high |  | # cap-022-r3 brief: R-022-2 fix round (mid) |
+| 2026-12-06T23:55:47.968Z | claim | software-engineer | high |  | # cap-022-r3 done: R-022-2 fix (T1), criterion 33 test (T2), merge of local main (T3), gate green |
+| 2026-12-06T23:56:21.419Z | decision | orchestrator | high |  | # cap-022-qe3 brief: QE of the R-022-2 fix round at 5636c17e |
