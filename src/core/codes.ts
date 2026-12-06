@@ -95,6 +95,18 @@ export const CODES = {
   // ADR-0011 gf-arch53 (PRICE_CONFLICT).
   DECIMAL_INVALID: usage,
   PRICE_CONFLICT: usage,
+  // positions import (CAP-017): the six CSV_* and COLUMN_* codes (ADR-0026
+  // gf-arch13), HEAD_MOVED (ADR-0014), ROW_UNMAPPED (ADR-0007) and the warning
+  // CASH_NEGATIVE (ADR-0018, ADR-0026 "Sign of imported figures").
+  CSV_ENCODING_UNSUPPORTED: usage,
+  CSV_SEPARATOR_UNSUPPORTED: usage,
+  CSV_MALFORMED: usage,
+  COLUMN_MISSING: usage,
+  COLUMN_UNKNOWN: usage,
+  COLUMN_DUPLICATE: usage,
+  HEAD_MOVED: usage,
+  ROW_UNMAPPED: usage,
+  CASH_NEGATIVE: { kind: "warning", exit: null },
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

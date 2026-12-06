@@ -118,7 +118,12 @@ const FLAG_VALUE: Record<string, string> = {
   currency: "EUR",
 };
 
-/** argv for a spec: its words, `--<flag> <valid value>` per required flag, `x` per required positional. */
+/** Flags a command requires on some forms only (CAP-017: --expect-head on the positions import apply). */
+const FORM_FLAGS: Record<string, string[]> = {
+  "positions import": ["--expect-head", "none"],
+};
+
+/** argv for a spec: its words, `--<flag> <valid value>` per required flag, its form flags, `x` per required positional. */
 function argvFor(spec: CommandSpec, book: string): string[] {
   return [
     ...spec.name.split(" "),
@@ -126,6 +131,7 @@ function argvFor(spec: CommandSpec, book: string): string[] {
       `--${f}`,
       FLAG_VALUE[f] ?? "x",
     ]),
+    ...(FORM_FLAGS[spec.name] ?? []),
     ...Array<string>(spec.positionals.min).fill("x"),
     "--book",
     book,
@@ -178,6 +184,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["policy set", true, [true, false]],
       ["instruments set", true, [true, false]],
       ["prices set", true, true],
+      ["positions import", true, [true, false]],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
@@ -226,6 +233,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       "policy set",
       "instruments set",
       "prices set",
+      "positions import",
       "test write",
     ]);
     for (const spec of mutates) {

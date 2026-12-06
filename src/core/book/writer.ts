@@ -71,6 +71,12 @@ export interface WriteContext {
     /** The items the change set approves; sorted by the writer. */
     items(changes: ChangeSet): ApprovalItem[];
   };
+  /**
+   * Group 3 (ADR-0026 gf-arch13, ADR-0014): the head check of a command that
+   * binds its apply to a head (`--expect-head`). Runs under the lock, after the
+   * config check and before the approval check; its errors refuse the write.
+   */
+  headCheck?(): Errors | undefined;
 }
 
 export type WriteResult =
@@ -361,6 +367,9 @@ function onLocked<R>(
     if (!read.result.ok) {
       return { ok: false, errors: read.result.errors, warnings };
     }
+    // Group 3: the head check, before the approval (HEAD_MOVED beats APPROVAL_REQUIRED).
+    const moved = ctx.headCheck?.();
+    if (moved !== undefined) return { ok: false, errors: moved, warnings };
     // Group 4 (ADR-0026 gf-arch13): the approval check, before the build. It
     // sits here so every writer on this path runs it (Security/NFR M1).
     let instruction: string | undefined;
