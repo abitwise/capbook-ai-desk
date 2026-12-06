@@ -1,5 +1,5 @@
 # Architecture
-_Updated: 2026-11-27 by greenfield-mapper; ADR pointers by architect-design_
+_Updated: 2026-12-06 by architect-design (gf-arch87: tech context, module status, ADR-0029); first written 2026-11-27 by greenfield-mapper_
 
 <!--
   FORMAT — read before you fill this in. (clear voice; this is a technical file, not a role prompt.)
@@ -19,14 +19,21 @@ no database, no UI, no network except the optional price provider and notifier.
 
 ## Key components
 
-- `src/core/model` — pure policy maths, compute, solvers, signal rules, screen; "as of" is an argument.
-- `src/core/book` — the one guarded writer of the book: capability profile check, hash-chained ledger, git auto-commit, `doctor`.
-- `src/core/context` — deterministic per-role context packs (standing / situation / memory) within a budget.
-- `src/core/artifacts` — `render` computed blocks, `artifact submit`, `verify`.
-- `src/core/codes.ts`, `src/core/result.ts` — the shared result contract (error-code registry, result object); leaf modules every core module and the CLI import (ADR-0007, gf-arch8).
-- `src/cli` — thin `capdesk` CLI; the only place that reads clock, env and argv; exit codes 0/1/2/10.
-- `src/adapters` — generates per-harness files from `kit/` (Claude Code and Antigravity CLI first).
-- `kit/` — charter, role files, workflow skills, templates, presets. `examples/book/` — synthetic fixture and demo.
+Status is against `main` at `43bc461` (2026-12-06). "Built" means the module exists, not that it is complete.
+
+- `src/core/model` — planned: pure policy maths, compute, solvers, signal rules, screen; "as of" is an argument. Built: the shared primitives only (exact decimals, dates, canonical form, hashing, YAML parse, ordering, escaping). Maths, solvers, signals and screen are not built.
+- `src/core/compute` — `compute [--as-of]`, a read that computes the figures (ADR-0017). Not on main: only on the CAP-022 candidate (`c0900a9`).
+- `src/core/book` — built. The one guarded writer of the book: capability profile check, hash-chained ledger, git auto-commit, `adopt`, `doctor` (ADR-0004, ADR-0011).
+- `src/core/policy` — built. Policy schema 1, its check and the `policy` commands (ADR-0006, ADR-0017).
+- `src/core/positions` — built. Positions versions, CSV reader, diff and `positions add` (ADR-0018). `positions import` is on the CAP-017 candidate (`8c06b40`) only.
+- `src/core/prices` — built. Manual prices and FX rates, `prices set` (ADR-0015).
+- `src/core/instruments` — built. The instrument master and `instruments set` (ADR-0009).
+- `src/core/codes.ts`, `src/core/result.ts` — built. The shared result contract (error-code registry, result object); leaf modules every core module and the CLI import (ADR-0007, gf-arch8).
+- `src/cli` — built. Thin `capdesk` CLI; the only place that reads clock, env and argv; exit codes 0/1/2/10.
+- `src/core/context` — not started. Deterministic per-role context packs (standing / situation / memory) within a budget (ADR-0008).
+- `src/core/artifacts` — not started. `render` computed blocks, `artifact submit`, `verify` (ADR-0003, ADR-0022, ADR-0023).
+- `src/adapters` — not started. Generates per-harness files from `kit/` (Claude Code and Antigravity CLI first; ADR-0005).
+- `kit/` — partly built: charter, role files and presets exist; workflow skills and templates do not. `examples/book/` — synthetic fixture, built.
 
 Layout and slice order: `greenfield-plan.md` §4–§7.
 
@@ -41,11 +48,16 @@ Layout and slice order: `greenfield-plan.md` §4–§7.
 
 ## Tech context
 
-TypeScript on Node.js 22+ (design §18 call 2). `default_stack` web items (Fastify, Vue,
+TypeScript (ESM, `tsc` build, no bundler) on Node `>=24.11.0`, the Node 24 LTS floor; later LTS
+lines are supported (ADR-0016). Toolchain, pins and the licence-allowlist gate: ADR-0001 as
+amended; npm with a committed lockfile, vitest, ESLint, Prettier, and only `yaml` and `zod` at
+runtime (§16, NFR-09). CI is GitHub Actions; routine runs use Node 26.x on Ubuntu and macOS only,
+and Node 24 checks run on demand (CAP-125, ADR-0016). Platforms: Linux and macOS, Windows through
+WSL 2 (ADR-0016, NFR-13). Dependency hygiene: the fail-fast CI `audit` step, remediation windows
+and a 7-day minimum release age in `.npmrc` (ADR-0029). `default_stack` web items (Fastify, Vue,
 PostgreSQL, Playwright, Docker, Kubernetes) are overridden by the design; the per-item record is
-in `greenfield-plan.md` §3. Permissively licensed dependencies only, few at runtime (§16,
-NFR-09). Tooling (npm, tsc, vitest, ESLint/Prettier, `yaml`, `zod`) is proposed, pending the
-toolchain ADR. Open structural items for ADRs: `greenfield-plan.md` §8 (O-1…O-15).
+in `greenfield-plan.md` §3. Open structural items: `greenfield-plan.md` §8; ADRs below close O-1
+(M0 part), O-2 and O-11 to O-14.
 
 ## Decisions (ADRs)
 
@@ -67,7 +79,10 @@ a run blocked by an out-of-band edit, and `ledger adopt` during a run, ADR-0025 
 proposals and approval items, and Compliance subjects from the same run only, ADR-0026 codes for the
 remaining M0 refusals; ADR-0018 amended (trade-batch `AS_OF_BEFORE_HEAD` per touched account) and
 ADR-0002 amended (the `Math` ban as a class, `**` banned in `src/core/model`, lint ignores `tools/grugops/`).
-Subtask gf-arch8: ADR-0027 M0 passive-core preset (proposed, awaiting owner approval); ADR-0018 average cost
+Subtask gf-arch8: ADR-0027 M0 passive-core preset (owner-approved 2026-11-27); ADR-0018 average cost
 on partial sells; ADR-0017 stale reading confirmed and cash rows in the `cash` sleeve; ADR-0008 Compliance
 budget 32 KiB; ADR-0007 CLI usage codes and contract modules; ADR-0026 refusal order and head-refusing builders.
+Subtask gf-arch71: ADR-0028 kit role-file front-matter keys and charter cap. Subtasks gf-arch83/84:
+ADR-0029 dependency remediation windows, the CI audit step and a 7-day minimum release age (accepted
+2026-12-01). CAP-125 (2026-12-04): ADR-0016 matrix cut to Node 26.x on Ubuntu and macOS.
 NFRs: `plans/nfr-catalog.md`.

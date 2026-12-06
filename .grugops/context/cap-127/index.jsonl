@@ -1,0 +1,2 @@
+{"id":"20261205T222915Z-software-engineer-observation-bf9cc914","kind":"observation","by":"software-engineer","at":"2026-12-05T22:29:15.184Z","verified_by":"","confidence":"high","refs":["CAP-127","20261205T215953Z-tech-lead-decision-46899b7c","ADR-0016","CAP-109"],"supersedes":null}
+{"id":"20261205T223152Z-qe-e2e-observation-55f7a010","kind":"observation","by":"qe-e2e","at":"2026-12-05T22:31:52.465Z","verified_by":"","confidence":"high","refs":["CAP-127","UAT-CAP-127","20261205T222915Z-software-engineer-observation-bf9cc914","ADR-0016","CAP-109"],"supersedes":null}

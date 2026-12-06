@@ -8,6 +8,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8). Rule 2's order gains tw
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch10). In rule 2's order the config check (`CONFIG_INVALID`, ADR-0020) is the first check of step 3, after the step 2a scan (ADR-0026, gf-arch10, SA-Q44). So with an invalid config edit pending and a run left open, `run start` reports `OUT_OF_BAND_PENDING` first, as rule 2 already says.
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch71). Rule 5's third step said "ask the owner to revert or adopt". That predates ADR-0011 gf-arch58, under which a hint names adopt only where adopt can take the finding, and gf-arch64 and gf-arch67, which add hints whose remedy is neither revert nor adopt. The step now follows each finding's quoted hint. Rule 3 already said "where its class allows it". One Consequences line follows. Both are marked "(gf-arch71)". This is within the rules. It changes kit prose only (CAP-034, FEAT-007): no code, exit or check order changes. It answers the BA/PM observation in context `gf-plan73` (note 20261130T161821Z-ba-pm-decision-9327bdc7).
+
 ## Context
 
 ADR-0011 lists `context` among the read commands, which warn on a blocking out-of-band finding and still answer. ADR-0008 makes `context … --run <id>` write the pack to `runs/<id>/packs/<role>.md` and add it to the manifest. That is a ledgered change set through the guarded writer. ADR-0021 states that a dry run given `--run` is a write. `context --run` has no matching statement (SA-Q33).
@@ -41,7 +43,13 @@ Once the scan is clean, the same run continues from the step that was refused. R
 **5. Kit rule (Desk Lead).** On `OUT_OF_BAND_PENDING` mid-run:
 - stop the workflow;
 - quote each finding's code and file and the hint from `errors[]`;
-- ask the owner to revert or adopt. An adopt needs the owner's own words as the approval;
+- ~~ask the owner to revert or adopt. An adopt needs the owner's own words as the approval;~~ (gf-arch71) ask the owner to take the remedy that each finding's quoted hint names:
+  - A finding is an `errors[]` entry with its own code, `file` and hint. The one summary `OUT_OF_BAND_PENDING` entry in `warnings[]` has no `file`, and its general hint lists every remedy (ADR-0011 gf-arch58, "The step 2a warning"). It is never the basis for an offer.
+  - Offer `ledger adopt` only for a finding whose hint offers it as a remedy. Under ADR-0011 gf-arch58, a fixed hint does that only where adopt can accept that finding at that path. Among the per-finding hints of the gf-arch58, gf-arch64 and gf-arch67 texts, those are exactly the hints that contain `capdesk ledger adopt`. A hint that says adopt cannot record the file (`ledger adopt cannot record ...`) is not an offer.
+  - An adopt needs the owner's own words as the approval (ADR-0012).
+  - For every other finding, offer only the remedy its hint names. Examples: restore the file from git, move it out of the book, make it a readable regular file and run `capdesk doctor` again (gf-arch67 H1), or, for `CHAIN_BROKEN`, the ledger remedy its hint names.
+  - Never offer a remedy the hint does not name.
+  - The owner takes a file remedy by hand. The Desk Lead never edits, restores, moves or deletes a book file itself;
 - resume the same run at the refused step once the scan is clean.
 
 If the session ends first, the run stays open. The next session sees `OUT_OF_BAND_PENDING`, then `RUN_OPEN` (rule 2), and the Desk Lead reports the abandoned run as ADR-0013 requires.
@@ -56,7 +64,7 @@ If the session ends first, the run stays open. The next session sees `OUT_OF_BAN
 ## Consequences
 
 - No M0 command that writes the ledger skips the step 2a scan, except the three ADR-0011 exemptions (`init`, `adapter generate`, `ledger adopt`).
-- An owner edit made mid-run costs one revert or one adopt, and then the same run goes on.
+- An owner edit made mid-run costs one revert or one adopt, and then the same run goes on. (gf-arch71) More exactly, it costs the one remedy each finding's hint names (rule 5). That may also be moving a new file out of the book, or making a file readable again.
 - NFR-03 is unaffected: packs are still recorded with `--run`, only never on top of a pending edit.
 - Tickets: CAP-026 (`context --run` through the guarded writer), CAP-009 (adopt with an open run, `run: null`), CAP-012 (rule 5 exemption for adopt), CAP-024 and CAP-025 (refusal order at `run start`; finish and abandon refused while blocked).
 - Tests needed:

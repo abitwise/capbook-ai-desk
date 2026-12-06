@@ -19,6 +19,10 @@ Amended 2026-11-27 (subtask gf-arch6) by ADR-0025.
 
 Amended 2026-11-28 (Architect/Design, subtask gf-arch20). Answers open point 2 of the CAP-012 Tech Lead plan (context `cap-012`, note 20261128T213416Z-tech-lead-decision-159ffbaa). "The instruction must be non-empty UTF-8" gets a code and a test. An approval that is empty, holds only whitespace, or comes from an `--approval-file` that is not valid UTF-8 is no approval, so it is refused with `APPROVAL_REQUIRED`. A new section, "What counts as an instruction", holds the rule. The edits are marked "(gf-arch20)". No new code. The same pass places `APPROVAL_NOT_APPLICABLE` in step 1 of the refusal order (ADR-0026, gf-arch20) and refuses two approvals on one command with `FLAG_NOT_APPLICABLE` (ADR-0007, gf-arch20).
 
+Amended 2026-11-28 (Architect/Design, subtask gf-arch22). Answers the ADR-0012 half of System Analyst SA-C10-3 (context `cap-010`, note 20261128T224848Z-system-analyst-observation-2557a825). A `policy set` that moves the head back to a stored version writes no file under `policy/` (ADR-0006, gf-arch22). "Checking it" now keys on `policy.yaml` too, so that entry cannot escape the replay check. The edit is marked "(gf-arch22)". No new code.
+
+Amended 2026-11-30 (Architect/Design, subtask gf-arch67). Rules CAP-097 Security/NFR R-S5 (context `cap-097`, note 20261130T115357Z-security-nfr-decision-a406d14a; QE G4, note 20261130T114432Z-qe-e2e-decision-d000e758): an adopt approval is not tied to the bytes the owner reviewed. **Accepted as is for M0, with no ticket.** No expected-sha flag is added, and doctor does not show a sha. Consequences and Alternatives gain lines marked "(gf-arch67)". This is within the rules: it is the residual this ADR already accepts (an approval is a declaration). An expected-sha flag stays a proposal the owner may ask for.
+
 ## Context
 
 The System Analyst set the behaviour rules for M0 approvals.
@@ -81,7 +85,7 @@ A gated command without an approval is refused with exit 2 `APPROVAL_REQUIRED`. 
 - **Why blank is unusable.** The record holds the owner's message verbatim. A blank one records no words. Its likely cause is a kit fault, such as an approval file created before the message was written into it.
 - **Why a fixed set of blank code points.** `String.prototype.trim` and `\s` follow the Unicode version of the running Node. A fixed set gives the same answer on every supported Node (ADR-0002, NFR-01). U+FEFF is in the set because an editor may write a BOM into an otherwise empty file. No other Unicode space is in it, for example U+00A0 or U+3000, so an instruction made only of those is accepted.
 
-**Checking it.** "Every confirmed item has exactly one record" can be checked mechanically. Replay the ledger. Every entry that writes a file under `policy/` or `positions/`, writes `instruments.yaml`, or stores a `strategy`, `strategy-digest` or `profile` artifact carries an `approval` whose `items` name that file. The exception is `init`'s layout entry, which holds no owner content. `doctor` does not enforce this in M0. It is a test assertion and a Compliance input.
+**Checking it.** "Every confirmed item has exactly one record" can be checked mechanically. Replay the ledger. Every entry that writes a file under `policy/` or `positions/`, writes `instruments.yaml`, or stores a `strategy`, `strategy-digest` or `profile` artifact carries an `approval` whose `items` name that file. The exception is `init`'s layout entry, which holds no owner content. (gf-arch22) Every entry that writes `policy.yaml` also carries an approval with a `policy` item whose id is the SHA-256 of the new `policy.yaml`, even when it writes no file under `policy/`. That covers the head move back to a stored version (ADR-0006, gf-arch22). `policy.yaml` is written exactly when the policy head moves, so this rule catches every policy head move. Position heads move only with a new file under `positions/` (ADR-0006, gf-arch22), so the existing rule covers them. `doctor` does not enforce this in M0. It is a test assertion and a Compliance input.
 
 **Pointers, not copies.** Run manifests do not duplicate approvals. A manifest's run id finds them in the ledger. When the M1 decision journal arrives, a `POLICY_CHANGE` record cites the ledger `seq` of its `policy set`. Whether the first policy at setup is a creation rather than a `POLICY_CHANGE` is a BA/PM reading (System Analyst point 6), and this ADR works under either answer.
 
@@ -97,6 +101,14 @@ A gated command without an approval is refused with exit 2 `APPROVAL_REQUIRED`. 
 - (gf-arch20) **Decode leniently, with U+FFFD for bad bytes.** Rejected. The ledger would hold text the owner did not write.
 - (gf-arch20) **Accept a blank instruction, since it is not empty.** Rejected (reasons above).
 - (gf-arch20) **Trim the stored instruction.** Rejected. The record is verbatim.
+- (gf-arch67) **An optional `--expect-sha256 <hex>` on `ledger adopt`** (R-S5). Adopt would refuse when the bytes rule 6 read hash to anything else. Not ruled into M0:
+  - It needs a new flag and a new refusal code (ADR-0007, ADR-0026), which is new owner-facing surface for a LOW, pre-existing residual.
+  - It binds only when the owner hashes the reviewed file by hand. When an agent runs adopt, the agent supplies the value, so the flag proves nothing that the approval text does not.
+  - It is kept as an owner proposal. If the owner wants it, BA/PM tickets it, ideally next to CAP-039's ask-rule gate on `ledger adopt` (CAP-097 R-S1a), where the owner sees the command before it runs.
+- (gf-arch67) **doctor shows the sha of an adoptable finding.** Rejected.
+  - For an untracked `strategy.md`, doctor never reads the file, by design (ADR-0011 gf-arch64; a FIFO must not hang it).
+  - A sha field on a finding changes the ADR-0007 result shape (`{code, message, file, line?, field?, hint}`).
+  - A sha shown at doctor time still says nothing about the bytes at adopt time unless adopt checks it, which is the flag above.
 
 ## Consequences
 
@@ -105,6 +117,13 @@ A gated command without an approval is refused with exit 2 `APPROVAL_REQUIRED`. 
 - Kit impact: every gated step in `setup` and `update` passes the owner's message with `--approval-file`. Adapters set ask-rules on gated commands where the harness supports them (design 11, tier 2).
 - Tests needed: `APPROVAL_REQUIRED` and `APPROVAL_NOT_APPLICABLE` for each gated and ungated command, record content and `items` ids, the ledger-replay assertion after a scripted setup, and the non-`chat` config refusal.
 - (gf-arch20) Tests for CAP-012: an `--approval-file` that is 0 bytes, blank, BOM-only, or not UTF-8 gives `APPROVAL_REQUIRED` with `file`. A blank `--approval` gives `APPROVAL_REQUIRED` with `field: approval`. An accepted instruction with leading spaces and CR LF is stored unchanged. BA/PM adds the criteria; this ADR edits no ticket.
+- (gf-arch22) The ledger-replay assertion gains a head-move case: after policy A, then B, then A, every entry that writes `policy.yaml` names that file's hash in a `policy` item. CAP-010 owns it.
+- (gf-arch67) **R-S5, accepted (LOW, pre-existing, owner architect-design).**
+  - An `adopt` item names the bytes that adopt's rule 6 read under the lock (ADR-0011), not the bytes the owner looked at earlier.
+  - A change between the review and the adopt is recorded as approved. `OWNER_EDIT` has the same gap.
+  - What binds the approval in M0 is the record after the fact. The entry's item sha, the file and, with ADR-0004 gf-arch67, the `capdesk: ledger adopt` commit all hold the same bytes, or the write exits 1 with `GIT_FAILED`. So `git show` of that commit shows exactly what was approved, and a later edit is a new `OWNER_EDIT`.
+  - The hash chain and git make a wrong adopt visible. They do not prevent it, as the first bullet of this section says.
+  - The owner may ask for the expected-sha proposal (Alternatives).
 
 ## Rollback
 

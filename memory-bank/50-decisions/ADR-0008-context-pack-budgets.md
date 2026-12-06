@@ -11,6 +11,8 @@ Amended 2026-11-27 (subtask gf-arch6).
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch8). The Compliance Checker's initial budget rises from 24 KiB to **32 KiB**, answering the ADR-0021 follow-up. Reasoning in "Compliance budget at setup gate 1" below. Still an initial value, `UNKNOWN - verify` until measured, like every row. The SA-Q41 builder rule (which builders refuse on a missing head) is in ADR-0026 (gf-arch8). The edited cell is marked "(gf-arch8)".
 
+Amended 2026-11-30 (Architect/Design, subtask gf-arch71). ADR-0028 names the six design 6.4 front-matter keys next to `pack_budget_bytes`: `name`, `job`, `workflows`, `core_commands`, `web`, `effort`. It requires all seven keys in every role file, with no others. It also caps `kit/charter.md` at 6144 bytes, the top of the charter estimate below, enforced by a CAP-034 unit test. "Where budgets live" gains one line marked "(gf-arch71)".
+
 ## Context
 
 §6.2: the core builds one markdown pack per role and task, deterministically, in three layers (standing, situation, memory); each role's pack has a size budget, set per role and tested; the core fills it in priority order and reports anything left out. FR-05, NFR-01 (byte-identical packs), NFR-07 (still within budget after three simulated years). The Compliance Checker's pack holds only the artifact, the `check`/`verify` results, the policy limits and the required-evidence checklist.
@@ -19,7 +21,7 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8). The Compliance Checker'
 
 **Unit.** UTF-8 bytes of the pack. Tokens depend on the model and would break determinism across harnesses. For planning only, ~4 bytes per token.
 
-**Where budgets live.** In each kit role file's front matter as `pack_budget_bytes` (§6.4 contract, one added field). The core reads it; a test fails if an M0 role has none. Changing a budget changes golden files, so it is reviewed like code.
+**Where budgets live.** In each kit role file's front matter as `pack_budget_bytes` (§6.4 contract, one added field). The core reads it; a test fails if an M0 role has none. Changing a budget changes golden files, so it is reviewed like code. (gf-arch71) `pack_budget_bytes` is a positive YAML integer. The other front-matter keys, and the 6144-byte charter cap, are in ADR-0028.
 
 **Initial M0 budgets.**
 

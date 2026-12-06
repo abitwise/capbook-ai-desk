@@ -1,0 +1,2 @@
+{"id":"20261129T115845Z-security-nfr-decision-29a5fd8f","kind":"decision","by":"security-nfr","at":"2026-11-29T11:58:45.748Z","verified_by":"","confidence":"high","refs":["CAP-065","CAP-008","CAP-010","CAP-007"],"supersedes":null}
+{"id":"20261129T115945Z-orchestrator-decision-73e697ba","kind":"decision","by":"orchestrator","at":"2026-11-29T11:59:45.406Z","verified_by":"","confidence":"high","refs":["CAP-065","CAP-008","CAP-010"],"supersedes":null}

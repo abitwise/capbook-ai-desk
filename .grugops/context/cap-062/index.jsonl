@@ -1,0 +1,10 @@
+{"id":"20261129T200105Z-tech-lead-decision-3f740d8c","kind":"decision","by":"tech-lead","at":"2026-11-29T20:01:05.818Z","verified_by":"","confidence":"high","refs":["CAP-062","NFR-15","NFR-14","NFR-10","NFR-01"],"supersedes":null}
+{"id":"20261129T231152Z-software-engineer-decision-56d126b0","kind":"decision","by":"software-engineer","at":"2026-11-29T23:11:52.472Z","verified_by":"","confidence":"high","refs":["CAP-062"],"supersedes":null}
+{"id":"20261129T231246Z-orchestrator-decision-2b1baf00","kind":"decision","by":"orchestrator","at":"2026-11-29T23:12:46.708Z","verified_by":"","confidence":"high","refs":["CAP-062","NFR-15"],"supersedes":null}
+{"id":"20261129T232013Z-software-engineer-decision-84a410d2","kind":"decision","by":"software-engineer","at":"2026-11-29T23:20:13.725Z","verified_by":"","confidence":"high","refs":["CAP-062"],"supersedes":null}
+{"id":"20261129T232343Z-orchestrator-observation-8e7c7dff","kind":"observation","by":"orchestrator","at":"2026-11-29T23:23:43.860Z","verified_by":"","confidence":"high","refs":["CAP-062","5dd92e1"],"supersedes":null}
+{"id":"20261129T232702Z-orchestrator-decision-7e9319a7","kind":"decision","by":"orchestrator","at":"2026-11-29T23:27:02.788Z","verified_by":"","confidence":"high","refs":["CAP-062","CAP-081","CAP-076"],"supersedes":null}
+{"id":"20261129T234510Z-qe-e2e-observation-9b6af4e8","kind":"observation","by":"qe-e2e","at":"2026-11-29T23:45:10.723Z","verified_by":"","confidence":"high","refs":["CAP-062"],"supersedes":null}
+{"id":"20261129T235119Z-security-nfr-decision-5e1168e7","kind":"decision","by":"security-nfr","at":"2026-11-29T23:51:19.976Z","verified_by":"","confidence":"high","refs":["CAP-062","NFR-14","NFR-15"],"supersedes":null}
+{"id":"20261129T235220Z-orchestrator-decision-f9cf5371","kind":"decision","by":"orchestrator","at":"2026-11-29T23:52:20.612Z","verified_by":"","confidence":"high","refs":["CAP-062","NFR-14","NFR-15"],"supersedes":null}
+{"id":"20261130T075305Z-orchestrator-observation-d419ed0d","kind":"observation","by":"orchestrator","at":"2026-11-30T07:53:05.777Z","verified_by":"","confidence":"high","refs":["CAP-062"],"supersedes":null}

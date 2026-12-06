@@ -4,6 +4,8 @@
 
 accepted (2026-11-27, Architect/Design, subtask gf-arch2) as the structure. Amends ADR-0006 ("corrections decided in M2") and ADR-0007 (`prices set` flags). Answers the structural part of System Analyst question SA-Q29 (context `gf-analysis`). **Whether the correction ships inside EPIC-001 is BA/PM's scope call.** The Consequences section states what M0 looks like without it.
 
+Pointer (Architect/Design, subtask gf-arch81, 2026-12-01). For `prices set` without `--correct` (CAP-021), ADR-0026 (gf-arch81) fixes the FX pair form `<BASE>/<QUOTE>`, with `--currency` equal to the quote, and the re-set comparison. "Equal" there is byte equality of the decimal strings, so `101.250` over a recorded `101.25` is `PRICE_CONFLICT`, not `NO_CHANGE`. This ADR's "a value equal to the existing one" is read the same way unless CAP-045's design rules otherwise; a decimal comparison here must also move ADR-0011 stage 7. The prices file is capped at the write (ADR-0006, gf-arch81; owner decision pending, W1), and a correction that replaces a value with a longer one goes through the same check. The text below is not edited.
+
 ## Context
 
 M0 has manual prices only, so an owner's typo is the most likely data error in M0. ADR-0006 refuses a different value for an existing instrument and date (`PRICE_CONFLICT`) and deferred corrections to M2. The System Analyst found that the only remaining route was an out-of-band edit plus `ledger adopt`. Older artifacts then failed verify with `BLOCK_INPUT_MISSING`.
