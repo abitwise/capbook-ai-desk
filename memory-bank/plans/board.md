@@ -171,10 +171,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Security/NFR (WIP 1/2)
 - [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: Security/NFR, since: 2026-12-06)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: UAT Planner, since: 2026-12-06)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 1/4)
+## In UAT (WIP 2/4)
+- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: UAT Planner, since: 2026-12-06)
 - [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: UAT Planner, since: 2026-12-06)
 
 ## Ready to Release (WIP 0/4)
