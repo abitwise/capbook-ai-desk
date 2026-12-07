@@ -3,3 +3,6 @@
 {"id":"20261207T225723Z-orchestrator-decision-23c64e17","kind":"decision","by":"orchestrator","at":"2026-12-07T22:57:23.821Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
 {"id":"20261207T225723Z-orchestrator-decision-1eaf335b","kind":"decision","by":"orchestrator","at":"2026-12-07T22:57:23.860Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
 {"id":"20261207T225758Z-ba-pm-decision-8db79274","kind":"decision","by":"ba-pm","at":"2026-12-07T22:57:58.164Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
+{"id":"20261207T234041Z-qe-e2e-observation-5deab58b","kind":"observation","by":"qe-e2e","at":"2026-12-07T23:40:41.927Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
+{"id":"20261207T234041Z-qe-e2e-observation-7dbf4fc9","kind":"observation","by":"qe-e2e","at":"2026-12-07T23:40:41.972Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md","AGENTS.md"],"supersedes":null}
+{"id":"20261207T234042Z-qe-e2e-claim-711ac2fd","kind":"claim","by":"qe-e2e","at":"2026-12-07T23:40:42.023Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
