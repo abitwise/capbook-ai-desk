@@ -69,3 +69,4 @@
 | 2026-12-07T00:37:07.683Z | decision | orchestrator | high |  | # G-QE3-1 accepted (LOW) until its follow-up ticket lands; CAP-022 to Ready for UAT |
 | 2026-12-07T00:37:12.387Z | decision | orchestrator | high |  | # cap-022-ba6 brief: follow-up ticket for G-QE3-1, and criterion 33 wording |
 | 2026-12-07T00:37:12.439Z | decision | orchestrator | high |  | # cap-022-uat brief: UAT pack for CAP-022 at 5636c17e |
+| 2026-12-07T00:41:40.915Z | decision | ba-pm | high |  | # cap-022-ba6: CAP-129 cut for G-QE3-1; CAP-022 criterion 33 reworded to core level |
