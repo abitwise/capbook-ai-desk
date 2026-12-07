@@ -48,11 +48,12 @@ Layout and slice order: `greenfield-plan.md` §4–§7.
 
 ## Tech context
 
-TypeScript (ESM, `tsc` build, no bundler) on Node `>=24.11.0`, the Node 24 LTS floor; later LTS
-lines are supported (ADR-0016). Toolchain, pins and the licence-allowlist gate: ADR-0001 as
-amended; npm with a committed lockfile, vitest, ESLint, Prettier, and only `yaml` and `zod` at
-runtime (§16, NFR-09). CI is GitHub Actions; routine runs use Node 26.x on Ubuntu and macOS only,
-and Node 24 checks run on demand (CAP-125, ADR-0016). Platforms: Linux and macOS, Windows through
+TypeScript (ESM, `tsc` build, no bundler) on Node `>=26.13.0`, the first Node 26 LTS release.
+Node 26 LTS is the only supported and tested line (ADR-0016, gf-arch89, owner 2026-12-07).
+`package.json` on `main` still says `>=24.11.0` until a BA/PM ticket changes it. Toolchain, pins
+and the licence-allowlist gate: ADR-0001 as amended; npm with a committed lockfile, vitest, ESLint, Prettier, and only `yaml` and `zod` at
+runtime (§16, NFR-09). CI is GitHub Actions; it runs Node 26.x (the newest 26.x at each run) on
+Ubuntu and macOS, and Node 24 never runs (CAP-125, ADR-0016). Platforms: Linux and macOS, Windows through
 WSL 2 (ADR-0016, NFR-13). Dependency hygiene: the fail-fast CI `audit` step, remediation windows
 and a 7-day minimum release age in `.npmrc` (ADR-0029). `default_stack` web items (Fastify, Vue,
 PostgreSQL, Playwright, Docker, Kubernetes) are overridden by the design; the per-item record is
