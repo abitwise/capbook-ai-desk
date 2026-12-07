@@ -1,1 +1,2 @@
 {"id":"20261207T222640Z-orchestrator-decision-e2d5cd7b","kind":"decision","by":"orchestrator","at":"2026-12-07T22:26:40.963Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
+{"id":"20261207T225650Z-software-engineer-claim-bfbee477","kind":"claim","by":"software-engineer","at":"2026-12-07T22:56:50.263Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
