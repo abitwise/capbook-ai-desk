@@ -3,4 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-022-sec2 | grugops-security-nfr | grugops-security-nfr |  | 2026-12-07T00:28:29.985Z |
+| cap-022-ba6 | grugops-ba-pm | grugops-ba-pm |  | 2026-12-07T00:37:07.805Z |
+| cap-022-uat | grugops-uat-planner | grugops-uat-planner |  | 2026-12-07T00:37:07.836Z |
