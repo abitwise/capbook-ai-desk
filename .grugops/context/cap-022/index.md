@@ -70,3 +70,5 @@
 | 2026-12-07T00:37:12.387Z | decision | orchestrator | high |  | # cap-022-ba6 brief: follow-up ticket for G-QE3-1, and criterion 33 wording |
 | 2026-12-07T00:37:12.439Z | decision | orchestrator | high |  | # cap-022-uat brief: UAT pack for CAP-022 at 5636c17e |
 | 2026-12-07T00:41:40.915Z | decision | ba-pm | high |  | # cap-022-ba6: CAP-129 cut for G-QE3-1; CAP-022 criterion 33 reworded to core level |
+| 2026-12-07T00:47:35.981Z | observation | uat-planner | high |  | # UAT-CAP-022 pack written: memory-bank/plans/uat/UAT-CAP-022.md (candidate 5636c17e) |
+| 2026-12-07T00:47:39.045Z | claim | uat-planner | UNKNOWN - verify |  | # UAT-CAP-022 rehearsal at 5636c17e: every step as expected (not a sign-off) |
