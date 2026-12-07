@@ -61,7 +61,7 @@ Clear voice — this is a resolution and safety rule, not a joke.
 <!-- claim: C-28-017 -->
 Real commands only, with flags, preferring fast single-file variants. If a command is unknown, ship `UNKNOWN - verify` — never fabricate. Do not enforce here what a linter or CI already enforces.
 
-**On main, verified on Node 26 and Linux only.** The toolchain scaffold (ADR-0001) and the CI workflow `.github/workflows/ci.yml` (CAP-004) are on `main`. CAP-001, 004, 005, 006 and 016 merged to `origin/main` at `7b2a5d2`. Local `main` `1943397` adds CAP-055 and CAP-056; the owner pushes it. On 2026-11-28 the scribe (context `gf-agentsmd3`) re-ran the gate commands with Node 26.12.1 and npm 11.20.0 on Linux. The checkout's code matched `7b2a5d2`, without CAP-055/056. `npm ci`, typecheck, `npm test` (862 tests, 0 skipped), build, the licence check and the skip registry check all exited 0. `npm run lint` ran out of heap; see Lint. Still unverified: local `main` `1943397`, Node 24.11 and macOS. The CI matrix covers them once it runs. Run from the repository root.
+**On main, Node 26 only.** Local gate runs use Node 26 on Linux. Routine CI (`.github/workflows/ci.yml`, CAP-004, CAP-125) runs the gates on Node 26.x on `ubuntu-latest` and `macos-latest`. Node 24 is never run, routine or on demand. Use Node 26.13.0 or later, the first Node 26 LTS; upgrade a local Node below it ([ADR-0016](memory-bank/50-decisions/ADR-0016-runtime-floor-platforms-ci.md), gf-arch89). Until CAP-130 lands, `package.json` still holds `engines` `>=24.11.0` and `@types/node` `^24.19.4`. Run from the repository root.
 
 ### Install
 
