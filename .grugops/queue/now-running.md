@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-022-qe3 | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-06T23:56:21.473Z |
+| cap-022-sec2 | grugops-security-nfr | grugops-security-nfr |  | 2026-12-07T00:28:29.985Z |
