@@ -155,9 +155,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: BA/PM, since: 2026-12-06)
 - [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: BA/PM, since: 2026-12-07)
 
-## Ready (WIP 2/8)
+## Ready (WIP 1/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
-- [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w); start not before 2026-12-07T19:39Z  (owner: BA/PM, since: 2026-12-05)
 
 ## In Analysis (WIP 0/2)
 
@@ -165,7 +164,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w)  (owner: Software Engineer, since: 2026-12-07)
 
 ## In Review (WIP 0/3)
 

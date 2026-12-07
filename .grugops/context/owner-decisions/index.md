@@ -49,6 +49,7 @@
 | 2026-12-01T20:36:56.494Z | decision | orchestrator | high |  | Owner rulings, 2026-12-01 (owner message: "1. pushed ; 2. I select your recommendation"; earlier the same evening: "let's pause work for today, let the engineers end their work, but don't spin up new subagents"). |
 | 2026-12-05T21:13:50.626Z | decision | orchestrator | high |  | On 2026-12-05 owner Olger set the branch and push practice: "continue to merge locally and push only main". Integration batches keep the current flow. Each batch is cut from local main as grugops/integration-batch-NN, ticket branches are merged no-ff, the CI-order gate is run twice on the combined head, then local main is fast-forwarded to the gated head. Only main is pushed to origin. The planning branch grugops/bootstrap-greenfield-capdesk, which holds memory-bank, .grugops state and the installed grugops agents, stays local and is not pushed. The same rule applies to ticket and integration branches. The copies of planning and grugops files on main are historical, so do not sync them to main unless the owner asks. Batch 38 (43bc461) was the first push under this practice. The owner directed the fast-forward and push in this session. |
 | 2026-12-06T22:11:46.861Z | decision | orchestrator | high |  | # Owner decisions 2026-12-06: planning lives on main; Architect gf-arch87 findings |
+| 2026-12-07T22:26:40.875Z | decision | orchestrator | high |  | # Owner decisions 2026-12-07: main pushed; no Node 24 runs, Node 26 is LTS |
 
 ## Superseded (history)
 
