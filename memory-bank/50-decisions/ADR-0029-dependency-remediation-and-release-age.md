@@ -10,6 +10,12 @@ Each rule below is marked one of two ways:
 - **Within the rules.** It restates or applies a rule the owner already holds (`security.block_on: high`, the CAP-004 audit step, ADR-0016's "changing a CI workflow is the owner's"). It is in force now.
 - **Owner item, not approved.** It is a new target or a new rule. It does nothing until the owner approves it by name. Each one says what it permits and what it refuses.
 
+Amended 2026-12-07 (Architect/Design, subtask gf-arch90). ADR-0016 gf-arch89 (owner decision of 2026-12-07, context `owner-decisions`, note 20261207T222640Z-orchestrator-decision-01d223cc, item 2) rules the runtime floor `>=26.13.0` and Node 26 LTS as the only supported line, and no Node 24 CI leg exists. This settles the two Node 24.11.0 items below, each marked "(gf-arch90)". No window, age, level or rule of §1 to §5 changes.
+- Facts (fetched 2026-12-07 from `https://nodejs.org/dist/index.json`): Node 26.13.0 and 26.13.1 ship npm 11.20.0, and Node 26.14.0 ships npm 11.21.3. CAP-121 (done) measured that both npm versions apply `min-release-age`, and that npm 11.6.1, which ships with Node 24.11.0, ignores the key with a warning. CI run 47569299649 on main `43bc461`, which holds `.npmrc` with `min-release-age=7`, was green on both `26.x` legs, which resolved Node 26.14.0.
+- So every Node release at or above the floor published so far (26.13.0 to 26.14.0) bundles an npm that applies the window. The CAP-121 owner ruling O-121-1 (note `337166e3`) gap, where a lockfile change made on Node 24.11.0 to 24.14.0 gets no window, now lies outside the supported range.
+- The rule that a lockfile change uses npm 11.11.0 or later, with `npm -v` recorded in the dependency ticket, stands, because a contributor can run an npm other than the bundled one.
+- `package.json` on main still holds `>=24.11.0` until the BA/PM ticket from the gf-arch89 scope list (gf-plan-node26) merges. The Context line "each of the 5 `gates` legs" is the 2026-12-01 state. The gates job now has 2 legs, `26.x` on ubuntu and macOS (`ci.yml` on main).
+
 ## Context
 
 - CI runs `npm audit --audit-level=high` as the last step of each of the 5 `gates` legs (`.github/workflows/ci.yml` on main 2f28161; CAP-004 criterion 6). The level follows `security.block_on: high` in `.grugops/factory.config.json`. `npm audit` reads the live advisory database, so a new advisory fails CI with no change in the repo. CAP-004's Test notes call this "the intended signal, not a flaky test", and the owner accepted CAP-004 on that basis.
@@ -26,7 +32,7 @@ Each rule below is marked one of two ways:
   - `npm ci --ignore-scripts` with the window set and a lockfile holding the 2-day-old 7.1.2 exited 0 and installed 7.1.2. `npm audit` under the window exited 0. So the window acts only when a lockfile is resolved, not when it is installed or audited.
   - `npm audit --audit-level=high --omit=dev` on the 7.0.6 lockfile exited 0: a runtime-only audit does not see this advisory.
   - `npm audit signatures` verified all 6 packages. `npm diff --min-release-age=0 --diff=cross-spawn@7.0.6 --diff=cross-spawn@7.1.2` lists 6 files, 393 diff lines (`--min-release-age-exclude` did not lift the filter for `npm diff`; `--min-release-age=0` did).
-  - `UNKNOWN - verify`: which npm ships with Node 24.11.0 (the CI floor leg), whether it knows `min-release-age`, and what it prints for an unknown `.npmrc` key.
+  - `UNKNOWN - verify`: which npm ships with Node 24.11.0 (the CI floor leg), whether it knows `min-release-age`, and what it prints for an unknown `.npmrc` key. (gf-arch90) Answered by CAP-121: npm 11.6.1, which ignores the key and prints `npm warn Unknown project config "min-release-age"`. Now moot: the floor is `>=26.13.0`, which ships npm 11.20.0, and no Node 24.11.0 leg exists (ADR-0016 gf-arch89).
 
 ## Decision
 
@@ -135,7 +141,7 @@ CAP-120 proceeds as cut. This ruling changes none of its criteria.
 ## Consequences
 
 - V15.1.1 is met in documentation once O1 is approved. Until then, V15.2.1 still has no window to measure against, and Security/NFR records that as it did before.
-- O2 needs one ticket after approval: a repository `.npmrc` holding `min-release-age=7`. It must check which npm the Node 24.11.0 CI leg runs, and that `npm ci` there exits 0 with the key present (`UNKNOWN - verify`). The AGENTS.md scribe then adds the urgent-exception command form under Commands.
+- O2 needs one ticket after approval: a repository `.npmrc` holding `min-release-age=7`. It must check which npm the Node 24.11.0 CI leg runs, and that `npm ci` there exits 0 with the key present (`UNKNOWN - verify`). (gf-arch90) Done as CAP-121, which found npm 11.6.1 on that leg, warning and exiting 0. The owner ruled on it in O-121-1. The leg no longer exists, and the floor's npm 11.20.0 applies the key (ADR-0016 gf-arch89). The AGENTS.md scribe then adds the urgent-exception command form under Commands.
 - O1 needs no code. The Release Manager adds the window check and `npm outdated` to the release record.
 - The Orchestrator gains one duty: `npm audit` with no level at each integration batch, recorded in a note.
 - Main can stay red on `audit` for up to one window. That is accepted, as in CAP-004.

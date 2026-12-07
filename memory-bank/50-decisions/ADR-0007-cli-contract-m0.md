@@ -6,7 +6,7 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch). Command names follow Â
 
 Amended by ADR-0009 (`instruments set`, `policy validate --instruments`), ADR-0010 (`render changes --since`), ADR-0011 (`OUT_OF_BAND_PENDING`, adopt classes), ADR-0012 (`--approval`/`--approval-file` on gated commands), ADR-0013 (`run abandon`, `RUN_OPEN`, `REVISION_LIMIT`), ADR-0014 (`positions import --source --map --expect-head`) and ADR-0015 (`prices set --correct --reason`).
 
-Amended 2026-11-27 (subtask gf-arch3) by owner decision 8 (context `owner-decisions`): the refused-import output contract below is added, and a refused import writes nothing. Amended by ADR-0016 (the CLI runs on Node >= 24.11.0) and ADR-0018 (`positions add <file>` with a trade batch, its flags and codes). The edited sentences are marked "(gf-arch3)".
+Amended 2026-11-27 (subtask gf-arch3) by owner decision 8 (context `owner-decisions`): the refused-import output contract below is added, and a refused import writes nothing. Amended by ADR-0016 (the CLI runs on ~~Node >= 24.11.0~~ Node >= 26.13.0, gf-arch90) and ADR-0018 (`positions add <file>` with a trade batch, its flags and codes). The edited sentences are marked "(gf-arch3)".
 
 Amended 2026-11-27 (subtask gf-arch4) by three ADRs:
 - ADR-0020: `init --dispatch auto|role-load`; the `run start` dispatch resolution; `CONFIG_INVALID`, `DISPATCH_SETTING_INVALID`, `DISPATCH_REQUIRED`, and the warning `DISPATCH_FORCED`.
@@ -92,6 +92,8 @@ Amended 2026-12-06 (Architect/Design, subtask cap-017-arch2, context `cap-017`).
 No code on main holds either rule. CAP-017 is unmerged, so no published output changes. No owner-approved line changes.
 
 Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The `data` of a successful `compute`, its key set under `WEIGHTS_UNAVAILABLE`, and the order of its warnings are fixed in ADR-0017 (cap-022-arch), decision 12, as the gf-arch22 section below fixes the `data` of `positions diff`. The text below is not edited.
+
+Amended 2026-12-07 (Architect/Design, subtask gf-arch90). ADR-0016 gf-arch89 (owner decision of 2026-12-07, context `owner-decisions`, note 20261207T222640Z-orchestrator-decision-01d223cc, item 2) moves the runtime floor to Node >= 26.13.0, the first Node 26 LTS release, and makes Node 26 LTS the only supported line. Only the floor in the gf-arch3 paragraph above changes, marked "(gf-arch90)". No command, flag, output, code or exit code changes. The measurements below that name Node v26.12.1 (gf-arch18, gf-arch20) stand: the v26.13.0 release notes record no change from v26.12.1 apart from LTS metadata, so they hold at the floor. `package.json` on main still holds `>=24.11.0` until the BA/PM ticket from the gf-arch89 scope list (gf-plan-node26) merges.
 
 ## Context
 
