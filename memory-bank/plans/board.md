@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-06 by Orchestrator
+_Updated: 2026-12-07 by BA/PM
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -155,8 +155,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: BA/PM, since: 2026-12-06)
 - [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: BA/PM, since: 2026-12-07)
 
-## Ready (WIP 1/8)
+## Ready (WIP 2/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
+- [CAP-130] Node 26 LTS floor in package.json: engines >=26.13.0, @types/node ^26, lockfile to match  (owner: BA/PM, since: 2026-12-07)
 
 ## In Analysis (WIP 0/2)
 

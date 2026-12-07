@@ -39,6 +39,6 @@ _Updated: 2026-11-29 by architect-design (gf-arch49)_
 - [NFR-10](nfr/NFR-10.md) reliability: any validation failure leaves the book unchanged, exit 2, readable error
 - [NFR-11](nfr/NFR-11.md) usability: setup to first status pack in one session; normal month at most 3 hours
 - [NFR-12](nfr/NFR-12.md) compliance: every npm dependency has an allowlisted permissive licence, CI-checked
-- [NFR-13](nfr/NFR-13.md) portability: core passes on Node >=24.11 (24 LTS) and 26 LTS, Linux and macOS; Windows via WSL
+- [NFR-13](nfr/NFR-13.md) portability: core passes on Node >=26.13 (26 LTS only), Linux and macOS; Windows via WSL
 - [NFR-14](nfr/NFR-14.md) security: untrusted files only parsed against schemas; no write outside the book root
 - [NFR-15](nfr/NFR-15.md) performance: one command completes under a 1536 MiB V8 heap with every parsed file the largest the core writes, densest shape
