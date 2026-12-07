@@ -1,0 +1,1 @@
+{"id":"20261207T223335Z-orchestrator-decision-d6d371bf","kind":"decision","by":"orchestrator","at":"2026-12-07T22:33:35.353Z","verified_by":"","confidence":"high","refs":["package.json","memory-bank/50-decisions/ADR-0016-runtime-floor-platforms-ci.md"],"supersedes":null}
