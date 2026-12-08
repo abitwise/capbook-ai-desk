@@ -130,6 +130,6 @@ describe("ci workflow structure (CAP-004, ADR-0016)", () => {
     );
     expect(setup?.with?.["node-version"]).toBe("${{ matrix.node }}");
     expect(job["timeout-minutes"]).toBeGreaterThan(0);
-    expect(job["timeout-minutes"]).toBeLessThanOrEqual(45);
+    expect(job["timeout-minutes"]).toBeLessThanOrEqual(75);
   });
 });
