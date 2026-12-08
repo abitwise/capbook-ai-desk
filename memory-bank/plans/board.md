@@ -165,10 +165,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-134] CI gates job limit 45 -> 75 minutes, pinned in the workflow test, so the macOS leg fits after…  (owner: Software Engineer (mid), since: 2026-12-08)
+## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-134] CI gates job limit 45 -> 75 minutes, pinned in the workflow test, so the macOS leg fits after…  (owner: QE/E2E, since: 2026-12-08)
 
 ## In Security/NFR (WIP 0/2)
 
