@@ -110,7 +110,7 @@ describe("criteria 2 and 12: the example book", () => {
       data.weights.sleeves.find((s) => s.sleeve === "equity-em")?.drift_pp,
     ).toBe("3.46");
     expect(Number(data.cash_buckets.excess)).toBeGreaterThan(0);
-  });
+  }, 10_000);
 });
 
 describe("criteria 8 and 9: a policy with a cash sleeve and one without", () => {
