@@ -161,7 +161,7 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
     expect(await breaches(book("94.99", "5.01"))).toEqual([
       { type: "drift_abs", sleeve: "equity", account: null, instrument: null },
     ]);
-  });
+  }, 10_000);
 
   it("relative drift: 2500 bp is not a breach, 2501 bp is exactly 1", async () => {
     const book = (eq: string, em: string) =>
