@@ -23,19 +23,19 @@ function messageOf(fn: () => unknown): string {
   throw new Error("expected a throw");
 }
 
-// About 130 spawns in this file (11 matrix runs of 12, one a missing command).
+// About 265 spawns in this file (11 matrix runs of 24, one a missing command).
 describe("determinism helper (criterion 5)", { timeout: 60_000 }, () => {
-  it("has 12 labelled runs: 3 TZ x 2 locales x 2 clocks", () => {
-    expect(MATRIX).toHaveLength(12);
-    expect(new Set(MATRIX.map((run) => run.label)).size).toBe(12);
+  it("has 24 labelled runs: 3 TZ x 4 locales x 2 clocks", () => {
+    expect(MATRIX).toHaveLength(24);
+    expect(new Set(MATRIX.map((run) => run.label)).size).toBe(24);
     expect(MATRIX[0]?.label).toBe(
       "TZ=UTC LANG=en_US.UTF-8 now=2026-01-15T12:00:00.000Z",
     );
   });
 
-  it("passes for a deterministic command after 12 runs", () => {
+  it("passes for a deterministic command after 24 runs", () => {
     const runs = assertDeterministic(node, [fixture("stable")]);
-    expect(runs).toHaveLength(12);
+    expect(runs).toHaveLength(24);
     expect(runs[0]?.stdout.toString()).toBe("stable output\n");
   });
 
@@ -48,7 +48,7 @@ describe("determinism helper (criterion 5)", { timeout: 60_000 }, () => {
       assertDeterministic(node, [fixture("clock")]),
     );
     const later = MATRIX.filter((run) => run.label.includes("now=2028"));
-    expect(later).toHaveLength(6);
+    expect(later).toHaveLength(12);
     for (const run of later) expect(message).toContain(`${run.label}: stdout`);
     expect(message).not.toContain("now=2026-01-15T12:00:00.000Z: stdout");
   });
@@ -167,9 +167,9 @@ describe("fake clock routes (CAP-006 T8)", { timeout: 60_000 }, () => {
     expect(runs[0]?.stdout.toString()).toBe(`${expected("2026")}\n`);
   });
 
-  it("each of the 12 runs prints the values of its own fake clock", () => {
+  it("each of the 24 runs prints the values of its own fake clock", () => {
     const runs = runAcrossEnvs(node, [fixture("clock-routes")]);
-    expect(runs).toHaveLength(12);
+    expect(runs).toHaveLength(24);
     for (const run of runs) {
       const year = run.label.includes("now=2028") ? "2028" : "2026";
       expect({ label: run.label, out: run.stdout.toString() }).toEqual({
@@ -185,7 +185,7 @@ describe("fake clock routes (CAP-006 T8)", { timeout: 60_000 }, () => {
       'process.stdout.write(new Intl.DateTimeFormat("en-US", {timeZone: "UTC"}).format(new Date(Date.UTC(2020, 0, 2))))',
     ]);
     expect(runs.map((run) => run.stdout.toString())).toEqual(
-      Array.from({ length: 12 }, () => "1/2/2020"),
+      Array.from({ length: 24 }, () => "1/2/2020"),
     );
   });
 });

@@ -141,15 +141,23 @@ export function showPolicy(root: string, asOf: string): CliResult {
   });
 }
 
+/** `warnings` are the check's (EXCESS_LABELS_UNAVAILABLE, criterion 26). */
 type Plan =
   | { kind: "refused"; errors: Errors; data: Record<string, unknown> }
-  | { kind: "unchanged"; id: string; file: string; text: string }
+  | {
+      kind: "unchanged";
+      id: string;
+      file: string;
+      text: string;
+      warnings: Problem<WarningCode>[];
+    }
   | {
       kind: "write";
       id: string;
       file: string;
       text: string;
       changes: ChangeSet;
+      warnings: Problem<WarningCode>[];
     };
 
 /** VERSION_TOO_LARGE: no file, line, field or data (ADR-0026 gf-arch39, gf-arch50). */
@@ -226,7 +234,9 @@ function plan(
     }
     file = `policy/${next}-${id.slice(7, 23)}.yaml`;
   }
-  if (heads.policy === id) return { kind: "unchanged", id, file, text };
+  const { warnings } = checked;
+  if (heads.policy === id)
+    return { kind: "unchanged", id, file, text, warnings };
   const changes: ChangeSet = new Map([
     ["policy.yaml", bytes],
     [
@@ -238,7 +248,7 @@ function plan(
   ]);
   // A stored id moves the head back: no second file (ADR-0006 gf-arch22 item 2).
   if (!stored.ok) changes.set(file, bytes);
-  return { kind: "write", id, file, text, changes };
+  return { kind: "write", id, file, text, changes, warnings };
 }
 
 /**
@@ -286,7 +296,8 @@ export function setPolicy(
       command,
       asOf,
       { id: p.id, file: p.file, version: p.text },
-      p.kind === "unchanged" ? [{ ...NO_CHANGE }] : [],
+      // The check's warnings, then NO_CHANGE last (as on the apply).
+      p.kind === "unchanged" ? [...p.warnings, { ...NO_CHANGE }] : p.warnings,
     );
   }
   let last: Plan | undefined;
@@ -313,16 +324,22 @@ export function setPolicy(
       return last.changes;
     },
   );
-  const warnings: Problem<WarningCode>[] = result.warnings;
   if (!result.ok) {
     const data = last?.kind === "refused" ? last.data : {};
     return {
       ...fail(command, asOf, result.errors, data),
-      warnings,
+      warnings: result.warnings,
     };
   }
   if (last === undefined || last.kind === "refused") {
     throw new TypeError("setPolicy: the writer succeeded without a plan");
   }
+  // The writer's warnings (LOCK_BROKEN), then the check's, then NO_CHANGE last
+  // (criterion 26): the writer ends its list with NO_CHANGE, so it moves last.
+  const warnings: Problem<WarningCode>[] = [
+    ...result.warnings.filter((w) => w.code !== "NO_CHANGE"),
+    ...last.warnings,
+    ...(last.kind === "unchanged" ? [{ ...NO_CHANGE }] : []),
+  ];
   return succeed(command, asOf, { id: last.id, file: last.file }, warnings);
 }

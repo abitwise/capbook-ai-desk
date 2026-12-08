@@ -398,7 +398,7 @@ describe("EXCESS_LABELS_UNAVAILABLE (ADR-0017)", () => {
       {
         code: "EXCESS_LABELS_UNAVAILABLE",
         message:
-          "cash excess labels arrive in M1; until then no excess cash is checked",
+          "cash excess labels arrive in M1; until then any excess cash is reported as a breach",
         file: "p.yaml",
         field: "cash.excess_must_be_labelled",
       },
