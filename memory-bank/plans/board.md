@@ -167,12 +167,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: Security/NFR, since: 2026-12-08)
+## In Security/NFR (WIP 0/2)
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 3/4)
+## In UAT (WIP 4/4)
+- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: Human owner, since: 2026-12-08)
 - [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: Human owner, since: 2026-12-08)
 - [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: UAT Planner, since: 2026-12-08; on local main, awaits push + CI)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: UAT Planner, since: 2026-12-06)
