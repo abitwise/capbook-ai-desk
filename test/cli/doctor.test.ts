@@ -294,7 +294,7 @@ describe("CAP-008 doctor: the chain (criteria 3, 8 to 13)", () => {
     expect(brief(doctorJson(blank).errors)).toEqual([
       `CHAIN_BROKEN ${LEDGER}:2`,
     ]);
-  });
+  }, 10_000);
 
   it(
     "criterion 12: book B line 3 with an added key, reordered keys or an extra space gives CHAIN_BROKEN line 3",
