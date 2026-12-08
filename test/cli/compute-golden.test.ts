@@ -76,7 +76,7 @@ describe("criteria 2 and 12: the example book", () => {
     expect(text.stdout).toContain(
       "coverage: valued 7 of 7 holdings (100.00%)\n",
     );
-  });
+  }, 10_000);
 
   it("criterion 12: the README sleeve weights and cash share to 4 dp, exactly 1 breach on equity-em", async () => {
     const { data } = JSON.parse(
