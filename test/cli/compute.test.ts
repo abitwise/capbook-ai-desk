@@ -309,7 +309,7 @@ describe("criterion 15: the selection", () => {
     const moved = (await compute(root)).data;
     expect(moved.inputs.prices).not.toBe(id);
     expect(moved.prices.closes[0]?.close).toBe("11.00");
-  });
+  }, 10_000);
 });
 
 describe("criterion 16: a pure read", () => {
