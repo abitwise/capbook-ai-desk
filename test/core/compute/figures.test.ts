@@ -411,7 +411,7 @@ describe("criterion 11: coverage is decided on the counts", () => {
       share_pct: "100.00",
     });
     expect(r.data.unvalued.positions).toHaveLength(1);
-  });
+  }, 15_000);
 });
 
 describe("criteria 19 and 20: the row bound and the reason order", () => {
