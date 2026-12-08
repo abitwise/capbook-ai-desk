@@ -31,6 +31,8 @@ const rec = vi.hoisted(() => ({
   closes: 0,
   /** After the real lstat of this string path, run `swap` once. */
   swapAt: undefined as { path: string; swap: () => void } | undefined,
+  /** Right before the real open of this path, run `swap` once (CAP-129). */
+  swapAtOpen: undefined as { path: string; swap: () => void } | undefined,
   /** openSync of this path throws `error`. */
   openFault: undefined as { path: string; error: Error } | undefined,
   /** Strings that reached sha256 while not well-formed. */
@@ -52,6 +54,11 @@ vi.mock("node:fs", async (importOriginal) => {
     }) as RealFs["lstatSync"],
     openSync: ((p: string, flags: number, mode?: number) => {
       rec.opened.push(String(p));
+      const so = rec.swapAtOpen;
+      if (so !== undefined && String(p) === so.path) {
+        rec.swapAtOpen = undefined;
+        so.swap();
+      }
       if (rec.openFault !== undefined && String(p) === rec.openFault.path) {
         throw rec.openFault.error;
       }
@@ -138,6 +145,7 @@ beforeEach(() => {
   rec.opens = 0;
   rec.closes = 0;
   rec.swapAt = undefined;
+  rec.swapAtOpen = undefined;
   rec.openFault = undefined;
   rec.illFormedHashed = 0;
 });
@@ -164,27 +172,33 @@ const brief = (errors: Err[]) =>
       `${e.code} ${e.file ?? ""}${e.line === undefined ? "" : `:${String(e.line)}`}`,
   );
 
-/** Arms a swap of `rel` for `make(outsidePath)` right after its next string lstat. */
+/**
+ * Arms a swap of `rel` for `make(outsidePath)` right after its next string
+ * lstat, or (`"open"`) right before its next open.
+ */
 function armSwap(
   root: string,
   rel: string,
   make: (at: string) => void,
+  when: "lstat" | "open" = "lstat",
 ): string {
   const out = path.join(tempDir(), "swap");
   make(out);
-  rec.swapAt = {
+  const swap = {
     path: path.join(root, rel),
     swap: () => renameSync(out, path.join(root, rel)),
   };
+  if (when === "open") rec.swapAtOpen = swap;
+  else rec.swapAt = swap;
   return out;
 }
 
 describe("QE CAP-008: an entry swapped between its lstat and its open", () => {
   it("a ledgered file swapped for a FIFO is FILE_MODIFIED (not regular), returns, and reads 0 bytes", async () => {
     const root = makeBook();
-    armSwap(root, "instruments.yaml", (at) => mkfifo(at));
+    armSwap(root, "instruments.yaml", (at) => mkfifo(at), "open");
     const r = await doctorIn(root);
-    expect(rec.swapAt).toBeUndefined(); // the swap ran
+    expect(rec.swapAtOpen).toBeUndefined(); // the swap ran
     expect([r.code, brief(r.errors)]).toEqual([
       2,
       ["FILE_MODIFIED instruments.yaml"],
@@ -200,7 +214,7 @@ describe("QE CAP-008: an entry swapped between its lstat and its open", () => {
     const root = makeBook();
     const target = path.join(tempDir(), "target.yaml");
     writeFileSync(target, readFileSync(path.join(root, "instruments.yaml")));
-    armSwap(root, "instruments.yaml", (at) => symlinkSync(target, at));
+    armSwap(root, "instruments.yaml", (at) => symlinkSync(target, at), "open");
     const r = await doctorIn(root);
     expect([r.code, brief(r.errors)]).toEqual([
       2,
@@ -215,7 +229,7 @@ describe("QE CAP-008: an entry swapped between its lstat and its open", () => {
     const root = makeBook();
     const out = path.join(tempDir(), "sock");
     await socketAt(out);
-    rec.swapAt = {
+    rec.swapAtOpen = {
       path: path.join(root, "unknowns.yaml"),
       swap: () => renameSync(out, path.join(root, "unknowns.yaml")),
     };
@@ -240,7 +254,7 @@ describe("QE CAP-008: an entry swapped between its lstat and its open", () => {
 
   it("the config swapped for a FIFO is CONFIG_INVALID not regular with no field, and FILE_MODIFIED", async () => {
     const root = makeBook();
-    armSwap(root, CONFIG, (at) => mkfifo(at));
+    armSwap(root, CONFIG, (at) => mkfifo(at), "open");
     const r = await doctorIn(root);
     expect([r.code, brief(r.errors)]).toEqual([
       2,
