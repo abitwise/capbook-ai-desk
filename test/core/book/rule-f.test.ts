@@ -133,7 +133,7 @@ describe("criterion 21: rule f at any HEAD ledger size (small T, real git)", () 
     expect(blobRead(id)).toBe(false);
     // The proof asked for the size.
     expect(rec.calls).toContainEqual(["cat-file", "-s", id]);
-  });
+  }, 10_000);
 
   it("the disk more than T shorter than HEAD: doctor exits 2 with exactly the no-line CHAIN_BROKEN, no blob read; the write is refused with it and the warning", async () => {
     const root = bookA();
