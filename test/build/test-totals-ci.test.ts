@@ -161,9 +161,12 @@ describe("the CI inputs of the cross-leg test total, pinned exactly (CAP-109)", 
     },
   );
 
-  it("the totals job's setup-node step takes exactly node-version 26.x (S6)", () => {
+  it("the totals job's setup-node step takes exactly node-version 26.x and check-latest true (S6)", () => {
     const setup = totalSteps.find((s) => uses(s) === "actions/setup-node");
-    expect(setup?.["with"]).toEqual({ "node-version": "26.x" });
+    expect(setup?.["with"]).toEqual({
+      "node-version": "26.x",
+      "check-latest": true,
+    });
   });
 
   it("the upload step takes exactly its five planned inputs (G8)", () => {
