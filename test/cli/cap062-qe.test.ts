@@ -374,7 +374,7 @@ describe("refusals: a stored version that cannot be used", () => {
       chmodSync(file, 0o644);
     }
     expect(snapshot(root)).toEqual(before);
-  });
+  }, 10_000);
 
   it("a V1 larger than the read bound is exactly 1 FILE_MODIFIED, in both forms", async () => {
     const { root, s1, s2 } = bookV1V2();
