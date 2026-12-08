@@ -15,11 +15,9 @@ _Updated: 2026-12-07 by BA/PM
 
   HEADINGS. A column heading is an H2 whose suffix is one of exactly THREE forms:
 
-    ## In Development (WIP 2/3)
-- [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: Software Engineer (mid), since: 2026-12-08)         limited   — live count left, config limit right
+    ## In Development (WIP 0/3)         limited   — live count left, config limit right
     ## Backlog (WIP unlimited)          unlimited
     ## Blocked (visible, time-tracked)  blocked   — this exact name, and no WIP limit
-- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: Software Engineer (senior), since: 2026-12-08)
 
   An H2 with any other suffix opens NO column: `## Columns (spec §6.1)` and `## Conventions` are
   ordinary sections, not empty columns. An H3 never opens a column. A heading starts at column one.
@@ -167,6 +165,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 2/3)
 - [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: Software Engineer (mid), since: 2026-12-08)
+- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: Software Engineer (senior), since: 2026-12-08)
 
 ## In Review (WIP 0/3)
 
