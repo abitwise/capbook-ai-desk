@@ -151,13 +151,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 - [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
-- [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: BA/PM, since: 2026-12-01)
 - [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: BA/PM, since: 2026-12-06)
-- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: BA/PM, since: 2026-12-07)
 
-## Ready (WIP 2/8)
+## Ready (WIP 4/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-130] Node 26 LTS floor in package.json: engines >=26.13.0, @types/node ^26, lockfile to match  (owner: BA/PM, since: 2026-12-07)
+- [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: Tech Lead, since: 2026-12-08)
+- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: Tech Lead, since: 2026-12-08)
 
 ## In Analysis (WIP 0/2)
 
