@@ -72,3 +72,4 @@
 | 2026-12-07T00:41:40.915Z | decision | ba-pm | high |  | # cap-022-ba6: CAP-129 cut for G-QE3-1; CAP-022 criterion 33 reworded to core level |
 | 2026-12-07T00:47:35.981Z | observation | uat-planner | high |  | # UAT-CAP-022 pack written: memory-bank/plans/uat/UAT-CAP-022.md (candidate 5636c17e) |
 | 2026-12-07T00:47:39.045Z | claim | uat-planner | UNKNOWN - verify |  | # UAT-CAP-022 rehearsal at 5636c17e: every step as expected (not a sign-off) |
+| 2026-12-08T07:37:55.640Z | decision | orchestrator | high |  | Owner sign-off by name, recorded verbatim by the Orchestrator on 2026-12-08: "approve - Olger", given in reply to the request for the owner's signature on the six CAP-022 existing-test lines. |

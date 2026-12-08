@@ -174,10 +174,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 0/4)
 
 ## In UAT (WIP 4/4)
-- [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w)  (owner: UAT Planner, since: 2026-12-07)
+- [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w)  (owner: UAT Planner, since: 2026-12-07; merged to local main f83216cb 2026-12-08, awaiting push + hosted CI)
 - [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: UAT Planner, since: 2026-12-07)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: UAT Planner, since: 2026-12-06)
-- [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: UAT Planner, since: 2026-12-06)
+- [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: UAT Planner, since: 2026-12-06; merged to local main f83216cb 2026-12-08, awaiting push + hosted CI)
 
 ## Ready to Release (WIP 0/4)
 

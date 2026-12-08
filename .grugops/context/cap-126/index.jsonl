@@ -6,3 +6,4 @@
 {"id":"20261207T234041Z-qe-e2e-observation-5deab58b","kind":"observation","by":"qe-e2e","at":"2026-12-07T23:40:41.927Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
 {"id":"20261207T234041Z-qe-e2e-observation-7dbf4fc9","kind":"observation","by":"qe-e2e","at":"2026-12-07T23:40:41.972Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md","AGENTS.md"],"supersedes":null}
 {"id":"20261207T234042Z-qe-e2e-claim-711ac2fd","kind":"claim","by":"qe-e2e","at":"2026-12-07T23:40:42.023Z","verified_by":"","confidence":"high","refs":["memory-bank/plans/tickets/CAP-126.md"],"supersedes":null}
+{"id":"20261208T073755Z-orchestrator-decision-cf8641bc","kind":"decision","by":"orchestrator","at":"2026-12-08T07:37:55.586Z","verified_by":"","confidence":"high","refs":["CAP-126","CAP-127","batch-39","8b54ae42","f83216cb"],"supersedes":null}

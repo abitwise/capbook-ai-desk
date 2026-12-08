@@ -135,6 +135,8 @@ Each line links one ticket's trace file. tools/grugops/trace-render.js renders t
 | CAP-128 | [CAP-128](traceability/CAP-128.md) |
 | CAP-129 | [CAP-129](traceability/CAP-129.md) |
 | CAP-130 | [CAP-130](traceability/CAP-130.md) |
+| E-1 | [E-1](traceability/E-1.md) |
+| E-4 | [E-4](traceability/E-4.md) |
 | FR-02 | [FR-02](traceability/FR-02.md) |
 | FR-03 | [FR-03](traceability/FR-03.md) |
 | FR-04 | [FR-04](traceability/FR-04.md) |
