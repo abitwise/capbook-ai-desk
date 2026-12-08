@@ -62,3 +62,36 @@ const DECIMAL_STRING = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/;
 export function isDecimalString(s: unknown): boolean {
   return typeof s === "string" && DECIMAL_STRING.test(s);
 }
+
+// CAP-022 (ADR-0002 rule 5 "The domain of `compute`" and "Breach comparisons").
+
+/** A row value at or above this magnitude is unvalued, `FIGURE_OUT_OF_RANGE`. */
+export const ROW_BOUND = 1e13;
+/** A weight-based value side must be below this magnitude. */
+export const SHARE_BOUND = 1e9;
+
+/** The one conversion of a stored decimal string to binary64. */
+export function toNumber(s: string): number {
+  return Number(s);
+}
+
+const ZERO = /^-?0(\.0+)?$/;
+
+/** A stored decimal string that is zero, decided on the string (SA-Q75). */
+export function isZeroDecimal(s: string): boolean {
+  return ZERO.test(s);
+}
+
+/**
+ * A fraction in basis points as displayed: formatWeight's output with the dot
+ * removed (0.1234 -> 1234). Throws RangeError when not a safe integer.
+ */
+export function toBasisPoints(x: number): number {
+  const bp = Number(formatWeight(x).replace(".", ""));
+  if (!Number.isSafeInteger(bp)) {
+    throw new RangeError(
+      `cannot take basis points of ${String(x)}: not a safe integer`,
+    );
+  }
+  return bp;
+}

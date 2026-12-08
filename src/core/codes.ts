@@ -107,6 +107,8 @@ export const CODES = {
   HEAD_MOVED: usage,
   ROW_UNMAPPED: usage,
   CASH_NEGATIVE: { kind: "warning", exit: null },
+  // compute (CAP-022): ADR-0017 decision 9, no weight-based figure.
+  WEIGHTS_UNAVAILABLE: { kind: "warning", exit: null },
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

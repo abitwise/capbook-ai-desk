@@ -1,0 +1,24 @@
+policy: sha256:823df19f43907dfbaee0edd3fbb2b639dda997a57599c6c1181bd67c6c4c6240
+positions: sha256:660fa2c6805884229827c5a5e1963b89b2f7715b1ea5a22e69a9b3927eb34886
+prices: sha256:7321b662bd6e7610d23d556de95a66ad4223ca471d9a0b9da4e13a785150c6d9
+base currency: EUR
+close: BOND-EUR-CORP, date: 2026-11-27, close: 46.07, currency: EUR, age: 0, stale: no
+close: BOND-EUR-GOV, date: 2026-11-27, close: 52.18, currency: EUR, age: 0, stale: no
+close: EQ-EM-USD, date: 2026-11-27, close: 32.78, currency: USD, age: 0, stale: no
+close: EQ-WORLD-A, date: 2026-11-27, close: 162.35, currency: EUR, age: 0, stale: no
+close: EQ-WORLD-B, date: 2026-11-27, close: 48.70, currency: EUR, age: 0, stale: no
+rate: USD/EUR, date: 2026-11-27, rate: 0.915, age: 0, stale: no
+value: 200551.67 EUR
+coverage: valued 7 of 7 holdings (100.00%)
+limits: drift abs 5.00 pp, drift rel 25.00%, position max at market 65.00%
+position: BOND-EUR-CORP, value: 15663.80, weight: 7.81%
+position: BOND-EUR-GOV, value: 33551.74, weight: 16.73%
+position: EQ-EM-USD, value: 26994.33, weight: 13.46%
+position: EQ-WORLD-A, value: 68187.00, weight: 34.00%
+position: EQ-WORLD-B, value: 44804.00, weight: 22.34%
+sleeve: "bonds", target: 25.00%, value: 49215.54, weight: 24.54%, drift: -0.46 pp, drift rel: -1.84%
+sleeve: "cash", target: 5.00%, value: 11350.80, weight: 5.66%, drift: 0.66 pp, drift rel: 13.20%
+sleeve: "equity-em", target: 10.00%, value: 26994.33, weight: 13.46%, drift: 3.46 pp, drift rel: 34.60%
+sleeve: "equity-global", target: 60.00%, value: 112991.00, weight: 56.34%, drift: -3.66 pp, drift rel: -6.10%
+cash buckets: cash 11350.80, permanent 10027.58, excess 1323.22, shortfall 0.00
+breach: drift_rel, sleeve: "equity-em"

@@ -50,7 +50,7 @@ function oneDocument(stdout: string): Envelope {
 
 const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
 
-// About 75 spawns: 5 matrix runs of 12 and 15 single runs.
+// About 135 spawns: 5 matrix runs of 24 and 15 single runs.
 describe("CLI contract, child process", { timeout: 60_000 }, () => {
   it("criterion 1: an unknown command exits 2 with one JSON document", () => {
     const { code, stdout } = spawn([bin, "frobnicate", "--json"]);

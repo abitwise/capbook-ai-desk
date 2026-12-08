@@ -131,6 +131,8 @@ const CAP017 = [
   "ROW_UNMAPPED",
   "CASH_NEGATIVE",
 ];
+// compute (CAP-022): WEIGHTS_UNAVAILABLE (ADR-0017 decision 9). One warning.
+const CAP022 = ["WEIGHTS_UNAVAILABLE"];
 
 interface Row {
   code: string;
@@ -164,7 +166,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes and the 9 CAP-017 codes", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes, the 9 CAP-017 codes and the WEIGHTS_UNAVAILABLE code", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -174,7 +176,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(77);
+    expect(keys).toHaveLength(78);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -190,6 +192,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP011,
         ...CAP021,
         ...CAP017,
+        ...CAP022,
       ].sort(),
     );
   });
@@ -389,6 +392,7 @@ describe("code registry (criterion 5)", () => {
       "EXCESS_LABELS_UNAVAILABLE",
       "SLEEVES_UNCHECKED",
       "CASH_NEGATIVE",
+      "WEIGHTS_UNAVAILABLE",
     ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
     expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);
@@ -410,6 +414,23 @@ describe("code registry (criterion 5)", () => {
   it("lists the docs table in code-unit order", () => {
     const documented = docRows().map((row) => row.code);
     expect(documented).toEqual([...documented].sort(byCodeUnit));
+  });
+
+  it("CAP-022 criterion 21: WEIGHTS_UNAVAILABLE is a warning with no exit, documented once for compute", () => {
+    expect(CODES.WEIGHTS_UNAVAILABLE).toEqual({ kind: "warning", exit: null });
+    expect(
+      docRows().filter((row) => row.code === "WEIGHTS_UNAVAILABLE"),
+    ).toEqual([{ code: "WEIGHTS_UNAVAILABLE", kind: "warning", exit: "none" }]);
+    const doc = readFileSync(
+      new URL("../../docs/commands.md", import.meta.url),
+      "utf8",
+    );
+    const cell = (code: string) =>
+      (doc.split("\n").find((l) => l.startsWith(`| \`${code}\` `)) ?? "").split(
+        "|",
+      )[4] ?? "";
+    expect(cell("WEIGHTS_UNAVAILABLE").trim()).toBe("`compute`");
+    expect(cell("EXCESS_LABELS_UNAVAILABLE")).toContain("`compute`");
   });
 
   it("documents the registry's kind and exit for every code", () => {

@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const TIME_ZONES = ["UTC", "Pacific/Kiritimati", "America/St_Johns"];
-const LOCALES = ["en_US.UTF-8", "de_DE.UTF-8"];
+const LOCALES = ["en_US.UTF-8", "de_DE.UTF-8", "sv_SE.UTF-8", "tr_TR.UTF-8"];
 // Two years apart, so a year printed from the clock shows up.
 const CLOCKS = ["2026-01-15T12:00:00.000Z", "2028-01-15T12:00:00.000Z"];
 
@@ -13,7 +13,7 @@ export interface EnvRun {
   env: Record<string, string>;
 }
 
-/** The 12 runs, in a fixed order; the first is the reference. */
+/** The 24 runs, in a fixed order; the first is the reference. */
 export const MATRIX: readonly EnvRun[] = TIME_ZONES.flatMap((tz) =>
   LOCALES.flatMap((locale) =>
     CLOCKS.map((now) => ({

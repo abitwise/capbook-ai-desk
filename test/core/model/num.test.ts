@@ -5,6 +5,11 @@ import {
   formatQuantity,
   formatWeight,
   isDecimalString,
+  isZeroDecimal,
+  ROW_BOUND,
+  SHARE_BOUND,
+  toBasisPoints,
+  toNumber,
 } from "../../../src/core/model/num.js";
 
 // The normative vector table of ADR-0002 rule 5 (gf-arch7), every row verbatim and in
@@ -177,5 +182,101 @@ describe("formatter output (property)", () => {
         expect(formatQuantity(x / 10000)).toBe("0");
       }),
     );
+  });
+});
+
+// CAP-022 T1: the ADR-0002 rule 5 `toBasisPoints` vectors (gf-arch9), every row
+// verbatim and in order, then the Tech Lead plan rows (each checked on main's
+// formatWeight, Node v26.12.1).
+describe("toBasisPoints (ADR-0002 rule 5 vectors)", () => {
+  const vectors: [string, number, number][] = [
+    ["0.1234", 0.1234, 1234],
+    ["0.12345", 0.12345, 1235],
+    ["0.01005", 0.01005, 100],
+    ["-0.12345", -0.12345, -1235],
+    ["-0.00005", -0.00005, -1],
+    ["0.000049", 0.000049, 0],
+    ["-0.00001", -0.00001, 0],
+    ["0.3 - (0.1 + 0.2)", 0.3 - (0.1 + 0.2), 0],
+    ["1", 1, 10000],
+    ["2 / 3", 2 / 3, 6667],
+    ["5 / 100", 5 / 100, 500],
+    ["25 / 100", 25 / 100, 2500],
+    ["199999 / 200000", 199999 / 200000, 10000],
+  ];
+  it.each(vectors)("%s gives %d", (_name, x, bp) => {
+    expect(Object.is(toBasisPoints(x), bp)).toBe(true);
+  });
+
+  it("gives a positive zero, never -0", () => {
+    expect(Object.is(toBasisPoints(-0.00001), 0)).toBe(true);
+    expect(Object.is(toBasisPoints(0.3 - (0.1 + 0.2)), 0)).toBe(true);
+  });
+
+  it("throws RangeError for 1e12 (not a safe integer), naming the value", () => {
+    expect(() => toBasisPoints(1e12)).toThrow(RangeError);
+    expect(() => toBasisPoints(1e12)).toThrow("1000000000000");
+  });
+
+  it.each([1e19, NaN, Infinity])("throws RangeError for %d", (x) => {
+    expect(() => toBasisPoints(x)).toThrow(RangeError);
+  });
+
+  const planRows: [string, number, number][] = [
+    ["0.65", 0.65, 6500],
+    ["0.05", 0.05, 500],
+    ["-0.0125", -0.0125, -125],
+    ["0.650049", 0.650049, 6500],
+    ["0.123456", 0.123456, 1235],
+    ["0.12352", 0.12352, 1235],
+    ["(0.12502 - 0.10) / 0.10", (0.12502 - 0.1) / 0.1, 2502],
+    ["(0.0375 - 0.05) / 0.05", (0.0375 - 0.05) / 0.05, -2500],
+    ["0.1999 - 0.25", 0.1999 - 0.25, -501],
+    ["0.65 - 0.60", 0.65 - 0.6, 500],
+    ["0.04999999999999999", 0.04999999999999999, 500],
+  ];
+  it.each(planRows)("plan row %s gives %d", (_name, x, bp) => {
+    expect(toBasisPoints(x)).toBe(bp);
+  });
+});
+
+describe("toNumber (ADR-0002 rule 5, the one conversion of a stored figure)", () => {
+  it("criterion 24: the conversion vector row gives 1 + 2^-52", () => {
+    expect(
+      toNumber("1.000000000000000111022302462515654042363166809082031251"),
+    ).toBe(1 + 2 ** -52);
+  });
+
+  it.each([
+    ["10.00", 10],
+    ["-20.00", -20],
+    ["0", 0],
+    ["0.000038", 0.000038],
+  ])("%j gives %d", (s, x) => {
+    expect(toNumber(s)).toBe(x);
+  });
+
+  it("gives Infinity for a string of 400 nines and 0 for 10^-400", () => {
+    expect(toNumber("9".repeat(400))).toBe(Infinity);
+    expect(toNumber(`0.${"0".repeat(399)}1`)).toBe(0);
+  });
+});
+
+describe("isZeroDecimal (SA-Q75, decided on the stored string)", () => {
+  it.each(["0", "-0", "0.00", "-0.0"])("is true for %j", (s) => {
+    expect(isZeroDecimal(s)).toBe(true);
+  });
+  it.each(["0.01", `0.${"0".repeat(399)}1`, "10", "-0.000001"])(
+    "is false for %j",
+    (s) => {
+      expect(isZeroDecimal(s)).toBe(false);
+    },
+  );
+});
+
+describe("the compute bounds (ADR-0002 rule 5, the domain of compute)", () => {
+  it("are 1e13 for a row and 1e9 for a share", () => {
+    expect(ROW_BOUND).toBe(1e13);
+    expect(SHARE_BOUND).toBe(1e9);
   });
 });
