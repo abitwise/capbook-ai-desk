@@ -174,7 +174,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 0/4)
 
 ## In UAT (WIP 2/4)
-- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: UAT Planner, since: 2026-12-07; accepted 2026-12-08, on local main 63f6f409, awaiting push + hosted CI)
+- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: UAT Planner, since: 2026-12-08; on local main, awaits push + CI)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: UAT Planner, since: 2026-12-06)
 
 ## Ready to Release (WIP 0/4)
