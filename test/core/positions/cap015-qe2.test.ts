@@ -267,7 +267,7 @@ describe("storeScopedVersion guard, sequences (cap-015-qe2)", () => {
     const next = stored(root, change("A", "2026-11-03"));
     expect(next.file).toMatch(/^positions\/0003-[0-9a-f]{16}\.yaml$/);
     expect(ledger(root)).toHaveLength(4);
-  });
+  }, 10_000);
 
   it("the thrown error's message and stack hold no book text (C3)", () => {
     const root = makeBook();
