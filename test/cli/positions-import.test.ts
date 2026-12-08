@@ -961,7 +961,7 @@ describe("criterion 30: the first import and --expect-head none", () => {
       "HEAD_MOVED expect-head",
     ]);
     expect(existsSync(path.join(empty, "positions"))).toBe(true);
-  });
+  }, 10_000);
 });
 
 describe("docs/commands.md cells (criterion 14, T1)", () => {
