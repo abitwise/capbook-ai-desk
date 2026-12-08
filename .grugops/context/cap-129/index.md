@@ -1,0 +1,8 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: cap-129
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-08T10:46:04.842Z | decision | tech-lead | high |  | # CAP-129 Tech Lead plan (cap-129-tl): the scan hashes each ledgered file from the walk's listing. SENIOR, sum 9, no split |
