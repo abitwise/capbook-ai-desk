@@ -163,11 +163,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: Software Engineer (senior), since: 2026-12-08)
+## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
 - [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: QE/E2E, since: 2026-12-08)
+- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: QE/E2E, since: 2026-12-08)
 
 ## In Security/NFR (WIP 0/2)
 
