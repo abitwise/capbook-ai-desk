@@ -155,9 +155,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-08)
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: BA/PM, since: 2026-12-08)
 
-## Ready (WIP 2/8)
+## Ready (WIP 3/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-131] figures.test.ts:399 (criterion 11, 200000 positions) gets a declared timeout sized by the CAP-112 rule (G-5)  (owner: BA/PM, since: 2026-12-08)
+- [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112 rule  (owner: BA/PM, since: 2026-12-08)
 
 ## In Analysis (WIP 0/2)
 
