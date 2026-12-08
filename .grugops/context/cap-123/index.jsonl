@@ -1,2 +1,3 @@
 {"id":"20261208T103012Z-tech-lead-decision-7adc1655","kind":"decision","by":"tech-lead","at":"2026-12-08T10:30:12.636Z","verified_by":"","confidence":"medium","refs":["CAP-123","d56b6a9f","NFR-15","20261206T121556Z-security-nfr-decision-d3275519"],"supersedes":null}
 {"id":"20261208T113908Z-software-engineer-observation-851c9f20","kind":"observation","by":"software-engineer","at":"2026-12-08T11:39:08.670Z","verified_by":"","confidence":"high","refs":["CAP-123","7adc1655"],"supersedes":null}
+{"id":"20261208T121928Z-qe-e2e-decision-c4062267","kind":"decision","by":"qe-e2e","at":"2026-12-08T12:19:28.938Z","verified_by":"","confidence":"high","refs":["CAP-123","851c9f20","7adc1655"],"supersedes":null}
