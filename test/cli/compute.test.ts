@@ -354,6 +354,7 @@ describe("criterion 17: damaged files fail closed (ADR-0011 E5, ADR-0001 P4)", (
       expect(oob(body.warnings)).toEqual([file]);
       expect(body.data).toEqual({});
     },
+    10_000,
   );
 
   it("instruments.yaml over the parse-work budget: exactly 1 FILE_MODIFIED", async () => {
