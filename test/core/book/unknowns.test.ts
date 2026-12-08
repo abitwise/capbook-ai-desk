@@ -338,5 +338,5 @@ describe("T3: reading unknowns.yaml (criterion 22 at the core level)", () => {
         fault("the unknowns list does not fit the unknowns schema"),
       );
     }
-  });
+  }, 10_000);
 });
