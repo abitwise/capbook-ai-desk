@@ -1,0 +1,2 @@
+{"id":"20261208T132402Z-tech-lead-decision-dace7c01","kind":"decision","by":"tech-lead","at":"2026-12-08T13:24:02.016Z","verified_by":"","confidence":"high","refs":["CAP-134","03eb5b80","46899b7c"],"supersedes":null}
+{"id":"20261208T132445Z-architect-design-decision-e392878a","kind":"decision","by":"architect-design","at":"2026-12-08T13:24:45.823Z","verified_by":"","confidence":"medium","refs":["CAP-134","ADR-0016","R-123-2","03eb5b80"],"supersedes":null}
