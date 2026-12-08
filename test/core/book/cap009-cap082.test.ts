@@ -18,6 +18,8 @@ type RealFs = typeof import("node:fs");
 const rec = vi.hoisted(() => ({
   readdir: new Map<string, { code: string; after: number }>(),
   seen: new Map<string, number>(),
+  /** openSync of this path throws an error with this code (CAP-129). */
+  open: new Map<string, string>(),
 }));
 
 vi.mock("node:fs", async (importOriginal) => {
@@ -39,6 +41,16 @@ vi.mock("node:fs", async (importOriginal) => {
       }
       return (real.readdirSync as (...a: unknown[]) => unknown)(p, ...rest);
     }) as RealFs["readdirSync"],
+    openSync: ((p: string, flags: number, mode?: number) => {
+      const code = rec.open.get(String(p));
+      if (code !== undefined) {
+        throw Object.assign(
+          new Error(`a\ncapdesk: OK: forged ${code}: open '${String(p)}'`),
+          { code, syscall: "open", path: String(p) },
+        );
+      }
+      return real.openSync(p, flags, mode);
+    }) as RealFs["openSync"],
   };
   return { ...wrapped, default: wrapped };
 });
@@ -85,6 +97,7 @@ const ctx = {
 beforeEach(() => {
   rec.readdir.clear();
   rec.seen.clear();
+  rec.open.clear();
 });
 
 function arm(root: string, code: string, after = 0): void {
@@ -94,6 +107,7 @@ function arm(root: string, code: string, after = 0): void {
 function disarm(): void {
   rec.readdir.clear();
   rec.seen.clear();
+  rec.open.clear();
 }
 
 const change = (account: string, asOf: string) => ({
@@ -187,15 +201,17 @@ describe("step 2a: positions/ unlistable from the scan on", () => {
   );
 
   it.each(CODES)(
-    "V1 and V2, the walk lists, then %s on each hash's locate: FILE_MODIFIED per file, nothing written",
+    "V1 and V2, the walk lists, then %s on each hash's open: FILE_MODIFIED per file, nothing written",
     (code) => {
       const { root, s1, s2 } = bookV1V2();
       const before = snapshot(root);
       arm(root, code, 1);
+      for (const f of [s1.file, s2.file])
+        rec.open.set(path.join(root, f), code);
       const result = storeScopedVersion(root, ctx, change("C", "2026-11-09"));
       const listings = rec.seen.get(path.join(root, "positions"));
       disarm();
-      expect(listings).toBe(3);
+      expect(listings).toBe(1);
       const unreadable = (file: string) => ({
         code: "FILE_MODIFIED",
         message: `the ledgered file cannot be read (${code})`,

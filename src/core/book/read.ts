@@ -3,7 +3,8 @@
 // byte in its parent's listing and be a real directory by lstat, never stat; a
 // file is opened with O_RDONLY|O_NONBLOCK|O_NOFOLLOW, checked with fstat and
 // hashed while it is read. A link is never followed. CAP-008 adds its walk
-// (walkBook) and the streamed hash of a ledgered file (hashBookFile) here.
+// (walkBook) and the streamed hash of a ledgered file (hashBookFile) here;
+// CAP-129 adds the hash of a walked entry with no second listing (hashListedFile).
 // Results carry fixed reasons and an ASCII errno: never a path or err.message.
 // Accepted residual (ADR-0004 gf-arch24): a parent directory swapped for a link
 // between the listing and the open is not detected; O_NOFOLLOW covers the last
@@ -289,7 +290,22 @@ export function hashBookFile(root: string, rel: string): HashBookFileResult {
   const at = locate(root, components(rel, false));
   if (!at.ok) return at;
   if (at.kind !== "file") return { ok: false, reason: "not-regular" };
-  const opened = openRegular(at.path);
+  return hashPath(at.path);
+}
+
+/**
+ * The SHA-256 of `rel`, an entry walkBook has just listed, without listing any
+ * directory again (ADR-0006 gf-arch41, the readListedFile pattern; CAP-129).
+ * The caller has checked the walked kind. The open, fstat and streamed hash are
+ * hashBookFile's. A file gone since the listing is "missing".
+ */
+export function hashListedFile(root: string, rel: string): HashBookFileResult {
+  return hashPath(join(root, ...components(rel, false)));
+}
+
+/** Opens `path` as openRegular does and streams its SHA-256, never held whole. */
+function hashPath(path: string): HashBookFileResult {
+  const opened = openRegular(path);
   if (!opened.ok) return opened;
   const { fd } = opened;
   try {
