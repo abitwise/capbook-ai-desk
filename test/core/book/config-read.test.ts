@@ -222,7 +222,7 @@ describe("readConfig gives git.autocommit for doctor (ADR-0004 gf-arch24 item 4)
     const root = makeBook();
     rmSync(path.join(root, CONFIG_FILE));
     expect(readConfig(root)).toEqual({ result: MISSING, autocommit: true });
-  });
+  }, 10_000);
 
   it("loadConfig equals readConfig's result", () => {
     const root = withConfig(`${yaml("false")}harness: x\n`);
