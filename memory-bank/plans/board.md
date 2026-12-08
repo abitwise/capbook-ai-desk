@@ -173,15 +173,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 4/4)
-- [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w)  (owner: UAT Planner, since: 2026-12-07; merged to local main f83216cb 2026-12-08, awaiting push + hosted CI)
-- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: UAT Planner, since: 2026-12-07; accepted 2026-12-08, batch 40 gating)
+## In UAT (WIP 2/4)
+- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: UAT Planner, since: 2026-12-07; accepted 2026-12-08, on local main 63f6f409, awaiting push + hosted CI)
 - [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: UAT Planner, since: 2026-12-06)
-- [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: UAT Planner, since: 2026-12-06; merged to local main f83216cb 2026-12-08, awaiting push + hosted CI)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w)  (owner: Human owner, since: 2026-12-08)
+- [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: Human owner, since: 2026-12-08)
 - [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: Human owner, since: 2026-12-05)
 - [CAP-035] Desk Lead routing of plain-language requests  (owner: Human owner, since: 2026-12-05)
 - [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)

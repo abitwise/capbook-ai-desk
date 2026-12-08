@@ -9,3 +9,4 @@
 | 2026-12-06T07:44:21.483Z | decision | orchestrator | high |  | # Orchestrator Decision |
 | 2026-12-06T10:28:29.124Z | decision | orchestrator | high |  | # Orchestrator Decision |
 | 2026-12-08T00:33:16.990Z | observation | orchestrator | high |  | # Batch 39 gate: CAP-126 + CAP-127 on grugops/integration-batch-39 (f83216cb) |
+| 2026-12-08T08:33:45.292Z | observation | orchestrator | high |  | Hosted CI for batch 39, Orchestrator, 2026-12-08. |
