@@ -167,12 +167,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-134] CI gates job limit 45 -> 75 minutes, pinned in the workflow test, so the macOS leg fits after…  (owner: QE/E2E, since: 2026-12-08)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 2/4)
+- [CAP-134] CI gates job limit 45 -> 75 minutes, pinned in the workflow test, so the macOS leg fits after…  (owner: Human owner, since: 2026-12-08)
 - [CAP-130] Node 26 LTS floor in package.json: engines >=26.13.0, @types/node ^26, lockfile to match  (owner: Human owner, since: 2026-12-08)
 
 ## In UAT (WIP 4/4)
