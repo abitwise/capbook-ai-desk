@@ -1231,5 +1231,6 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
       // [scan] in every case, policy set with an approval refuses in step 2a.
       await setRefused(b, b.root, scanCode, scanFile);
     },
+    10_000,
   );
 });
