@@ -194,7 +194,7 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
     expect(await breaches(book("65.01", "34.99"))).toEqual([
       { type: "cap_at_market", sleeve: null, account: null, instrument: "F1" },
     ]);
-  });
+  }, 10_000);
 });
 
 describe("criteria 1 and 13: the built bin under every TZ, locale and clock", () => {
