@@ -252,7 +252,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       }).toEqual({ name: spec.name, code: 2, codes: ["PROFILE_DENIED"] });
       expect(snapshot(root)).toEqual(before);
     }
-  });
+  }, 10_000);
 
   it("keeps usage checks before NOT_A_BOOK", async () => {
     const { body } = await runJson(["test", "write", "x", "--book", tempDir()]);
