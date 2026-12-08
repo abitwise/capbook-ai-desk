@@ -6,3 +6,4 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-08T10:46:04.842Z | decision | tech-lead | high |  | # CAP-129 Tech Lead plan (cap-129-tl): the scan hashes each ledgered file from the walk's listing. SENIOR, sum 9, no split |
+| 2026-12-08T10:49:19.476Z | decision | architect-design | high |  | # CAP-129 A-1 (cap-129-arch): ADR-0004 gf-arch91, a clarification of gf-arch24 item 2. Agreed in full; no owner item |
