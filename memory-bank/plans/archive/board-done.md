@@ -1,5 +1,7 @@
 ## Done (WIP unlimited)
 
+- [CAP-111] CAP-107 docs follow-up: CHAIN_BROKEN Recovery reads HEAD with replace refs off; write paragraph names GIT_NO_*  (owner: Owner, since: 2026-12-01)
+- [CAP-109] CAP-102 follow-ups: test-total.json gitignored, totals setup-node and upload inputs pinned, optional R-3b forms  (owner: Owner, since: 2026-12-01)
 - [CAP-102] Skip guard counts name-matched skips under -t, every CI leg reports the same test total  (owner: Human owner, since: 2026-12-01)
 - [CAP-002] Harness spike on Claude Code and Antigravity CLI  (owner: Human owner, since: 2026-12-01)
 - [CAP-107] GIT_NO_REPLACE_OBJECTS=1 for every git child (R-104-S1); CHAIN_BROKEN hint keeps the disk ledger (G3)  (owner: Human owner, since: 2026-12-01)
