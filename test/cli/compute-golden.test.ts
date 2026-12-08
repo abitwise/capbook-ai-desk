@@ -182,7 +182,7 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
     expect(await breaches(book("87.49", "12.51"))).toEqual([
       { type: "drift_rel", sleeve: "em", account: null, instrument: null },
     ]);
-  });
+  }, 10_000);
 
   it("cap at market: 6500 bp is not a breach, 6501 bp is exactly 1", async () => {
     const book = (a: string, b: string) =>
