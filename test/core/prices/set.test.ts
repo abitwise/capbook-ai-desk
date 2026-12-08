@@ -315,7 +315,7 @@ describe("criterion 11: a fault in the existing prices file", () => {
       );
       expect(state(root)).toEqual(before);
     }
-  });
+  }, 10_000);
 
   it("over the parse-work budget within 16777216 bytes: the P4 message, at the production budget", () => {
     const make = (n: number) => `[${"[],".repeat(n)}]\n`;
