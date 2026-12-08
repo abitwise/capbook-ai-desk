@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap-123-dev | claude-code | claude-code | mid | 2026-12-08T10:30:45.707Z |
 | cap-129-dev | claude-code | claude-code | senior | 2026-12-08T10:46:56.378Z |
+| cap-123-qe | claude-code | claude-code |  | 2026-12-08T11:39:38.355Z |
