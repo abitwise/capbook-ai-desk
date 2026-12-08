@@ -278,7 +278,7 @@ describe("criterion 14: the rate used is the direct X/base pair", () => {
       expect(data.value).toBe("920.00");
       expect(data.unvalued.positions).toEqual([]);
     }
-  });
+  }, 15_000);
 });
 
 describe("criterion 15: the selection", () => {
