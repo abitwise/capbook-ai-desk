@@ -12,7 +12,7 @@ import { checkChain, replay } from "./chain.js";
 import type { LedgerEntry } from "./ledger.js";
 import { BREAK_FILE, LEDGER_FILE, LOCK_FILE, SCRATCH_DIR } from "./paths.js";
 import {
-  hashBookFile,
+  hashListedFile,
   walkBook,
   type ReadBookFileResult,
   type WalkEntry,
@@ -215,7 +215,7 @@ function atLedgered(
   if (entry.kind !== "file") {
     return finding("FILE_MODIFIED", NOT_REGULAR, file, modifiedHint(file));
   }
-  const hashed = hashBookFile(root, file);
+  const hashed = hashListedFile(root, file);
   if (hashed.ok) {
     if (hashed.sha256 === `sha256:${expected}`) return undefined;
     return file === STRATEGY

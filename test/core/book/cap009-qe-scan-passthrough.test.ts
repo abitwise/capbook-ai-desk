@@ -107,8 +107,8 @@ describe("the read path lists positions/ one scan more than positions diff's own
         exit = (await run(args, io)).code;
       });
       expect(exit).toBe(0);
-      // The walk plus one locate per ledgered positions/ file (V1 and V2).
-      expect(scan).toBe(3);
+      // The walk only: each ledgered file is hashed from it (CAP-129).
+      expect(scan).toBe(1);
       expect(core).toBeGreaterThan(0);
       expect(cli).toBe(scan + core);
     },
@@ -124,7 +124,7 @@ describe("a guarded write lists positions/ one scan more than the store's own lo
       ok = storeScopedVersion(root, ctx, change("C", "2026-11-09")).ok;
     });
     expect(ok).toBe(true);
-    expect(scan).toBe(3);
+    expect(scan).toBe(1);
     expect(write).toBe(scan + 2);
   });
 });
