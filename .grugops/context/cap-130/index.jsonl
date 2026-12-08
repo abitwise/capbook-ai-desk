@@ -1,2 +1,3 @@
 {"id":"20261208T123426Z-tech-lead-decision-7d62c2ea","kind":"decision","by":"tech-lead","at":"2026-12-08T12:34:26.909Z","verified_by":"","confidence":"high","refs":["CAP-130","memory-bank/plans/tickets/CAP-130.md","package.json","package-lock.json"],"supersedes":null}
 {"id":"20261208T131900Z-software-engineer-observation-9b23b9c9","kind":"observation","by":"software-engineer","at":"2026-12-08T13:19:00.214Z","verified_by":"","confidence":"high","refs":["CAP-130","7d62c2ea"],"supersedes":null}
+{"id":"20261208T135310Z-qe-e2e-decision-10a6052a","kind":"decision","by":"qe-e2e","at":"2026-12-08T13:53:10.161Z","verified_by":"","confidence":"high","refs":["CAP-130","9b23b9c9","7d62c2ea"],"supersedes":null}
