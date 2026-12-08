@@ -61,7 +61,7 @@ Clear voice — this is a resolution and safety rule, not a joke.
 <!-- claim: C-28-017 -->
 Real commands only, with flags, preferring fast single-file variants. If a command is unknown, ship `UNKNOWN - verify` — never fabricate. Do not enforce here what a linter or CI already enforces.
 
-**On main, Node 26 only.** Local gate runs use Node 26 on Linux. Routine CI (`.github/workflows/ci.yml`, CAP-004, CAP-125) runs the gates on Node 26.x on `ubuntu-latest` and `macos-latest`. Node 24 is never run, routine or on demand. Use Node 26.13.0 or later, the first Node 26 LTS; upgrade a local Node below it ([ADR-0016](memory-bank/50-decisions/ADR-0016-runtime-floor-platforms-ci.md), gf-arch89). Until CAP-130 lands, `package.json` still holds `engines` `>=24.11.0` and `@types/node` `^24.19.4`. Run from the repository root.
+**On main, Node 26 only.** Local gate runs use Node 26 on Linux. Routine CI (`.github/workflows/ci.yml`, CAP-004, CAP-125) runs the gates on Node 26.x on `ubuntu-latest` and `macos-latest`. Node 24 is never run, routine or on demand. Use Node 26.13.0 or later, the first Node 26 LTS; upgrade a local Node below it ([ADR-0016](memory-bank/50-decisions/ADR-0016-runtime-floor-platforms-ci.md), gf-arch89). Run from the repository root.
 
 ### Install
 
