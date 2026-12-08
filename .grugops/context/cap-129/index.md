@@ -8,3 +8,4 @@
 | 2026-12-08T10:46:04.842Z | decision | tech-lead | high |  | # CAP-129 Tech Lead plan (cap-129-tl): the scan hashes each ledgered file from the walk's listing. SENIOR, sum 9, no split |
 | 2026-12-08T10:49:19.476Z | decision | architect-design | high |  | # CAP-129 A-1 (cap-129-arch): ADR-0004 gf-arch91, a clarification of gf-arch24 item 2. Agreed in full; no owner item |
 | 2026-12-08T12:01:41.810Z | observation | software-engineer | high |  | # CAP-129 Engineer (cap-129-dev): scan hashes from the walk listing; candidate fbfede7a, gate green 8797/8797, N = 0 |
+| 2026-12-08T12:50:17.442Z | decision | qe-e2e | high |  | # CAP-129 QE (cap-129-qe): PASS at candidate fbfede7a. Criteria 1-5 met, E-1..E-3 exactly as declared, gate 8797/8797 with N = 0 |
