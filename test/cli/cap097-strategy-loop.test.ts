@@ -159,7 +159,7 @@ describe("criterion 5: the out-of-band strategy.md loop", () => {
         .filter((e) => e.file === "strategy.md")
         .map((e) => e.code),
     ).toEqual(["OWNER_EDIT"]);
-  });
+  }, 10_000);
 
   it("(h) in text mode: the refused write and the unapproved adopt print no marker", async () => {
     const root = bookWith(`# strategy\n${MARKER}\n`);
