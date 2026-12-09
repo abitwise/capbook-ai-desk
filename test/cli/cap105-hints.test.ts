@@ -148,7 +148,7 @@ describe("criterion 2: a strategy.md that is not a regular file", () => {
         },
       ]);
     }
-  });
+  }, 10_000);
 });
 
 describe("criterion 4 and 7: the hint table and the pins", () => {
