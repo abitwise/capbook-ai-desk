@@ -80,6 +80,7 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 ### Test
 
 - Test (all, with coverage): `npm test` (runs `vitest run --coverage`; the threshold and the reporter list, which adds the CAP-099 skip guard `test/helpers/skip-guard.ts`, live in `vitest.config.ts`). CI's unit step runs it; the gate also runs it on its own (exit 0).
+- Local full-suite runs (owner ruling 2026-12-09, note ae6bfbfd): on a local host, every full-suite run passes `--maxWorkers=1`. That covers the gate run below, the gate's `npm test` (as `npm test -- --maxWorkers=1`, same 5400 s kill bound) and CAP-112 measurement runs, and keeps the machine quiet. Expect about 40 to 50 minutes per run. CI and `vitest.config.ts` keep their parallelism.
 - Test (single file): `npx vitest run <file>`, e.g. `npx vitest run test/cli/main.test.ts`
 
 ### Acceptance
@@ -88,7 +89,7 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 
 ### Test integrity
 
-- Gate test run (CAP-099 form, owner-approved R-1; kill bound 1500 s, owner decision 2026-12-01, note 2c547605; `<scratch>` is an absolute directory outside the repo): `timeout -s KILL 1500 node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run --coverage --coverage.reportOnFailure=true --reporter=default --reporter=./test/helpers/skip-guard.ts --reporter=json --outputFile=<scratch>/vitest.json` (`gtimeout` on macOS). No filter in the gate run: no `-t`, file, `file:line`, `--project` or `--config`. A CLI `--reporter` replaces the config reporters, so `--reporter=default` alone drops the guard; name it as above.
+- Gate test run (CAP-099 form, owner-approved R-1; kill bound 5400 s and one worker, owner ruling 2026-12-09, note ae6bfbfd, replacing the 1500 s of note 2c547605; `<scratch>` is an absolute directory outside the repo): `timeout -s KILL 5400 node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run --maxWorkers=1 --coverage --coverage.reportOnFailure=true --reporter=default --reporter=./test/helpers/skip-guard.ts --reporter=json --outputFile=<scratch>/vitest.json` (`gtimeout` on macOS). No filter in the gate run: no `-t`, file, `file:line`, `--project` or `--config`. A CLI `--reporter` replaces the config reporters, so `--reporter=default` alone drops the guard; name it as above.
 - Skip-count capture: `N=$(node -e 'const j=require(process.argv[1]);process.stdout.write(String(j.numPendingTests+j.numTodoTests))' <scratch>/vitest.json)`. A missing or unparseable JSON is `UNKNOWN - verify`, never 0.
 - Skip registry check: `node tools/grugops/skip-integrity.js .grugops/test-skips.md --skip-count "$N"` (a factory tool)
 - The gate passes only when the vitest run exits 0, N is 0 with no guard line, the registry check exits 0 and `npm test` alone exits 0. On a tree cut before CAP-099 (no `test/helpers/skip-guard.ts`), drop that one `--reporter` flag. Security ran this form as probe R4 on `171d76b` (CAP-099 note fe3a2acf); the Orchestrator ran it at local `main` `898d3c3` (integration batch 27): 6402/6402, N = 0, registry clean, `npm test` alone 6402/6402.
