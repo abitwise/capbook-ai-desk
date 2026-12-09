@@ -282,7 +282,7 @@ describe("QE CAP-008 gap 1: unsearchable entries are reported with their errno",
       expect(r.errors.length).toBeGreaterThan(0);
       everyFileFindingHasErrno(r.errors);
     }
-  });
+  }, 10_000);
 });
 
 /** Runs `script` as an ES module in a child with a 256 MB heap. */

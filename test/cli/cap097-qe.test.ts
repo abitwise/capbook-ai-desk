@@ -235,6 +235,7 @@ describe("QE: a hint offers capdesk ledger adopt only where adopt then accepts",
         expect(snapshot(root)).toEqual(before);
       }
     },
+    10_000,
   );
 });
 

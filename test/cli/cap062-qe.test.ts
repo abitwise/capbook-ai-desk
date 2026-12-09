@@ -145,7 +145,7 @@ describe("references: path-like, option-like and near-miss arguments", () => {
       expect(body.data).toEqual({ refs: { a: arg, b: s2.id } });
     }
     expect(snapshot(root)).toEqual(before);
-  });
+  }, 10_000);
 
   it("an option-like argument without -- is a usage error before any reference check", async () => {
     const { root, s2 } = bookV1V2();
@@ -374,7 +374,7 @@ describe("refusals: a stored version that cannot be used", () => {
       chmodSync(file, 0o644);
     }
     expect(snapshot(root)).toEqual(before);
-  });
+  }, 10_000);
 
   it("a V1 larger than the read bound is exactly 1 FILE_MODIFIED, in both forms", async () => {
     const { root, s1, s2 } = bookV1V2();

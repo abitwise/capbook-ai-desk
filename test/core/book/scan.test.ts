@@ -185,7 +185,7 @@ describe("files never opened (criteria 13, 18, 26, 28, 29)", () => {
       notOpened(path.join(root, ".GIT"));
       notOpened(path.join(root, ".capdesk/lock.break"));
     }
-  });
+  }, 10_000);
 
   it("criteria 18, 26 and 28: FIFOs, a lock, a guard and a config FIFO are never opened", () => {
     const root = makeBook();

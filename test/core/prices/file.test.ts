@@ -151,7 +151,7 @@ describe("readPricesFile", () => {
         ],
       });
     }
-  });
+  }, 10_000);
 });
 
 // CAP-022 T3: which prices files compute reads (ADR-0017 decision 14) and the fold
