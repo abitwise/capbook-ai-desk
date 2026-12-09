@@ -7,3 +7,6 @@
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-09T14:03:52.864Z | decision | tech-lead | high |  | # Tech Lead (cap137-tl): CAP-137 scored and planned. Mid (grugops-software-engineer-mid), sum 4, XS. Base main 9dbec391; expected T 10_000 for E-1 to E-3; 5 full-suite runs |
 | 2026-12-09T15:27:41.122Z | observation | software-engineer | high |  | # Software Engineer (cap137-dev): CAP-137 implemented. T = 10_000 for E-1, E-2, E-3. Branch head b945f618. Gate green, 322 files, 8799 tests, 0 skipped |
+| 2026-12-09T16:03:36.472Z | observation | qe-e2e | high |  | # QE (cap137-qe): CAP-137 candidate b945f618 run record. Diff is the 3 declared closes only; 3 hang checks fail at T; full gate green, 322 files, 8799/8799, N = 0 |
+| 2026-12-09T16:03:36.508Z | observation | qe-e2e | high |  | # QE (cap137-qe): CAP-137 sizing re-worked. T = 10_000 holds for E-1, E-2, E-3. A later hosted run raised E-2's hosted max to 4170 ms, not in the engineer's input; T unchanged |
+| 2026-12-09T16:03:40.726Z | decision | qe-e2e | high |  | # QE (cap137-qe): CAP-137 PASS on criteria 1 to 5 at b945f618. Criterion 6 (hosted) pending the owner's push. Owner signs CAP-137 E-1..E-3 before merge. In Review to Ready for UAT |
