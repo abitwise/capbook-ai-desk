@@ -3,3 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
+| cap137-qe | claude-code | claude-code |  | 2026-12-09T15:28:24.376Z |
