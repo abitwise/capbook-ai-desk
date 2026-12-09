@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-09 by Security/NFR
+_Updated: 2026-12-09 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -174,13 +174,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 1/4)
 - [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
 
-## In UAT (WIP 2/4)
-- [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112…  (owner: Human owner, since: 2026-12-09)
-- [CAP-131] figures.test.ts:399 (criterion 11, 200000 positions) gets a declared timeout sized by the CAP-112 rule…  (owner: Human owner, since: 2026-12-09)
+## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112…  (owner: Human owner, since: 2026-12-09)
+- [CAP-131] figures.test.ts:399 (criterion 11, 200000 positions) gets a declared timeout sized by the CAP-112 rule…  (owner: Human owner, since: 2026-12-09)
 - [CAP-134] CI gates job limit 45 -> 75 minutes, pinned in the workflow test, so the macOS leg fits after…  (owner: Human owner, since: 2026-12-08)
 - [CAP-130] Node 26 LTS floor in package.json: engines >=26.13.0, @types/node ^26, lockfile to match  (owner: Human owner, since: 2026-12-08)
 - [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: Human owner, since: 2026-12-08)
@@ -199,8 +199,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 - [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: Owner, since: 2026-12-01)
 - [CAP-013] M0 strategy preset passive core  (owner: Owner, since: 2026-12-01)
-- [CAP-119] Split parse-work-calibration-p4b into 2 heavy files to cut the CI heavy phase (QE e1)  (owner: Owner, since: 2026-12-01)
-- [CAP-120] Lockfile-only bump of cross-spawn to patched 7.1.x (GHSA-ghv9-86vm-4v8m) so CI npm audit passes (P0)  (owner: Owner, since: 2026-12-01)
 
 ## Blocked (visible, time-tracked)
 

@@ -1,1 +1,2 @@
 {"id":"20261209T102258Z-orchestrator-observation-2429eb80","kind":"observation","by":"orchestrator","at":"2026-12-09T10:22:58.321Z","verified_by":"","confidence":"high","refs":["CAP-135","CAP-131","grugops/integration-batch-42"],"supersedes":null}
+{"id":"20261209T140117Z-orchestrator-observation-671ee476","kind":"observation","by":"orchestrator","at":"2026-12-09T14:01:17.116Z","verified_by":"","confidence":"high","refs":["CAP-135","CAP-131","run:48290918686"],"supersedes":null}

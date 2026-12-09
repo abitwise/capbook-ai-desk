@@ -1,5 +1,7 @@
 ## Done (WIP unlimited)
 
+- [CAP-119] Split parse-work-calibration-p4b into 2 heavy files to cut the CI heavy phase (QE e1)  (owner: Owner, since: 2026-12-01)
+- [CAP-120] Lockfile-only bump of cross-spawn to patched 7.1.x (GHSA-ghv9-86vm-4v8m) so CI npm audit passes (P0)  (owner: Owner, since: 2026-12-01)
 - [CAP-010] Policy schema 1 with policy validate, show and set  (owner: Owner, since: 2026-12-01)
 - [CAP-116] Old git (2.19-2.41): CLI adds core.usereplacerefs=false last to GIT_CONFIG_PARAMETERS, docs gain -c (R-111-SEC-1)  (owner: Owner, since: 2026-12-01)
 - [CAP-113] CI test env, all legs, no assertion change: lint tests under CI=true (A), git maintenance vs doctor snapshot (D)  (owner: Owner, since: 2026-12-01)
