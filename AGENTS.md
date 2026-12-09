@@ -80,7 +80,7 @@ Real commands only, with flags, preferring fast single-file variants. If a comma
 ### Test
 
 - Test (all, with coverage): `npm test` (runs `vitest run --coverage`; the threshold and the reporter list, which adds the CAP-099 skip guard `test/helpers/skip-guard.ts`, live in `vitest.config.ts`). CI's unit step runs it; the gate also runs it on its own (exit 0).
-- Local full-suite runs (owner ruling 2026-12-09, note ae6bfbfd): on a local host, every full-suite run passes `--maxWorkers=1`. That covers the gate run below, the gate's `npm test` (as `npm test -- --maxWorkers=1`, same 5400 s kill bound) and CAP-112 measurement runs, and keeps the machine quiet. Expect about 40 to 50 minutes per run. CI and `vitest.config.ts` keep their parallelism.
+- Local full-suite runs (owner rulings 2026-12-09, notes ae6bfbfd and 9ee91abd): on a local host, every full-suite run passes `--maxWorkers=1`. On Linux, every vitest run, full-suite or single-file, also runs under `taskset -c 0`: one CPU core for the whole process tree, including the child processes the tests spawn. Prefix the commands below with it, e.g. `taskset -c 0 timeout -s KILL 5400 node … run --maxWorkers=1 …` and `taskset -c 0 npm test -- --maxWorkers=1`. That covers the gate run below, the gate's `npm test` (as `npm test -- --maxWorkers=1`, same 5400 s kill bound) and CAP-112 measurement runs, and keeps the machine quiet. Expect about 40 to 50 minutes per run. CI and `vitest.config.ts` keep their parallelism.
 - Test (single file): `npx vitest run <file>`, e.g. `npx vitest run test/cli/main.test.ts`
 
 ### Acceptance
