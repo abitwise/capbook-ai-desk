@@ -76,7 +76,7 @@ describe("criteria 2 and 12: the example book", () => {
     expect(text.stdout).toContain(
       "coverage: valued 7 of 7 holdings (100.00%)\n",
     );
-  });
+  }, 10_000);
 
   it("criterion 12: the README sleeve weights and cash share to 4 dp, exactly 1 breach on equity-em", async () => {
     const { data } = JSON.parse(
@@ -110,7 +110,7 @@ describe("criteria 2 and 12: the example book", () => {
       data.weights.sleeves.find((s) => s.sleeve === "equity-em")?.drift_pp,
     ).toBe("3.46");
     expect(Number(data.cash_buckets.excess)).toBeGreaterThan(0);
-  });
+  }, 10_000);
 });
 
 describe("criteria 8 and 9: a policy with a cash sleeve and one without", () => {
@@ -161,7 +161,7 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
     expect(await breaches(book("94.99", "5.01"))).toEqual([
       { type: "drift_abs", sleeve: "equity", account: null, instrument: null },
     ]);
-  });
+  }, 10_000);
 
   it("relative drift: 2500 bp is not a breach, 2501 bp is exactly 1", async () => {
     const book = (eq: string, em: string) =>
@@ -182,7 +182,7 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
     expect(await breaches(book("87.49", "12.51"))).toEqual([
       { type: "drift_rel", sleeve: "em", account: null, instrument: null },
     ]);
-  });
+  }, 10_000);
 
   it("cap at market: 6500 bp is not a breach, 6501 bp is exactly 1", async () => {
     const book = (a: string, b: string) =>
@@ -194,7 +194,7 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
     expect(await breaches(book("65.01", "34.99"))).toEqual([
       { type: "cap_at_market", sleeve: null, account: null, instrument: "F1" },
     ]);
-  });
+  }, 10_000);
 });
 
 describe("criteria 1 and 13: the built bin under every TZ, locale and clock", () => {

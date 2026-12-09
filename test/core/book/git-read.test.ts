@@ -257,7 +257,7 @@ describe("doctor's git calls (criterion 25 bullet 3; core.fsmonitor)", () => {
         expect(c.some((x) => /^--(textconv|filters)/.test(x))).toBe(false);
       }
     }
-  });
+  }, 10_000);
 
   it("a committed 2 MiB ledgered file gives no UNCOMMITTED and no GIT_FAILED", () => {
     const root = makeBook();

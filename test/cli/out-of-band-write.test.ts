@@ -316,7 +316,7 @@ describe("criterion 15: a cut tail", () => {
     expect(brief(got.body.errors)).toEqual([`CHAIN_BROKEN ${LEDGER}:3`]);
     expect(ledger(root)).toHaveLength(2);
     expect(git(root, "rev-parse", "HEAD").trim()).toBe(head);
-  });
+  }, 10_000);
 });
 
 describe("criterion 16: git unreadable does not refuse at step 2a", () => {

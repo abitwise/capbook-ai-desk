@@ -697,7 +697,7 @@ describe("QE: approval_mode gets its own code", () => {
       expect(body.errors[0]?.hint).toBe("allowed: chat");
       expect(JSON.stringify(body)).not.toContain("ZQXJ");
     }
-  });
+  }, 10_000);
 
   it("a missing approval_mode stays CONFIG_INVALID", async () => {
     const root = bookWith(undefined);

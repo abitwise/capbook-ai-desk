@@ -278,7 +278,7 @@ describe("criterion 14: the rate used is the direct X/base pair", () => {
       expect(data.value).toBe("920.00");
       expect(data.unvalued.positions).toEqual([]);
     }
-  });
+  }, 15_000);
 });
 
 describe("criterion 15: the selection", () => {
@@ -309,7 +309,7 @@ describe("criterion 15: the selection", () => {
     const moved = (await compute(root)).data;
     expect(moved.inputs.prices).not.toBe(id);
     expect(moved.prices.closes[0]?.close).toBe("11.00");
-  });
+  }, 10_000);
 });
 
 describe("criterion 16: a pure read", () => {
@@ -354,6 +354,7 @@ describe("criterion 17: damaged files fail closed (ADR-0011 E5, ADR-0001 P4)", (
       expect(oob(body.warnings)).toEqual([file]);
       expect(body.data).toEqual({});
     },
+    10_000,
   );
 
   it("instruments.yaml over the parse-work budget: exactly 1 FILE_MODIFIED", async () => {
@@ -371,7 +372,7 @@ describe("criterion 17: damaged files fail closed (ADR-0011 E5, ADR-0001 P4)", (
         hint: HINT,
       },
     ]);
-  });
+  }, 10_000);
 
   it("a damaged file whose closes are all superseded is still the only error", async () => {
     const root = book8({

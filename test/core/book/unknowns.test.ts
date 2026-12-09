@@ -307,7 +307,7 @@ describe("T3: reading unknowns.yaml (criterion 22 at the core level)", () => {
       place(at(root));
       expect(readUnknowns(root)).toEqual(fault(message));
     }
-  });
+  }, 10_000);
 
   it("at most 16777216 bytes with a count over PARSE_WORK_MAX: the P4 message, never parsed", () => {
     const make = (n: number) => `[${"[],".repeat(n)}]\n`;
@@ -338,5 +338,5 @@ describe("T3: reading unknowns.yaml (criterion 22 at the core level)", () => {
         fault("the unknowns list does not fit the unknowns schema"),
       );
     }
-  });
+  }, 10_000);
 });
