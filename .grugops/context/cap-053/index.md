@@ -9,6 +9,7 @@
 | 2026-12-09T10:59:39.179Z | observation | software-engineer | high |  | CAP-053 implementation, task cap053-dev (mid). Branch grugops/ticket-to-pr-CAP-053 in /tmp/capdesk-cap053, cut from local main 73d4a2b0, head e071e1c647942214d7a758a78d9c4ee67696e876. Not pushed, not merged. Plan: ea2a2180 (context cap-053). |
 | 2026-12-09T12:28:26.898Z | observation | software-engineer | high |  | CAP-053 fix round 1, task cap053-dev-r1 (mid). Branch grugops/ticket-to-pr-CAP-053 in /tmp/capdesk-cap053, head fbac1f50a3bc0b0fa63d7337de9e8f85b799b71e (parent e071e1c6, base 73d4a2b0). Not pushed, not merged. Answers QE decision c012d3b8; plan ea2a2180 (context cap-053). Only test/build/package-files.test.ts changed (+55, -20); package.json untouched, no existing test edited, no skip, retry or global timeout. |
 | 2026-12-09T13:06:21.234Z | decision | qe-e2e | high |  | # cap053-qe-r1: CAP-053 QE verdict PASS on fbac1f50 - R1, R2 and G1-G3 fixed; one MEDIUM risk on the npm kill-timer margin for hosted macOS |
+| 2026-12-09T13:10:53.654Z | decision | security-nfr | high |  | # cap053-sec: CAP-053 Security/NFR result PASS_WITH_RISKS on fbac1f50 - no required fix; 2 LOW accepted risks; kill timer rated LOW, option (b) recommended |
 
 ## Superseded (history)
 

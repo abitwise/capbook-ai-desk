@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-09 by Orchestrator
+_Updated: 2026-12-09 by Security/NFR
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -169,10 +169,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-053] Package file list for publishing  (owner: Security/NFR, since: 2026-12-09)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
 
 ## In UAT (WIP 2/4)
 - [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112…  (owner: Human owner, since: 2026-12-09)
