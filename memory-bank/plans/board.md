@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-08 by Orchestrator
+_Updated: 2026-12-09 by Software Engineer
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -165,11 +165,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
-- [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112 rule (P1)  (owner: SWE, since: 2026-12-08)
-- [CAP-131] figures.test.ts:399 (criterion 11, 200000 positions) gets a declared timeout sized by the CAP-112 rule (G-5)  (owner: SWE, since: 2026-12-08)
+## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 2/3)
+- [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112 rule (P1)  (owner: QE, since: 2026-12-08)
+- [CAP-131] figures.test.ts:399 (criterion 11, 200000 positions) gets a declared timeout sized by the CAP-112 rule (G-5)  (owner: QE, since: 2026-12-08)
 
 ## In Security/NFR (WIP 0/2)
 
