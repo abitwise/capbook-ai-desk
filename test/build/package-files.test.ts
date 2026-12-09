@@ -40,14 +40,34 @@ const DEV_DIRS = [
   "coverage",
 ];
 
+// execFileSync blocks the worker's event loop, so vitest's timeout cannot interrupt a hung
+// child: each call carries its own SIGKILL timer, and the two kill times together stay below
+// the 10_000 ms case timeout declared on the describe below (npm 7_000, git 2_000).
+const NPM_KILL_MS = 7_000;
+const GIT_KILL_MS = 2_000;
+
 function packedPaths(cwd: string): string[] {
   const out = execFileSync(
     "npm",
     ["pack", "--dry-run", "--json", "--ignore-scripts", "--no-update-notifier"],
-    { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+    {
+      cwd,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: NPM_KILL_MS,
+      killSignal: "SIGKILL",
+    },
   );
-  const [pack] = JSON.parse(out) as { files: { path: string }[] }[];
-  return pack!.files.map((f) => f.path);
+  let packs: unknown;
+  try {
+    packs = JSON.parse(out);
+  } catch {
+    throw new Error(`npm pack printed no JSON: ${out}`);
+  }
+  if (!Array.isArray(packs) || packs.length !== 1) {
+    throw new Error(`npm pack did not list exactly one package: ${out}`);
+  }
+  return (packs[0] as { files: { path: string }[] }).files.map((f) => f.path);
 }
 
 // One line per packed path that is not package.json, a root README or licence file,
@@ -80,8 +100,9 @@ afterEach(() => {
   for (const dir of temps.splice(0)) rmSync(dir, { recursive: true });
 });
 
-// A temp package: the given manifest, a README, a licence, dist/ and kit/ files, and
-// one decoy file in each development directory (plus extra files, if any).
+// A temp package: the given manifest, a README, a licence, three dist/ stubs, a kit/ file,
+// root AGENTS.md and CLAUDE.md, and one decoy file in each development directory (plus
+// extra files, if any).
 function makeTree(pkg: unknown, extra: Record<string, string> = {}): string {
   const dir = mkdtempSync(join(tmpdir(), "cap053-"));
   temps.push(dir);
@@ -90,8 +111,11 @@ function makeTree(pkg: unknown, extra: Record<string, string> = {}): string {
     "README.md": "readme\n",
     LICENSE: "licence\n",
     "dist/index.js": "export {};\n",
+    "dist/index.d.ts": "export {};\n",
+    "dist/cli/index.js": "export {};\n",
     "kit/charter.md": "charter\n",
-    "notes.txt": "a root file that is no README\n",
+    "AGENTS.md": "agents\n",
+    "CLAUDE.md": "claude\n",
     ...Object.fromEntries(DEV_DIRS.map((d) => [`${d}/decoy.txt`, "decoy\n"])),
     ...extra,
   };
@@ -102,13 +126,15 @@ function makeTree(pkg: unknown, extra: Record<string, string> = {}): string {
   return dir;
 }
 
-// Each case declares { timeout: 5_000 }: the CAP-112 criterion 3 rule, max(4 x the longest
+// Each case declares { timeout: 10_000 }: the CAP-112 criterion 3 rule, max(4 x the longest
 // run alone, 2 x the longest run under a 24-worker burn at load 20 or more) rounded up to
-// the next 5000 ms. Measured 2026-12-09: 244 ms alone, 805 ms under load, so 5_000 for all five.
+// the next 5000 ms, then held to at least 10_000 and at most 60_000. Measured 2026-12-09:
+// 244 ms alone (4 x = 978), 805 ms under load (2 x = 1611), so the rounded value is 5_000
+// and the 10_000 floor sets T for all five.
 describe("package file list (npm pack --dry-run)", () => {
   it(
     "holds only the allowlist, the bin, the exports and every tracked kit file",
-    { timeout: 5_000 },
+    { timeout: 10_000 },
     () => {
       const paths = packedPaths(root);
       expect(packProblems(paths)).toEqual([]);
@@ -119,6 +145,8 @@ describe("package file list (npm pack --dry-run)", () => {
       const tracked = execFileSync("git", ["ls-files", "-z", "kit"], {
         cwd: root,
         encoding: "utf8",
+        timeout: GIT_KILL_MS,
+        killSignal: "SIGKILL",
       })
         .split("\0")
         .filter(Boolean);
@@ -131,12 +159,14 @@ describe("package file list (npm pack --dry-run)", () => {
 
   it(
     "leaves out a file in each of the ten development directories",
-    { timeout: 5_000 },
+    { timeout: 10_000 },
     () => {
       const dir = makeTree(manifest);
       expect(packedPaths(dir).sort()).toEqual([
         "LICENSE",
         "README.md",
+        "dist/cli/index.js",
+        "dist/index.d.ts",
         "dist/index.js",
         "kit/charter.md",
         "package.json",
@@ -146,24 +176,29 @@ describe("package file list (npm pack --dry-run)", () => {
 
   it(
     "has 0 absolute home paths in the packed files",
-    { timeout: 5_000 },
+    { timeout: 10_000 },
     () => {
       expect(homePathHits(root, packedPaths(root))).toEqual([]);
     },
   );
 
-  it("finds an absolute home path in a packed file", { timeout: 5_000 }, () => {
-    const dir = makeTree(manifest, {
-      "kit/leak.md": "see /Users/someone/book\n",
-    });
-    expect(homePathHits(dir, packedPaths(dir))).toEqual([
-      "kit/leak.md: /Users/someone",
-    ]);
-  });
+  it(
+    "finds an absolute home path in a packed file",
+    { timeout: 10_000 },
+    () => {
+      const dir = makeTree(manifest, {
+        "kit/leak.md": "see /Users/someone/book\n",
+        "kit/bare.md": "a bare /home/ with no name\n",
+      });
+      expect(homePathHits(dir, packedPaths(dir))).toEqual([
+        "kit/leak.md: /Users/someone",
+      ]);
+    },
+  );
 
   it(
     "fails and names a memory-bank path added to the allowlist",
-    { timeout: 5_000 },
+    { timeout: 10_000 },
     () => {
       const dir = makeTree(
         { ...manifest, files: [...manifest.files, "memory-bank/"] },
