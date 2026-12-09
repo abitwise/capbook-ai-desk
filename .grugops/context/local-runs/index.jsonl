@@ -1,2 +1,3 @@
 {"id":"20261209T203951Z-orchestrator-decision-ae6bfbfd","kind":"decision","by":"orchestrator","at":"2026-12-09T20:39:51.774Z","verified_by":"","confidence":"high","refs":["AGENTS.md","CAP-112","CAP-099"],"supersedes":null}
 {"id":"20261209T222952Z-orchestrator-decision-9ee91abd","kind":"decision","by":"orchestrator","at":"2026-12-09T22:29:52.310Z","verified_by":"","confidence":"high","refs":["AGENTS.md","CAP-112","CAP-138"],"supersedes":null}
+{"id":"20261209T224016Z-orchestrator-observation-8b5a696b","kind":"observation","by":"orchestrator","at":"2026-12-09T22:40:16.596Z","verified_by":"","confidence":"high","refs":["CAP-138","AGENTS.md"],"supersedes":null}
