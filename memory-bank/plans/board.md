@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-09 by Tech Lead
+_Updated: 2026-12-09 by Software Engineer
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -162,10 +162,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 1/6)
-- [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-09)
+## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: SWE, since: 2026-12-09)
 
 ## In Review (WIP 0/3)
 
