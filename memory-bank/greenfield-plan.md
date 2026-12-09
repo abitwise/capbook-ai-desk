@@ -219,7 +219,7 @@ From design §18 "Left to the builder":
 - **O-4** Whether to ship a fundamentals adapter for screening, and which.
 - **O-5** Named screening metrics; normalising or refusing figures in another currency or period.
 - **O-6** Fund look-through exposures (owner-confirmed first; gaps as coverage).
-- **O-7** Packaging and distribution of the kit and adapters per harness (and whether the CLI ships on npm).
+- **O-7** Packaging and distribution of the kit and adapters per harness (and whether the CLI ships on npm). Still open. Owner ruling 2026-12-09 (Orchestrator decision a8403e92, context `cap-135`): keep `"private": true` for now; whether to publish on npm is not decided and stays an M6 owner decision. CAP-053's `files` allowlist no longer waits on O-7 (BA/PM, `owner-q1q2-ba`).
 - **O-8** Severity mapping per rule and preset default thresholds.
 - **O-9** Reference model for OpenCode and Pi conformance.
 - **O-10** Format of the conformance and agent-evaluation scenarios.

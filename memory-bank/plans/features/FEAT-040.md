@@ -29,7 +29,7 @@ An owner on Windows can run the core and the kit without WSL, to the same level 
 ## Out of scope
 - Windows support beyond what each coding-agent CLI supports natively. Parity is the bar, not more.
 - Windows versions that the supported Node LTS lines do not support.
-- A book stored under a WSL `/mnt/c` path. That is a WSL question and stays `UNKNOWN - verify` under NFR-13.
+- A book stored under a WSL `/mnt/c` path is not native Windows and is not cut into this feature. The owner accepted it as a first-release gap on 2026-12-09 and moved it to this epic's milestone (EPIC-007; decision a8403e92, NFR-13).
 - Anything in the first release.
 
 ## Acceptance outline

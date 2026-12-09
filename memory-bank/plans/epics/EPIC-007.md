@@ -20,6 +20,7 @@ The same kit runs on all five harnesses with identical agents, workflows and res
 - FEAT-034 Installer and uninstaller
 - FEAT-035 Conformance suite and agent evaluations
 - FEAT-040 Native Windows support (P3, added 2026-11-27 by BA/PM for owner decision 3). Not part of this epic's exit criterion and not in the first release: it starts after EPIC-008 ships, at parity with the coding-agent CLIs' own Windows support (ADR-0016, NFR-13).
+- A book under a WSL 2 `/mnt/c` path or another Windows-mounted drive (not supported in the first release; owner-accepted gap 2026-12-09, risk owner Olger Oeselg, decision a8403e92; NFR-13).
 
 ## Out of scope
 - Public CI runs of conformance (needs vendor credentials; maintainer-run, design section 15).
