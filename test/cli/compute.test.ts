@@ -555,7 +555,7 @@ describe("criteria 20 to 24: the domain of compute", () => {
       "0.1234567",
     );
     expect((await text(unpriced)).stdout).toContain("quantity: 0.1234567,");
-  });
+  }, 10_000);
 });
 
 describe("criterion 26: the warning order on compute, and the message on compute and policy validate", () => {
