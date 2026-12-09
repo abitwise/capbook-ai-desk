@@ -165,10 +165,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-053] Package file list for publishing  (owner: Software Engineer, since: 2026-12-09)
+## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-053] Package file list for publishing  (owner: QE/E2E, since: 2026-12-09)
 
 ## In Security/NFR (WIP 0/2)
 
