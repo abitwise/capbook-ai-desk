@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-09 by QE/E2E
+_Updated: 2026-12-09 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -170,11 +170,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 2/4)
-- [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
-- [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 2/4)
+- [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
+- [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
 
 ## Ready to Release (WIP 0/4)
 
