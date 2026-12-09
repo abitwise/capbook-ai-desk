@@ -39,6 +39,8 @@ Amended 2026-12-08 (Architect/Design, subtask gf-arch93). Records that the gf-ar
 - **gf-arch92 review trigger: not fired.** The trigger is a hosted gates job over 60 minutes (80 % of 75). The macOS job took 50m19s on attempt 1 and 44m02s on attempt 2. Attempt 1 failed on two `TestTimeoutError`s at vitest's 5000 ms per-test default, not on the job limit. The owner reran the macOS job, and the timeouts are routed to CAP-135 (Orchestrator observation 0ff6a3a2, context `batch-41`).
 - **Unchanged.** Every decision in this ADR: the floor, the type pin, the matrix, the platforms, the 75-minute limit and the sizing rule.
 
+Amended 2026-12-09 (Architect/Design, subtask gf-arch94). Records the owner's acceptance of the WSL gap: Orchestrator decision 20261209T091657Z-orchestrator-decision-a8403e92 (context `cap-135`) quotes the owner, Olger Oeselg, 2026-12-09. BA/PM updated NFR-13, EPIC-007 and FEAT-040 (context `owner-q1q2-ba`, note 20261209T092005Z-ba-pm-decision-9ac2cc26). The edited text is marked "(gf-arch94)": the "Windows through WSL 2" row. No decision changes: WSL 2 with the book on the Linux filesystem stays supported as Linux, and a book on a Windows-mounted drive was never promised. It is now an owner-accepted gap rather than `UNKNOWN - verify`, and it moves to EPIC-007 (FEAT-040).
+
 ## Context
 
 ADR-0001 set the floor at Node `>=22.13.0` from design call 2 ("Node 22+") and left two questions to the owner: raise the floor before the public release, because Node 22 reaches end of life on 2027-04-30; and which CI host to use. NFR-13 left Windows `UNKNOWN - verify`.
@@ -87,7 +89,7 @@ On 2026-12-04 the owner moved routine CI to Node 26.x on both platforms to reduc
 
 **Platforms.**
 - **Supported in the first release:** Linux and macOS.
-- **Windows through WSL 2:** supported as Linux, and covered by the Linux CI jobs. WSL has no job of its own. The user docs advise keeping the book inside the WSL filesystem, not under `/mnt/c`. Whether a book on a Windows-mounted drive behaves the same (case-insensitivity, file modes, speed) is `UNKNOWN - verify`, and it is not promised.
+- **Windows through WSL 2:** supported as Linux, and covered by the Linux CI jobs. WSL has no job of its own. The user docs advise keeping the book inside the WSL filesystem, not under `/mnt/c`. ~~Whether a book on a Windows-mounted drive behaves the same (case-insensitivity, file modes, speed) is `UNKNOWN - verify`, and it is not promised.~~ (gf-arch94) A book under `/mnt/c` or any other Windows-mounted drive is not supported in the first release: an owner-accepted gap (Olger Oeselg, 2026-12-09, a8403e92; NFR-13). It moves to the native-Windows milestone, EPIC-007 (FEAT-040).
 - **Native Windows:** not supported in the first release and not in CI. It comes in a later milestone, which BA/PM places (EPIC-007 portability is the likely home), and it targets parity with the coding-agent CLIs' own Windows support.
 
 **Windows-ready where it costs nothing.** These rules add no code paths, dependencies or CI jobs. They stop the core from closing off native Windows:
