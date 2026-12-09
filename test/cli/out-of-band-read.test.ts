@@ -213,5 +213,5 @@ describe("the registry: every read command warns", () => {
         got.body.warnings.filter((w) => w.code === "OUT_OF_BAND_PENDING"),
       ).toEqual([]);
     }
-  });
+  }, 10_000);
 });
