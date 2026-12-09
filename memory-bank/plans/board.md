@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-09 by QE/E2E
+_Updated: 2026-12-09 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -172,11 +172,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 2/4)
+## Ready for UAT (WIP 0/4)
+
+## In UAT (WIP 2/4)
 - [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112…  (owner: Human owner, since: 2026-12-09)
 - [CAP-131] figures.test.ts:399 (criterion 11, 200000 positions) gets a declared timeout sized by the CAP-112 rule…  (owner: Human owner, since: 2026-12-09)
-
-## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
