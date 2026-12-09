@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-09 by Software Engineer
+_Updated: 2026-12-09 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -165,10 +165,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-053] Package file list for publishing  (owner: Engineer, since: 2026-12-09)
 
-## In Review (WIP 1/3)
-- [CAP-053] Package file list for publishing  (owner: QE/E2E, since: 2026-12-09)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
