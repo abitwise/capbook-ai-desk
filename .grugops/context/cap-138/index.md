@@ -12,6 +12,8 @@
 | 2026-12-09T22:37:18.497Z | observation | software-engineer | high |  | # Software Engineer (cap138-dev, resumed): STOPPED again by the owner (machine noise). Two single-worker base gate runs done and green; no edit, no commit; heavy overlap answered; lock now held by the Orchestrator |
 | 2026-12-10T21:43:00.569Z | decision | orchestrator | high |  | # Orchestrator: the owner says go for CAP-138's remaining runs; no power-saving profile; same limits; base run 3 waived (LOW, delegation ecadf64c) |
 | 2026-12-10T23:01:41.646Z | observation | software-engineer | high |  | # Software Engineer (cap138-dev, resumed): E-1 to E-9 applied at T = 10_000 and committed; hang check, candidate gate run, `npm test`, lint, typecheck, build and diff checks all green |
+| 2026-12-10T23:09:57.599Z | observation | qe-e2e | high |  | # QE (cap138-qe): run record for CAP-138 at 0850cff5. Diff, T sums, hosted logs and survey re-derived; 5 changed files run alone; hang check unfiltered on E-4 and E-5 |
+| 2026-12-10T23:10:02.144Z | decision | qe-e2e | high |  | # QE (cap138-qe): CAP-138 PASS on criteria 1 to 5 at 0850cff5. In Review to Ready for UAT; the owner signs CAP-138 E-1..E-9 by name before merge; criterion 6 pending the push |
 
 ## Superseded (history)
 
