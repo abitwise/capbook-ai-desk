@@ -11,3 +11,10 @@
 | 2026-12-09T22:36:08.403Z | decision | orchestrator | high |  | Owner instruction, verbatim: "b kill them, the machine is making noise" (2026-12-09, about 22:40Z). |
 | 2026-12-09T22:37:18.497Z | observation | software-engineer | high |  | # Software Engineer (cap138-dev, resumed): STOPPED again by the owner (machine noise). Two single-worker base gate runs done and green; no edit, no commit; heavy overlap answered; lock now held by the Orchestrator |
 | 2026-12-10T21:43:00.569Z | decision | orchestrator | high |  | # Orchestrator: the owner says go for CAP-138's remaining runs; no power-saving profile; same limits; base run 3 waived (LOW, delegation ecadf64c) |
+| 2026-12-10T23:01:41.646Z | observation | software-engineer | high |  | # Software Engineer (cap138-dev, resumed): E-1 to E-9 applied at T = 10_000 and committed; hang check, candidate gate run, `npm test`, lint, typecheck, build and diff checks all green |
+
+## Superseded (history)
+
+| at | kind | by | superseded-by | note |
+| --- | --- | --- | --- | --- |
+| 2026-12-10T23:01:30.345Z | observation | software-engineer | 20261210T230141Z-software-engineer-observation-f690b370 | # Software Engineer (cap138-dev, resumed): E-1 to E-9 applied at T = 10_000 and committed; hang check, candidate gate run, `npm test`, lint, typecheck, build and diff checks all green |
