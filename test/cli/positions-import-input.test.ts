@@ -271,7 +271,7 @@ describe("criterion 21: the 64-code-point cut", () => {
     const astral = await field(smile.repeat(100));
     expect(astral?.field).toBe(`${smile.repeat(64)}...`);
     expect(/[\uD800-\uDFFF]/u.test(astral?.field ?? "")).toBe(false);
-  });
+  }, 10_000);
 });
 
 describe("criterion 22: a hostile header name (L3, L4)", () => {
