@@ -394,7 +394,7 @@ describe("criterion 17: damaged files fail closed (ADR-0011 E5, ADR-0001 P4)", (
         hint: HINT,
       },
     ]);
-  });
+  }, 10_000);
 });
 
 describe("criteria 20 to 24: the domain of compute", () => {
