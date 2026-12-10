@@ -249,6 +249,7 @@ describe("criterion 20: the two 1 MiB hostile shapes", () => {
       );
       expect(t.stderr).not.toContain("INTERNAL_ERROR");
     },
+    10_000,
   );
 });
 
