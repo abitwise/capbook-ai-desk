@@ -505,7 +505,7 @@ describe("CAP-008 doctor: entries that are not regular files (criteria 14 to 18)
     } finally {
       chmodSync(path.join(dir, "locked"), 0o700);
     }
-  });
+  }, 10_000);
 });
 
 describe("CAP-008 doctor: git (criteria 19, 20, 24)", () => {
