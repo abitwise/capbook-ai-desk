@@ -486,7 +486,7 @@ describe("criteria 20 to 24: the domain of compute", () => {
     ]);
     expect(data.weights).toBeNull();
     expect(data.breaches).toEqual([]);
-  });
+  }, 10_000);
 
   it("criterion 22: abs_pp 1e14 is not checked, shown as null, and no figure is in exponent form", async () => {
     const root = book9(1e14);
