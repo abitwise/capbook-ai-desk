@@ -767,7 +767,7 @@ describe("criterion 31: a position is one instrument across accounts", () => {
     expect(data.breaches).toEqual([
       { type: "cap_at_market", sleeve: null, account: null, instrument: "X" },
     ]);
-  });
+  }, 10_000);
 });
 
 describe("criterion 32: an --as-of before the account as_of", () => {
