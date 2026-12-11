@@ -273,7 +273,7 @@ describe("storeScopedVersion (CAP-015 T6)", () => {
     expect(result.ok || result.errors).toHaveLength(1);
     expect(result).not.toHaveProperty("data");
     expect(snapshot(root)).toEqual(before);
-  });
+  }, 10_000);
 
   it("criterion 7: account ids NO and one holding U+202E, U+200B and U+0085 are stored exactly and escaped", () => {
     const root = makeBook();

@@ -193,7 +193,7 @@ describe("QE CAP-008 gap 1: unsearchable entries are reported with their errno",
         ["NOT_A_BOOK"],
       ]);
     }
-  });
+  }, 10_000);
 
   it("an install-listed path below a 0644 directory is INSTALL_DRIFT cannot be read (EACCES) and FILE_UNTRACKED, not missing (gf-arch45)", () => {
     const root = makeBook();

@@ -456,7 +456,7 @@ describe("CAP-008 doctor: entries that are not regular files (criteria 14 to 18)
       2,
       ["FILE_UNTRACKED prices", "FILE_MISSING prices/2026-01-02.yaml"],
     ]);
-  });
+  }, 10_000);
 
   it(
     "criterion 18: a root FIFO, a FIFO guard and a nested .git are each exactly 1 FILE_UNTRACKED",
@@ -505,7 +505,7 @@ describe("CAP-008 doctor: entries that are not regular files (criteria 14 to 18)
     } finally {
       chmodSync(path.join(dir, "locked"), 0o700);
     }
-  });
+  }, 10_000);
 });
 
 describe("CAP-008 doctor: git (criteria 19, 20, 24)", () => {

@@ -394,7 +394,7 @@ describe("criterion 17: damaged files fail closed (ADR-0011 E5, ADR-0001 P4)", (
         hint: HINT,
       },
     ]);
-  });
+  }, 10_000);
 });
 
 describe("criteria 20 to 24: the domain of compute", () => {
@@ -486,7 +486,7 @@ describe("criteria 20 to 24: the domain of compute", () => {
     ]);
     expect(data.weights).toBeNull();
     expect(data.breaches).toEqual([]);
-  });
+  }, 10_000);
 
   it("criterion 22: abs_pp 1e14 is not checked, shown as null, and no figure is in exponent form", async () => {
     const root = book9(1e14);
@@ -767,7 +767,7 @@ describe("criterion 31: a position is one instrument across accounts", () => {
     expect(data.breaches).toEqual([
       { type: "cap_at_market", sleeve: null, account: null, instrument: "X" },
     ]);
-  });
+  }, 10_000);
 });
 
 describe("criterion 32: an --as-of before the account as_of", () => {

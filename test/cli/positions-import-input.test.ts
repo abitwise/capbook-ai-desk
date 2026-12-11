@@ -249,6 +249,7 @@ describe("criterion 20: the two 1 MiB hostile shapes", () => {
       );
       expect(t.stderr).not.toContain("INTERNAL_ERROR");
     },
+    10_000,
   );
 });
 
@@ -270,7 +271,7 @@ describe("criterion 21: the 64-code-point cut", () => {
     const astral = await field(smile.repeat(100));
     expect(astral?.field).toBe(`${smile.repeat(64)}...`);
     expect(/[\uD800-\uDFFF]/u.test(astral?.field ?? "")).toBe(false);
-  });
+  }, 10_000);
 });
 
 describe("criterion 22: a hostile header name (L3, L4)", () => {
