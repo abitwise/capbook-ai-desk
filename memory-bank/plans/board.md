@@ -170,14 +170,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-138] Nine more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-10)
+## Ready for UAT (WIP 0/4)
 
 ## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-138] Nine more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-11)
 - [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
 - [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
 - [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112…  (owner: Human owner, since: 2026-12-09)
@@ -197,7 +197,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
 - [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
 - [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
-- [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 
 ## Blocked (visible, time-tracked)
 

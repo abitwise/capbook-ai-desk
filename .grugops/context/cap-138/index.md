@@ -15,6 +15,7 @@
 | 2026-12-10T23:09:57.599Z | observation | qe-e2e | high |  | # QE (cap138-qe): run record for CAP-138 at 0850cff5. Diff, T sums, hosted logs and survey re-derived; 5 changed files run alone; hang check unfiltered on E-4 and E-5 |
 | 2026-12-10T23:10:02.144Z | decision | qe-e2e | high |  | # QE (cap138-qe): CAP-138 PASS on criteria 1 to 5 at 0850cff5. In Review to Ready for UAT; the owner signs CAP-138 E-1..E-9 by name before merge; criterion 6 pending the push |
 | 2026-12-11T19:52:49.000Z | decision | orchestrator | high |  | # Orchestrator: owner accepts CAP-138; E-1..E-9 signed by name; batch 44 run now |
+| 2026-12-11T23:31:51.101Z | observation | orchestrator | high |  | # Orchestrator: hosted run 48891722946 on pushed main 36ccca3a is green; CAP-138 criterion 6 met; light-case survey finds 2 new undeclared cases on macOS |
 
 ## Superseded (history)
 
