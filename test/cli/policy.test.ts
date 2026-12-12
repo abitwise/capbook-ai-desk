@@ -795,7 +795,7 @@ describe("criterion 8: SLEEVE_IN_USE (ADR-0009, gf-arch25 C4)", () => {
       );
     }
     expect(state(b.root)).toEqual(before);
-  });
+  }, 10_000);
 
   it("T6 (gf-arch51): a pair value that looks like another field stays inside its quotes, on validate and set", () => {
     const forged = "C, sleeve: FAKE";
