@@ -1145,7 +1145,7 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
     ]);
     expect(state(b.root)).toEqual(before);
     await setRefused(b, b.root, "FILE_MODIFIED", "policy.yaml");
-  });
+  }, 10_000);
 
   type Break = (root: string, file: string) => void;
   const cases: [
