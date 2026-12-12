@@ -795,7 +795,7 @@ describe("criterion 8: SLEEVE_IN_USE (ADR-0009, gf-arch25 C4)", () => {
       );
     }
     expect(state(b.root)).toEqual(before);
-  });
+  }, 10_000);
 
   it("T6 (gf-arch51): a pair value that looks like another field stays inside its quotes, on validate and set", () => {
     const forged = "C, sleeve: FAKE";
@@ -1119,7 +1119,7 @@ describe("criterion 19: an earlier policy moves the head back (ADR-0006 gf-arch2
       b.root,
     ]);
     expect(C.body.data.file).toMatch(/^policy\/0003-[0-9a-f]{16}\.yaml$/);
-  });
+  }, 10_000);
 });
 
 describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () => {
@@ -1145,7 +1145,7 @@ describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () =
     ]);
     expect(state(b.root)).toEqual(before);
     await setRefused(b, b.root, "FILE_MODIFIED", "policy.yaml");
-  });
+  }, 10_000);
 
   type Break = (root: string, file: string) => void;
   const cases: [

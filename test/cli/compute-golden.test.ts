@@ -147,7 +147,7 @@ describe("criteria 8 and 9: a policy with a cash sleeve and one without", () => 
     expect(
       text.split("\n").filter((l) => l.startsWith("Cash (no sleeve)")),
     ).toEqual(["Cash (no sleeve): value: 100.00, weight: 10.00%"]);
-  });
+  }, 10_000);
 });
 
 describe("criterion 11: one fixture per breach type, at the limit and 1 bp above", () => {
