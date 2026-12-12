@@ -1,5 +1,6 @@
 ## Done (WIP unlimited)
 
+- [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
 - [CAP-011] Instrument master writer for setup and after a refused import  (owner: Owner, since: 2026-12-01)
 - [CAP-118] CAP-103 B2 per-byte test at 1500 and 3000 bytes per unit, excess must not grow (P0, CI red on ubuntu)  (owner: Owner, since: 2026-12-01)
 - [CAP-013] M0 strategy preset passive core  (owner: Owner, since: 2026-12-01)

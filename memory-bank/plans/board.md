@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-12 by QE/E2E
+_Updated: 2026-12-12 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -170,14 +170,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-139] Four more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-12)
+## Ready for UAT (WIP 0/4)
 
 ## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-139] Four more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-12)
 - [CAP-138] Nine more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-11)
 - [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
 - [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
@@ -197,7 +197,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
 - [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
 - [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
-- [CAP-124] Stabilize the read-memory and doctor seam tests on the CI matrix  (owner: Human owner, since: 2026-12-04)
 
 ## Blocked (visible, time-tracked)
 
