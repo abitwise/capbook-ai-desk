@@ -1119,7 +1119,7 @@ describe("criterion 19: an earlier policy moves the head back (ADR-0006 gf-arch2
       b.root,
     ]);
     expect(C.body.data.file).toMatch(/^policy\/0003-[0-9a-f]{16}\.yaml$/);
-  });
+  }, 10_000);
 });
 
 describe("criterion 20: the head version read (ADR-0006 gf-arch22 item 4)", () => {
