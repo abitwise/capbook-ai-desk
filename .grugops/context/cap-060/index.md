@@ -6,4 +6,6 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-13T11:09:02.070Z | decision | ba-pm | high |  | # BA/PM: CAP-060 DoR re-check FAIL on one item (D-060-1, Architect); stays in Backlog; ticket refreshed against main 503e0188 (task cap-060-ba) |
+| 2026-12-13T11:16:32.045Z | decision | architect-design | high |  | # Architect: D-060-1 ruled in ADR-0004 (cap-060-arch). A tree at a ledger-deleted path passes when the ledger accounts for every record under it. One helper serves both step 5 and doctor. No owner item, no split (task cap-060-arch) |
 | 2026-12-13T15:00:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-060 to BA/PM for a Definition of Ready re-check (task cap-060-ba) |
+| 2026-12-13T15:55:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-060 design item D-060-1 to the Architect (task cap-060-arch) |

@@ -75,6 +75,8 @@ Amended 2026-12-08 (Architect/Design, subtask gf-arch91). A clarification for CA
 
 Pointer (Architect/Design, subtask cap-024-arch2, 2026-12-13). The ledger entry's `run`: every write made in a run's name carries that run's id. These are `run start` (the id it creates), `run finish`, the manifest additions, `run abandon`, and the commands given `--run`. Every other entry carries `null`, `ledger adopt` included (ADR-0024 decision 4). `WriteContext.run` widens to `string | null`. There is no new check or code. ADR-0030 decision 9.
 
+Amended 2026-12-13 (Architect/Design, subtask cap-060-arch). Rules CAP-060 open item D-060-1 (context `cap-060`, BA/PM note 20261213T110902Z-ba-pm-decision-bd0fc140; Orchestrator note 20261213T155500Z-orchestrator-decision-d466cc91). After CAP-060's Gap 2 recovery, HEAD holds a tree at a path whose ledgered state is `delete`. A new section, "(cap-060-arch) A deleted path that HEAD holds as a directory", holds the rule. A tree there counts as nothing at the path when every record under it is a ledgered write. The rule covers both step 5's check after the commit (gf-arch67) and doctor's `UNCOMMITTED` (gf-arch24 item 5), through one helper. gf-arch67 item 3 and the gf-arch24 `UNCOMMITTED` bullet each gain one sentence, and Alternatives, Consequences and Rollback each gain lines. All are marked "(cap-060-arch)". No new code, exit, message, hint or stored format. Within the Architect's rules; no owner item.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.
@@ -344,7 +346,7 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
      - A repository with no HEAD commit, for example after `init`'s genesis commit failed: the HEAD prefix rule passes. With `git.autocommit: true`, every ledgered path is `UNCOMMITTED`.
      - git cannot read the repository: git is not installed, `.git` is missing or is not a repository, HEAD does not parse, or another git failure occurs. Then there is one `GIT_FAILED` error, with a fixed message ("git could not read the book's repository") and a fixed hint. Git output is not echoed (gf-arch21, item 1). Both git checks are skipped, and every other finding is still reported. This holds in both `git.autocommit` modes, because the HEAD prefix rule belongs to the chain check in both, and `init` always makes the book a repository. Reporting every ledgered path `UNCOMMITTED` instead would hide the cause.
    - **`UNCOMMITTED`: one finding per path (SA-C08-10).**
-     - A ledgered path is `UNCOMMITTED` when its replayed state is not what HEAD holds. For a write state, that means the path is absent from HEAD, or the SHA-256 of the HEAD blob differs from the ledger's `sha256`. For a delete state, it means HEAD still holds the path.
+     - A ledgered path is `UNCOMMITTED` when its replayed state is not what HEAD holds. For a write state, that means the path is absent from HEAD, or the SHA-256 of the HEAD blob differs from the ledger's `sha256`. For a delete state, it means HEAD still holds the path. (cap-060-arch) A tree at the path does not count as holding it when every record under it is a ledgered write (section "(cap-060-arch) A deleted path that HEAD holds as a directory").
      - `file` names the path.
      - The ledger file is not listed, because it is in no entry's `files[]`.
      - A path can be both `FILE_MODIFIED` and `UNCOMMITTED`.
@@ -430,7 +432,7 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
    - When `git commit` exits 0, `commitBook` checks every path in its commit scope against the ledger. The scope is every path of every entry not yet committed. The ledger file is not checked here (item 6).
    - Replay the entries `commitBook` was given, to get each path's last state.
      - A `write` state passes when HEAD holds a blob at the path whose SHA-256 equals the ledger's `sha256`.
-     - A `delete` state passes when HEAD holds nothing at the path.
+     - A `delete` state passes when HEAD holds nothing at the path. (cap-060-arch) A tree at the path counts as nothing when every record under it is a ledgered write (section "(cap-060-arch) A deleted path that HEAD holds as a directory").
    - This is doctor's `UNCOMMITTED` test (gf-arch24 item 5), run on the scope paths only. It reads the HEAD that git gives after the commit, so a post-commit hook that moves HEAD is checked as doctor would see it.
    - The reads go through `gitRead` only (`ls-tree`, then `cat-file blob <id>`, as `headBlob` does). So they have the read list, the 10 s limit with `SIGKILL` (gf-arch48), and `GIT_NO_LAZY_FETCH=1` inherited from the CLI entry. The check runs no `add`, `update-index`, `status`, `reset` or second commit. The commit itself still has no time limit.
    - Allowed shortcut, the Tech Lead's choice: for a path of this write's change set, compare the blob id that `ls-tree` gives with the git blob id of the bytes in hand. That is SHA-1 for a 40-hex id and SHA-256 for a 64-hex id, as rule f's prefix proof computes it (gf-arch52). It skips the `cat-file` and gives the same answer. It also keeps a large written file clear of `gitRead`'s 64 MiB output limit, which would otherwise fail the check closed. The largest bound gf-arch32 names is 16777216 bytes. Whether any written file can pass 64 MiB is `UNKNOWN - verify` (Tech Lead, at plan time).
@@ -456,6 +458,51 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
      - (gf-arch69) This stays the rule (CAP-104 QE G3, LOW, owner architect-design). A race on the ledger file during the commit exits 0. doctor and the next write's step 2a then refuse with `CHAIN_BROKEN` and write nothing, so the gap lasts at most until the next command. The risk was the remedy: the old hint, "restore .capdesk/ledger.jsonl from git", overwrote the only true copy with HEAD's raced one. ADR-0011 (gf-arch69) changes that hint. Extending this check to the ledger file is not chosen (Alternatives).
    - A pre-commit hook that rewrites a ledgered file and stages it now gives this `GIT_FAILED`. That is true: the commit does not hold the ledgered bytes.
 7. **Within the rules.** These are the writer's internals, which this ADR owns. No new code, exit or stored format, and no product rule changes. `GIT_FAILED` gains one fixed pair, and the `GIT_FAILED` text in `docs/commands.md` gains it too. The owner is not needed.
+
+**(cap-060-arch) A deleted path that HEAD holds as a directory (CAP-060 D-060-1).**
+
+1. **The problem.**
+   - CAP-060 Gap 2: a ledgered file `d` is deleted while the commit fails, and a later write puts `d/x`. Once CAP-060 fixes the commit path lists, the recovering commit holds `d/x` and no file `d`.
+   - HEAD then holds a tree at `d`. `headRecord` (`src/core/book/git.ts`) reads a tree as `other`, not `absent`. So the gf-arch67 check fails with its pair (exit 1), and doctor lists `UNCOMMITTED` at `d` for good. That happens even though HEAD and the ledger agree on every file.
+   - **Measured** 2026-12-13 (cap-060-arch), git 2.53.0, Linux, in a scratch repository outside the product repository. The capdesk writer was not run.
+     - Steps: commit `d` and a sibling `dd`. Delete `d`, stage the deletion, and have a pre-commit hook refuse the commit. Remove the hook. Write `d/x`, an untracked `d/notes.txt` and a `d/cache.tmp` that `.git/info/exclude` ignores. Then `add -A -f` and `--literal-pathspecs commit` the ledger and `d/x` only.
+     - The commit exits 0. `ls-tree -z --full-tree HEAD -- d` gives exactly one record, `040000 tree <id>\td`.
+     - `--literal-pathspecs ls-tree -r -z --full-tree HEAD -- d` gives exactly `100644 blob <id>\td/x`. It does not list the sibling `dd` or either owner file.
+     - A submodule at a path gives `160000 commit <id>\t<path>`, with and without `-r`.
+     - A pre-commit hook that runs `git add -f -- z.txt` puts the unrelated `z.txt` into a pathspec commit `commit -- a`. The commit exits 0, and HEAD holds `z.txt`. The gf-arch67 check does not see it, because `z.txt` is in no scope.
+2. **The rule.** A `delete` state at path `p` passes when HEAD holds one of these at `p`:
+   - nothing, as before;
+   - a tree, where every record that `ls-tree -r` lists under `p` is a blob at a path whose replayed state is a `write`.
+
+   Everything else fails, as before:
+   - a blob at `p`, in any mode, a symbolic link included;
+   - a submodule (gitlink) at `p`;
+   - a tree holding any record that is not a ledgered write: an unledgered path, a path whose state is a delete, or a submodule;
+   - a read that fails or times out.
+
+   Notes on the rule:
+   - "Replayed state" means the replay of the whole intact chain. In doctor that is its `state`. In step 5 it is the replay of every entry `commitBook` is given (gf-arch67 item 3).
+   - Only membership is checked here. Each ledgered write under `p` is checked by its own rule: in step 5 when it is a scope path, and in doctor always.
+   - **Why.** The ledger tracks files. On disk, a directory is never a finding in itself (gf-arch24 item 2), and this treats HEAD the same way. But step 5's check is there to confirm that the commit holds what the ledger records. CAP-104 QE pinned that a tree at a deleted path fails closed. Its fixture is a hook that commits the unledgered `d.txt/t` there (`test/core/book/cap104-qe.test.ts`, "a pre-commit hook that puts a directory at the deleted path"). This rule passes a tree only when the ledger accounts for all of it, so that test keeps its result.
+3. **Where it lives.** One helper in `src/core/book/git.ts`. `headMatches` (step 5) and doctor's `UNCOMMITTED` pass both use it for every `delete` state, so the two tests cannot drift. The Tech Lead picks its name and shape.
+   - It reads through `gitRead` only. First it makes the `ls-tree` that `headRecord` already makes. Only when that record is a tree does it make one more read, `ls-tree -r -z --full-tree HEAD -- <p>`. The read list, the 10 s limit with `SIGKILL` (gf-arch48), the 64 MiB output limit and `--literal-pathspecs` all hold. A listing over 64 MiB is a failed read, so it fails closed.
+   - Record paths are compared as bytes, as `headRecord` compares them. A name that is not the UTF-8 bytes of a ledgered path is not a ledgered write.
+   - `headRecord` and `headBlob` keep their contract. A tree stays `other` there, as `test/core/book/git-read.test.ts` pins. Rule f (`headLedger`) does not change.
+   - When HEAD holds nothing at the deleted path, the helper makes one `ls-tree`, as today. Every read after the commit is still an `ls-tree` or a `cat-file blob`.
+   - In doctor, a failed read in the helper takes the existing path: `GIT_FAILED`, and the pass's findings are dropped. The unborn-HEAD branch does not change.
+4. **What changes.**
+   - A result changes in one case only: HEAD holds a tree at a deleted path, and every record under it is a ledgered write. In that case step 5 gives `ok` where it gave the pair, and doctor gives no `UNCOMMITTED` at `p`.
+   - No book reaches that state today outside tests. No M0 command deletes (ADR-0009), and ADR-0011 refuses to adopt a deletion. Step 2a computes no `UNCOMMITTED`, so no write refusal changes.
+   - No new code, exit, message, hint or stored format.
+5. **Residual (accepted, LOW, owner architect-design).**
+   - Say the owner commits an unledgered file under a once-deleted path by hand, for example `d/notes.txt` after Gap 2. doctor then lists `UNCOMMITTED` at `d` until that file leaves HEAD, beside the disk's `FILE_UNTRACKED`. That is what doctor gives today for any tree there.
+     - The remedy is git: remove the file from HEAD.
+     - `ledger adopt` does not take an untracked file other than `strategy.md` (ADR-0011, gf-arch64).
+     - The first half of the `UNCOMMITTED` hint ("the next write that commits includes it") is not true here, as gf-arch67 item 6 already records for another case.
+   - A hook that stages unledgered files outside every scope path (`z.txt` above) is still not seen by step 5. That is not changed here.
+6. **Within the rules.** These are writer and doctor internals, which this ADR owns. No existing test line is expected to move, so the owner is not needed.
+   - Read here: the CAP-104 QE tree test commits an unledgered path, so it still gets the pair. The CAP-104 QE submodule tests are unchanged. The `git-read.test.ts` lines pin `headBlob`, which does not change.
+   - `UNKNOWN - verify` (Tech Lead, at plan time): grep for any test that builds, at a deleted path, a HEAD tree made only of ledgered writes and expects the pair or `UNCOMMITTED`. Any such line needs the owner's sign-off by name.
 
 ## Alternatives
 
@@ -555,6 +602,15 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
 - (gf-arch79) **Set `GIT_CONFIG_PARAMETERS` to the one entry, dropping what is inherited.** Rejected. The owner's own `git -c` settings, such as the identity when capdesk runs from a git alias or hook, would no longer reach capdesk's git (reasoned from the appended case, where they do). That is CAP-061's D1 to rule, not this risk's.
 - (gf-arch79) **Put the entry in `GIT_CONFIG_COUNT`, or first in `GIT_CONFIG_PARAMETERS`.** Rejected. git reads `GIT_CONFIG_COUNT` before `GIT_CONFIG_PARAMETERS`, so an inherited `GIT_CONFIG_PARAMETERS` holding `true` wins over either (measured for the first-place entry on 2.39.5). `GIT_CONFIG_COUNT` is also absent before git 2.31 (read at v2.30.0).
 - (gf-arch79) **Fold the fix into CAP-111.** Not chosen. CAP-111 is a docs ticket in Ready for UAT, and the code change needs its own tests. CAP-111 ships as it is.
+- (cap-060-arch) **Any tree at a deleted path passes.** This is exactly the disk rule. Not chosen.
+  - For: it is the simplest form, with one read, and it treats a hook's extra files under a deleted path like `z.txt`, which step 5 does not see either.
+  - Against: it turns the merged CAP-104 QE test "a pre-commit hook that puts a directory at the deleted path" from the pair to `ok`. That moved line needs the owner's sign-off by name. It also lets a hook commit unledgered files under a deleted scope path while the write exits 0.
+  - It may come later in its own amendment, if the residual's `UNCOMMITTED` proves noisy.
+- (cap-060-arch) **A `tree` state in `headRecord` and `headBlob`.** Rejected. It moves the `git-read.test.ts` lines that pin `other` for a tree, and rule f would have to map it back to `other`.
+- (cap-060-arch) **Check the bytes under the tree in the helper too.** Rejected. Each ledgered write already has its own check, so the bytes would be read twice.
+- (cap-060-arch) **Change step 5 only, not doctor.** Rejected. gf-arch67 defines the check as doctor's test. Splitting them would leave the recovering write `ok` while doctor still lists `UNCOMMITTED` at `d`.
+- (cap-060-arch) **Leave a deleted path that is a directory on disk out of the check's scope.** Rejected. The scope is every path of every entry not yet committed. Skipping it would stop confirming that the deletion reached HEAD.
+- (cap-060-arch) **Split Gap 2 into its own ticket** (BA/PM's option in note bd0fc140). Not recommended. The rule adds one helper and its tests, which does not make Gap 2 large, and risk K7 stays open until both halves land either way.
 
 ## Consequences
 
@@ -706,6 +762,18 @@ A crash between step 4's renames and the ledger append leaves files the ledger d
   - **Existing tests and the code change.** None of the 105 tests in the 7 files that spy on `execFileSync` moves, because no argument changes: they pass 105 of 105 as built, and they do not load `src/cli/index.ts`, where the entry lives. No test on main names `GIT_CONFIG_PARAMETERS`. The full suite was not run, so any other moved line is `UNKNOWN - verify` at plan time and needs the owner's sign-off by name.
   - `UNKNOWN - verify`: which git the owner's own macOS machine and the macOS CI image use. If it is Apple Git 2.39.x without the 2.42.0 change, the three CAP-107 QE tests above already fail there today.
   - NFR-03: the R-111-SEC-1 caveat holds on git 2.19 to 2.41 until the ticket merges. NFR-14 and NFR-15: no change. No new code, exit, hint or stored format.
+- (cap-060-arch) **CAP-060 carries the code.** No new ticket. This ADR edits no ticket: BA/PM folds the ruling into CAP-060, and D-060-1 closes with it.
+  - Code: the helper in `src/core/book/git.ts`, called from `headMatches` and from doctor's `UNCOMMITTED` pass in `src/core/book/doctor.ts`. `writer.ts`, `scan.ts` and `docs/commands.md` do not change. The `UNCOMMITTED` text there stays true.
+  - Under this rule, CAP-060 criterion 1's doctor outcome can hold: `d/x` and `d/y` are ledgered writes, so the tree at `d` passes. Criterion 2's owner files never enter HEAD, so they do not affect the rule.
+  - New tests (proposed for BA/PM and the Tech Lead):
+    - a hook commits, at the deleted path, a tree with one ledgered write and one unledgered path. The write gives the pair, and doctor lists `UNCOMMITTED` at the path;
+    - an owner's hand commit of an unledgered file under the deleted path gives `UNCOMMITTED` at it in doctor (the residual);
+    - a ledgered delete under the deleted path that HEAD still holds fails at both paths;
+    - a sibling with a longer name (`dd` beside `d`) does not count under `d`;
+    - the `-r` read failing or timing out gives the pair in step 5, and `GIT_FAILED` in doctor (a stubbed `gitRead`);
+    - unedited: the CAP-104 QE tree and submodule tests, and the `headBlob` tests in `git-read.test.ts`.
+  - Size: one helper and its tests. CAP-060 need not split. The Tech Lead re-sizes, and M is expected to hold.
+  - NFR-14: every text is fixed as before. NFR-15: the `-r` listing is held under `gitRead`'s 64 MiB limit, one path at a time, and runs only when HEAD holds a tree at a deleted path. NFR-01, NFR-03 and NFR-10: no change. No new NFR.
 
 ## Rollback
 
@@ -734,3 +802,5 @@ The ledger is append-only JSONL with a format carried by its fields; a new forma
 (gf-arch78) The fix is one condition and one `lstat` in `openRegular`, with no stored format. Dropping it with its tests brings back "cannot be read (UNKNOWN)" for a socket on macOS. The socket stays refused.
 
 (gf-arch79) The entry is a few lines in `src/cli/index.ts`, with no stored format. Dropping it with its tests reopens R-111-SEC-1 on git 2.19 to 2.41. The docs roll back by restoring the three docs texts and the moved test lines, with the owner's sign-off by name again.
+
+(cap-060-arch) The helper is code in `src/core/book/git.ts`, with no stored format. Dropping it with its tests brings back the jam: after a file becomes a directory, the recovering write exits 1 with the gf-arch67 pair, and doctor lists `UNCOMMITTED` at the path for good.
