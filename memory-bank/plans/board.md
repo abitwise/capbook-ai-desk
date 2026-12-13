@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by BA/PM
+_Updated: 2026-12-13 by QE/E2E
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -166,10 +166,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-039] Adapter generator core and Claude Code adapter  (owner: QE, since: 2026-12-13)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Sec, since: 2026-12-13)
 
 ## Ready for UAT (WIP 0/4)
 
