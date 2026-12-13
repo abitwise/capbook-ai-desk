@@ -9,3 +9,6 @@
 | 2026-12-13T11:01:33.843Z | decision | tech-lead | high |  | # Tech Lead cap-068-tl: CAP-068 scored mid, sum 7, size S to M, one PR; Ready -> Ready for Dev |
 | 2026-12-13T14:00:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-068 (privacy page) to BA/PM for a Definition of Ready re-check (task cap-068-ba) |
 | 2026-12-13T14:30:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-068 (Ready, P2, S) to the Tech Lead for scoring and the dev plan (task cap-068-tl); O-068-1 relayed to the owner |
+| 2026-12-13T17:31:00Z | decision | orchestrator | high |  | # Orchestrator: owner rules O-068-1 (a) and accepts the T4 reading; CAP-068 dispatched to grugops-software-engineer-mid (task cap068-dev) |
+| 2026-12-13T18:13:05.522Z | observation | software-engineer | high |  | # Software Engineer cap068-dev: commands run and results, work left, Not checked |
+| 2026-12-13T18:13:14.946Z | decision | software-engineer | high |  | # Software Engineer cap068-dev: CAP-068 implemented on grugops/ticket-to-pr-CAP-068 at a4072b0b (5 files, no src/ change); build choices and deviations |
