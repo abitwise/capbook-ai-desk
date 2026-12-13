@@ -198,10 +198,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: Human owner, since: 2026-12-08)
 - [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: Human owner, since: 2026-12-05)
 - [CAP-035] Desk Lead routing of plain-language requests  (owner: Human owner, since: 2026-12-05)
-- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
-- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
-- [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
-- [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
 
 ## Blocked (visible, time-tracked)
 
