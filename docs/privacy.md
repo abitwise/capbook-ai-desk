@@ -46,6 +46,6 @@ In words:
 - A write refuses until the file is back. The import above wrote nothing: the book, the ledger and the commits were unchanged.
 - `ledger adopt` cannot record the deletion, and it changed nothing either.
 - No capdesk command clears the finding. `capdesk doctor` keeps reporting it.
-- Reads still run and report the same finding: `capdesk positions diff` gives the error `FILE_MISSING` and the warning `OUT_OF_BAND_PENDING`.
+- Two reads were measured and both refuse: `capdesk doctor` (above) and `capdesk positions diff`, which exits 2 with the error `FILE_MISSING` and the warning `OUT_OF_BAND_PENDING`. Other reads were not measured.
 
 So removing stored data ends capdesk writes on that book until the file is restored. This page gives no recovery procedure and no legal advice; whether a data-protection law applies to you is a question for a person qualified to answer it.
