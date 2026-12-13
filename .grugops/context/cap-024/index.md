@@ -30,4 +30,8 @@
 | 2026-12-13T13:00:00Z | decision | orchestrator | high |  | # Orchestrator: route the CAP-024 plan delta to the Tech Lead (task cap-024-tl2) |
 | 2026-12-13T13:01:02.120Z | observation | tech-lead | high |  | # Tech Lead: CAP-024 plan delta base facts at local main f8c3a5b4 (read, not run) |
 | 2026-12-13T13:01:55.529Z | decision | tech-lead | high |  | # Tech Lead: CAP-024 plan delta for ADR-0030 decision 7: senior, sum 10, L, one PR, no new E-line; stays Ready for Dev (task cap-024-tl2) |
+| 2026-12-13T13:12:00Z | decision | orchestrator | high |  | # Orchestrator: dispatch CAP-024 dev to grugops-software-engineer-senior (task cap024-dev); criterion 21 reading accepted LOW |
+| 2026-12-13T13:23:33.577Z | observation | software-engineer | high |  | # Engineer: CAP-024 artifact record: implemented on grugops/ticket-to-pr-CAP-024 at 04c013cf (cap024-dev; an observation because an artifact-ref needs a gate run, none exists yet) |
+| 2026-12-13T13:23:33.607Z | decision | software-engineer | high |  | # Engineer: CAP-024 deviations from plan 6c97434e + 984a3f62 (cap024-dev) |
+| 2026-12-13T13:23:33.648Z | observation | software-engineer | high |  | # Engineer: CAP-024 runs done and runs left; status lock-blocked (cap024-dev) |
 | 2026-12-13T15:45:00Z | decision | orchestrator | high |  | # Orchestrator: merge-order condition between CAP-136 and CAP-024, CAP-039 and CAP-041 |
