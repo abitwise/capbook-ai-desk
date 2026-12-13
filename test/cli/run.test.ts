@@ -370,14 +370,14 @@ describe("criterion 10: --profile stays the global flag", () => {
 
 describe("criterion 11: --harness is written escaped and read back exactly", () => {
   it("U+202E, U+200B and U+0085 are escaped and read back; NO is double-quoted", async () => {
-    const harness = "a‮b​c\u0085d";
+    const harness = "a\u202Eb\u200Bc\u0085d";
     const one = makeBook();
     expect((await start(one, "--harness", harness)).code).toBe(0);
     const text = readFileSync(
       path.join(one, "runs/0001-status/manifest.yaml"),
       "utf8",
     );
-    for (const cp of ["‮", "​", "\u0085"]) {
+    for (const cp of ["\u202E", "\u200B", "\u0085"]) {
       expect(text.includes(cp)).toBe(false);
     }
     const parsed = parseBook(text);
