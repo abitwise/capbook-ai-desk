@@ -155,8 +155,8 @@ describe("T3: the entries instruments set writes", () => {
         {
           command: "instruments set",
           profile: "interactive",
-          // `--run` on a gated apply is CAP-051's; the writer's type allows null only.
-          run: r as null,
+          // The writer's `run` is `string | null` since CAP-024 (ADR-0030 d9); `--run` on a gated apply stays CAP-051's.
+          run: r,
           now: NOW,
           pid: process.pid,
           host: HOST,

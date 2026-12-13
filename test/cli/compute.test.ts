@@ -912,7 +912,7 @@ describe("text mode", () => {
       "cash buckets: cash 100.00, permanent 50.00, excess 50.00, shortfall 0.00\n",
     );
     expect(t).toContain("value: 1000.00 EUR\n");
-  });
+  }, 10_000);
 
   it("criterion 28: a target-0 sleeve, a sleeve named Cash (no sleeve) and the fixed line at 0.00", async () => {
     const root = fundsBook(

@@ -133,6 +133,8 @@ const CAP017 = [
 ];
 // compute (CAP-022): WEIGHTS_UNAVAILABLE (ADR-0017 decision 9). One warning.
 const CAP022 = ["WEIGHTS_UNAVAILABLE"];
+// run manifests (CAP-024): RUN_NOT_FOUND (ADR-0030 decision 5).
+const CAP024 = ["RUN_NOT_FOUND"];
 
 interface Row {
   code: string;
@@ -166,7 +168,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes, the 9 CAP-017 codes and the WEIGHTS_UNAVAILABLE code", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes, the 9 CAP-017 codes, the WEIGHTS_UNAVAILABLE code and the RUN_NOT_FOUND code", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -176,7 +178,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(78);
+    expect(keys).toHaveLength(79);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -193,6 +195,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP021,
         ...CAP017,
         ...CAP022,
+        ...CAP024,
       ].sort(),
     );
   });

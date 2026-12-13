@@ -1,0 +1,24 @@
+"run": "0001-status"
+"workflow": "status"
+"status": "open"
+"started_at": "2026-11-28T12:00:00.000Z"
+"finished_at": null
+"as_of": "2026-11-27"
+"profile": "interactive"
+"dispatch_mode": "role-load"
+"dispatch_forced": false
+"harness": "claude-code"
+"model": null
+"core_version": "<core_version>"
+"kit_version": null
+"policy": "<policy>"
+"positions": "<positions>"
+"prices": "sha256:d13f450c09eb65ee6c2aca1b33ece473f3a330b05277ba118e2684ff8826ef82"
+"roles":
+  []
+"artifacts":
+  []
+"proposals":
+  []
+"verdicts":
+  []
