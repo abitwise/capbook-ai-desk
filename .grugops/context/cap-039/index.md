@@ -24,5 +24,10 @@
 | 2026-12-13T12:54:01.548Z | decision | software-engineer | high |  | # Software Engineer: CAP-039 choices where the code met the plan |
 | 2026-12-13T12:54:01.590Z | observation | software-engineer | high |  | # Software Engineer: CAP-039 local runs as they ran (worktree /tmp/capdesk-cap039, Node v26.14.0) |
 | 2026-12-13T12:54:10.306Z | observation | software-engineer | high |  | # Software Engineer: CAP-039 implemented on grugops/ticket-to-pr-CAP-039 (commit 9beae704) |
+| 2026-12-13T13:02:56.081Z | observation | qe-e2e | high |  | # QE/E2E: CAP-039 QE tests added on grugops/qe-CAP-039 (commit 1e36a425) |
+| 2026-12-13T13:02:56.126Z | observation | qe-e2e | high |  | # QE/E2E: CAP-039 runs as they ran (cap039-qe, 2026-12-13, Node v26.14.0) |
+| 2026-12-13T13:02:56.173Z | claim | qe-e2e | UNKNOWN - verify |  | # QE/E2E: CAP-039 gaps found (non-blocking), with reproductions |
+| 2026-12-13T13:03:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-039 dev returned (In Review); route QE (task cap039-qe) |
+| 2026-12-13T13:03:02.471Z | decision | qe-e2e | high |  | # QE/E2E: CAP-039 PASS; engineer's three departures accepted; In Review to In Security/NFR |
 | 2026-12-13T13:15:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 design item D-039-1 (where the generator lives) to the Architect (task cap-039-arch2) |
 | 2026-12-13T13:30:00Z | decision | orchestrator | high |  | # Orchestrator: route the CAP-039 re-score after D-039-1 to the Tech Lead (task cap-039-tl2) |
