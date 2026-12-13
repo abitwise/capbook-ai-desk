@@ -35,6 +35,8 @@
 | 2026-12-13T20:05:14.430Z | observation | security-nfr | high |  | Security/NFR trace (cap086-sec): CAP-086 reviewed at cefeeb2b (QE 10a71871) against NFR-14, NFR-10, NFR-04 and NFR-15, and ASVS L1 V1.2.3, V1.2.5, V1.3.2, V2.2.1, V5.2.1, V5.2.2 and V5.3.2. |
 | 2026-12-13T20:06:15Z | decision | orchestrator | high |  | Risk acceptance (delegation ecadf64c; the owner may overrule): |
 | 2026-12-13T20:09:27.216Z | decision | architect-design | high |  | # Architect (cap086-arch2): R-086-2 ruled. NFR-15 covers `ledger adopt` of the prices class. A measurement ticket is proposed, and a line for "Applies to" is drafted. CAP-086 is not changed. |
+| 2026-12-13T20:16:36.477Z | observation | uat-planner | high |  | # UAT Planner: UAT-CAP-086 pack written for candidate 10a71871 (product cefeeb2b); an observation because an artifact-ref needs a gate run, and none was made by this task (cap086-uat) |
+| 2026-12-13T20:16:45.825Z | observation | uat-planner | high |  | # UAT Planner: UAT-CAP-086 result PENDING (no owner sign-off); rehearsal evidence; CAP-086 Ready for UAT to In UAT (cap086-uat) |
 
 ## Superseded (history)
 
