@@ -27,4 +27,7 @@
 | 2026-12-13T12:51:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0030 decision 7 fold to BA/PM (task cap-024-ba3) |
 | 2026-12-13T12:54:15.601Z | decision | ba-pm | high |  | # BA/PM: CAP-024 folds ADR-0030 decision 7 (owner M1, option A): criteria 20 to 24; READY, stays in Ready for Dev (task cap-024-ba3) |
 | 2026-12-13T12:54:15.640Z | observation | ba-pm | high |  | # BA/PM: shipped code decision 7 reuses, and the run finish growth that sizes criterion 20 (read at grugops/planning 79406259, not run) |
+| 2026-12-13T13:00:00Z | decision | orchestrator | high |  | # Orchestrator: route the CAP-024 plan delta to the Tech Lead (task cap-024-tl2) |
+| 2026-12-13T13:01:02.120Z | observation | tech-lead | high |  | # Tech Lead: CAP-024 plan delta base facts at local main f8c3a5b4 (read, not run) |
+| 2026-12-13T13:01:55.529Z | decision | tech-lead | high |  | # Tech Lead: CAP-024 plan delta for ADR-0030 decision 7: senior, sum 10, L, one PR, no new E-line; stays Ready for Dev (task cap-024-tl2) |
 | 2026-12-13T15:45:00Z | decision | orchestrator | high |  | # Orchestrator: merge-order condition between CAP-136 and CAP-024, CAP-039 and CAP-041 |
