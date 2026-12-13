@@ -13,6 +13,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch8). The Compliance Checker'
 
 Amended 2026-11-30 (Architect/Design, subtask gf-arch71). ADR-0028 names the six design 6.4 front-matter keys next to `pack_budget_bytes`: `name`, `job`, `workflows`, `core_commands`, `web`, `effort`. It requires all seven keys in every role file, with no others. It also caps `kit/charter.md` at 6144 bytes, the top of the charter estimate below, enforced by a CAP-034 unit test. "Where budgets live" gains one line marked "(gf-arch71)".
 
+Pointer (Architect/Design, subtask cap-024-arch2, 2026-12-13). The pack front matter's `kit_version` comes from the same one source as the run manifest's. That is the kit version the book's install record names, as a string or `null`, and `null` until that record names the key. ADR-0030 decision 8.
+
 ## Context
 
 §6.2: the core builds one markdown pack per role and task, deterministically, in three layers (standing, situation, memory); each role's pack has a size budget, set per role and tested; the core fills it in priority order and reports anything left out. FR-05, NFR-01 (byte-identical packs), NFR-07 (still within budget after three simulated years). The Compliance Checker's pack holds only the artifact, the `check`/`verify` results, the policy limits and the required-evidence checklist.

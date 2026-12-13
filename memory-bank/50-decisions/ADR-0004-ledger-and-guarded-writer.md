@@ -73,6 +73,8 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch80). Wording corrections on
 
 Amended 2026-12-08 (Architect/Design, subtask gf-arch91). A clarification for CAP-129 (context `cap-129`, Tech Lead note 20261208T104604Z-tech-lead-decision-d3746247, item A-1; risk R-129-1). The "Opening a file" list of gf-arch24 item 2 gains one bullet, and the gf-arch78 function list and the ancestor-swap residual each gain words. All are marked "(gf-arch91)". No rule, error code, message, hint or exit changes. The scan's findings stay the same outside a race. Within the Architect's rules; no owner item.
 
+Pointer (Architect/Design, subtask cap-024-arch2, 2026-12-13). The ledger entry's `run`: every write made in a run's name carries that run's id. These are `run start` (the id it creates), `run finish`, the manifest additions, `run abandon`, and the commands given `--run`. Every other entry carries `null`, `ledger adopt` included (ADR-0024 decision 4). `WriteContext.run` widens to `string | null`. There is no new check or code. ADR-0030 decision 9.
+
 ## Context
 
 §9: the core is the only writer of the book (except `strategy.md`, which the owner may edit by hand); it commits each state change to the book's git repository, on by default, and records it in a hash-chained ledger; `doctor` compares files with the ledger and reports anything changed outside the core; the owner adopts or reverts it (`ledger adopt`). §10.4: every write is checked against the run's capability profile. NFR-10: a validation failure leaves the book unchanged.

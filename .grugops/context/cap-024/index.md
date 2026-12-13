@@ -16,5 +16,8 @@
 | 2026-12-13T10:37:01.046Z | observation | tech-lead | high |  | # Tech Lead: CAP-024 base facts at local main 856c0b9e (read, not run) |
 | 2026-12-13T10:37:05.907Z | decision | tech-lead | high |  | # Tech Lead: CAP-024 scored and planned: senior, sum 10, L, one PR; Ready to Ready for Dev (task cap-024-tl) |
 | 2026-12-13T10:37:58.446Z | observation | tech-lead | high |  | # Tech Lead: CAP-024 plan addendum: base drift and merge order |
+| 2026-12-13T10:43:29.880Z | observation | architect-design | high |  | # Architect/Design: facts behind ADR-0030 decisions 8 and 9 (read at local main 4137c8a1, 2026-12-13, nothing run) |
+| 2026-12-13T10:43:29.935Z | decision | architect-design | high |  | # Architect/Design: CAP-024 Q1 and Q2 answered in ADR-0030 decisions 8 and 9; step 2a clarification added (task cap-024-arch2) |
 | 2026-12-13T11:20:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0030 fold for CAP-024 to BA/PM (task cap-024-ba2); owner item M1 relayed to the owner |
 | 2026-12-13T11:35:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-024 (Ready, P1, L) to the Tech Lead for scoring and the dev plan (task cap-024-tl) |
+| 2026-12-13T12:50:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-024 Q1 and Q2 and the ADR-0030 step 2a pointer to the Architect (task cap-024-arch2) |
