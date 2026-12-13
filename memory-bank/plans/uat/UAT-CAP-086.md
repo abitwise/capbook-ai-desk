@@ -1,10 +1,11 @@
 # UAT-CAP-086: `ledger adopt` for prices files (the prices class and PRICE_CONFLICT), owner acceptance pack
 
 - Ticket: CAP-086 (memory-bank/plans/tickets/CAP-086.md). 12 live criteria (1 to 5, 7 and 9 to 14; 6 and 8 moved to CAP-089). In UAT.
-- Candidate: `10a7187121f765342e328d316c795d93c1a75547` on `grugops/qe-CAP-086`. It holds the product head `cefeeb2b4e1dfb792424b281866cf26f4160ca35` on `grugops/ticket-to-pr-CAP-086` and adds one QE test file (`test/cli/cap086-qe.test.ts`, 23 tests) and nothing else. So `src/`, `docs/` and `examples/` at the candidate are exactly `cefeeb2b`'s. Base: local main `0e3cab541f629193b2fdce4575d5edf9d488dcb0`.
+- Candidate: `e79ff21137994de44b4095b7425f8142de13a207` on `grugops/qe-CAP-086`. It holds the product head `58c767fe90fc7ded6a9886fa47ebc8ba3dcb6b52` on `grugops/ticket-to-pr-CAP-086` and adds one QE test file (`test/cli/cap086-qe.test.ts`, 23 tests) and nothing else. So `src/`, `docs/` and `examples/` at the candidate are exactly `58c767fe`'s. Base: local main `0e3cab541f629193b2fdce4575d5edf9d488dcb0`.
+- Candidate update (QE delta check cap086-qe2, 2026-12-13): this pack was first written for candidate `10a71871` (product head `cefeeb2b`). On your answer "F-1 ok; L10 fix before merge" (note 39721050), the engineer made one docs-only commit `58c767fe` (note 3999d4f3), merged into the QE branch at `e79ff211`. QE checked that `git diff 10a71871 e79ff211` is exactly 2 lines of `docs/commands.md`: L10 restored to the base wording, and the F-1 sentence added verbatim under `instruments set`. Nothing under `src/`, `test/`, `examples/`, `package.json` or `vitest.config.ts` changed, so every command output below is the same at both candidates. Only U13's docs check changed.
 - Accepting human: the owner, Olger Oeselg. Nobody else can sign this pack, and no agent signs it.
 - Written by the UAT Planner on 2026-12-13 (task `cap086-uat`, context `cap-086`). The pack notes carry the ref `UAT-CAP-086`.
-- Rehearsal: U1 to U13 were run twice, end to end and in order, by the UAT Planner on 2026-12-13 under `sh` (dash) on Linux, Node v26.14.0, npm 11.21.3, each time on a fresh scratch book. That included U1's `git archive`, `npm ci` and `npm run build` at the candidate. The second run took the blocks out of this file as written (only `U` and the checkout path replaced, and npm's output hidden). Every expected line below was seen. The same build in a separate worktree at the candidate also ran 3 test files one at a time under `taskset -c 0` (76 of 76 passed; see "On test evidence only"). The rehearsal is not a sign-off.
+- Rehearsal: U1 to U13 were run twice, end to end and in order, by the UAT Planner on 2026-12-13 under `sh` (dash) on Linux, Node v26.14.0, npm 11.21.3, each time on a fresh scratch book. That included U1's `git archive`, `npm ci` and `npm run build` at the candidate. The second run took the blocks out of this file as written (only `U` and the checkout path replaced, and npm's output hidden). Every expected line below was seen. The same build in a separate worktree at the candidate also ran 3 test files one at a time under `taskset -c 0` (76 of 76 passed; see "On test evidence only"). Those rehearsals were at the first candidate `10a71871`. At `e79ff211` the scenarios were not re-run end to end, because the code is the same; QE checked U13's two docs `grep` lines against the file at `e79ff211` (`1` and `1`) and re-ran the test files named in "On test evidence only". The rehearsal is not a sign-off.
 - Time for you: about 45 minutes. Setup takes 5 to 10 minutes, depending on how fast `npm ci` runs. The 12 scenarios after it take about 35 minutes, mostly reading output.
 
 ## Goal
@@ -25,9 +26,9 @@ You are judging: is it right that a hand-typed close can now enter the record th
 
 ## Entry criteria (all met on 2026-12-13 unless marked)
 
-- [x] Engineer: built at `cefeeb2b` from base `0e3cab54`, one commit, 20 files with QE's (5 `src`, 1 docs, 4 new test files, 8 edited test files, 1 golden). Gate-form full run and `npm test -- --maxWorkers=1` both green at `cefeeb2b`: 327 files, 8890/8890, 0 skipped, lines 98.75%. Lint, typecheck and build exit 0. Notes 5c160a69, 5728c6f6, 8acad316.
+- [x] Engineer: built at `cefeeb2b` from base `0e3cab54`, one commit, 20 files with QE's (5 `src`, 1 docs, 4 new test files, 8 edited test files, 1 golden). Gate-form full run and `npm test -- --maxWorkers=1` both green at `cefeeb2b`: 327 files, 8890/8890, 0 skipped, lines 98.75%. Lint, typecheck and build exit 0. Notes 5c160a69, 5728c6f6, 8acad316. Then the docs-only fix `58c767fe` (L10 and the F-1 sentence; note 3999d4f3): the 15 test files that read `docs/commands.md`, each run singly, 224/224.
 - [x] Tech Lead plan b5fc4066, and the Architect's design rulings: the `--correct` hint wording (e56dfb40), D-086-1 option A (a pending master edit is the master fault) and P-2 (fc16dd6d).
-- [x] QE/E2E PASS against all 12 live criteria, with 23 more tests at `10a71871`. 2 mutation checks turned 5 tests red. 18 single-file runs, 408/408. Notes bc537db6, 5cc4259d, 691eca03.
+- [x] QE/E2E PASS against all 12 live criteria, with 23 more tests at `10a71871`. 2 mutation checks turned 5 tests red. 18 single-file runs, 408/408. Notes bc537db6, 5cc4259d, 691eca03. QE delta check at `e79ff211` (cap086-qe2): the 2-line docs diff confirmed; `test/cli/cap086-qe.test.ts` and the 15 files that read `docs/commands.md`, each run singly under `taskset -c 0`, 247/247, plus the 3 files below, 76/76.
 - [x] Security/NFR PASS_WITH_RISKS at ASVS L1, no required fix. NFR-10, NFR-14 and NFR-04 confirmed. Risks R-086-1 and R-086-2, each LOW. Notes 875d1677, 09a5f70e.
 - [x] R-086-1 and R-086-2 accepted as LOW by the Orchestrator under your standing delegation (ecadf64c), with you as risk owner; you may overrule. The Architect's G-1 ruling (f31ae033): option (a), no CAP-086 change. Orchestrator note 42402cec. The Architect's R-086-2 ruling (35047c8e): NFR-15 covers adopt, the rating stays LOW, a measurement ticket is proposed, and CAP-086 is not changed.
 - [ ] Not an entry condition, but needed before merge: your sign-off by name of "CAP-086 E-1..E-10" (see "Before merge").
@@ -73,7 +74,7 @@ Run the blocks in one terminal, in order, from `$U/in`. Paste them as they are. 
 U=~/capdesk-uat-086
 mkdir -p "$U/src" "$U/bin" "$U/in"
 cd <your capbook-ai-desk checkout>
-git archive 10a7187121f765342e328d316c795d93c1a75547 | tar -x -C "$U/src"
+git archive e79ff21137994de44b4095b7425f8142de13a207 | tar -x -C "$U/src"
 cd "$U/src" && npm ci && npm run build
 printf '#!/bin/sh\nexec node %s/dist/cli/index.js "$@"\n' "$U/src" > "$U/bin/capdesk" && chmod +x "$U/bin/capdesk"
 export PATH="$U/bin:$PATH"
@@ -566,7 +567,7 @@ What to judge:
 - The two refusals wrote 3 lines (two lines of text, one JSON line), and the word appears in none of them: neither as the unknown instrument nor from the comment.
 - One exception, by design: a key that is not allowed is named in `field`, cut to 64 characters, so you can find it. Control characters in it are shown as escapes (Security probe), but letters are shown as written. That is R-086-1 (L1).
 
-### U13 What you can see of the known limits (G-1 and a docs typo)
+### U13 What you can see of the known limits (G-1, its docs sentence F-1, and the fixed docs typo L10)
 
 `instruments set` may change an instrument's currency (the Architect's ruling on G-1). Here `EQ-WORLD-B` moves from EUR to USD, while 2026-11-27 still holds its EUR close from U4.
 
@@ -577,7 +578,8 @@ printf '  - { base: GBP, quote: EUR, rate: "1.18", source: manual }\n' >> $P
 capdesk ledger adopt prices/2026-11-27.yaml --approval "UAT CAP-086: GBP rate typed by hand" --book ../book; echo "exit $?"
 git -C ../book checkout -- prices/2026-11-27.yaml
 capdesk prices set GBP/EUR 1.18 --date 2026-11-27 --currency EUR --book ../book; echo "exit $?"
-grep -c 'the rows above),,' "$U/src/docs/commands.md"
+grep -c 'the rows above), and ' "$U/src/docs/commands.md"
+grep -c 'Recorded closes keep the currency they were written in.' "$U/src/docs/commands.md"
 bookcheck ../book
 ```
 
@@ -594,13 +596,15 @@ ledger entry: 19
 file: prices/2026-11-27.yaml
 exit 0
 1
+1
 commits: 17
 ```
 
 What to judge:
 
 - After the currency change, adopting a new rate typed into the 2026-11-27 file is refused, because of the old EUR close of `EQ-WORLD-B` that is already recorded there (`closes[4]`), not because of the rate you added. The hint's remedy works: `prices set` adds the same rate. Nothing wrong is accepted. That is G-1 (L3).
-- `1`: one line in `docs/commands.md` (the `ledger adopt` "Accepted:" sentence) reads `the rows above),, ` where it read `the rows above), and ` before. CAP-086 introduced it. It is cosmetic (L10).
+- The first `1`: the `ledger adopt` "Accepted:" sentence in `docs/commands.md` reads `the rows above), and ` again, as on the base. The first candidate had `the rows above),, ` there (L10, now fixed at `58c767fe`).
+- The second `1`: the F-1 sentence under `instruments set` ("Replacing an entry may change its `currency`. Recorded closes keep the currency they were written in."), added by your approval (note 39721050). It tells a reader why the refusal above happens.
 
 ### On test evidence only (not re-run in this pack)
 
@@ -611,7 +615,7 @@ What to judge:
 - **Criterion 12, last bullets:** a guarded write lists the same hints; doctor and adopt use the one shape definition; the docs guards pass unedited.
 - **QE extras:** a re-adopt of an adopted file; entries reordered, re-quoted or re-styled but equal are accepted, and a comment-only edit is accepted; a rate replaced by its reverse pair is a conflict; a symlink at the path is refused without following it; the marker in more places (a currency, a close value, beside a broken byte, after a YAML error).
 
-If you want to see these tests pass yourself, this optional step runs the three CAP-086 files that hold them, one at a time on one core. The UAT Planner ran exactly these on 2026-12-13 at the candidate: 27, 4 and 45 passed. Run it in `$U/src` after U1. Do not run the full suite here: it needs the suite lock, and the integration batch runs it.
+If you want to see these tests pass yourself, this optional step runs the three CAP-086 files that hold them, one at a time on one core. The UAT Planner ran exactly these on 2026-12-13 at the first candidate `10a71871`: 27, 4 and 45 passed. QE re-ran them at `e79ff211`: 27, 4 and 45 passed. Run it in `$U/src` after U1. Do not run the full suite here: it needs the suite lock, and the integration batch runs it.
 
 ```sh
 taskset -c 0 timeout 300 npx vitest run test/cli/cap086-adopt-prices.test.ts
@@ -632,14 +636,14 @@ None is a CAP-086 fail. Each has an owner and a place where it is closed.
 
 - **L1. R-086-1 (LOW, accepted under your delegation, you are risk owner): an unknown key in a refused file is shown in `field`, cut to 64 characters** (U12). Control characters and the ADR-0002 escape set are escaped in text and JSON (Security probe: 0 raw control bytes). Printable non-ASCII and look-alike letters are shown as written. They cannot start a line, move the cursor or reorder text. The policy and instruments checks work the same way (ADR-0011). If you want `field` to be ASCII only, that is an ADR-0011 or ADR-0002 change for every checker, not a CAP-086 fix.
 - **L2. R-086-2 (LOW, `UNKNOWN - verify`, accepted under your delegation): memory use of one adopt is not measured.** Adopting an edited prices file may parse three files in turn: your file (up to 16 MiB), the master, and HEAD's copy (up to 16 MiB). It keeps more in memory at its peak than `prices set`, whose own measured peak (process memory) was 1419 to 1531 MiB against the 1536 MiB heap limit. If adopt ran out of memory, the command would stop before any write, with the book unchanged. The in-target case is one date with about 190000 to 200000 entries, far beyond a one-person book. The Architect ruled (note 35047c8e) that NFR-15 already covers `ledger adopt` of prices files. The rating stays LOW and CAP-086 is not changed. Proposed, for BA/PM to cut: a size S test-only ticket after CAP-086 merges, on the M0 exit path, adding one heavy test with two cases (the closes shape with the largest master, and the rates shape). Also drafted: one line for NFR-15 "Applies to", which waits for your approval. You may instead ask to fold the measurement into CAP-086 before merge, but that changes this candidate, and the Architect does not recommend it.
-- **L3. G-1 (Architect ruling f31ae033, option (a), no CAP-086 change): after `instruments set` changes a currency, a hand addition to an older date file holding that instrument's old close is refused** (U13). Fail-closed, and `prices set` is the working remedy. Two follow-ups are proposed and not yet placed: F-1 (docs only: one sentence in `docs/commands.md` and a pointer in ADR-0009; the pointer needs your approval) and F-2 (narrow the check to added closes; optional, the Architect does not recommend it now). Both are your call, later.
+- **L3. G-1 (Architect ruling f31ae033, option (a), no CAP-086 change): after `instruments set` changes a currency, a hand addition to an older date file holding that instrument's old close is refused** (U13). Fail-closed, and `prices set` is the working remedy. Two follow-ups were proposed. F-1 (docs only) you approved (note 39721050): its sentence under `instruments set` in `docs/commands.md` is in this candidate (`58c767fe`, QE-checked, U13), and its ADR-0009 pointer is applied by the Architect on `grugops/planning`, not part of this candidate (not yet applied when QE checked). F-2 (narrow the check to added closes; optional, the Architect does not recommend it now) is not placed; your call, later.
 - **L4. "Equal" is the same text.** `"52.18"` changed to `"52.180"` is a conflict (U5). This is the ADR-0011 rule (gf-arch81), as `prices set` compares.
 - **L5. QE gap G-3: criteria 5 (d) and 11 (b) are tested with a small limit through the library, not the command line**, so those two rows have no marker check on output. Security showed neither row can carry file bytes: a too-large file or copy is never decoded. U7 adds the real 16777216-byte limit through the command line for your file on disk; HEAD's copy at the real limit is not shown anywhere.
-- **L6. QE gap G-5 and not run yet:** the QE file (23 tests) has not run inside a full suite; the engineer's two full runs at `cefeeb2b` (8890/8890) predate it. No QE full-suite or heavy run was made, because integration batch 46 holds the suite lock. Hosted CI on Linux and macOS has not run at all. All come after your answer, in the integration batch.
+- **L6. QE gap G-5 and not run yet:** the QE file (23 tests) has not run inside a full suite; the engineer's two full runs at `cefeeb2b` (8890/8890) predate it and the docs-only fix `58c767fe`. No QE full-suite or heavy run was made, because integration batch 46 holds the suite lock. Hosted CI on Linux and macOS has not run at all. All come after your answer, in the integration batch.
 - **L7. Doctor offers adopt for every dated name** (U6). `prices/2026-02-30.yaml` gets the "record it with capdesk ledger adopt" hint, and adopt then refuses it with its own error. That is the ADR-0011 "same shape test" (gf-arch58): doctor looks at the name only.
 - **L8. With `git.autocommit: false`, no hand edit of a recorded prices file can be adopted** until git holds the record (U11). This is the fail-closed rule as designed (ADR-0011). Commit with autocommit on, or by hand, first.
 - **L9. Not in CAP-086 (later tickets):** mapping files (`imports/mappings/`) stay refused with `adopting mapping files is not supported in this version` (CAP-089); `prices set --correct` and correcting a recorded price (CAP-045, M2). `instruments.yaml` can never be adopted; change it with `instruments set`.
-- **L10. A docs typo:** `docs/commands.md`, the `ledger adopt` "Accepted:" sentence, reads `the rows above),, ` where the base read `the rows above), and ` (U13). Cosmetic; no test reads it. Fixing it before merge is a docs change after this UAT, which QE would check as a delta. You may instead accept it with a note and have it fixed on a later docs commit.
+- **L10. A docs typo, fixed (QE-checked):** `docs/commands.md`, the `ledger adopt` "Accepted:" sentence, read `the rows above),, ` at the first candidate where the base read `the rows above), and `. On your answer "L10 fix before merge" (note 39721050) it was restored to the base wording at `58c767fe`; QE checked the delta at `e79ff211` (cap086-qe2). U13 shows it.
 - **L11. Engineer deviations, all within the plan's floor, read by QE:** stage 1 sits in `adopt.ts` (to avoid an import cycle); fixtures written with the test write helpers; E-4 moved a prices row into its own case; E-8 renamed a test constant (`MODIFIED_HINT` to `G2_HINT`); E-3 drops CAP-009 criterion 3's "no field" check for the prices error, because that error now carries `field: fx` (QE G-4). Red-first for two of the four new files is at module level only (the module did not exist yet).
 - **L12. Compliance:** adopt reads only your own prices files, the master and git; no new data category, recipient or network call. Security found no compliance hand-off (`compliance_regime: []`).
 - **L13. Not rehearsed, `UNKNOWN - verify`:** zsh (the blocks have no `#` comments and no bash-only syntax); macOS (the blocks use `shasum -a 256`, `head -c`, `mkfifo`, `awk` and `sed` without `-i`, which macOS has; leave `taskset` out of the optional step).
@@ -652,11 +656,11 @@ Your acceptance is not a merge. The Orchestrator takes CAP-086 to an integration
 2. **"CAP-086 E-1..E-10", signed by you by name.** CAP-086 edits 8 existing test files and 1 golden file so that they expect the new hints and the narrowed mapping refusal. Each site is marked `CAP-086 declared integrity edit E-n` in the code. Your UAT answer does not sign them. To see them:
 
    ```sh
-   git -C <your capbook-ai-desk checkout> diff --stat 0e3cab541f629193b2fdce4575d5edf9d488dcb0 cefeeb2b4e1dfb792424b281866cf26f4160ca35 -- test/core/book/adopt.test.ts test/cli/ledger-adopt.test.ts test/cli/cap097-hints.test.ts test/core/book/cap097-adopt-untracked.test.ts test/cli/cap097-qe.test.ts test/cli/cap105-hints.test.ts test/cli/doctor-unsearchable.test.ts test/cli/positions-diff.test.ts test/fixtures/cap129/scan-parity.golden.json
-   git -C <your capbook-ai-desk checkout> diff 0e3cab541f629193b2fdce4575d5edf9d488dcb0 cefeeb2b4e1dfb792424b281866cf26f4160ca35 -- test/core/book/adopt.test.ts test/cli/ledger-adopt.test.ts test/cli/cap097-hints.test.ts test/core/book/cap097-adopt-untracked.test.ts test/cli/cap097-qe.test.ts test/cli/cap105-hints.test.ts test/cli/doctor-unsearchable.test.ts test/cli/positions-diff.test.ts test/fixtures/cap129/scan-parity.golden.json
+   git -C <your capbook-ai-desk checkout> diff --stat 0e3cab541f629193b2fdce4575d5edf9d488dcb0 58c767fe90fc7ded6a9886fa47ebc8ba3dcb6b52 -- test/core/book/adopt.test.ts test/cli/ledger-adopt.test.ts test/cli/cap097-hints.test.ts test/core/book/cap097-adopt-untracked.test.ts test/cli/cap097-qe.test.ts test/cli/cap105-hints.test.ts test/cli/doctor-unsearchable.test.ts test/cli/positions-diff.test.ts test/fixtures/cap129/scan-parity.golden.json
+   git -C <your capbook-ai-desk checkout> diff 0e3cab541f629193b2fdce4575d5edf9d488dcb0 58c767fe90fc7ded6a9886fa47ebc8ba3dcb6b52 -- test/core/book/adopt.test.ts test/cli/ledger-adopt.test.ts test/cli/cap097-hints.test.ts test/core/book/cap097-adopt-untracked.test.ts test/cli/cap097-qe.test.ts test/cli/cap105-hints.test.ts test/cli/doctor-unsearchable.test.ts test/cli/positions-diff.test.ts test/fixtures/cap129/scan-parity.golden.json
    ```
 
-   Expected: the first ends `9 files changed, 128 insertions(+), 57 deletions(-)`. The engineer's note 5728c6f6 gives the old and new text of each line. In short:
+   Expected: the first ends `9 files changed, 128 insertions(+), 57 deletions(-)` (the same at `cefeeb2b`; the docs fix touches none of these files). The engineer's note 5728c6f6 gives the old and new text of each line. In short:
    - E-1, `adopt.test.ts`: the mapping refusal text becomes `adopting mapping files is not supported in this version`.
    - E-2, the same file, "rule 4" test: only the mapping path keeps that refusal; `prices/9999-99-99.yaml` gets `this path cannot be adopted`; `prices/2026-11-27.yaml` (never written) gets `this file is not a regular file that can be read`. The title changes.
    - E-3, `ledger-adopt.test.ts`: the refusal text as in E-1; CAP-009's criterion 3 test now expects `VALUE_MISSING` at `field: fx` for its prices path, and the narrowed text for its mapping path. Its "no field" check is now per error (QE G-4, L11).
@@ -670,11 +674,11 @@ Your acceptance is not a merge. The Orchestrator takes CAP-086 to an integration
 
    QE confirmed these are exactly the declared lines and nothing else in an existing test changed. You may sign them in the same reply as your UAT answer, but as a separate line.
 3. **Gate:** the full suite with coverage runs twice in the integration batch, green both times, 0 skipped, with the QE file inside it (closes L6). One full run at a time, under the suite lock.
-4. **CAP-128 (Orchestrator note 25309bc8):** CAP-086 must not add a test that pins which entry wins when the master holds the same instrument id twice. The UAT Planner read the master fixtures of the five CAP-086 test files: each master has distinct ids, and no test builds a repeated id. Merge order with CAP-128 is free. CAP-128 also edits `docs/commands.md`; a trial merge of the candidate with `grugops/ticket-to-pr-CAP-128` at `8d595636` has no conflict. Whichever merges second merges forward and re-checks.
-5. **CAP-023 (Tech Lead plan):** no order is required. Both edit `docs/commands.md` in different places; a trial merge with `grugops/ticket-to-pr-CAP-023` at `d6702c50` has no conflict, and no E-file is shared. The second to merge merges forward and re-declares any E-line that moved, which you would sign again.
-6. **Integration batch 46 (CAP-024, CAP-039, CAP-068, CAP-140), in flight:** it also edits `docs/commands.md` and `src/core/book/writer.ts`. A trial merge of the candidate with `grugops/integration-batch-46` at `633230d0` has no conflict, and no E-file is shared. If CAP-086 joins a batch after 46 lands, it merges forward onto that main, and QE checks the result as a delta.
+4. **CAP-128 (Orchestrator note 25309bc8):** CAP-086 must not add a test that pins which entry wins when the master holds the same instrument id twice. The UAT Planner read the master fixtures of the five CAP-086 test files: each master has distinct ids, and no test builds a repeated id. Merge order with CAP-128 is free. CAP-128 also edits `docs/commands.md`; a trial merge of the candidate with `grugops/ticket-to-pr-CAP-128` at `8d595636` has no conflict, and QE's trial merge (`git merge-tree`) of `e79ff211` with its head `3f113aeb` has none either. Whichever merges second merges forward and re-checks.
+5. **CAP-023 (Tech Lead plan):** no order is required. Both edit `docs/commands.md` in different places; a trial merge with `grugops/ticket-to-pr-CAP-023` at `d6702c50` has no conflict (re-checked by QE at `e79ff211`), and no E-file is shared. The second to merge merges forward and re-declares any E-line that moved, which you would sign again.
+6. **Integration batch 46 (CAP-024, CAP-039, CAP-068, CAP-140), in flight:** it also edits `docs/commands.md` and `src/core/book/writer.ts`. A trial merge of the candidate with `grugops/integration-batch-46` at `633230d0` has no conflict, and no E-file is shared. Update (QE, cap086-qe2): batch 46 has since landed; local main `13df09c3` contains `633230d0`, and a trial merge of `e79ff211` with `13df09c3` has no conflict. CAP-086 merges forward onto that main, and QE checks the result as a delta.
 7. **Base drift:** the branch was cut from `0e3cab54`. Local main at `6d1a8303` (2026-12-13) has no change under `src/`, `test/`, `docs/`, `package.json` or `vitest.config.ts` since then. At merge time: `UNKNOWN - verify`.
-8. **L10, the docs typo:** fixed before merge (a QE-checked delta) or accepted with a note, as you choose.
+8. **L10, the docs typo:** fixed before merge, as you chose (note 39721050): `58c767fe`, QE-checked at `e79ff211` (cap086-qe2). Met.
 9. **Hosted CI** is green on the pushed main before CAP-086 moves to Done. Then the two CAP-086 branches are deleted (your standing rule).
 
 ## Exit criteria
@@ -705,13 +709,13 @@ On "accept" or "accept with notes", the Orchestrator records it and starts the m
 - [ ] U10 without `.git`, the edit is refused, never a conflict
 - [ ] U11 with autocommit off, refused until git holds the record; accepted after
 - [ ] U12 the marker never appears; an unknown key is named in `field` (R-086-1)
-- [ ] U13 the G-1 refusal and its remedy; the docs typo
+- [ ] U13 the G-1 refusal and its remedy; the F-1 sentence and the fixed docs typo (L10)
 - [ ] Limitations L1 to L13 read and accepted, including R-086-1 and R-086-2 (LOW, under your delegation)
-- [ ] Before-merge conditions understood (E-1..E-10 by name, gate twice, CAP-128, CAP-023 and batch 46 order, drift, the docs typo, hosted CI)
+- [ ] Before-merge conditions understood (E-1..E-10 by name, gate twice, CAP-128, CAP-023 and batch 46 order, drift, hosted CI)
 
 Acceptance question:
 
-"Olger, do you accept CAP-086 (`ledger adopt` for prices files: the prices class, additions only, PRICE_CONFLICT) at candidate 10a7187121f765342e328d316c795d93c1a75547 on grugops/qe-CAP-086 (product head cefeeb2b4e1dfb792424b281866cf26f4160ca35 on grugops/ticket-to-pr-CAP-086), on the evidence of scenarios U1 to U13, with limitations L1 to L13 (risks R-086-1 and R-086-2 accepted LOW, the R-086-2 memory measurement as a follow-up ticket after merge, G-1 left as the Architect ruled, the docs typo L10 fixed before merge or accepted with a note)? Answer accept, accept with notes, or hold (name the scenario), with your name, the date and your shell. Sign "CAP-086 E-1..E-10" on a separate line."
+"Olger, do you accept CAP-086 (`ledger adopt` for prices files: the prices class, additions only, PRICE_CONFLICT) at candidate e79ff21137994de44b4095b7425f8142de13a207 on grugops/qe-CAP-086 (product head 58c767fe90fc7ded6a9886fa47ebc8ba3dcb6b52 on grugops/ticket-to-pr-CAP-086), on the evidence of scenarios U1 to U13, with limitations L1 to L13 (risks R-086-1 and R-086-2 accepted LOW, the R-086-2 memory measurement as a follow-up ticket after merge, G-1 left as the Architect ruled with the F-1 sentence added as you approved, the docs typo L10 fixed at 58c767fe)? Answer accept, accept with notes, or hold (name the scenario), with your name, the date and your shell. Sign "CAP-086 E-1..E-10" on a separate line."
 
 | Field | Value |
 |---|---|
@@ -720,5 +724,5 @@ Acceptance question:
 | Date | |
 | Shell | |
 | E-1 to E-10 | (pending) |
-| L10 docs typo | (pending: fix before merge, or accept with a note) |
+| L10 docs typo | Fixed at `58c767fe` on your "L10 fix before merge" (note 39721050); QE-checked at `e79ff211` (cap086-qe2) |
 | Notes | |

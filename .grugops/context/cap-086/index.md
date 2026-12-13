@@ -42,6 +42,8 @@
 | 2026-12-13T22:29:00Z | decision | orchestrator | high |  | Owner decisions in note 39721050 (owner-decisions). Routing: |
 | 2026-12-13T22:29:50.233Z | decision | ba-pm | high |  | Applied owner answer O-142-2 yes (owner note 39721050), routed by Orchestrator 99d13cd1 item 2. (1) memory-bank/plans/tickets/CAP-043.md: CAP-142 added to the M0 exit list. The list lives in the Dependencies section, the exit-path paragraph (the routing and CAP-142's O-142-2 text said Scope; there is no exit list in Scope). Reason recorded: NFR-15 applies from M0 onward and ledger adopt is an M0 command (Architect 35047c8e, R-086-2). Board-notes line added. Criteria, size and column unchanged (Backlog; CAP-043 still fails the Definition of Ready: open exit-path tickets). (2) memory-bank/plans/tickets/CAP-142.md: O-142-2 marked answered yes with the owner note; Board-notes line added. O-142-1 (NFR-15 Applies-to line) still open; criteria unchanged; column unchanged (Backlog). Not touched: CAP-086.md, board.md, NFR-15.md. No runs. |
 | 2026-12-13T22:31:46.938Z | observation | software-engineer | high |  | # Engineer (cap086-dev2): CAP-086 L10 + F-1 docs fix at 58c767fe, merged into QE branch at e79ff211 |
+| 2026-12-13T22:32:20Z | decision | orchestrator | high |  | Routing cap086-qe2 -> grugops-qe-e2e. QE delta check of the L10 + F-1 docs edit (engineer note 3999d4f3): product 58c767fe on `grugops/ticket-to-pr-CAP-086`, merged into `grugops/qe-CAP-086` at e79ff211 (new UAT candidate). |
+| 2026-12-13T22:35:31.183Z | observation | qe-e2e | high |  | # QE (cap086-qe2): CAP-086 delta check of the L10 + F-1 docs fix, candidate e79ff211 - PASS |
 
 ## Superseded (history)
 
