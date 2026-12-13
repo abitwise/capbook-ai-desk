@@ -4,5 +4,5 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap140-dev | grugops-software-engineer-mid | grugops-software-engineer-mid |  | 2026-12-13T12:45:57.665Z |
-| cap039-dev | grugops-software-engineer-senior | grugops-software-engineer-senior |  | 2026-12-13T12:45:57.694Z |
-| cap-024-ba3 | grugops-ba-pm | grugops-ba-pm |  | 2026-12-13T12:50:36.399Z |
+| cap-024-tl2 | grugops-tech-lead | grugops-tech-lead |  | 2026-12-13T12:55:18.255Z |
+| cap039-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-13T12:55:18.283Z |

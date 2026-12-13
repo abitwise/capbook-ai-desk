@@ -20,5 +20,9 @@
 | 2026-12-13T10:55:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 open items A-039-1 to A-039-4 and V-039-1 to the Architect (task cap-039-arch) |
 | 2026-12-13T12:05:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0031 fold for CAP-039 to BA/PM (task cap-039-ba2) |
 | 2026-12-13T12:20:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 (Ready, P1, M) to the Tech Lead for scoring and the dev plan (task cap-039-tl) |
+| 2026-12-13T12:48:00Z | decision | orchestrator | high |  | # Orchestrator: owner starts CAP-039; dispatch grugops-software-engineer-senior (task cap039-dev) |
+| 2026-12-13T12:54:01.548Z | decision | software-engineer | high |  | # Software Engineer: CAP-039 choices where the code met the plan |
+| 2026-12-13T12:54:01.590Z | observation | software-engineer | high |  | # Software Engineer: CAP-039 local runs as they ran (worktree /tmp/capdesk-cap039, Node v26.14.0) |
+| 2026-12-13T12:54:10.306Z | observation | software-engineer | high |  | # Software Engineer: CAP-039 implemented on grugops/ticket-to-pr-CAP-039 (commit 9beae704) |
 | 2026-12-13T13:15:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 design item D-039-1 (where the generator lives) to the Architect (task cap-039-arch2) |
 | 2026-12-13T13:30:00Z | decision | orchestrator | high |  | # Orchestrator: route the CAP-039 re-score after D-039-1 to the Tech Lead (task cap-039-tl2) |
