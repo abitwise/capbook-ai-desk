@@ -12,3 +12,5 @@
 | 2026-12-13T22:55:08.580Z | decision | software-engineer | high |  | # CAP-112 implementation choices and where the plan was refined |
 | 2026-12-13T22:55:08.623Z | observation | software-engineer | high |  | # CAP-112 observation: tests, back-check (criterion 13), lock status, Not checked |
 | 2026-12-13T22:55:18.634Z | observation | software-engineer | high |  | # CAP-112 candidate: committed hosted-log timeout survey (task cap112-dev; recorded as an observation because an artifact-ref needs a gate_run and no gate has run on this candidate) |
+| 2026-12-13T22:56:20Z | decision | orchestrator | high |  | Routing cap112-ba-timeout -> grugops-ba-pm. |
+| 2026-12-13T23:00:03.098Z | decision | ba-pm | high |  | # CAP-143 cut into Ready: one declared timeout for cap015-qe2.test.ts:233 (CAP-112 back-check finding) |
