@@ -5,4 +5,3 @@
 | --- | --- | --- | --- | --- |
 | cap140-dev | grugops-software-engineer-mid | grugops-software-engineer-mid |  | 2026-12-13T12:45:57.665Z |
 | cap086-dev | grugops-software-engineer-senior | grugops-software-engineer-senior |  | 2026-12-13T13:19:02.018Z |
-| cap-128-tl | grugops-tech-lead | grugops-tech-lead |  | 2026-12-13T13:25:26.861Z |
