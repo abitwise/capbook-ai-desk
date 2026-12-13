@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap026-arch2 | claude-code | claude-code |  | 2026-12-13T23:44:07.550Z |
-| backlog-ba-hardening | claude-code | claude-code |  | 2026-12-13T23:51:35.006Z |
+| cap023-dev2 | claude-code | claude-code |  | 2026-12-13T23:55:31.746Z |
+| cap128-qe | claude-code | claude-code |  | 2026-12-13T23:59:42.165Z |
