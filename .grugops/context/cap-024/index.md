@@ -50,3 +50,7 @@
 | 2026-12-13T17:03:10.533Z | observation | qe-e2e | high |  | # QE: CAP-024 commands run, mutation checks and coverage (cap024-qe) |
 | 2026-12-13T17:03:13.964Z | claim | qe-e2e | UNKNOWN - verify |  | # QE: CAP-024 gap, LOW: run start writes a --harness lone surrogate as `\\ud800`, which its own manifest reader then refuses (cap024-qe; for Security/NFR to rate) |
 | 2026-12-13T17:03:19.189Z | decision | qe-e2e | high |  | # QE: CAP-024 PASS at cd26d704 (QE tests 39b243cc); In Review to In Security/NFR (cap024-qe) |
+| 2026-12-13T17:05:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-024 QE PASS; route Security/NFR (task cap024-sec) |
+| 2026-12-13T17:11:13.759Z | observation | security-nfr | high |  | # Security/NFR: CAP-024 probes and evidence at cd26d704 (cap024-sec) |
+| 2026-12-13T17:11:19.185Z | observation | security-nfr | high |  | # Security/NFR: CAP-024 result PASS_WITH_RISKS at cd26d704 (QE 39b243cc). NFR-10 PASS, NFR-14 PASS, NFR-15 PASS, ADR-0030 d7 PASS. No required fix. 3 LOW accepted risks (cap024-sec) |
+| 2026-12-13T17:11:19.230Z | decision | security-nfr | high |  | # Security/NFR: CAP-024 rulings. Gap 1 accepted (not fixed now) under condition S24-1. Gaps 2 and 3 become CAP-025/CAP-026 merge conditions. No NFR-15 measurement before merge. In Security/NFR to Ready for UAT (cap024-sec) |
