@@ -28,6 +28,9 @@
 | 2026-12-13T19:58:34.322Z | observation | qe-e2e | high |  | # QE (cap086-qe): CAP-086 QE tests on grugops/qe-CAP-086 at 10a71871 (one new file, 23 tests; no existing test edited) |
 | 2026-12-13T19:58:34.358Z | observation | qe-e2e | high |  | # QE (cap086-qe): CAP-086 runs at cefeeb2b and 10a71871, all single-file under taskset -c 0; no QE full-suite or heavy run |
 | 2026-12-13T19:58:34.403Z | decision | qe-e2e | high |  | # QE (cap086-qe): CAP-086 PASS at cefeeb2b (QE head 10a71871); In Review -> In Security/NFR |
+| 2026-12-13T19:59:40Z | decision | orchestrator | high |  | Routing cap086-sec -> grugops-security-nfr. |
+| 2026-12-13T19:59:45Z | decision | orchestrator | high |  | Routing cap086-arch -> grugops-architect-design. |
+| 2026-12-13T20:01:24.879Z | decision | architect-design | high |  | # Architect (cap086-arch): G-1, may `instruments set` change a currency once closes exist? Recommendation (a): allow. ADR-0009 stands. Not blocking CAP-086. |
 
 ## Superseded (history)
 
