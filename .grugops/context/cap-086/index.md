@@ -33,6 +33,8 @@
 | 2026-12-13T20:01:24.879Z | decision | architect-design | high |  | # Architect (cap086-arch): G-1, may `instruments set` change a currency once closes exist? Recommendation (a): allow. ADR-0009 stands. Not blocking CAP-086. |
 | 2026-12-13T20:05:11.190Z | decision | security-nfr | high |  | # Security/NFR (cap086-sec): CAP-086 PASS_WITH_RISKS at cefeeb2b (QE head 10a71871); In Security/NFR -> Ready for UAT |
 | 2026-12-13T20:05:14.430Z | observation | security-nfr | high |  | Security/NFR trace (cap086-sec): CAP-086 reviewed at cefeeb2b (QE 10a71871) against NFR-14, NFR-10, NFR-04 and NFR-15, and ASVS L1 V1.2.3, V1.2.5, V1.3.2, V2.2.1, V5.2.1, V5.2.2 and V5.3.2. |
+| 2026-12-13T20:06:15Z | decision | orchestrator | high |  | Risk acceptance (delegation ecadf64c; the owner may overrule): |
+| 2026-12-13T20:09:27.216Z | decision | architect-design | high |  | # Architect (cap086-arch2): R-086-2 ruled. NFR-15 covers `ledger adopt` of the prices class. A measurement ticket is proposed, and a line for "Applies to" is drafted. CAP-086 is not changed. |
 
 ## Superseded (history)
 
