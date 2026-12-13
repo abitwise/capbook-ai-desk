@@ -110,7 +110,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
 - [CAP-020] positions add for a change described in conversation  (owner: BA/PM, since: 2026-11-27)
 - [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-11-27)
-- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: BA/PM, since: 2026-11-27)
 - [CAP-027] Pack builders for Portfolio Analyst and Compliance Checker  (owner: BA/PM, since: 2026-11-27)
 - [CAP-028] Pack builders for Desk Lead and Strategist  (owner: BA/PM, since: 2026-11-27)
 - [CAP-029] Pack builder for Bookkeeper  (owner: BA/PM, since: 2026-11-27)
@@ -144,10 +143,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-141] FILE_MISSING and step 2a hints stop saying git can always restore a file (CAP-068 follow-up, design first)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-142] NFR-15 for ledger adopt, prices class - heap measurement (CAP-086 R-086-2 follow-up, test only)  (owner: BA/PM, since: 2026-12-13)
 
-## Ready (WIP 3/8)
+## Ready (WIP 4/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
+- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: BA/PM, since: 2026-12-13)
 
 ## In Analysis (WIP 0/2)
 
