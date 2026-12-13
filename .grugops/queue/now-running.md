@@ -5,3 +5,4 @@
 | --- | --- | --- | --- | --- |
 | cap086-dev | grugops-software-engineer-senior | grugops-software-engineer-senior |  | 2026-12-13T13:19:02.018Z |
 | cap024-uat | grugops-uat-planner | grugops-uat-planner |  | 2026-12-13T17:12:25.474Z |
+| cap023-dev | grugops-software-engineer-senior | grugops-software-engineer-senior |  | 2026-12-13T17:14:08.442Z |
