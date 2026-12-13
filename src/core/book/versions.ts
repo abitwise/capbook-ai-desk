@@ -212,18 +212,53 @@ export function candidates(
 }
 
 /**
+ * The widest version number a store writes or accepts (CAP-060 N3): D + 22
+ * bytes of name stays far under the 255-byte limit.
+ */
+export const VERSION_DIGITS_MAX = 32;
+
+/**
  * The next `<NNNN>` of `<kind>/`: highest stored plus 1, at least 4 digits. A
- * folder that cannot be listed gives no number, only the refusal.
+ * folder that cannot be listed gives no number, only the refusal. A candidate
+ * wider than VERSION_DIGITS_MAX digits, or a next number that would be, is
+ * refused the same way: FILE_MODIFIED naming that (or the highest) file.
  */
 export function nextNumber(root: string, kind: VersionKind): string | Unlisted {
   const listed = candidates(root, kind);
   if (!Array.isArray(listed)) return listed;
+  const D = String(VERSION_DIGITS_MAX);
   let max = 0n;
+  let highest = "";
   for (const e of listed) {
-    const n = BigInt((VERSION_NAME.exec(e.name) as RegExpExecArray)[1] ?? "0");
-    if (n > max) max = n;
+    const digits = (VERSION_NAME.exec(e.name) as RegExpExecArray)[1] ?? "0";
+    const file = `${kind}/${e.name}`;
+    if (digits.length > VERSION_DIGITS_MAX) {
+      return {
+        ok: false,
+        errors: [
+          fileModified(file, `the version number has more than ${D} digits`),
+        ],
+      };
+    }
+    const n = BigInt(digits);
+    if (n > max) {
+      max = n;
+      highest = file;
+    }
   }
-  return (max + 1n).toString().padStart(4, "0");
+  const next = (max + 1n).toString().padStart(4, "0");
+  if (next.length > VERSION_DIGITS_MAX) {
+    return {
+      ok: false,
+      errors: [
+        fileModified(
+          highest,
+          `the next version number would have more than ${D} digits`,
+        ),
+      ],
+    };
+  }
+  return next;
 }
 
 /** One intact candidate: its bytes hash to a full id that starts with its id16. */
