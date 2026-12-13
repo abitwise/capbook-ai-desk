@@ -40,3 +40,6 @@
 | 2026-12-13T15:45:00Z | decision | orchestrator | high |  | # Orchestrator: merge-order condition between CAP-136 and CAP-024, CAP-039 and CAP-041 |
 | 2026-12-13T16:47:38.151Z | observation | software-engineer | high |  | # Engineer: CAP-024 lock runs done, all green at dd42f2d3; Ready for Dev to In Review (cap024-dev2) |
 | 2026-12-13T16:47:38.203Z | decision | software-engineer | high |  | # Engineer: CAP-024 cap024-dev2 choices: c20 in one test; c19 timeouts left at the 60_000 cap and not split |
+| 2026-12-13T16:49:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-024 In Review at dd42f2d3; route the c19 timeout ruling to the Tech Lead (task cap-024-tl3) before QE |
+| 2026-12-13T16:51:12.854Z | observation | tech-lead | high |  | # Tech Lead: CAP-024 cap-024-tl3 base facts for the c19 timeout ruling (read at dd42f2d3, nothing run) |
+| 2026-12-13T16:51:36.781Z | decision | tech-lead | high |  | # Tech Lead: CAP-024 run-heap ruling (cap-024-tl3): change 3 timeout literals per ADR-0001 heavy-child rule (4); c20 as one test accepted; NFR-15 RSS line for Security/NFR |
