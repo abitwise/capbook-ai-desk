@@ -100,6 +100,8 @@ Amended 2026-12-06 (Architect/Design, subtask cap-022-arch2, context `cap-022`).
 
 Pointer (Architect/Design, subtask cap-024-arch, 2026-12-13). ADR-0030 adds `RUN_NOT_FOUND` (an id that names no run; exit 2, `field: id` or `run`, `data.run`, decision 5). It also fixes `run start`'s group 5 order (the `runs/` listing, `.capdesk/state.yaml`, then the selection reads when both heads are present; decision 3), the run manifest reader's `FILE_MODIFIED` messages (decision 6), and `FLAG_VALUE_INVALID` at `field: workflow` in step 1 (decision 5). A `VERSION_TOO_LARGE` manifest write check is owner item M1, not approved (decision 7). The tables below are not edited.
 
+Pointer (Architect/Design, subtask cap-024-arch4, 2026-12-13). The `VERSION_TOO_LARGE` manifest write check is no longer pending: ADR-0030 decision 7 is accepted as option A (owner item M1, approved 2026-12-13, note 7b655264; ADR-0030 amended by cap-024-arch3, commit 3a144dc3). The "not approved" words in the cap-024-arch pointer above are superseded. The tables below are not edited.
+
 Amended 2026-12-13 (Architect/Design, subtask cap-128-arch, context `cap-128`). CAP-128 option R1 (ADR-0006 cap-128-arch). The `FILE_MODIFIED` row gains one line marked "(cap-128-arch)": an `instruments.yaml` that repeats an `id` gets one error with the fixed message `the instrument master holds an instrument id more than once`. No new code, and the codes registry does not change.
 
 ## Context
