@@ -11,6 +11,7 @@ rate: USD/EUR, date: 2026-11-27, rate: 0.915, age: 0, stale: no
 value: 200551.67 EUR
 coverage: valued 7 of 7 holdings (100.00%)
 limits: drift abs 5.00 pp, drift rel 25.00%, position max at market 65.00%
+concentration limits: sector max 30.00%, country max 50.00%, non-base currency max 75.00%
 position: BOND-EUR-CORP, value: 15663.80, weight: 7.81%
 position: BOND-EUR-GOV, value: 33551.74, weight: 16.73%
 position: EQ-EM-USD, value: 26994.33, weight: 13.46%
@@ -21,4 +22,44 @@ sleeve: "cash", target: 5.00%, value: 11350.80, weight: 5.66%, drift: 0.66 pp, d
 sleeve: "equity-em", target: 10.00%, value: 26994.33, weight: 13.46%, drift: 3.46 pp, drift rel: 34.60%
 sleeve: "equity-global", target: 60.00%, value: 112991.00, weight: 56.34%, drift: -3.66 pp, drift rel: -6.10%
 cash buckets: cash 11350.80, permanent 10027.58, excess 1323.22, shortfall 0.00
+sector: "consumer", value: 27059.28, share: 13.49%
+sector: "energy", value: 8257.14, share: 4.12%
+sector: "financials", value: 27820.53, share: 13.87%
+sector: "government", value: 30196.57, share: 15.06%
+sector: "healthcare", value: 13558.92, share: 6.76%
+sector: "industrials", value: 15306.54, share: 7.63%
+sector: "materials", value: 2159.55, share: 1.08%
+sector: "other", value: 15668.33, share: 7.81%
+sector: "technology", value: 33510.23, share: 16.71%
+Cash (no sector): value: 11350.80, share: 5.66%
+sector coverage: 92.19%, gaps: 1
+country: "CN", value: 8098.30, share: 4.04%
+country: "DE", value: 13903.29, share: 6.93%
+country: "ES", value: 6039.31, share: 3.01%
+country: "FR", value: 13903.29, share: 6.93%
+country: "GB", value: 4967.68, share: 2.48%
+country: "IN", value: 5398.87, share: 2.69%
+country: "IT", value: 7381.38, share: 3.68%
+country: "JP", value: 7227.50, share: 3.60%
+country: "TW", value: 4589.04, share: 2.29%
+country: "US", value: 68262.26, share: 34.04%
+country: "other", value: 33766.15, share: 16.84%
+Cash (no country): value: 11350.80, share: 5.66%
+country coverage: 92.19%, gaps: 1
+currency: "CNY", value: 8098.30, share: 4.04%
+currency: "EUR", value: 61617.36, share: 30.72%
+currency: "GBP", value: 4967.68, share: 2.48%
+currency: "INR", value: 5398.87, share: 2.69%
+currency: "JPY", value: 7227.50, share: 3.60%
+currency: "TWD", value: 4589.04, share: 2.29%
+currency: "USD", value: 68262.26, share: 34.04%
+currency: "other", value: 24726.87, share: 12.33%
+currency coverage: 92.19%, gaps: 1
+non-base currency: 61.47%
+sector gaps: 1
+sector gap: BOND-EUR-CORP
+country gaps: 1
+country gap: BOND-EUR-CORP
+currency gaps: 1
+currency gap: BOND-EUR-CORP
 breach: drift_rel, sleeve: "equity-em"
