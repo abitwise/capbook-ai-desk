@@ -278,13 +278,13 @@ describe("G-2: a repeated master id (ADR-0014 step 2, cap-017-arch2)", () => {
     },
   );
 
-  it("a row on a unique id in the same book still maps; the apply is refused by the scan before the row check", async () => {
+  it("a row on a unique id in the same book: the dry run is refused by the master read (CAP-128 E-3); the apply is refused by the scan before the row check", async () => {
     const root = twinBook();
     const file = csv(pos("A", { isin: "ZZ0TEST00029" }));
     const before = state(root);
     const d = await dryRun(root, file);
-    expect(d.code).toBe(0);
-    expect(d.body.errors).toEqual([]);
+    expect(d.code).toBe(2);
+    expect(d.body.errors).toEqual([REPEAT]);
     expect(d.body.warnings.map((w) => w.code)).toContain("OUT_OF_BAND_PENDING");
     expect(state(root)).toEqual(before);
     const a = await refused(root, () =>
