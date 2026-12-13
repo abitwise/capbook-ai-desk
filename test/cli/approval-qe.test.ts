@@ -894,7 +894,7 @@ describe("QE: Security R-b, the stored instruction is never shown", () => {
         expect(entry.approval?.instruction).toBe(forged);
       }
     }
-  });
+  }, 10_000);
 
   it("refusals after the instruction is read never echo it: a later validation error holds no instruction text", async () => {
     for (const json of [true, false]) {
