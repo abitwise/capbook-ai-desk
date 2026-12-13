@@ -24,6 +24,10 @@
 | 2026-12-13T18:26:45.926Z | observation | software-engineer | high |  | # Engineer (cap086-dev): CAP-086 built on grugops/ticket-to-pr-CAP-086 at cefeeb2b (worktree /tmp/capdesk-cap086, not pushed, no PR opened) |
 | 2026-12-13T18:26:45.974Z | decision | software-engineer | high |  | # Engineer (cap086-dev): CAP-086 deviations from the Tech Lead plan b5fc4066, and the E-line texts for the owner |
 | 2026-12-13T18:26:46.030Z | observation | software-engineer | high |  | # Engineer (cap086-dev): CAP-086 runs at cefeeb2b - red first, single-file runs, 2 full runs green; Not checked line |
+| 2026-12-13T19:50:30Z | decision | orchestrator | high |  | Routing cap086-qe -> grugops-qe-e2e. |
+| 2026-12-13T19:58:34.322Z | observation | qe-e2e | high |  | # QE (cap086-qe): CAP-086 QE tests on grugops/qe-CAP-086 at 10a71871 (one new file, 23 tests; no existing test edited) |
+| 2026-12-13T19:58:34.358Z | observation | qe-e2e | high |  | # QE (cap086-qe): CAP-086 runs at cefeeb2b and 10a71871, all single-file under taskset -c 0; no QE full-suite or heavy run |
+| 2026-12-13T19:58:34.403Z | decision | qe-e2e | high |  | # QE (cap086-qe): CAP-086 PASS at cefeeb2b (QE head 10a71871); In Review -> In Security/NFR |
 
 ## Superseded (history)
 
