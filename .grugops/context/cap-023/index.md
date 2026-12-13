@@ -17,3 +17,8 @@
 | 2026-12-13T11:50:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-023 design item A-023-2 to the Architect (task cap-023-arch) |
 | 2026-12-13T12:35:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0017 decision 15 fold for CAP-023 to BA/PM (task cap-023-ba2) |
 | 2026-12-13T13:02:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-023 (Ready, P1, L) to the Tech Lead for scoring and the dev plan (task cap-023-tl) |
+| 2026-12-13T15:10:00Z | decision | orchestrator | high |  | # Orchestrator: dispatch condition for CAP-023 from the CAP-128 R1 ruling |
+| 2026-12-13T17:18:00Z | decision | orchestrator | high |  | # Orchestrator: owner starts CAP-023; dispatch grugops-software-engineer-senior (task cap023-dev) |
+| 2026-12-13T17:27:36.412Z | observation | software-engineer | high |  | # Software Engineer: CAP-023 built on grugops/ticket-to-pr-CAP-023 at d6702c50 (artifact pointer); lock-blocked before the heavy and full runs |
+| 2026-12-13T17:27:36.462Z | decision | software-engineer | high |  | # Software Engineer: CAP-023 build choices and deviations from plan 75c472fb |
+| 2026-12-13T17:27:36.521Z | observation | software-engineer | high |  | # Software Engineer: CAP-023 runs done and runs left (lock-blocked at hand-back) |

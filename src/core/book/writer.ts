@@ -51,8 +51,11 @@ export type ChangeSet = Map<string, Uint8Array | null>;
 export interface WriteContext {
   command: string;
   profile: Profile;
-  /** The run id; always null until runs exist (CAP-024). */
-  run: null;
+  /**
+   * The run id on a write made in a run's name, otherwise null (ADR-0030
+   * decision 9). Only the core sets it, from an id that passed the run id form.
+   */
+  run: string | null;
   /** ISO-8601 UTC from the CLI, for the entry's `at`. */
   now: string;
   pid: number;

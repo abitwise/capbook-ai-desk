@@ -116,6 +116,7 @@ async function runJson(argv: string[]) {
 const FLAG_VALUE: Record<string, string> = {
   date: "2026-11-27",
   currency: "EUR",
+  workflow: "status",
 };
 
 /** Flags a command requires on some forms only (CAP-017: --expect-head on the positions import apply). */
@@ -186,6 +187,9 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["prices set", true, true],
       ["positions import", true, [true, false]],
       ["compute", true, false],
+      ["run start", true, true],
+      ["run finish", true, true],
+      ["run status", true, false],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
@@ -235,6 +239,8 @@ describe("book gate (ADR-0026 refusal order)", () => {
       "instruments set",
       "prices set",
       "positions import",
+      "run start",
+      "run finish",
       "test write",
     ]);
     for (const spec of mutates) {

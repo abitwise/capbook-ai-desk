@@ -16,4 +16,10 @@
 | 2026-12-13T13:45:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-128's DoR blocker (the R1 or R2 ruling) to the Architect (task cap-128-arch) |
 | 2026-12-13T13:46:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-128 scoring and plan to the Tech Lead (task cap-128-tl) |
 | 2026-12-13T13:48:00Z | decision | orchestrator | high |  | # Orchestrator: route two small BA/PM fixes (task cap128-ba-follow) |
+| 2026-12-13T14:16:00Z | decision | orchestrator | high |  | # Orchestrator: dispatch CAP-128 dev to grugops-software-engineer-senior (task cap128-dev) |
 | 2026-12-13T14:45:00Z | decision | orchestrator | high |  | # Orchestrator: route the R1 fold for CAP-128 to BA/PM (task cap-128-ba2) |
+| 2026-12-13T17:07:01.239Z | observation | software-engineer | high |  | # Engineer (cap086-dev): shared git stash race swapped work between the CAP-086 and CAP-128 worktrees; CAP-128 needs a restore |
+| 2026-12-13T17:10:08.278Z | decision | software-engineer | high |  | # Engineer (cap128-dev): CAP-128 build choices, deviations from plan 668803ba, and the E-1 to E-3 edits for the owner's signature |
+| 2026-12-13T17:10:21.801Z | observation | software-engineer | high |  | # Engineer (cap128-dev): CAP-128 code-complete on grugops/ticket-to-pr-CAP-128 at 8d595636 (lock-blocked: full runs outstanding) |
+| 2026-12-13T17:10:21.846Z | observation | software-engineer | high |  | # Engineer (cap128-dev): CAP-128 runs as they ran; full runs lock-blocked (case B); criterion 4 and NFR-15 unsigned |
+| 2026-12-13T17:10:21.883Z | observation | software-engineer | high |  | # Engineer (cap128-dev), risk (finding, unverified): `git stash` crosses worktrees; a CAP-128/CAP-086 stash race swapped uncommitted work (repaired, verified) |
