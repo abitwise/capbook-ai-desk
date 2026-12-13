@@ -4,5 +4,3 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap128-dev3 | claude-code | claude-code |  | 2026-12-13T22:29:03.899Z |
-| ready-tl-triage | claude-code | claude-code |  | 2026-12-13T22:30:29.921Z |
-| cap141-arch | claude-code | claude-code |  | 2026-12-13T22:36:55.847Z |
