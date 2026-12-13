@@ -43,3 +43,5 @@
 | 2026-12-13T16:49:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-024 In Review at dd42f2d3; route the c19 timeout ruling to the Tech Lead (task cap-024-tl3) before QE |
 | 2026-12-13T16:51:12.854Z | observation | tech-lead | high |  | # Tech Lead: CAP-024 cap-024-tl3 base facts for the c19 timeout ruling (read at dd42f2d3, nothing run) |
 | 2026-12-13T16:51:36.781Z | decision | tech-lead | high |  | # Tech Lead: CAP-024 run-heap ruling (cap-024-tl3): change 3 timeout literals per ADR-0001 heavy-child rule (4); c20 as one test accepted; NFR-15 RSS line for Security/NFR |
+| 2026-12-13T16:53:00Z | decision | orchestrator | high |  | # Orchestrator: dispatch cap024-dev3 for the Tech Lead's heavy-child timeout edit |
+| 2026-12-13T16:53:59.791Z | observation | software-engineer | high |  | # Engineer: CAP-024 cap024-dev3 heavy-child timeout edit done at cd26d704; single-file run-heap green 2/2 |
