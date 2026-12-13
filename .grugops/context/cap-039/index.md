@@ -34,6 +34,9 @@
 | 2026-12-13T13:14:37.780Z | observation | uat-planner | high |  | # UAT-CAP-039 pack written: memory-bank/plans/uat/UAT-CAP-039.md (candidate 1e36a425); Ready for UAT -> In UAT |
 | 2026-12-13T13:14:37.813Z | claim | uat-planner | UNKNOWN - verify |  | # UAT-CAP-039 read-step rehearsal at 9beae704: every expected line seen (not a sign-off, not a test run) |
 | 2026-12-13T13:15:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 design item D-039-1 (where the generator lives) to the Architect (task cap-039-arch2) |
+| 2026-12-13T13:17:45.164Z | observation | ba-pm | high |  | # BA/PM: inputs for the CAP-039 follow-up placement (cap039-ba-follow, 2026-12-13) |
+| 2026-12-13T13:18:02.096Z | decision | ba-pm | high |  | # BA/PM: CAP-039 follow-ups placed on the receiving tickets; no column moves |
 | 2026-12-13T13:20:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-039 QE PASS; route Security/NFR (task cap039-sec) |
 | 2026-12-13T13:28:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-039 Security PASS_WITH_RISKS (no fixes); route the UAT plan (task cap039-uat) |
 | 2026-12-13T13:30:00Z | decision | orchestrator | high |  | # Orchestrator: route the CAP-039 re-score after D-039-1 to the Tech Lead (task cap-039-tl2) |
+| 2026-12-13T13:36:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-039 In UAT (pack UAT-CAP-039, waits for the owner); route BA/PM follow-up placement (task cap039-ba-follow) |

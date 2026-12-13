@@ -8,5 +8,7 @@
 | 2026-12-13T10:57:16.117Z | observation | architect-design | high |  | # Architect: CAP-128 code read at local main c40002d3 (the evidence behind the ruling; answers the ticket's two UNKNOWN - verify items) (task cap-128-arch) |
 | 2026-12-13T10:57:21.626Z | decision | architect-design | high |  | # Architect: CAP-128 ruled R1. `readMaster` refuses a master that repeats an `id` with one FILE_MODIFIED, and every reader inherits that. ADR-0006/0026/0014/0007 amended, pointers in ADR-0009/0011 (task cap-128-arch) |
 | 2026-12-13T11:02:01.570Z | decision | ba-pm | high |  | # BA/PM: CAP-128 R1 folded; DoR re-check PASS; Backlog to Ready; re-sized M to S, P2 kept (task cap-128-ba2) |
+| 2026-12-13T12:46:30Z | decision | orchestrator | high |  | # Orchestrator: R-128-1 closed — the owner keeps R1 |
+| 2026-12-13T13:18:07.252Z | decision | ba-pm | high |  | # BA/PM: CAP-128 records the owner's R-128-1 answer (keep R1); stays in Ready |
 | 2026-12-13T13:45:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-128's DoR blocker (the R1 or R2 ruling) to the Architect (task cap-128-arch) |
 | 2026-12-13T14:45:00Z | decision | orchestrator | high |  | # Orchestrator: route the R1 fold for CAP-128 to BA/PM (task cap-128-ba2) |
