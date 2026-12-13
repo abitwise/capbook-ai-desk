@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by Security/NFR
+_Updated: 2026-12-13 by Software Engineer
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -156,15 +156,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 4/6)
+## Ready for Dev (WIP 3/6)
 - [CAP-023] compute concentration and coverage gaps  (owner: Orch, since: 2026-12-13)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Orch, since: 2026-12-13)
-- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and removal  (owner: Orch, since: 2026-12-13)
 - [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Orch, since: 2026-12-13)
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and removal  (owner: QE/E2E, since: 2026-12-13)
 
 ## In Security/NFR (WIP 0/2)
 
