@@ -52,6 +52,8 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch81). Answers design items E
 
 Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The canonical JSON of the **price selection** in "Prices and FX", and so the `prices=` id, is fixed in ADR-0017 (cap-022-arch), decision 13: `{closes: [{instrument, date, close, currency, source}], fx: [{base, quote, date, rate, source}]}`, with only the held instruments that have a close and only the needed rates, built by one function. Which files are read is ADR-0017 decision 14. The text below is not edited.
 
+Pointer (Architect/Design, subtask cap-024-arch, 2026-12-13). The run manifest's `prices` field is `null` exactly when `policy` or `positions` is `null`, and otherwise the selection id at the run's `as_of`. Also in ADR-0030: what `run start` reads for it and where a read fault refuses, the `runs/<NNNN>` number when `runs/` cannot be listed, the `--workflow` names and run id form, the manifest reader with its 16777216-byte bound and fault table, and `RUN_NOT_FOUND`. A manifest write check is owner item M1 there, not approved. The "Run manifest" paragraph below is not edited.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.

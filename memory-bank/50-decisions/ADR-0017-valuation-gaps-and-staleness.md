@@ -23,6 +23,8 @@ Amended 2026-12-06 (Architect/Design, subtask cap-022-arch). This answers System
 - SA-Q73: new decision 14 says which prices files `compute` reads.
 - ADR-0006, ADR-0007 and ADR-0011 each gain one pointer line in their Status. Their own text is not edited.
 
+Pointer (Architect/Design, subtask cap-024-arch, 2026-12-13). The run manifest's `prices` field (decision 13) is built from decision 14's reads without `instruments.yaml`, only when both heads are present, through one shared read path that `compute` also calls. `compute`'s own order and results do not change (ADR-0030 decisions 1 to 3). The text below is not edited.
+
 ## Context
 
 ADR-0006 selects, per held instrument, the latest close on or before the as-of, and FX on the same rule. It said "a missing price or rate is an unknown and a coverage gap" without saying how weights treat the gap. It also did not say which command writes that unknown, and `compute` and `render` are pure reads. ADR-0010 left the `stale` block without a judgement column until thresholds existed. The policy schema had `cash.excess_must_be_labelled` as a required field, but cash labels only arrive in M1, so every M0 status pack with excess cash would show an unlabelled-excess breach.

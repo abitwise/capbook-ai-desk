@@ -19,6 +19,8 @@ Amended 2026-11-27 (subtask gf-arch6) by ADR-0023.
 - So "every chain head" in `run finish` means at most one head per kind.
 - ADR-0024: `run abandon` stays a write. It is refused while a blocking out-of-band finding is pending.
 
+Pointer (Architect/Design, subtask cap-024-arch, 2026-12-13). An id that names no run (absent manifest, or not in the run id form) is `RUN_NOT_FOUND`, not `RUN_NOT_OPEN`, on `run finish`, `run status` and `--run` (ADR-0030 decision 5). `RUN_NOT_OPEN` keeps its meaning for a run that exists and is not open. The text below is not edited.
+
 ## Context
 
 A run's manifest records one as-of, the pack ids, the artifacts and the verdicts (§9.5, ADR-0006). Agents crash, and harness sessions end mid-run, so a run can be left `open` (SA-Q19). A second `run start` while one is open would interleave writes from two runs.

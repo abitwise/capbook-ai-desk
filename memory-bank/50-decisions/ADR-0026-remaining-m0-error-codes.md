@@ -98,6 +98,8 @@ Amended 2026-12-06 (Architect/Design, subtask cap-017-arch, context `cap-017`). 
 
 Amended 2026-12-06 (Architect/Design, subtask cap-022-arch2, context `cap-022`). Answers the criteria gap in QE ruling 20261206T203417Z-qe-e2e-decision-3579a368 on CAP-022 candidate c0900a9: where a command's own warning sits against `LOCK_BROKEN`, the read scan's `OUT_OF_BAND_PENDING` and `NO_CHANGE`, and whether it stays on `NO_CHANGE`. One sub-bullet under item 4, "Warnings beside `NO_CHANGE`", marked "(cap-022-arch2)", plus one entry each in Alternatives, Consequences and Rollback. It confirms the order built at c0900a9 for `policy set`. No new code.
 
+Pointer (Architect/Design, subtask cap-024-arch, 2026-12-13). ADR-0030 adds `RUN_NOT_FOUND` (an id that names no run; exit 2, `field: id` or `run`, `data.run`, decision 5). It also fixes `run start`'s group 5 order (the `runs/` listing, `.capdesk/state.yaml`, then the selection reads when both heads are present; decision 3), the run manifest reader's `FILE_MODIFIED` messages (decision 6), and `FLAG_VALUE_INVALID` at `field: workflow` in step 1 (decision 5). A `VERSION_TOO_LARGE` manifest write check is owner item M1, not approved (decision 7). The tables below are not edited.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.
