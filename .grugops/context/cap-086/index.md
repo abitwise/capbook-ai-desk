@@ -13,9 +13,11 @@
 | 2026-12-13T10:53:52.873Z | decision | tech-lead | high |  | # Tech Lead: CAP-086 scored and planned: senior, sum 10, L, one PR; Ready to Ready for Dev. D-086-1 goes to the Architect before dispatch (task cap-086-tl) |
 | 2026-12-13T11:01:25.179Z | decision | architect-design | high |  | # Architect: CAP-086 D-086-1 ruled option A (fail closed: stage 5 uses the recorded master only); P-2 confirmed; ADR-0011 amended (cap-086-arch2) |
 | 2026-12-13T11:01:30.728Z | observation | architect-design | high |  | Artifact pointer (cap-086-arch2): ADR-0011 amended 2026-12-13. Status block 'Amended 2026-12-13 (Architect/Design, subtask cap-086-arch2)'; gf-arch52 'Not available' list gains the P-2 case; gf-arch53 stage 5 gains two bullets (the recorded master only, D-086-1 option A; which paths need the master: at least one close); 'A master fault' gains one line; Alternatives (5), Consequences (1 bullet with sub-items for CAP-086 criteria 11 (f)/(g), the FX-only case, P-2 test, the scan/read residual, CAP-089 and CAP-128) and Rollback (1). No NFR file added; NFR-14 holds (the master fault reuses doctor's fixed finding text). Decision note 20261213T110125Z-architect-design-decision-fc16dd6d. |
+| 2026-12-13T11:05:16.560Z | decision | ba-pm | high |  | # BA/PM: CAP-086 D-086-1 fold (option A) done; stays in Ready for Dev (task cap-086-ba3) |
 | 2026-12-13T11:06:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-086 to BA/PM for a Definition of Ready re-check (task cap-086-ba) |
 | 2026-12-13T13:00:00Z | decision | orchestrator | high |  | # Orchestrator: correction to routing note 9d580348 (wrong ADR file ref), and CAP-086 routed to the Tech Lead (task cap-086-tl) |
 | 2026-12-13T14:15:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-086 design item D-086-1 to the Architect (task cap-086-arch2) |
+| 2026-12-13T15:10:00Z | decision | orchestrator | high |  | # Orchestrator: route the D-086-1 fold for CAP-086 to BA/PM (task cap-086-ba3) |
 
 ## Superseded (history)
 
