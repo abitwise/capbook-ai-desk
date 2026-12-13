@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by Tech Lead
+_Updated: 2026-12-13 by Software Engineer
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -153,9 +153,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 6/6)
+## Ready for Dev (WIP 5/6)
 - [CAP-023] compute concentration and coverage gaps  (owner: Orch, since: 2026-12-13)
-- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Orch, since: 2026-12-13)
 - [CAP-060] Writer and init recovery hardening  (owner: Orch, since: 2026-12-13)
 - [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: Orch, since: 2026-12-13)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
@@ -166,7 +165,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: SW Eng, since: 2026-12-13)
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: SW Eng, since: 2026-12-13)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: QE/E2E, since: 2026-12-13)
 
 ## In Security/NFR (WIP 0/2)
 

@@ -25,3 +25,5 @@
 | 2026-12-13T17:10:21.883Z | observation | software-engineer | high |  | # Engineer (cap128-dev), risk (finding, unverified): `git stash` crosses worktrees; a CAP-128/CAP-086 stash race swapped uncommitted work (repaired, verified) |
 | 2026-12-13T22:27:50Z | decision | orchestrator | high |  | Routing cap128-dev2 -> grugops-software-engineer-senior. |
 | 2026-12-13T22:28:37.577Z | observation | software-engineer | high |  | # Engineer (cap128-dev2): stopped before the full runs; docs/commands.md changed on main (routing a8269ea8 report condition) |
+| 2026-12-13T22:29:10Z | decision | orchestrator | high |  | Routing cap128-dev3 -> grugops-software-engineer-senior. Answer to d722432f: option 2, run on the merged tree. |
+| 2026-12-13T23:54:42.344Z | observation | software-engineer | high |  | # Engineer (cap128-dev3): CAP-128 merged with main (batch 46) at 3f113aeb; both full runs green; criterion 4 and NFR-15 signed by run |
