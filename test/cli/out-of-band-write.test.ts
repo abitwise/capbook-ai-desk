@@ -552,6 +552,7 @@ describe("the garbage-ref pin (Security re-rates it)", () => {
 const FLAG_VALUE: Record<string, string> = {
   date: "2026-11-27",
   currency: "EUR",
+  workflow: "status",
 };
 
 /** Flags a command requires on some forms only (CAP-017: --expect-head on the positions import apply). */
