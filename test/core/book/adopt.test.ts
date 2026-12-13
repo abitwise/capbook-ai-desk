@@ -92,9 +92,9 @@ describe("the class rows, exact text (criterion 18)", () => {
       message: "a deletion cannot be adopted",
       hint: "restore the file from git, then run the command again",
     });
+    // CAP-086 declared integrity edit E-1: the interim covers mappings only.
     expect(ADOPT_ROWS.interim).toEqual({
-      message:
-        "adopting prices and mapping files is not supported in this version",
+      message: "adopting mapping files is not supported in this version",
       hint: "restore it from git, or move it out of the book, then run the command again",
     });
     expect(ADOPT_ROWS.notRegular).toEqual({
@@ -126,16 +126,29 @@ describe("the first rule that applies", () => {
     ]);
   });
 
-  it("rule 4: the prices and mappings shapes get the interim row", () => {
-    for (const file of [
-      "prices/2026-11-27.yaml",
-      "prices/9999-99-99.yaml",
-      "imports/mappings/broker-a.yaml",
-    ]) {
-      expect(refusal(file, [finding("FILE_UNTRACKED", file)])).toEqual([
-        { code: "NOT_ADOPTABLE", file, ...ADOPT_ROWS.interim },
-      ]);
-    }
+  // CAP-086 declared integrity edit E-2: only the mappings shape keeps the
+  // interim row; a prices path runs the class stages (stage 1 the date, stage
+  // 2 the read of a file this fixture never writes).
+  it("rule 4: the mappings shape gets the interim row; the prices shape runs its stages", () => {
+    const mapping = "imports/mappings/broker-a.yaml";
+    expect(refusal(mapping, [finding("FILE_UNTRACKED", mapping)])).toEqual([
+      { code: "NOT_ADOPTABLE", file: mapping, ...ADOPT_ROWS.interim },
+    ]);
+    const badDate = "prices/9999-99-99.yaml";
+    expect(refusal(badDate, [finding("FILE_UNTRACKED", badDate)])).toEqual([
+      { code: "NOT_ADOPTABLE", file: badDate, ...ADOPT_ROWS.other },
+    ]);
+    const unwritten = "prices/2026-11-27.yaml";
+    expect(
+      refusal(unwritten, [finding("FILE_UNTRACKED", unwritten)]),
+    ).toEqual([
+      {
+        code: "NOT_ADOPTABLE",
+        file: unwritten,
+        message: "this file is not a regular file that can be read",
+        hint: "restore it from git, or move it out of the book, then run the command again",
+      },
+    ]);
   });
 
   it("rule 5: strategy.md FILE_MODIFIED is not-regular, and FILE_UNTRACKED goes on to rule 6 (absent here, so not-regular); the config untracked is core-file", () => {

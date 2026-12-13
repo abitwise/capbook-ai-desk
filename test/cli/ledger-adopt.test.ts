@@ -76,8 +76,9 @@ const ROW = {
     "this path cannot be adopted",
     "restore it from git, or move it out of the book",
   ],
+  // CAP-086 declared integrity edit E-3: the interim covers mappings only.
   interim: [
-    "adopting prices and mapping files is not supported in this version",
+    "adopting mapping files is not supported in this version",
     "restore it from git, or move it out of the book, then run the command again",
   ],
   policy: [
@@ -249,8 +250,11 @@ describe("criterion 2: a stored version", () => {
   });
 });
 
-describe("criterion 3: the prices and mappings interim", () => {
-  it("strategy.md plus untracked prices and mappings files: exactly 2 interim rows, mappings then prices; nothing adopted", async () => {
+// CAP-086 declared integrity edit E-3 (CAP-009 criterion 3): the mapping path
+// keeps the narrowed interim row; the prices path runs the CAP-086 class stages,
+// and its `closes: []` content has no `fx`, so stage 4 gives VALUE_MISSING.
+describe("criterion 3: the mappings interim and the prices class", () => {
+  it("strategy.md plus untracked prices and mappings files: exactly 2 errors, mappings then prices; nothing adopted", async () => {
     const root = makeBook();
     editStrategy(root, "# edited\n");
     writeFileSync(path.join(root, "prices/2026-11-27.yaml"), "closes: []\n");
@@ -268,13 +272,18 @@ describe("criterion 3: the prices and mappings interim", () => {
       ],
       [
         notAdoptable("imports/mappings/broker-a.yaml", ROW.interim),
-        notAdoptable("prices/2026-11-27.yaml", ROW.interim),
+        {
+          code: "VALUE_MISSING",
+          message: "a required value is missing or empty",
+          file: "prices/2026-11-27.yaml",
+          field: "fx",
+          hint: "correct the file, or restore it from git and add prices with capdesk prices set; then run the command again",
+        },
       ],
     );
-    for (const e of got.body.errors) {
-      expect(e).not.toHaveProperty("line");
-      expect(e).not.toHaveProperty("field");
-    }
+    expect(got.body.errors[0]).not.toHaveProperty("line");
+    expect(got.body.errors[0]).not.toHaveProperty("field");
+    expect(got.body.errors[1]).not.toHaveProperty("line");
   });
 });
 
