@@ -2,13 +2,13 @@
 
 ## Status
 
-accepted (2026-12-13, Architect/Design, subtask cap-024-arch, context `cap-024`), except decision 7, which is an **owner item, not approved** (M1). It answers the four design questions that the BA/PM Definition of Ready re-check left open for CAP-024 (note 20261213T101244Z-ba-pm-decision-1de2eab4; the ticket's Readiness entry `cap-024-ba`), routed by the Orchestrator (note 20261213T102000Z-orchestrator-decision-1031e482).
+accepted (2026-12-13, Architect/Design, subtask cap-024-arch, context `cap-024`). (cap-024-arch3) Decision 7 is accepted as **option A, approved by the owner on 2026-12-13** (owner item M1; context `owner-decisions`, note 20261213T124600Z-orchestrator-decision-7b655264). It answers the four design questions that the BA/PM Definition of Ready re-check left open for CAP-024 (note 20261213T101244Z-ba-pm-decision-1de2eab4; the ticket's Readiness entry `cap-024-ba`), routed by the Orchestrator (note 20261213T102000Z-orchestrator-decision-1031e482).
 
 Map from question to decision:
 - A1, the manifest's `prices` when a head is missing: decision 1.
 - A2, what `run start` reads for `prices`, and where a read fault goes: decisions 2 and 3.
 - A3, the `runs/<NNNN>` number when `runs/` cannot be listed: decision 4.
-- A4, the manifest reader's code, the read bound and a write cap: decisions 5, 6 and 7 (decision 7 is owner item M1).
+- A4, the manifest reader's code, the read bound and a write cap: decisions 5, 6 and 7 (decision 7 was owner item M1, approved as option A).
 
 The two rules in decision 5 that the questions did not name are needed to make A4 answerable: the run id form (the reader builds a path from argv) and `RUN_NOT_FOUND` (CAP-024 criterion 4 names no code).
 
@@ -17,6 +17,8 @@ Amended 2026-12-13 (Architect/Design, subtask cap-024-arch2, context `cap-024`).
 - Q2, the ledger `run` on a run's own writes: decision 9. It is the run's id, so `WriteContext.run` widens to `string | null`.
 - Step 2a: one bullet under decision 2 and one correction in Consequences. The read faults of decisions 2 to 6 are reached only when the ADR-0011 step 2a scan has nothing pending. A real unlistable folder or a hand-damaged file is refused first with `OUT_OF_BAND_PENDING`.
 - Pointer lines go into the Status of ADR-0004 (decision 9), ADR-0006 and ADR-0008 (decision 8).
+
+Amended 2026-12-13 (Architect/Design, subtask cap-024-arch3, context `cap-024`). The owner approved M1 as option A, verbatim "M1 option A" (note 7b655264), routed by the Orchestrator (note 20261213T124700Z-orchestrator-decision-ec49dd78). Edits are marked "(cap-024-arch3)". Decision 7 is rewritten as the accepted rule: which writers run the check, against which limits, in which order, what the refusal is, and what is written. Options B and C are kept as one "Rejected" line. The decision 3 build step, Consequences and Rollback follow. It was approved before CAP-024 was pulled, so BA/PM adds the criteria to CAP-024 (decision 7's own rule). No new code: the refusal is `VERSION_TOO_LARGE`.
 
 Amends ADR-0006 ("Run manifest"), ADR-0013 (`RUN_NOT_OPEN` for an id that names no run), ADR-0017 decisions 13 and 14 (the run manifest as a caller of the selection read) and ADR-0026 (one new code and the `run start` group 5 order). Each gains one pointer line in its Status, and its own text is not edited. "Within the rules": nothing here refuses an input a shipped command accepts, because no `run` command is on main at f6997073.
 
@@ -56,7 +58,7 @@ Amends ADR-0006 ("Run manifest"), ADR-0013 (`RUN_NOT_OPEN` for an id that names 
   1. The `runs/` listing and the next number (decision 4).
   2. `.capdesk/state.yaml` (the heads), with `readHeads`'s errors.
   3. Only if both heads are present: the decision 2 reads, which give the selection id.
-  4. The manifest is built. The write check of decision 7 goes here once the owner approves it.
+  4. The manifest is built. (cap-024-arch3) Then the decision 7 write check runs on the built bytes, at the reserve limits: the byte check, then the parse-work check. Only when both pass is anything written.
 - Why `runs/` comes first: it is the folder `run start` writes into. If the open-run check of CAP-025 and CAP-026 lists `runs/` as well, it reports the same fault earlier, in group 2, and the reported fault does not change when CAP-025 lands.
 
 **4. The run number when `runs/` cannot be listed (A3).** Yes, the CAP-082 rule holds for `runs/`.
@@ -94,12 +96,40 @@ Amends ADR-0006 ("Run manifest"), ADR-0013 (`RUN_NOT_OPEN` for an id that names 
 - **Who.** `run finish`, `run status` and the CAP-024 library additions first. Later readers (`run abandon`, the open-run check, the pinned profile, `artifact submit`, `verify`) use the same reader.
 - `<id>` in `file` has passed the decision 5 form, so `file` is a book-relative path with no argv text beyond that form (ADR-0007 gf-arch24).
 
-**7. A write check on the manifest writers (A4). Owner item M1, not approved.** Nothing in this decision is built until the owner approves it by name. Until then decision 6's read bound holds alone. The core could then write a manifest that its own reader refuses (the CAP-072 principle, broken). How likely that is: `UNKNOWN - verify`. A manifest grows from argv text (`--harness`, later `--reason`) and from entries copied from agent-written artifacts (verdict `reasons`, `items`). No measurement exists.
-- **Proposed (option A, recommended).** Every manifest writer runs, on the bytes it built, the byte comparison and then the P4 parse-work count. These are the functions and constants of ADR-0006 "The write cap", with no second literal. The order and the "nothing written" rule are the same as there. A refusal is `VERSION_TOO_LARGE` with exactly one error and its own messages: `the new run manifest would be larger than <limit> bytes` or `the new run manifest would need more parse work than the read limit allows`. The hint is `a run manifest holds one run's records; finish or abandon this run and start a new one`.
-  - **Reserve.** `run start` and the library additions (packs, artifacts, proposals, verdicts) refuse above 15728640 bytes (16777216 − 1048576) or above 135168000 parse work (15/16 of `PARSE_WORK_MAX`). `run finish` and `run abandon` refuse only above the full limits. The point is that a full run can still be closed. Abandon with a short reason adds a few dozen bytes, which always fit in the reserve, so the one-open-run rule (ADR-0013) can never lock the book for good.
-- **Option B.** One cap, the full limits, on every manifest write. It is simpler. Residual: a manifest near the limit may refuse `run finish` and `run abandon` alike. `runs/**` cannot be adopted, so that run stays open and every `run start` gives `RUN_OPEN`.
-- **Option C.** No write check. Residual: the core can write a manifest its reader refuses. The next read of that run fails, with the same lock-out as option B.
-- If approved before CAP-024 is pulled, BA/PM adds the criteria to CAP-024. If approved later, BA/PM places a small ticket, as P1 was placed. Either way, CAP-024 needs no M1 answer to be Ready.
+**7. A write check on the manifest writers (A4). (cap-024-arch3) Accepted: option A, approved by the owner on 2026-12-13 (M1, note 7b655264).** Why: decision 6's read bound alone would let the core write a manifest that its own reader refuses (the CAP-072 principle, broken). A manifest grows from argv text (`--harness`, later `--reason`) and from entries copied from agent-written artifacts (verdict `reasons`, `items`). How likely a real run is to reach the limits: `UNKNOWN - verify`. No measurement exists. The rule follows ADR-0006 "The write cap" and its parse-work check, with the reserve below.
+- **The limits.** Two tiers, each a pair of a byte limit and a parse-work limit. A manifest at exactly a limit is accepted. Only one above it is refused, as in ADR-0006.
+  - **Full:** 16777216 bytes (`VERSION_FILE_MAX_BYTES`) and 144179200 parse work (`PARSE_WORK_MAX`), both imported, never a second literal.
+  - **Reserve:** 15728640 bytes (`VERSION_FILE_MAX_BYTES` − 1048576) and 135168000 parse work (`PARSE_WORK_MAX` − `PARSE_WORK_MAX` / 16). Each is defined once, derived from the imported constant. The Tech Lead names the two constants and their place.
+- **Which writer uses which tier.** A writer is a core function that writes `runs/<id>/manifest.yaml`. Each writer states its tier. A CLI command inherits the tier of the writer it calls.
+
+  | Writer | Built in | Tier |
+  |---|---|---|
+  | `run start` (`startRun`, the manifest it creates) | CAP-024 | reserve |
+  | the library additions (`addToRun`: packs or roles, artifacts, proposals, verdicts) | CAP-024 | reserve |
+  | `run finish` (`finishRun`), the CAP-025 finish outcome included | CAP-024 | full |
+  | `run abandon` | CAP-025 | full |
+  | each CLI caller of the additions (`context --run`, `artifact submit --run` and the rest, CAP-026 and after) | later | reserve, through `addToRun` |
+
+  - So CAP-024 builds the check and calls it from all three of its writers. The additions are in CAP-024 as library functions with no CLI caller, so they get the check now, not with their callers. CAP-025 calls the same check from `run abandon` at the full tier. Its finish outcome goes through `finishRun`, so it inherits the full tier with no new call.
+  - A later writer that does not go through these functions calls the same check and states its tier by amendment here. A writer that adds to an open run uses the reserve. A writer that closes a run uses the full limits.
+- **One check.** The core has one function that takes the built manifest bytes and a tier and gives a refusal or nothing. It runs the comparisons of ADR-0006 "The write cap" with `parseWork` (`src/core/model/yaml.ts`), never a second table. Its limits can be made smaller in tests, as the `Limits` option of `prices set` does (`src/core/prices/set.ts`). Name and place are the Tech Lead's call.
+- **The order.** In every writer:
+  1. Every earlier check passes. For `run start` that is steps 1 to 3 of decision 3's group 5. For `run finish` and an addition it is the group 2 manifest read (decisions 5 and 6).
+  2. The writer builds the new manifest's bytes with `stringifyBook`. These are the exact bytes it would write.
+  3. **The byte check:** the length of those bytes against the tier's byte limit.
+  4. **The parse-work check:** `parseWork` on those bytes against the tier's parse-work limit. It runs only when the byte check passed, so a manifest over both limits gets the byte message only.
+  5. Only when both pass does the writer write. There is no dry run on the CAP-024 run commands. A writer that gains one runs the same check there and refuses the same way.
+  - The check is the last check before the write. Nothing in CAP-024 runs after it (the plan drops the re-read after the write).
+- **The refusal.** Exit 2 with exactly one error, `VERSION_TOO_LARGE`. It has no `file`, `line`, `field` or `data`, as in ADR-0026 for the other `VERSION_TOO_LARGE` emitters. The messages are fixed text plus the limit number, taken from the constant (NFR-14):
+  - byte check: `the new run manifest would be larger than <limit> bytes`, where `<limit>` is the tier's byte limit (15728640 for `run start` and the additions, 16777216 for `run finish` and `run abandon`);
+  - parse-work check: `the new run manifest would need more parse work than the read limit allows`, for both tiers;
+  - hint, for both: `a run manifest holds one run's records; finish or abandon this run and start a new one`.
+- **Nothing written** (NFR-10). On a refusal the book is byte-identical to before. `run start` creates no `runs/<id>/` folder and no manifest. `run finish` and an addition leave the manifest's bytes unchanged. No writer adds a ledger entry or a commit, and git `HEAD` does not move.
+- **Why the reserve.** A run that is full can still be closed. A manifest that the reserve check let through is at most 15728640 bytes and at most 135168000 parse work. `run finish` and `run abandon` then have 1048576 bytes and 9011200 parse work of room before the full limits. In CAP-024, `run finish` adds `finished_at` and changes `status`, a few dozen bytes. So the one-open-run rule (ADR-0013) cannot lock the book for good through a manifest the core wrote.
+  - Two limits on that, stated for CAP-025. (a) The CAP-025 finish outcome copies verdict reasons into `outcome_reasons[]`, so `run finish` can grow a manifest by more than the reserve and be refused. `run abandon` is then the way out. (b) `run abandon --reason` adds argv text. The reserve holds it only if the reason as written stays under 1048576 bytes and 9011200 parse work. Escaping can make a raw character up to 6 bytes (ADR-0006 gf-arch42, U+007F), and how long one argv value can be differs by platform (`UNKNOWN - verify`). Whether `--reason` needs a length rule is CAP-025's design question, not CAP-024's.
+- **A manifest the core did not write.** One above the full limits, by hand or from another version, is refused by the decision 6 reader before any writer builds bytes. Step 2a refuses a hand-made one first. Decision 7 does not change that.
+- **Rejected:** option B, one cap at the full limits on every manifest write. Residual: a manifest near the limit may refuse `run finish` and `run abandon` alike. `runs/**` cannot be adopted, so that run stays open and every `run start` gives `RUN_OPEN`. Option C, no write check. Residual: the core can write a manifest its reader refuses, and the next read of that run fails, with the same lock-out.
+- Approved before CAP-024 was pulled, so BA/PM adds the criteria to CAP-024, not a follow-up ticket (Consequences).
 
 **8. (cap-024-arch2) Where `kit_version` comes from (CAP-024 Q1).** The manifest's `kit_version` is the version of the kit **installed in the book**. That is the kit version that `adapter generate` records in `.capdesk/install.json` (ADR-0005 rule 5), not the version of the running package.
 - Why: design §12.4 "Kit placement" says the kit is installed into the book and its version recorded in every manifest, "so a book is pinned to the kit version it last ran with" (FEAT-034). The agents in a run read the generated adapter files and `.capdesk/kit/` (ADR-0005), which `adapter generate` and `update` write. After a capdesk upgrade with no `update`, the package's `kit/` and the book's copy differ. The package version would then name a kit the run did not use.
@@ -146,12 +176,23 @@ Amends ADR-0006 ("Run manifest"), ADR-0013 (`RUN_NOT_OPEN` for an id that names 
   - one criterion for `--workflow` outside the list: `FLAG_VALUE_INVALID`, `field: workflow`.
   - one criterion for the reader table: each fault of decision 6 on `run finish` and on `run status`.
   - Size: `UNKNOWN - verify`, BA/PM's call. The reads reuse CAP-022's readers, but the cases above add tests, and NFR-15 adds one measurement.
+  - (cap-024-arch3) Decision 7 comes into CAP-024. The "Out of scope" line on the write check goes, and BA/PM adds criteria. The cases a criterion needs:
+    - an addition whose built manifest is 15728641 bytes or more: `VERSION_TOO_LARGE` only, the byte message naming 15728640, the book byte-identical (manifest bytes, ledger, `HEAD`);
+    - the reserve's point, at the real constants: one open run whose stored manifest is at most 15728640 bytes and so close to it that `run finish` builds more than 15728640 bytes, written with its ledger entry so step 2a finds nothing pending. An addition that takes it above 15728640 bytes is refused as above. `run finish` on the same run then exits 0 and writes a manifest above 15728640 bytes;
+    - `run finish` whose built manifest is 16777217 bytes or more: `VERSION_TOO_LARGE` only, the byte message naming 16777216, the book byte-identical;
+    - the parse-work message for each tier, and a manifest over both limits giving the byte message only;
+    - `run start` refused by the check: no `runs/<id>/` folder, no manifest, no ledger entry, `HEAD` unchanged.
+    - Argv alone cannot make a fresh manifest reach 15728640 bytes, so the `run start` case and the parse-work cases may use the smaller test limits of the one check. Which cases use the real constants and which the test limits is the Tech Lead's call, except the reserve's-point case above. A boundary case at exactly a limit (accepted) belongs with each tier.
+    - Size: BA/PM's call, after a Tech Lead plan delta.
+- (cap-024-arch3) Registry and docs for decision 7: no new code. `VERSION_TOO_LARGE` keeps its registry entry (`error`, exit 2). In `docs/commands.md` the codes-table Commands cell gains `run start` and `run finish` (CAP-025 adds `run abandon`). The messages and the hint go in the `run` section, as ADR-0026 did for `prices set` (gf-arch81). There, no `VERSION_TOO_LARGE` pin in `test/core/codes.test.ts` moved. Whether that holds again is `UNKNOWN - verify` for the Tech Lead. A moved pin is one more E-line for the owner to sign.
+- (cap-024-arch3) CAP-025: `run abandon` calls the decision 7 check at the full tier. BA/PM adds its criteria at CAP-025's next Ready check, together with the two limits in decision 7 "Why the reserve" (finish outcome growth, and whether `--reason` needs a length rule).
 - CAP-025 and CAP-026: the open-run check and `run abandon` use the decision 6 reader and the decision 4 listing rule. CAP-026's shared check gives `RUN_NOT_FOUND` for an unknown id. BA/PM aligns those tickets. This ADR edits no ticket.
 - Registry and docs: `RUN_NOT_FOUND` goes into `src/core/codes.ts` and `docs/commands.md` with CAP-024.
 - NFRs:
   - NFR-15 applies to `run start` by its own text ("every command that parses a stored version"). `run start` parses a subset of `compute`'s files in the same order with the same loaders. The Tech Lead names the measurement, and may reuse CAP-022's harness. P4 covers the manifest read.
   - NFR-10: every refusal here writes nothing.
-  - NFR-14: every message is fixed text plus an errno.
+  - NFR-14: every message is fixed text plus an errno. (cap-024-arch3) Decision 7's byte message holds a limit number, taken from the constant, and no argv text.
+  - (cap-024-arch3) NFR-15: decision 7 makes every manifest the core writes at most 16777216 bytes and at most `PARSE_WORK_MAX`, so the decision 6 read of such a manifest is a read of a file the core writes. The check itself is one lexer pass over bytes the writer already holds. Peak heap of `run finish` or an addition on a manifest near the limit is not measured (`UNKNOWN - verify`). Whether the T6 heap child gains that case is the Tech Lead's call.
   - NFR-03: unchanged.
   - Owner of each, as recorded: tech-lead. Security/NFR checks them at the gate.
 - `prices` moves only when the selection's files move (ADR-0017 decision 13). A rerun of `run start` after a close dated later than the as-of gives the same id (criterion 12).
@@ -164,4 +205,4 @@ Amends ADR-0006 ("Run manifest"), ADR-0013 (`RUN_NOT_OPEN` for an id that names 
 
 ## Rollback
 
-Decisions 1 to 6 are code, and no stored file exists yet, because no `run` command is on main. Changing decision 1 after manifests exist would change what a stored `prices: null` means, and every stored manifest would need re-reading. Do it only by amendment here, before M0 ships. `RUN_NOT_FOUND` is one registry row and one test set. Removing it puts criterion 4 back to "names the id" with no code. The `--workflow` list is one usage check. Removing it lets argv text into `runs/` folder names. Decision 7 is not built. If approved, removing it needs the owner, and the core could then write a manifest its own reader refuses. (cap-024-arch2) Decision 8: going from `null` to the install record's value is the planned forward step, and stored `null`s keep their meaning. Going back to the package version later would make old and new manifests mean different things by one field name. Do not do it. Decision 9: before M0 ships, going back to `null` is one type change and one value per command. After that, stored entries already carry ids. The field is audit data only and no check reads it, so a change would need only an amendment here, not a migration.
+Decisions 1 to 6 are code, and no stored file exists yet, because no `run` command is on main. Changing decision 1 after manifests exist would change what a stored `prices: null` means, and every stored manifest would need re-reading. Do it only by amendment here, before M0 ships. `RUN_NOT_FOUND` is one registry row and one test set. Removing it puts criterion 4 back to "names the id" with no code. The `--workflow` list is one usage check. Removing it lets argv text into `runs/` folder names. (cap-024-arch3) Decision 7 is owner-approved (option A), and it comes in with CAP-024. Removing it, or dropping the reserve to option B, needs the owner. Without it the core could write a manifest its own reader refuses. A refusal writes nothing, so removing the check changes no stored file. Changing a limit later changes only which future writes are refused. (cap-024-arch2) Decision 8: going from `null` to the install record's value is the planned forward step, and stored `null`s keep their meaning. Going back to the package version later would make old and new manifests mean different things by one field name. Do not do it. Decision 9: before M0 ships, going back to `null` is one type change and one value per command. After that, stored entries already carry ids. The field is audit data only and no check reads it, so a change would need only an amendment here, not a migration.
