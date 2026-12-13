@@ -549,9 +549,9 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | |
-| Name | |
-| Date | |
-| Shell | |
-| E-1 to E-3 | |
-| Notes | |
+| Answer | accept (verbatim: "CAP-024 accept – Olger") |
+| Name | Olger Oeselg |
+| Date | 2026-12-13 |
+| Shell | not stated |
+| E-1 to E-3 | signed (verbatim: "CAP-024 E-1..E-3 – Olger") |
+| Notes | Recorded by the Orchestrator from chat. Joins integration batch 46 with CAP-140 and CAP-039. |
