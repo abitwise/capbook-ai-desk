@@ -20,4 +20,8 @@
 | 2026-12-13T10:43:29.935Z | decision | architect-design | high |  | # Architect/Design: CAP-024 Q1 and Q2 answered in ADR-0030 decisions 8 and 9; step 2a clarification added (task cap-024-arch2) |
 | 2026-12-13T11:20:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0030 fold for CAP-024 to BA/PM (task cap-024-ba2); owner item M1 relayed to the owner |
 | 2026-12-13T11:35:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-024 (Ready, P1, L) to the Tech Lead for scoring and the dev plan (task cap-024-tl) |
+| 2026-12-13T12:47:00Z | decision | orchestrator | high |  | # Orchestrator: owner approves M1 option A; route ADR-0030 decision 7 acceptance to the Architect (task cap-024-arch3) |
+| 2026-12-13T12:49:36.660Z | observation | architect-design | high |  | # Architect/Design: facts behind ADR-0030 decision 7 as accepted (read at grugops/planning f891394a, 2026-12-13, nothing run) |
+| 2026-12-13T12:49:54.935Z | decision | architect-design | high |  | # Architect/Design: ADR-0030 decision 7 accepted as option A (owner M1); writer tiers, order and refusal pinned for the BA/PM fold (task cap-024-arch3) |
 | 2026-12-13T12:50:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-024 Q1 and Q2 and the ADR-0030 step 2a pointer to the Architect (task cap-024-arch2) |
+| 2026-12-13T15:45:00Z | decision | orchestrator | high |  | # Orchestrator: merge-order condition between CAP-136 and CAP-024, CAP-039 and CAP-041 |
