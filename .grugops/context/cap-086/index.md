@@ -37,6 +37,8 @@
 | 2026-12-13T20:09:27.216Z | decision | architect-design | high |  | # Architect (cap086-arch2): R-086-2 ruled. NFR-15 covers `ledger adopt` of the prices class. A measurement ticket is proposed, and a line for "Applies to" is drafted. CAP-086 is not changed. |
 | 2026-12-13T20:16:36.477Z | observation | uat-planner | high |  | # UAT Planner: UAT-CAP-086 pack written for candidate 10a71871 (product cefeeb2b); an observation because an artifact-ref needs a gate run, and none was made by this task (cap086-uat) |
 | 2026-12-13T20:16:45.825Z | observation | uat-planner | high |  | # UAT Planner: UAT-CAP-086 result PENDING (no owner sign-off); rehearsal evidence; CAP-086 Ready for UAT to In UAT (cap086-uat) |
+| 2026-12-13T20:18:30Z | decision | orchestrator | high |  | Routing cap086-ba-heap -> grugops-ba-pm. |
+| 2026-12-13T20:19:20.924Z | decision | ba-pm | high |  | # BA/PM (cap086-ba-heap): CAP-142 cut in Backlog - NFR-15 for `ledger adopt`, prices class |
 
 ## Superseded (history)
 
