@@ -261,8 +261,8 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | PENDING: no owner answer recorded |
-| Name | |
-| Date | |
-| W-1 / W-2 / W-3 | |
-| Notes | |
+| Answer | accept (verbatim: "CAP-068 accept – Olger; W-1 keep, W-2 change, W-3 keep") |
+| Name | Olger Oeselg |
+| Date | 2026-12-13 |
+| W-1 / W-2 / W-3 | keep / change / keep |
+| Notes | Recorded by the Orchestrator from chat. W-2 edit routed (cap068-dev2), then QE delta; merges in the next batch. |
