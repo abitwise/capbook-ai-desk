@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by Tech Lead
+_Updated: 2026-12-13 by BA/PM
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -145,13 +145,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 - [CAP-112] CAP-108 survey: explicit timeouts for default-timeout child and I/O tests, each sized from load runs  (owner: BA/PM, since: 2026-12-01)
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
-- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: BA/PM, since: 2026-12-06)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-08)
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: BA/PM, since: 2026-12-08)
 - [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: BA/PM, since: 2026-12-08)
 
-## Ready (WIP 1/8)
+## Ready (WIP 2/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
+- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: BA/PM, since: 2026-12-13)
 
 ## In Analysis (WIP 0/2)
 
