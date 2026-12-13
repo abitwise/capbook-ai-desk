@@ -19,3 +19,6 @@
 | 2026-12-13T18:20:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-068 QE PASS; no Security or Compliance pass; route the UAT plan (task cap068-uat) |
 | 2026-12-13T18:22:05.227Z | observation | uat-planner | high |  | # UAT Planner cap068-uat: UAT pack UAT-CAP-068 for CAP-068 at a4072b0b; Ready for UAT -> In UAT; result PENDING (no owner sign-off) |
 | 2026-12-13T18:22:05.270Z | observation | uat-planner | high |  | # UAT Planner cap068-uat: what was rehearsed, what was not, and the result (PENDING) |
+| 2026-12-13T18:25:16.375Z | decision | software-engineer | high |  | # Software Engineer cap068-dev2: W-2 edit done, one commit 15dee2ac on grugops/ticket-to-pr-CAP-068 (parent a4072b0b) |
+| 2026-12-13T18:25:21.684Z | observation | software-engineer | high |  | # Software Engineer cap068-dev2: artifact and Not checked |
+| 2026-12-13T18:30:00Z | decision | orchestrator | high |  | # Orchestrator: owner accepts CAP-068 with W-2 changed; route the docs edit (cap068-dev2), then a QE delta (cap068-qe2) |
