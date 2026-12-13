@@ -328,7 +328,9 @@ describe("hints, map kinds and the draft per reason", () => {
   });
 
   // OUT_OF_BAND_PENDING comes from the CLI's scan, so the CLI half asserts it.
-  it("AMBIGUOUS_ID: map_command null, the fixed hint and an unchanged book", () => {
+  // CAP-128 E-1: the master read refuses the repeat before any row resolves
+  // (ADR-0006 cap-128-arch); AMBIGUOUS_ID stays in resolveRows as a guard.
+  it("a repeated master id: the master read refuses it, no unmapped, an unchanged book", () => {
     const root = importBook(MASTER);
     const file = path.join(root, "instruments.yaml");
     appendFileSync(
@@ -347,22 +349,15 @@ describe("hints, map kinds and the draft per reason", () => {
         ),
       ),
     );
-    const unmapped = r.data.unmapped as Record<string, unknown>[];
-    expect(unmapped.map((u) => [u.line, u.reason, u.map_command])).toEqual([
-      [2, "AMBIGUOUS_ID", null],
-      [3, "AMBIGUOUS_ID", null],
-      [4, "AMBIGUOUS_ID", null],
+    expect(r.errors).toEqual([
+      {
+        code: "FILE_MODIFIED",
+        message: "the instrument master holds an instrument id more than once",
+        file: "instruments.yaml",
+        hint: "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted",
+      },
     ]);
-    expect(unmapped[0]?.add_command).toBe(
-      "capdesk instruments set .capdesk/scratch/instruments-add.yaml --dry-run",
-    );
-    expect(r.errors.map((x) => [x.code, x.line, x.hint])).toEqual(
-      [2, 3, 4].map((line) => [
-        "ROW_UNMAPPED",
-        line,
-        "the instrument master holds more than one entry with the id this row maps to; restore the instrument master from git and run the retry command",
-      ]),
-    );
+    expect(r.data).toEqual({});
     expect(snapshot(root)).toEqual(before);
   });
 
