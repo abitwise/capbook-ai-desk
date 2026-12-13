@@ -151,15 +151,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: BA/PM, since: 2026-12-08)
 - [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: BA/PM, since: 2026-12-08)
 
-## Ready (WIP 4/8)
+## Ready (WIP 3/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: BA/PM, since: 2026-12-13)
-- [CAP-039] Adapter generator core and Claude Code adapter  (owner: BA/PM, since: 2026-12-13)
 - [CAP-023] compute concentration and coverage gaps  (owner: BA/PM, since: 2026-12-13)
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 0/2)
+## In Design (WIP 1/2)
+- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Architect/Design, since: 2026-12-13)
 
 ## Ready for Dev (WIP 2/6)
 - [CAP-024] Run manifests with run start, finish and status  (owner: Orch, since: 2026-12-13)

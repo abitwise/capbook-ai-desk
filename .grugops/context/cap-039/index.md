@@ -12,5 +12,8 @@
 | 2026-12-13T10:30:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 to BA/PM for a Definition of Ready re-check (task cap-039-ba) |
 | 2026-12-13T10:33:42.151Z | observation | ba-pm | high |  | # BA/PM: CAP-039 fold inputs at grugops/planning (2026-12-13) |
 | 2026-12-13T10:33:42.203Z | decision | ba-pm | high |  | # BA/PM: CAP-039 ADR-0031 folded in; Definition of Ready passed; Backlog to Ready |
+| 2026-12-13T10:40:54.369Z | observation | tech-lead | high |  | # Tech Lead: CAP-039 planning facts at grugops/planning (2026-12-13) |
+| 2026-12-13T10:41:46.349Z | decision | tech-lead | high |  | # Tech Lead: CAP-039 scored; F2 = 2, so not dispatchable; Ready to In Design for one layout question (D-039-1) |
 | 2026-12-13T10:55:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 open items A-039-1 to A-039-4 and V-039-1 to the Architect (task cap-039-arch) |
 | 2026-12-13T12:05:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0031 fold for CAP-039 to BA/PM (task cap-039-ba2) |
+| 2026-12-13T12:20:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 (Ready, P1, M) to the Tech Lead for scoring and the dev plan (task cap-039-tl) |
