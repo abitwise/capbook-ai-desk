@@ -4,4 +4,5 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap086-dev | grugops-software-engineer-senior | grugops-software-engineer-senior |  | 2026-12-13T13:19:02.018Z |
-| cap024-sec | grugops-security-nfr | grugops-security-nfr |  | 2026-12-13T17:04:12.301Z |
+| cap024-uat | grugops-uat-planner | grugops-uat-planner |  | 2026-12-13T17:12:25.474Z |
+| cap024-ba-follow | grugops-ba-pm | grugops-ba-pm |  | 2026-12-13T17:12:25.511Z |
