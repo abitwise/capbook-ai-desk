@@ -16,8 +16,14 @@
 | 2026-12-13T11:05:16.560Z | decision | ba-pm | high |  | # BA/PM: CAP-086 D-086-1 fold (option A) done; stays in Ready for Dev (task cap-086-ba3) |
 | 2026-12-13T11:06:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-086 to BA/PM for a Definition of Ready re-check (task cap-086-ba) |
 | 2026-12-13T13:00:00Z | decision | orchestrator | high |  | # Orchestrator: correction to routing note 9d580348 (wrong ADR file ref), and CAP-086 routed to the Tech Lead (task cap-086-tl) |
+| 2026-12-13T13:42:00Z | decision | orchestrator | high |  | # Orchestrator: owner starts CAP-086; dispatch grugops-software-engineer-senior (task cap086-dev) |
+| 2026-12-13T13:47:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-086 carries the CAP-128 no-pick condition |
 | 2026-12-13T14:15:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-086 design item D-086-1 to the Architect (task cap-086-arch2) |
 | 2026-12-13T15:10:00Z | decision | orchestrator | high |  | # Orchestrator: route the D-086-1 fold for CAP-086 to BA/PM (task cap-086-ba3) |
+| 2026-12-13T17:07:01.206Z | observation | software-engineer | high |  | # Engineer (cap086-dev): shared git stash race swapped work between the CAP-086 and CAP-128 worktrees; CAP-128 needs a restore |
+| 2026-12-13T18:26:45.926Z | observation | software-engineer | high |  | # Engineer (cap086-dev): CAP-086 built on grugops/ticket-to-pr-CAP-086 at cefeeb2b (worktree /tmp/capdesk-cap086, not pushed, no PR opened) |
+| 2026-12-13T18:26:45.974Z | decision | software-engineer | high |  | # Engineer (cap086-dev): CAP-086 deviations from the Tech Lead plan b5fc4066, and the E-line texts for the owner |
+| 2026-12-13T18:26:46.030Z | observation | software-engineer | high |  | # Engineer (cap086-dev): CAP-086 runs at cefeeb2b - red first, single-file runs, 2 full runs green; Not checked line |
 
 ## Superseded (history)
 
