@@ -40,3 +40,19 @@ Source line as it stood:
 "Verified by", sentence removed:
 
 > It needs more heap per byte than the gf-arch39 short-row shape, which the earlier wording named.
+
+## Replaced 2026-12-13 (cap128-ba-follow, room under `BUDGETS.nfrBytes`; applied by ba-pm, Orchestrator note f719faf7)
+
+No requirement line changed. The amendment log and the two history pointers were folded into one pointer on the Source line.
+
+Source line, amendment sentence as it stood:
+
+> Amended 2026-11-29 to 2026-12-01 (gf-arch50, gf-arch57, gf-arch65, gf-arch75, gf-arch76, gf-arch80; log in the history file) and 2026-12-01 (gf-arch81 W1, applied by gf-arch82).
+
+Not listed there: 2026-12-13, cap-024-arch (ADR-0030 decision 2, commit 9cfb405f) added `run start` (CAP-024) to "Applies to"; that text is live and carries its own tag.
+
+Sentences removed (the Source line now points here):
+
+> Rationale history: the history file.
+
+> History: `memory-bank/plans/archive/nfr/NFR-15-history.md`.
