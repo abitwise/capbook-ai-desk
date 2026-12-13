@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by Security/NFR
+_Updated: 2026-12-13 by UAT Planner
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -170,10 +170,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-039] Adapter generator core and Claude Code adapter  (owner: UAT, since: 2026-12-13)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 1/4)
+- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Human owner, since: 2026-12-13)
 
 ## Ready to Release (WIP 0/4)
 
