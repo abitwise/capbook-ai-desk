@@ -45,3 +45,8 @@
 | 2026-12-13T16:51:36.781Z | decision | tech-lead | high |  | # Tech Lead: CAP-024 run-heap ruling (cap-024-tl3): change 3 timeout literals per ADR-0001 heavy-child rule (4); c20 as one test accepted; NFR-15 RSS line for Security/NFR |
 | 2026-12-13T16:53:00Z | decision | orchestrator | high |  | # Orchestrator: dispatch cap024-dev3 for the Tech Lead's heavy-child timeout edit |
 | 2026-12-13T16:53:59.791Z | observation | software-engineer | high |  | # Engineer: CAP-024 cap024-dev3 heavy-child timeout edit done at cd26d704; single-file run-heap green 2/2 |
+| 2026-12-13T16:56:00Z | decision | orchestrator | high |  | # Orchestrator: route QE for CAP-024 at cd26d704 (task cap024-qe) |
+| 2026-12-13T17:03:10.474Z | observation | qe-e2e | high |  | # QE: CAP-024 QE tests at 39b243cc on grugops/qe-CAP-024 (cap024-qe; an observation because an artifact-ref needs a gate run, none exists on this host) |
+| 2026-12-13T17:03:10.533Z | observation | qe-e2e | high |  | # QE: CAP-024 commands run, mutation checks and coverage (cap024-qe) |
+| 2026-12-13T17:03:13.964Z | claim | qe-e2e | UNKNOWN - verify |  | # QE: CAP-024 gap, LOW: run start writes a --harness lone surrogate as `\\ud800`, which its own manifest reader then refuses (cap024-qe; for Security/NFR to rate) |
+| 2026-12-13T17:03:19.189Z | decision | qe-e2e | high |  | # QE: CAP-024 PASS at cd26d704 (QE tests 39b243cc); In Review to In Security/NFR (cap024-qe) |

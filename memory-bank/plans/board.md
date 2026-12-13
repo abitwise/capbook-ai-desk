@@ -164,10 +164,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-024] Run manifests with run start, finish and status  (owner: QE, since: 2026-12-13)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-024] Run manifests with run start, finish and status  (owner: Sec, since: 2026-12-13)
 
 ## Ready for UAT (WIP 1/4)
 - [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
