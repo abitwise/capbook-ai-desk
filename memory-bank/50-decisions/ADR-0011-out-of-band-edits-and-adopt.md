@@ -68,6 +68,14 @@ Amended 2026-12-01 (Architect/Design, subtask gf-arch81). Answers design items E
 
 Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). Which `prices/` files `compute` reads with the reader of "Reading a prices file in a command" is in ADR-0017 (cap-022-arch), decision 14: every real-date file on or before the as-of, in ascending date order, with the first fault as the sole error; other names are not read and stay with the scan; a `prices/` that cannot be listed is one `FILE_MODIFIED`, `file: prices`. The text below is not edited.
 
+Amended 2026-12-13 (Architect/Design, subtask cap-086-arch). Closes CAP-086 open input H (BA/PM note 20261213T102916Z-ba-pm-decision-920cbac1; Orchestrator notes 20261130T010428Z-orchestrator-decision-405efcac and 20261213T125000Z-orchestrator-decision-9d580348). Two lines are edited, the table's prices row and the gf-arch53 "Text" bullet, and Alternatives, Consequences and Rollback each gain lines. All are marked "(cap-086-arch)". No new code.
+- **The M0 hint.** The `ledger adopt` `PRICE_CONFLICT` hint drops the clause `, and change a recorded price with capdesk prices set --correct`. The hint is `restore the file from git; add new prices with capdesk prices set`, the text CAP-086 criterion 1 and FEAT-001 (the adopt table, prices row) hold. The message is unchanged.
+- **Why.** CAP-045 (`prices set --correct`, ADR-0015) is off the M0 exit list and still in Backlog. In M0 the clause would name a flag that does not exist, which breaks the gf-arch58 rule that a fixed hint names the remedy that works. M0 scope is not widened for a hint (BA/PM and Orchestrator, note 405efcac).
+- **The hint is true in every case that reaches it.** `PRICE_CONFLICT` arises only at stage 7, after stage 6 found HEAD's blob with the ledgered hash. So `restore the file from git` brings back the recorded bytes, and `prices set` adds new prices. The hint offers no way to change a recorded price, because M0 has none (ADR-0015 Consequences).
+- **Where the clause comes back.** With CAP-045. The ticket that ships `--correct` restores the clause, as a hint change under ADR-0007, in this table row, the gf-arch53 "Text" bullet, the code, `docs/commands.md` and the adopt tests. The same ticket revisits the `prices set` `PRICE_CONFLICT` hint (CAP-021, `docs/commands.md`: `prices set adds prices; a recorded price is not changed in this version`), which is no longer true once `--correct` exists. The `prices set` tests that pin "no `--correct`" (`test/cli/prices-set.test.ts` line 278, `test/core/prices/set.test.ts` line 205, read at 4137c8a1) then move as declared integrity edits. BA/PM words this in CAP-045; this ADR edits no ticket.
+- **Within the rules.** It is a hint change only (ADR-0007: messages may improve). The hint is fixed ASCII (`^[\x20-\x7e]+$`), with no path text and no file byte (NFR-14). The code, exit, message, `file`, the absent `line` and `field`, the stage order and the set of accepted and refused inputs do not change. The table's classes and checks do not change, so the gf-arch52 B1 condition and the gf-arch53 A3 mappings condition ("the table is unchanged") still hold.
+- **What it touches.** Nothing shipped. At 4137c8a1, `src/` and `docs/` hold no adopt `PRICE_CONFLICT` (CAP-086 builds it), and no test or source line holds the dropped clause. So no test line moves and no owner sign-off is needed for this amendment.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
@@ -139,7 +147,7 @@ Exempt from step 2a:
 |---|---|---|
 | `strategy.md` | modified (`OWNER_EDIT`); (gf-arch64) or new, from CAP-097 on (proposal A) | valid UTF-8 (rule 6 of the path check) |
 | `.capdesk/config.yaml` | modified | its schema |
-| `prices/<YYYY-MM-DD>.yaml` | modified or new | schema; filename date valid; every instrument exists in the master; `source: manual`; **additions only**. A changed or removed existing entry is `PRICE_CONFLICT`, with the hint `prices set --correct` (ADR-0015) |
+| `prices/<YYYY-MM-DD>.yaml` | modified or new | schema; filename date valid; every instrument exists in the master; `source: manual`; **additions only**. A changed or removed existing entry is `PRICE_CONFLICT`, ~~with the hint `prices set --correct` (ADR-0015)~~ (cap-086-arch) with the M0 hint of the gf-arch53 "Text" bullet, which does not name `prices set --correct`; that clause (ADR-0015) comes back with CAP-045 |
 | `imports/mappings/<source>.yaml` | modified or new | schema (ADR-0014); every target instrument exists |
 | everything else | **refused**, `NOT_ADOPTABLE` | the error names the class and the remedy |
 
@@ -263,7 +271,7 @@ Adopting a deletion (`FILE_MISSING`) is refused for every path. The remedy for a
 - **Text.** Each message of `YAML_MALFORMED`, `VALUE_*`, `INSTRUMENT_UNKNOWN` and `CURRENCY_MISMATCH` here is fixed ASCII, as in the policy check, and the Tech Lead proposes them at the plan. No byte of the file appears in a message or hint (NFR-14). Input text appears only in `field`, and only as a cut key. The hints are fixed:
   - a prices class fault (stages 3 to 5): `correct the file, or restore it from git and add prices with capdesk prices set; then run the command again`;
   - a mapping class fault (stages 3 to 5): `correct the file, or restore it from git; then run the command again`;
-  - `PRICE_CONFLICT`: message `an existing price in this file was changed or removed`, hint `restore the file from git; add new prices with capdesk prices set, and change a recorded price with capdesk prices set --correct`.
+  - `PRICE_CONFLICT`: message `an existing price in this file was changed or removed`, hint ~~`restore the file from git; add new prices with capdesk prices set, and change a recorded price with capdesk prices set --correct`~~ (cap-086-arch) `restore the file from git; add new prices with capdesk prices set`. The clause `, and change a recorded price with capdesk prices set --correct` comes back with CAP-045, the ticket that ships the flag (ADR-0015). See the cap-086-arch amendment.
 - **Two more `NOT_ADOPTABLE` rows.** The gf-arch52 row rules apply to both: fixed ASCII text, `file`, and no `line` or `field`.
 
   | Row | Paths | `message` | `hint` |
@@ -438,6 +446,9 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
 - (gf-arch69) **G3: name `git show HEAD:.capdesk/ledger.jsonl` in the hint**, as Security/NFR suggested. Not chosen. Comparing two ledgers by eye is not a remedy the owner can finish. Keeping a copy is enough to undo a wrong restore, and the docs can show the compare command.
 - (gf-arch69) **G3: keep the hint and accept the gap.** Rejected. The remedy text itself would destroy the only true record, which breaks the gf-arch58 rule that a hint names the remedy that works.
 - (gf-arch67) **G2: accept with a docs sentence only.** Rejected. The gf-arch58 rule is about the hint itself, and doctor's own output is where the owner reads it.
+- (cap-086-arch) **Keep the `--correct` clause and put CAP-045 on the M0 exit list.** Rejected here, as BA/PM and the Orchestrator chose (note 405efcac). It widens M0 scope to keep one hint clause. ADR-0015's recommendation that EPIC-001 carry the flag is not changed by this; only the M0 exit list is.
+- (cap-086-arch) **Keep the clause in the ADR and let the ticket's text differ.** Rejected. This ADR fixes the hint text, and a ticket that differs from it leaves the Tech Lead two sources for one string.
+- (cap-086-arch) **Word the clause as conditional** (for example "once available"). Rejected. A fixed hint is true in the version that prints it (gf-arch58). A hint about a later version is not a remedy the owner can follow now.
 
 ## Consequences
 
@@ -506,6 +517,7 @@ To recover from `CHAIN_BROKEN`, restore `.capdesk/ledger.jsonl` from git, run `d
     - `test/core/book/scan.test.ts` line 357 (a symlinked ledger).
   - New tests: the hint is fixed ASCII (`^[\x20-\x7e]+$`); the gf-arch69 G3 case (a pre-commit hook stages other ledger bytes and restores the disk) gives doctor `CHAIN_BROKEN` with the new hint; and the write that follows refuses with it.
   - If the owner does not sign off, the ticket ships ADR-0004's R-104-S1 line alone, and G3 stays open as a known LOW gap.
+- (cap-086-arch) The M0 `PRICE_CONFLICT` hint of `ledger adopt` offers no way to change a recorded price, because M0 has none: ADR-0015's Consequences ("If BA/PM leaves it out") hold until CAP-045 merges. CAP-086 builds the hint with the M0 text (its criterion 1). CAP-045 restores the clause and revisits the `prices set` `PRICE_CONFLICT` hint, and moves the two `prices set` test lines that pin "no `--correct`". No test line moves now.
 
 ## Rollback
 
@@ -524,3 +536,5 @@ Before M7: loosen or tighten the blocking set or the adopt table, and supersede 
 (gf-arch67) Both hints are fixed strings in `scan.ts` with no stored format. To undo them, restore the CAP-097 values (the config hint and `MODIFIED_HINT` at `strategy.md`) in `scan.ts`, the docs and the moved test lines. That needs the owner's sign-off by name again.
 
 (gf-arch69) The `CHAIN_BROKEN` hint is a fixed string in `scan.ts` with no stored format. To undo it, restore the old value in `scan.ts`, the docs and the moved test lines. That needs the owner's sign-off by name again, and G3 reopens.
+
+(cap-086-arch) The M0 hint is a fixed string with no stored format, and nothing shipped holds it yet. To undo the amendment, put the clause back in the table row and the gf-arch53 "Text" bullet. Once CAP-086 has merged, also restore it in the code, `docs/commands.md` and the moved test lines, with the owner's sign-off by name on those lines. Doing that before CAP-045 merges makes the hint name a flag that does not exist.
