@@ -324,30 +324,28 @@ describe("criterion 20: the reserve leaves room for run finish, at the real cons
     expect(Buffer.byteLength(addition)).toBeGreaterThan(RESERVE);
     testWrite(root, { [MANIFEST]: text });
     before = snapshot(root);
-  }, 60_000);
+  }, 10_000);
 
-  it("(a) an addition is refused at 15728640 with exactly 1 VERSION_TOO_LARGE; the book is unchanged", ({
+  // One test, in order, on the one book: the helper's afterEach removes every temp
+  // book after each test, and (b) finishes the run that (a) was refused on.
+  it("(a) an addition is refused at 15728640 with exactly 1 VERSION_TOO_LARGE and the book is unchanged; (b) run finish then exits 0 with a manifest over 15728640 and at most 16777216, 1 ledger entry; (c) run status reads it back finished", ({
     annotate,
   }) => {
-    const got = JSON.parse(spawn(1536, ADD_CHILD, { root })) as Measured & {
+    const added = JSON.parse(spawn(1536, ADD_CHILD, { root })) as Measured & {
       result: { ok: boolean; errors: unknown[]; data: unknown };
     };
-    record(annotate, "criterion 20 (a) addToRun near 15728640", got);
-    expect(got.result.ok).toBe(false);
-    expect(got.result.errors).toEqual([
+    record(annotate, "criterion 20 (a) addToRun near 15728640", added);
+    expect(added.result.ok).toBe(false);
+    expect(added.result.errors).toEqual([
       {
         code: "VERSION_TOO_LARGE",
         message: "the new run manifest would be larger than 15728640 bytes",
         hint: "a run manifest holds one run's records; finish or abandon this run and start a new one",
       },
     ]);
-    expect(got.result.data).toEqual({});
+    expect(added.result.data).toEqual({});
     expect(snapshot(root)).toEqual(before);
-  }, 60_000);
 
-  it("(b) run finish exits 0 with a manifest over 15728640 and at most 16777216, 1 ledger entry", ({
-    annotate,
-  }) => {
     const entries = ledger(root).length;
     const got = JSON.parse(
       spawn(1536, RUN_CHILD, {
@@ -362,16 +360,14 @@ describe("criterion 20: the reserve leaves room for run finish, at the real cons
     expect(size).toBeGreaterThan(RESERVE);
     expect(size).toBeLessThanOrEqual(VERSION_FILE_MAX_BYTES);
     expect(ledger(root).length).toBe(entries + 1);
-  }, 60_000);
 
-  it("(c) run status reads it back: exit 0, finished", ({ annotate }) => {
-    const got = JSON.parse(
+    const read = JSON.parse(
       spawn(1536, RUN_CHILD, {
         argv: ["run", "status", "0001-status", "--book", root, "--json"],
       }),
     ) as RunOut;
-    record(annotate, "criterion 20 (c) run status near 16777216", got);
-    expect(got.code).toBe(0);
-    expect(got.body?.data.status).toBe("finished");
-  }, 60_000);
+    record(annotate, "criterion 20 (c) run status near 16777216", read);
+    expect(read.code).toBe(0);
+    expect(read.body?.data.status).toBe("finished");
+  }, 20_000);
 });
