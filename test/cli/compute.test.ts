@@ -74,7 +74,9 @@ const KEYS = [
   "base_currency",
   "breaches",
   "cash_buckets",
+  "concentration",
   "coverage",
+  "exposure_gaps",
   "inputs",
   "limits",
   "no_sleeve",
@@ -225,7 +227,14 @@ describe("criterion 6: the unlabelled excess", () => {
     const { body, data } = await compute(book6("70.99", "29.01", true));
     expect(data.cash_buckets?.excess).toBe("0.01");
     expect(data.breaches).toEqual([
-      { type: "cash_excess", sleeve: null, account: null, instrument: null },
+      {
+        type: "cash_excess",
+        sleeve: null,
+        account: null,
+        instrument: null,
+        sector: null,
+        country: null,
+      },
     ]);
     expect(codes(body.warnings)).toEqual(["EXCESS_LABELS_UNAVAILABLE"]);
   });
@@ -497,6 +506,9 @@ describe("criteria 20 to 24: the domain of compute", () => {
       drift_abs_pp: null,
       drift_rel_pct: "25.00",
       position_max_at_market_pct: "100.00",
+      sector_max_pct: "100.00",
+      country_max_pct: "100.00",
+      non_base_currency_max_pct: "100.00",
     });
     expect(data.breaches).toEqual([]);
     expect(data.weights?.sleeves.map((s) => s.weight_pct)).toEqual(["90.00"]);
@@ -765,7 +777,14 @@ describe("criterion 31: a position is one instrument across accounts", () => {
       { instrument: "X", value: "700.00", weight_pct: "70.00" },
     ]);
     expect(data.breaches).toEqual([
-      { type: "cap_at_market", sleeve: null, account: null, instrument: "X" },
+      {
+        type: "cap_at_market",
+        sleeve: null,
+        account: null,
+        instrument: "X",
+        sector: null,
+        country: null,
+      },
     ]);
   }, 10_000);
 });
