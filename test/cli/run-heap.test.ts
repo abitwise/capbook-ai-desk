@@ -172,6 +172,7 @@ interface RunOut extends Measured {
   stderr: string;
 }
 
+// Each hook or test that spawns children declares children x 240_000 + 60_000 (ADR-0001 heavy-child rule 4; compute-heap precedent).
 const spawn = (heap: number, script: string, arg: unknown) =>
   execFileSync(
     process.execPath,
@@ -219,7 +220,7 @@ describe("criterion 19: NFR-15, run start with every parsed file at its writer's
         date: DATE,
       }),
     ) as typeof built;
-  }, 60_000);
+  }, 300_000);
 
   it("run start --json exits 0 in a child under --max-old-space-size=1536", ({
     annotate,
@@ -256,7 +257,7 @@ describe("criterion 19: NFR-15, run start with every parsed file at its writer's
     expect(got.stderr).toBe("");
     expect(got.code).toBe(0);
     expect(got.body?.data.run).toBe("0001-status");
-  }, 60_000);
+  }, 300_000);
 });
 
 describe("criterion 20: the reserve leaves room for run finish, at the real constants", () => {
@@ -369,5 +370,5 @@ describe("criterion 20: the reserve leaves room for run finish, at the real cons
     record(annotate, "criterion 20 (c) run status near 16777216", read);
     expect(read.code).toBe(0);
     expect(read.body?.data.status).toBe("finished");
-  }, 20_000);
+  }, 780_000);
 });
