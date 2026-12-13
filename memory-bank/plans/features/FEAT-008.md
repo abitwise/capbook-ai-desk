@@ -21,7 +21,7 @@ The desk runs on Claude Code and Antigravity CLI, and role-load mode is tested e
 
 ## Out of scope
 - Headless launch recipes (FEAT-019).
-- Ask-rules on gate commands (FEAT-010).
+- Ask-rules on gate commands (FEAT-010). (cap-039-ba) This means the gate commands that come after M0: decisions, lessons and profile entries. Ask-rules on the M0 gated commands (ADR-0012) are in M0, in CAP-039 criterion 3, per ADR-0005 rule 5 and CAP-097 Security R-S1 (a).
 - Codex, OpenCode and Pi adapters (FEAT-033).
 
 ## Acceptance outline
