@@ -34,4 +34,6 @@
 | 2026-12-13T13:23:33.577Z | observation | software-engineer | high |  | # Engineer: CAP-024 artifact record: implemented on grugops/ticket-to-pr-CAP-024 at 04c013cf (cap024-dev; an observation because an artifact-ref needs a gate run, none exists yet) |
 | 2026-12-13T13:23:33.607Z | decision | software-engineer | high |  | # Engineer: CAP-024 deviations from plan 6c97434e + 984a3f62 (cap024-dev) |
 | 2026-12-13T13:23:33.648Z | observation | software-engineer | high |  | # Engineer: CAP-024 runs done and runs left; status lock-blocked (cap024-dev) |
+| 2026-12-13T13:24:52.690Z | decision | architect-design | high |  | # Architect: ADR-0006 and ADR-0026 pointer lines for ADR-0030 decision 7 accepted (cap-024-arch4) |
+| 2026-12-13T13:44:00Z | decision | orchestrator | high |  | # Orchestrator: cap024-dev lock-blocked (code complete); runs re-queued as cap024-dev2; ADR pointer fix routed (cap-024-arch4) |
 | 2026-12-13T15:45:00Z | decision | orchestrator | high |  | # Orchestrator: merge-order condition between CAP-136 and CAP-024, CAP-039 and CAP-041 |
