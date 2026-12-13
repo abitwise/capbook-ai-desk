@@ -1,0 +1,9 @@
+<!-- GENERATED — do not hand-edit. Rendered by the note writer from the notes/ folder. -->
+# Context: backlog-ba-hardening
+
+## Current state
+
+| at | kind | by | confidence | verified_by | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-13T23:51:40Z | decision | orchestrator | high |  | Routing backlog-ba-hardening -> grugops-ba-pm. Re-check five small Backlog hardening tickets against main as it is now (e906931a and later): CAP-079 (INTERNAL_ERROR fixed text for Node system errors, R-076-1), CAP-084 (text-mode output spoofing by free-text values, R62-3), CAP-090 (no lock left when the book root or .capdesk cannot be listed, CAP-087 R1), CAP-091 (init names the errno when the target cannot be searched or read, CAP-087 R3), CAP-092 (init into an unwritable empty target names the fault, CAP-091 follow-up). For each: is it still a real gap on main (read the code; cite file:line), already fixed by a later ticket, or changed in scope; dependencies; size and priority; Definition of Ready. Move those that meet the DoR to Ready (Ready is 5/8: at most 3 moves; pick by priority and M0 exit path, CAP-043's list) and say which wait. Name Architect questions rather than deciding them. Do not edit CAP-025/026/030/031/033/143/144 files. Planning files only; no code, no runs, no `git stash`, no push, no main; stage only your own files; retry on index.lock. Notes in each ticket's context plus a summary in context backlog-ba-hardening; `claim.js done backlog-ba-hardening`. |
+| 2026-12-13T23:58:45.149Z | decision | ba-pm | high |  | BA/PM summary, task backlog-ba-hardening (routing note 0bdc6915), 2026-12-13, main e906931a. Five P3 Backlog hardening tickets re-checked against the code (git show/grep, no runs). None is on the CAP-043 M0 exit list. All five are still real gaps; none is fixed by a later ticket. |
