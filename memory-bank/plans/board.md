@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by UAT Planner
+_Updated: 2026-12-13 by Tech Lead
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -143,9 +143,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
 
-## Ready (WIP 8/8)
+## Ready (WIP 7/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
-- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: BA/PM, since: 2026-12-13)
 - [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: BA/PM, since: 2026-12-13)
@@ -157,12 +156,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 5/6)
+## Ready for Dev (WIP 6/6)
 - [CAP-024] Run manifests with run start, finish and status  (owner: Orch, since: 2026-12-13)
 - [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-023] compute concentration and coverage gaps  (owner: Orch, since: 2026-12-13)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Orch, since: 2026-12-13)
 - [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and removal  (owner: Orch, since: 2026-12-13)
+- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Orch, since: 2026-12-13)
 
 ## In Development (WIP 0/3)
 

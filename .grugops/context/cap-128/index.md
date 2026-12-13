@@ -10,5 +10,8 @@
 | 2026-12-13T11:02:01.570Z | decision | ba-pm | high |  | # BA/PM: CAP-128 R1 folded; DoR re-check PASS; Backlog to Ready; re-sized M to S, P2 kept (task cap-128-ba2) |
 | 2026-12-13T12:46:30Z | decision | orchestrator | high |  | # Orchestrator: R-128-1 closed — the owner keeps R1 |
 | 2026-12-13T13:18:07.252Z | decision | ba-pm | high |  | # BA/PM: CAP-128 records the owner's R-128-1 answer (keep R1); stays in Ready |
+| 2026-12-13T13:29:22.777Z | observation | tech-lead | high |  | # Tech Lead: CAP-128 base facts at local main 26de5513 (task cap-128-tl) |
+| 2026-12-13T13:30:26.529Z | decision | tech-lead | high |  | # Tech Lead: CAP-128 scored senior (sum 8), size S kept, one PR; Ready to Ready for Dev; dispatch base local main (planned at 26de5513); merge order free with CAP-023, CAP-086 and CAP-024 (task cap-128-tl) |
 | 2026-12-13T13:45:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-128's DoR blocker (the R1 or R2 ruling) to the Architect (task cap-128-arch) |
+| 2026-12-13T13:46:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-128 scoring and plan to the Tech Lead (task cap-128-tl) |
 | 2026-12-13T14:45:00Z | decision | orchestrator | high |  | # Orchestrator: route the R1 fold for CAP-128 to BA/PM (task cap-128-ba2) |
