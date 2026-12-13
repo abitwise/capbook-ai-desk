@@ -12,5 +12,8 @@
 | 2026-12-13T10:33:54.935Z | observation | architect-design | high |  | # Architect: artifact pointer, ADR-0017 amended (cap-023-arch), and the existing tests it moves |
 | 2026-12-13T10:38:28.458Z | observation | ba-pm | high |  | # BA/PM: decision 15 test touch points re-read at local main 0970f127; three breach pins the ADR list misses |
 | 2026-12-13T10:38:28.535Z | decision | ba-pm | high |  | # BA/PM: CAP-023 ADR-0017 decision 15 folded in; DoR re-check at local main 0970f127 passed; Backlog to Ready; M to L |
+| 2026-12-13T10:49:07.566Z | observation | tech-lead | high |  | # Tech Lead: CAP-023 base facts at local main 9778bf7e (read, not run) |
+| 2026-12-13T10:50:27.929Z | decision | tech-lead | high |  | # Tech Lead: CAP-023 scored and planned: senior, sum 10, L, one PR; Ready to Ready for Dev (task cap-023-tl) |
 | 2026-12-13T11:50:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-023 design item A-023-2 to the Architect (task cap-023-arch) |
 | 2026-12-13T12:35:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0017 decision 15 fold for CAP-023 to BA/PM (task cap-023-ba2) |
+| 2026-12-13T13:02:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-023 (Ready, P1, L) to the Tech Lead for scoring and the dev plan (task cap-023-tl) |
