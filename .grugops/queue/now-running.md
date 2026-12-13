@@ -4,4 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap128-dev3 | claude-code | claude-code |  | 2026-12-13T22:29:03.899Z |
-| cap112-ba-timeout | claude-code | claude-code |  | 2026-12-13T22:56:10.930Z |
+| cap136-dev | claude-code | claude-code |  | 2026-12-13T22:59:28.681Z |
