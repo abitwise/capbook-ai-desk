@@ -6,11 +6,12 @@
 // parsed, reduced to what the figures need and dropped before the next read.
 import type { ErrorCode } from "../codes.js";
 import { readHeads, readVersion } from "../book/versions.js";
-import { readInstruments } from "../instruments/master.js";
+import { readHeldInstruments } from "../instruments/master.js";
 import { readStoredPolicy, type Policy } from "../policy/schema.js";
 import { parseVersion, type PositionVersion } from "../positions/version.js";
 import { listPriceDates, readLatestPrices } from "../prices/file.js";
 import { fail, succeed, type CliResult, type Problem } from "../result.js";
+import type { Exposures } from "./concentration.js";
 import { computeFigures } from "./figures.js";
 
 export const COMPUTE_COMMAND = "compute";
@@ -79,11 +80,18 @@ export function compute(root: string, asOf: string): CliResult {
   const { positions, cash } = pos.version;
 
   const held = new Set(positions.map((r) => r.instrument));
-  const master = readInstruments(root);
+  const master = readHeldInstruments(root, held);
   if (!master.ok) return refuse(master.errors);
   const sleeveOf = new Map<string, string>();
+  const exposuresOf = new Map<string, Exposures>();
   for (const i of master.instruments) {
-    if (held.has(i.id) && i.sleeve !== undefined) sleeveOf.set(i.id, i.sleeve);
+    if (i.sleeve !== undefined) sleeveOf.set(i.id, i.sleeve);
+    const { sector, country, currency } = i;
+    const x = exposuresOf.get(i.id) ?? {};
+    if (sector !== undefined) x.sector = sector;
+    if (country !== undefined) x.country = country;
+    if (currency !== undefined) x.currency = currency;
+    exposuresOf.set(i.id, x);
   }
 
   const listed = listPriceDates(root, asOf);
@@ -104,6 +112,7 @@ export function compute(root: string, asOf: string): CliResult {
     positions,
     cash,
     sleeveOf,
+    exposuresOf,
     latestCloses: latest.closes,
     latestRates: latest.rates,
   });

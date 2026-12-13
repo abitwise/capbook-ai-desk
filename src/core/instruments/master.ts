@@ -145,3 +145,46 @@ export function readInstruments(root: string): InstrumentsResult {
     ),
   };
 }
+
+/** An exposure map as `[name, share]` pairs, sorted by name with byCodeUnit. */
+export type ExposurePairs = [string, number][];
+
+/** A held instrument with its sleeve and its owner-confirmed exposure maps. */
+export interface HeldInstrument extends Instrument {
+  sector?: ExposurePairs;
+  country?: ExposurePairs;
+  currency?: ExposurePairs;
+}
+
+export type HeldInstrumentsResult =
+  | { ok: true; instruments: HeldInstrument[] }
+  | { ok: false; errors: [VersionProblem] };
+
+const pairsOf = (m: Record<string, number>): ExposurePairs =>
+  Object.entries(m).sort(([a], [b]) => byCodeUnit(a, b));
+
+/**
+ * The master entries whose id is in `held`, in file order, with their sleeve and
+ * exposure maps (CAP-023, `compute`); or readMaster's one FILE_* problem. NFR-15:
+ * the maps of instruments not held are dropped at read time, and the parsed
+ * master is released on return.
+ */
+export function readHeldInstruments(
+  root: string,
+  held: ReadonlySet<string>,
+): HeldInstrumentsResult {
+  const master = readMaster(root);
+  if (!master.ok) return master;
+  const instruments: HeldInstrument[] = [];
+  for (const i of master.entries) {
+    if (!held.has(i.id)) continue;
+    const h: HeldInstrument = { id: i.id };
+    if (i.sleeve !== undefined && i.sleeve !== null) h.sleeve = i.sleeve;
+    const x = i.exposures;
+    if (x?.sector !== undefined) h.sector = pairsOf(x.sector);
+    if (x?.country !== undefined) h.country = pairsOf(x.country);
+    if (x?.currency !== undefined) h.currency = pairsOf(x.currency);
+    instruments.push(h);
+  }
+  return { ok: true, instruments };
+}
