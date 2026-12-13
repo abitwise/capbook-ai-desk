@@ -554,4 +554,5 @@ Acceptance question:
 | Date | 2026-12-13 |
 | Shell | not stated |
 | E-1 to E-3 | signed (verbatim: "CAP-024 E-1..E-3 – Olger") |
+| E-4 | signed 2026-12-13 (verbatim: "CAP-024 E-4 – Olger"): drop `as null` at `test/core/book/unknowns.test.ts:159` and update its comment; found by the batch 46 lint (note 88e609fe) |
 | Notes | Recorded by the Orchestrator from chat. Joins integration batch 46 with CAP-140 and CAP-039. |
