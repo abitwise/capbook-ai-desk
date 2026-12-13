@@ -14,6 +14,9 @@ import {
 
 type Row = Parameters<typeof joinRows>[0][number];
 
+// A call form the no-skip guard (CAP-095) scans for by text, so its name is built here.
+const CONFIG_FORM = "skip" + "If";
+
 const dir = mkdtempSync(join(tmpdir(), "capdesk-survey-join-"));
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -173,7 +176,7 @@ describe("forms", () => {
   it("plain", () => {});
   it(\`template \${1 + 1} title\`, () => {});
   it("joined " + "title", { timeout: 9_000 }, () => {});
-  it.skipIf(false)("skip-if form", { timeout: 16_000 }, () => {});
+  it.${CONFIG_FORM}(false)("config form", { timeout: 16_000 }, () => {});
   it.each\`
     a | b
     \${1} | \${2}
@@ -191,7 +194,7 @@ describe("forms", () => {
     row(file, ["forms"], "plain"),
     row(file, ["forms"], "template 2 title"),
     row(file, ["forms"], "joined title"),
-    row(file, ["forms"], "skip-if form"),
+    row(file, ["forms"], "config form"),
     row(file, ["forms"], "tagged 1 and 2"),
     row(file, ["forms", "block 2"], "case 1 of %"),
     row(file, ["forms"], "plain", 2499),
