@@ -157,8 +157,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 6/6)
-- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Orch, since: 2026-12-13)
+## Ready for Dev (WIP 5/6)
 - [CAP-024] Run manifests with run start, finish and status  (owner: Orch, since: 2026-12-13)
 - [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-023] compute concentration and coverage gaps  (owner: Orch, since: 2026-12-13)
@@ -167,7 +166,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-039] Adapter generator core and Claude Code adapter  (owner: QE, since: 2026-12-13)
 
 ## In Security/NFR (WIP 0/2)
 
