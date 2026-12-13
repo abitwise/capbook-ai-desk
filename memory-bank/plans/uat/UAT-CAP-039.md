@@ -301,8 +301,8 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | |
-| Name | |
-| Date | |
-| Shell | |
-| Notes | |
+| Answer | accept (verbatim: "CAP-039 accept – Olger") |
+| Name | Olger Oeselg |
+| Date | 2026-12-13 |
+| Shell | not stated |
+| Notes | Recorded by the Orchestrator from chat (owner-decisions ce8b5296). Joins integration batch 46 with CAP-140. |
