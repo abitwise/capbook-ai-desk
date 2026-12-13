@@ -76,6 +76,8 @@ Amended 2026-12-13 (Architect/Design, subtask cap-086-arch). Closes CAP-086 open
 - **Within the rules.** It is a hint change only (ADR-0007: messages may improve). The hint is fixed ASCII (`^[\x20-\x7e]+$`), with no path text and no file byte (NFR-14). The code, exit, message, `file`, the absent `line` and `field`, the stage order and the set of accepted and refused inputs do not change. The table's classes and checks do not change, so the gf-arch52 B1 condition and the gf-arch53 A3 mappings condition ("the table is unchanged") still hold.
 - **What it touches.** Nothing shipped. At 4137c8a1, `src/` and `docs/` hold no adopt `PRICE_CONFLICT` (CAP-086 builds it), and no test or source line holds the dropped clause. So no test line moves and no owner sign-off is needed for this amendment.
 
+Pointer (Architect/Design, subtask cap-128-arch, 2026-12-13). "Still answer" under "Read commands" is about the scan's findings. It does not cover a file whose content the reader refuses. An `instruments.yaml` that repeats an `id` is now one such fault: one `FILE_MODIFIED`, with the scan's `OUT_OF_BAND_PENDING` still in `warnings[]` (ADR-0006 and ADR-0026, cap-128-arch). The remedy is the restore from git this ADR names. The text below is not edited.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.

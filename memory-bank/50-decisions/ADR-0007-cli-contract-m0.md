@@ -95,6 +95,8 @@ Pointer (Architect/Design, subtask cap-022-arch, 2026-12-06). The `data` of a su
 
 Amended 2026-12-07 (Architect/Design, subtask gf-arch90). ADR-0016 gf-arch89 (owner decision of 2026-12-07, context `owner-decisions`, note 20261207T222640Z-orchestrator-decision-01d223cc, item 2) moves the runtime floor to Node >= 26.13.0, the first Node 26 LTS release, and makes Node 26 LTS the only supported line. Only the floor in the gf-arch3 paragraph above changes, marked "(gf-arch90)". No command, flag, output, code or exit code changes. The measurements below that name Node v26.12.1 (gf-arch18, gf-arch20) stand: the v26.13.0 release notes record no change from v26.12.1 apart from LTS metadata, so they hold at the floor. `package.json` on main still holds `>=24.11.0` until the BA/PM ticket from the gf-arch89 scope list (gf-plan-node26) merges.
 
+Pointer (Architect/Design, subtask cap-128-arch, 2026-12-13). Under CAP-128 option R1 (ADR-0006 cap-128-arch), a master that repeats an `id` is refused by the master read, before any row is resolved, so `positions import` does not reach `AMBIGUOUS_ID` through the CLI. The value, its hint and its `null` condition stay in the contract. One sub-bullet under "A repeated master id" is marked "(cap-128-arch)".
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -279,6 +281,7 @@ Amended 2026-12-07 (Architect/Design, subtask gf-arch90). ADR-0016 gf-arch89 (ow
     - Its hint is fixed text, used whatever identifiers the row carries, so it comes before the gf-arch86 cell hint: `the instrument master holds more than one entry with the id this row maps to; restore the instrument master from git and run the retry command`. It holds no cell or book text (L3).
     - `add_command` stays a string, and `instrument_draft` is built as for any row (owner decision 8).
     - `docs/commands.md` lists five `reason` values, the wider `null` condition and the hint.
+    - (cap-128-arch) Since CAP-128 the master read refuses a master that repeats an `id` (ADR-0006, ADR-0026 cap-128-arch), so an import over it is one `FILE_MODIFIED` with `data: {}`, and `AMBIGUOUS_ID` is not reached through the CLI. It stays in the `reason` list. `docs/commands.md` keeps it with one clause saying so.
 - `data.retry_command`: the exact `positions import … --dry-run` command to run again once the rows are resolved, built from the command's own arguments. (cap-017-arch2) It is built in the argument form under Output, "The argument form of the exact commands", and so is `map_command`.
 - The text output prints the same list and commands. The owner adds the instrument and re-runs; nothing is queued.
 
