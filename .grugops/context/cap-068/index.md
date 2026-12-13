@@ -16,3 +16,6 @@
 | 2026-12-13T18:17:05.595Z | observation | qe-e2e | high |  | # QE/E2E cap068-qe: commands run, mutation probes and results at a4072b0b |
 | 2026-12-13T18:17:05.639Z | observation | qe-e2e | high |  | # QE/E2E cap068-qe: follow-up candidate, the restore-from-git hints are wrong after a full history rewrite (not a CAP-068 blocker) |
 | 2026-12-13T18:17:28.454Z | decision | qe-e2e | high |  | # QE/E2E cap068-qe: CAP-068 PASS at a4072b0b on criteria 1 to 5; criterion 6's full suite and skip registry wait for the gate. In Review -> Ready for UAT |
+| 2026-12-13T18:20:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-068 QE PASS; no Security or Compliance pass; route the UAT plan (task cap068-uat) |
+| 2026-12-13T18:22:05.227Z | observation | uat-planner | high |  | # UAT Planner cap068-uat: UAT pack UAT-CAP-068 for CAP-068 at a4072b0b; Ready for UAT -> In UAT; result PENDING (no owner sign-off) |
+| 2026-12-13T18:22:05.270Z | observation | uat-planner | high |  | # UAT Planner cap068-uat: what was rehearsed, what was not, and the result (PENDING) |
