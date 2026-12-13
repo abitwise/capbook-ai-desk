@@ -9,5 +9,13 @@
 | 2026-12-13T10:29:29.284Z | observation | ba-pm | UNKNOWN - verify |  | # BA/PM: CAP-086 existing-test edits for the owner's sign-off (Q105-3), read at main 9cfb405f |
 | 2026-12-13T10:41:40.699Z | decision | architect-design | high |  | # Architect: CAP-086 open input H closed - ADR-0011 amended (cap-086-arch); the M0 PRICE_CONFLICT adopt hint drops the `prices set --correct` clause |
 | 2026-12-13T10:41:48.090Z | observation | architect-design | high |  | Artifact pointer (cap-086-arch): ADR-0011 amended 2026-12-13, the status block 'Amended 2026-12-13 (Architect/Design, subtask cap-086-arch)', the table prices row, the gf-arch53 Text bullet (PRICE_CONFLICT hint), and one cap-086-arch line each in Alternatives (3), Consequences (1) and Rollback (1). Decision note 20261213T104140Z-architect-design-decision-e56dfb40. No NFR file added; NFR-14 holds unchanged for the new hint. |
+| 2026-12-13T10:52:20.438Z | observation | tech-lead | high |  | # Tech Lead: CAP-086 base facts read at local main c40002d3 (nothing run) |
+| 2026-12-13T10:53:52.873Z | decision | tech-lead | high |  | # Tech Lead: CAP-086 scored and planned: senior, sum 10, L, one PR; Ready to Ready for Dev. D-086-1 goes to the Architect before dispatch (task cap-086-tl) |
 | 2026-12-13T11:06:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-086 to BA/PM for a Definition of Ready re-check (task cap-086-ba) |
-| 2026-12-13T12:50:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-086 open item H to the Architect (task cap-086-arch) |
+| 2026-12-13T13:00:00Z | decision | orchestrator | high |  | # Orchestrator: correction to routing note 9d580348 (wrong ADR file ref), and CAP-086 routed to the Tech Lead (task cap-086-tl) |
+
+## Superseded (history)
+
+| at | kind | by | superseded-by | note |
+| --- | --- | --- | --- | --- |
+| 2026-12-13T12:50:00Z | decision | orchestrator | 20261213T130000Z-orchestrator-decision-dd0b3d9e | # Orchestrator: route CAP-086 open item H to the Architect (task cap-086-arch) |
