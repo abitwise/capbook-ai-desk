@@ -10,4 +10,7 @@
 | 2026-12-13T10:27:59.804Z | observation | architect-design | high |  | # Architect: facts behind ADR-0031 (CAP-039 A-039-1..4, V-039-1), read 2026-12-13 |
 | 2026-12-13T10:27:59.852Z | decision | architect-design | high |  | # Architect: CAP-039 open items answered in ADR-0031 (A-039-1..4, V-039-1) |
 | 2026-12-13T10:30:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 to BA/PM for a Definition of Ready re-check (task cap-039-ba) |
+| 2026-12-13T10:33:42.151Z | observation | ba-pm | high |  | # BA/PM: CAP-039 fold inputs at grugops/planning (2026-12-13) |
+| 2026-12-13T10:33:42.203Z | decision | ba-pm | high |  | # BA/PM: CAP-039 ADR-0031 folded in; Definition of Ready passed; Backlog to Ready |
 | 2026-12-13T10:55:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-039 open items A-039-1 to A-039-4 and V-039-1 to the Architect (task cap-039-arch) |
+| 2026-12-13T12:05:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0031 fold for CAP-039 to BA/PM (task cap-039-ba2) |

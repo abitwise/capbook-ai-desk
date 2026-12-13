@@ -16,6 +16,7 @@ The desk runs on Claude Code and Antigravity CLI, and role-load mode is tested e
 
 ## Scope
 - Adapters generated from the kit for Claude Code and Antigravity CLI: entry pointer, workflow skills, subagent definitions, capability statement (design section 12.2 items 1, 2, 3, 6).
+  - (cap-039-ba2, ADR-0031 decision 1) In M0 the capability statement writes two of the four item-6 capabilities: `Can spawn subagents` and `Can run headless`. Those are the two with a value verified on the harness. It sits as plain text in the `AGENTS.md` adapter section.
 - Capability-based detection of spawn mode versus role-load mode; mode announced at run start.
 - A setting that forces role-load mode on any harness.
 
@@ -23,6 +24,7 @@ The desk runs on Claude Code and Antigravity CLI, and role-load mode is tested e
 - Headless launch recipes (FEAT-019).
 - Ask-rules on gate commands (FEAT-010). (cap-039-ba) This means the gate commands that come after M0: decisions, lessons and profile entries. Ask-rules on the M0 gated commands (ADR-0012) are in M0, in CAP-039 criterion 3, per ADR-0005 rule 5 and CAP-097 Security R-S1 (a).
 - Codex, OpenCode and Pi adapters (FEAT-033).
+- (cap-039-ba2, ADR-0031 decisions 1 and 2) The capability lines `Can limit tools per role` and `Has a web tool`, per-role tool limits, and model tiers in subagent files. No M0 role reads them, and none is verified on Claude Code. A later ticket adds each one after a harness check.
 
 ## Acceptance outline
 Feature-level outcomes. Tickets refine these in Workflow 03; this feature is not yet at the Definition of Ready.

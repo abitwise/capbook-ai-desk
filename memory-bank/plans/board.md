@@ -124,7 +124,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-036] status workflow skill and status pack template  (owner: BA/PM, since: 2026-11-27)
 - [CAP-037] setup workflow skill with owner gates  (owner: BA/PM, since: 2026-11-27)
 - [CAP-038] update workflow skill with dry run and owner confirmation  (owner: BA/PM, since: 2026-11-27)
-- [CAP-039] Adapter generator core and Claude Code adapter  (owner: BA/PM, since: 2026-11-27)
 - [CAP-040] Antigravity CLI adapter  (owner: BA/PM, since: 2026-11-27)
 - [CAP-041] Adapter writer and adapter generate command  (owner: BA/PM, since: 2026-11-27)
 - [CAP-042] Capability statement, dispatch mode selection and forced role-load setting  (owner: BA/PM, since: 2026-11-27)
@@ -153,10 +152,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: BA/PM, since: 2026-12-08)
 - [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: BA/PM, since: 2026-12-08)
 
-## Ready (WIP 3/8)
+## Ready (WIP 4/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-024] Run manifests with run start, finish and status  (owner: BA/PM, since: 2026-12-13)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: BA/PM, since: 2026-12-13)
+- [CAP-039] Adapter generator core and Claude Code adapter  (owner: BA/PM, since: 2026-12-13)
 
 ## In Analysis (WIP 0/2)
 
