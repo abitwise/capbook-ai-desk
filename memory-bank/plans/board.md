@@ -141,7 +141,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-084] Text-mode output cannot be spoofed by a free-text value such as an account id (R62-3)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-11-29)
-- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-089] ledger adopt for saved mapping files - the mappings class (B1, after CAP-018)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-11-30)
@@ -154,9 +153,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: BA/PM, since: 2026-12-08)
 - [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: BA/PM, since: 2026-12-08)
 
-## Ready (WIP 2/8)
+## Ready (WIP 3/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-024] Run manifests with run start, finish and status  (owner: BA/PM, since: 2026-12-13)
+- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: BA/PM, since: 2026-12-13)
 
 ## In Analysis (WIP 0/2)
 
