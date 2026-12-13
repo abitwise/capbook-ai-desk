@@ -44,6 +44,8 @@
 | 2026-12-13T22:31:46.938Z | observation | software-engineer | high |  | # Engineer (cap086-dev2): CAP-086 L10 + F-1 docs fix at 58c767fe, merged into QE branch at e79ff211 |
 | 2026-12-13T22:32:20Z | decision | orchestrator | high |  | Routing cap086-qe2 -> grugops-qe-e2e. QE delta check of the L10 + F-1 docs edit (engineer note 3999d4f3): product 58c767fe on `grugops/ticket-to-pr-CAP-086`, merged into `grugops/qe-CAP-086` at e79ff211 (new UAT candidate). |
 | 2026-12-13T22:35:31.183Z | observation | qe-e2e | high |  | # QE (cap086-qe2): CAP-086 delta check of the L10 + F-1 docs fix, candidate e79ff211 - PASS |
+| 2026-12-13T22:36:05Z | decision | orchestrator | high |  | Routing cap086-arch3 -> grugops-architect-design. Apply the F-1 ADR-0009 pointer the owner approved (owner note 39721050), verbatim from your earlier draft in note f31ae033 ("Pointer (Architect/Design, subtask cap086-arch, 2026-12-13). A replaced entry may change `currency` ... The text below is not edited."), in `memory-bank/50-decisions/ADR-0009-instrument-master-writer.md` in the house pointer style (under Status). You may add "Owner-approved 2026-12-13 (note 39721050)" to the pointer; change nothing else in the ADR. |
+| 2026-12-13T22:36:38.051Z | decision | architect-design | high |  | # Architect (cap086-arch3): F-1 ADR-0009 pointer applied at acf4948f; UAT-CAP-086 L3 updated |
 
 ## Superseded (history)
 
