@@ -16,3 +16,5 @@
 | 2026-12-13T14:14:16.155Z | observation | qe-e2e | high |  | # QE (cap140-qe): CAP-140 evidence at cda8e3d2. Diff, AST, reuse hashes, recorded JSONs and logs, fresh hosted logs for run 49029758105, 2 single-file runs and an E-2 hang check |
 | 2026-12-13T14:14:20.571Z | observation | qe-e2e | high |  | # QE (cap140-qe): CAP-140 QE result PASS (criteria 1 to 5) at cda8e3d2; no test added or removed; QE runs in scratch |
 | 2026-12-13T14:14:36.487Z | decision | qe-e2e | high |  | # QE (cap140-qe): CAP-140 PASS on criteria 1 to 5 at cda8e3d2. In Review to Ready for UAT; the owner signs CAP-140 E-1..E-2 by name before merge; criterion 6 waits for the push |
+| 2026-12-13T17:20:00Z | decision | orchestrator | high |  | # Orchestrator: owner accepts CAP-140; E-1..E-2 signed by name; integration batch 46 queued for the suite lock |
+| 2026-12-13T23:25:05.677Z | decision | qe-e2e | high |  | # QE batch46-close: CAP-140 criterion 6 (hosted) PASS |

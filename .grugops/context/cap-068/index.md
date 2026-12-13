@@ -27,3 +27,4 @@
 | 2026-12-13T18:35:00Z | decision | orchestrator | high |  | # Orchestrator: route the W-2 QE delta (task cap068-qe2) |
 | 2026-12-13T20:00:00Z | decision | orchestrator | high |  | Routing cap068-ba-followup -> grugops-ba-pm. |
 | 2026-12-13T20:02:51.561Z | decision | ba-pm | high |  | # BA/PM cap068-ba-followup: QE follow-up 037456fa placed as new ticket CAP-141 (Backlog, not started, not scored) |
+| 2026-12-13T23:25:05.854Z | decision | qe-e2e | high |  | # QE batch46-close: CAP-068 hosted CI condition PASS |

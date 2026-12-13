@@ -40,3 +40,4 @@
 | 2026-12-13T13:28:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-039 Security PASS_WITH_RISKS (no fixes); route the UAT plan (task cap039-uat) |
 | 2026-12-13T13:30:00Z | decision | orchestrator | high |  | # Orchestrator: route the CAP-039 re-score after D-039-1 to the Tech Lead (task cap-039-tl2) |
 | 2026-12-13T13:36:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-039 In UAT (pack UAT-CAP-039, waits for the owner); route BA/PM follow-up placement (task cap039-ba-follow) |
+| 2026-12-13T23:25:05.797Z | decision | qe-e2e | high |  | # QE batch46-close: CAP-039 hosted CI condition PASS |
