@@ -5,4 +5,4 @@
 | --- | --- | --- | --- | --- |
 | cap140-dev | grugops-software-engineer-mid | grugops-software-engineer-mid |  | 2026-12-13T12:45:57.665Z |
 | cap024-dev | grugops-software-engineer-senior | grugops-software-engineer-senior |  | 2026-12-13T13:02:59.261Z |
-| cap039-sec | grugops-security-nfr | grugops-security-nfr |  | 2026-12-13T13:04:16.277Z |
+| cap039-uat | grugops-uat-planner | grugops-uat-planner |  | 2026-12-13T13:10:30.763Z |
