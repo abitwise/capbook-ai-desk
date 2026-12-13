@@ -6,4 +6,6 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-13T10:56:25.660Z | decision | ba-pm | high |  | # BA/PM cap-068-ba: CAP-068 passes the Definition of Ready re-check; Backlog -> Ready |
+| 2026-12-13T11:01:33.843Z | decision | tech-lead | high |  | # Tech Lead cap-068-tl: CAP-068 scored mid, sum 7, size S to M, one PR; Ready -> Ready for Dev |
 | 2026-12-13T14:00:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-068 (privacy page) to BA/PM for a Definition of Ready re-check (task cap-068-ba) |
+| 2026-12-13T14:30:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-068 (Ready, P2, S) to the Tech Lead for scoring and the dev plan (task cap-068-tl); O-068-1 relayed to the owner |
