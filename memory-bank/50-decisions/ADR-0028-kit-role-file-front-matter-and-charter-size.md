@@ -4,6 +4,8 @@
 
 accepted (2026-11-30, Architect/Design, subtask gf-arch71). Answers the two `UNKNOWN - verify` items the BA/PM left on CAP-034 (context `gf-plan73`, note 20261130T161821Z-ba-pm-decision-9327bdc7): the YAML key names of the design 6.4 role-file fields, which CAP-039 reads too, and whether the charter gets a size cap. Both are within the rules. Design 18 "Left to the builder" leaves exact file names and schemas to the builder, and design 6.2 already asks for "one short file". Amends ADR-0008 ("Where budgets live" now points here) and ADR-0005 (the generator reads these keys). Every line is (gf-arch71).
 
+Amended 2026-12-13 (Architect/Design, task cap-039-arch). ADR-0031 decision 4 answers CAP-034 QE G7: the front matter ends at the first LF `---` LF, so a file whose closing `---` is its last line with no LF is refused. Decision 2 gains one bullet marked "(cap-039-arch)".
+
 ## Context
 
 Design 6.4 says each role is one markdown file in the kit. Its front matter gives six things: the name, the one-line job, the workflows it serves, the core commands it may run, whether it may use the web, and an effort hint (`low`, `medium`, `high`). ADR-0008 adds a seventh, `pack_budget_bytes`. No ADR named the other six keys. Three tickets meet at these files:
@@ -41,6 +43,7 @@ ADR-0008 makes the charter a required pack section, never dropped, in every pack
 **2. Format.**
 - The front matter is the file's first block: a line `---`, the YAML, then a line `---`.
 - The file is UTF-8 with no BOM and LF line ends.
+- (cap-039-arch) The closing `---` line ends with LF too. The front matter ends at the first LF `---` LF at or after byte offset 3; with none, the file is refused. A file whose closing `---` is its last line with no LF is therefore refused, by CAP-034's checker and CAP-039's reader alike (ADR-0031 decision 4).
 - The YAML is block style. Every string value is in double quotes, list entries included; booleans and integers are plain. This matches `stringifyBook` output and avoids two traps: a plain `job` holding `: `, such as the Compliance Checker's "Independent gate: no broken rule ...", and a plain value read as another type, such as `null` or `true`.
 - There are no anchors, aliases, tags or comments, so the front matter also parses under `parseBook` (ADR-0001 YAML rows) as well as under `yaml`'s `parse` with `schema: core` and `version: 1.2`.
 
