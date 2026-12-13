@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by BA/PM
+_Updated: 2026-12-13 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -169,18 +169,18 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
-- [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 4/4)
-- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Human owner, since: 2026-12-13)
-- [CAP-024] Run manifests with run start, finish and status  (owner: Human owner, since: 2026-12-13)
-- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and…  (owner: Human owner, since: 2026-12-13)
+## In UAT (WIP 1/4)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-13)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
+- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Human owner, since: 2026-12-13)
+- [CAP-024] Run manifests with run start, finish and status  (owner: Human owner, since: 2026-12-13)
+- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and…  (owner: Human owner, since: 2026-12-13)
 - [CAP-139] Four more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-12)
 - [CAP-138] Nine more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-11)
 - [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
