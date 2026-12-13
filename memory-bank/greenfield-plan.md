@@ -84,8 +84,8 @@ capbook-ai-desk/
       context/            context-pack builders, budgets
       artifacts/          render (computed blocks), submit, verify
       runs/               run manifests, capability profiles
+      adapters/           pure generator: kit -> per-harness files (Claude Code, Antigravity first); ADR-0005 rule 1, cap-039-arch2
     cli/                  thin `capdesk` CLI: parse args, inject clock/env, call core, print, exit codes (§10.5)
-    adapters/             generator: kit -> per-harness files (Claude Code, Antigravity first)
   kit/                    read-only content shipped to users
     charter.md
     roles/                one .md per role (§6.4 front matter)
