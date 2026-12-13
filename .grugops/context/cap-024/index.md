@@ -36,4 +36,7 @@
 | 2026-12-13T13:23:33.648Z | observation | software-engineer | high |  | # Engineer: CAP-024 runs done and runs left; status lock-blocked (cap024-dev) |
 | 2026-12-13T13:24:52.690Z | decision | architect-design | high |  | # Architect: ADR-0006 and ADR-0026 pointer lines for ADR-0030 decision 7 accepted (cap-024-arch4) |
 | 2026-12-13T13:44:00Z | decision | orchestrator | high |  | # Orchestrator: cap024-dev lock-blocked (code complete); runs re-queued as cap024-dev2; ADR pointer fix routed (cap-024-arch4) |
+| 2026-12-13T14:10:00Z | decision | orchestrator | high |  | # Orchestrator: suite lock free; dispatch cap024-dev2 (CAP-024 lock runs) |
 | 2026-12-13T15:45:00Z | decision | orchestrator | high |  | # Orchestrator: merge-order condition between CAP-136 and CAP-024, CAP-039 and CAP-041 |
+| 2026-12-13T16:47:38.151Z | observation | software-engineer | high |  | # Engineer: CAP-024 lock runs done, all green at dd42f2d3; Ready for Dev to In Review (cap024-dev2) |
+| 2026-12-13T16:47:38.203Z | decision | software-engineer | high |  | # Engineer: CAP-024 cap024-dev2 choices: c20 in one test; c19 timeouts left at the 60_000 cap and not split |
