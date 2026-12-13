@@ -62,6 +62,8 @@ Pointer (Architect/Design, subtask cap025-026-arch, 2026-12-13). The run manifes
 
 Amended 2026-12-13 (Architect/Design, subtask cap-128-arch, context `cap-128`). Rules CAP-128 option R1 (Architect note 20261206T203938Z-architect-design-observation-89d841d0, context `cap-022`; Orchestrator routing 20261213T134500Z-orchestrator-decision-1f638b7d). `id`s are unique in the instruments schema, and the one master reader refuses a master that repeats one, so no reader picks between two entries. The instruments.yaml paragraph, Alternatives, Consequences and Rollback each gain lines marked "(cap-128-arch)". The message is in ADR-0026 (cap-128-arch). CAP-017's `AMBIGUOUS_ID` is revisited in ADR-0014 and ADR-0007 (cap-128-arch). No new error code and no file format change: a master the core writes never repeats an `id` (ADR-0009).
 
+Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 decision 4b proposes, as owner item D-26-4b, that every stored context pack is kept at `runs/<id>/packs/<role>-<id16>.md` (option K), in place of `packs/<role>.md`. The layout line here is unchanged until the owner answers.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.

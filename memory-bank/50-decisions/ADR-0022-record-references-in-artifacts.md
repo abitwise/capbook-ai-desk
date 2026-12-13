@@ -6,6 +6,8 @@ accepted (2026-11-27, Architect/Design, subtask gf-arch4). Amends ADR-0003 (one 
 
 Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). ADR-0026 (gf-arch22) reuses `REF_MALFORMED` and `REF_NOT_FOUND` for a version reference given in argv (`positions diff`, `render changes --since`). There they carry `field` and no `line`, and the argument goes in `data`, not in the message. It also adds `REF_AMBIGUOUS`. This ADR's token rules are unchanged.
 
+Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 decision 1 reuses `REF_MALFORMED`, `REF_KIND_UNKNOWN` and `REF_NOT_FOUND` for a `show` record given in argv, in the gf-arch22 shape (`field: record`, no `line`, the argument in `data`). A `show` record is not a token here, and its kinds are not in this ADR's registry.
+
 ## Context
 
 Design 10.3: `verify` checks that "every signal, decision and dossier the artifact mentions exists". An artifact that cites a record that does not exist misleads the owner. The records arrive later: the decision journal in M1, dossiers with EPIC-002, signals in M2. No id format exists for any of them yet. M0 has none of these records, so in M0 any reference must fail.

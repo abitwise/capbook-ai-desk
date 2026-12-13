@@ -106,6 +106,8 @@ Pointer (Architect/Design, subtask cap025-026-arch, 2026-12-13). ADR-0030 decisi
 
 Amended 2026-12-13 (Architect/Design, subtask cap-128-arch, context `cap-128`). CAP-128 option R1 (ADR-0006 cap-128-arch). The `FILE_MODIFIED` row gains one line marked "(cap-128-arch)": an `instruments.yaml` that repeats an `id` gets one error with the fixed message `the instrument master holds an instrument id more than once`. No new code, and the codes registry does not change.
 
+Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 decision 1 puts `show`'s own checks after this ADR's read order (scan, then config), as for `positions diff`. Decision 3 adds an engine guard that refuses with `INTERNAL_ERROR`. Neither adds a code.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.

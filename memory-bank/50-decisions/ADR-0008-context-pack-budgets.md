@@ -15,6 +15,8 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch71). ADR-0028 names the six
 
 Pointer (Architect/Design, subtask cap-024-arch2, 2026-12-13). The pack front matter's `kit_version` comes from the same one source as the run manifest's. That is the kit version the book's install record names, as a string or `null`, and `null` until that record names the key. ADR-0030 decision 8.
 
+Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 settles four points without editing this text. Decision 2 gives the exact `## Omitted` line for fill step 6. Decision 3 keeps the 1 KiB reserve of fill step 1 fixed, bounds the list by builder, and adds an `INTERNAL_ERROR` guard. Decision 4a makes the same pack stored again a no-op. Decision 5 makes the front-matter `subject` a sorted list. Decision 4b, which would change the "Storage" path, is owner item D-26-4b.
+
 ## Context
 
 §6.2: the core builds one markdown pack per role and task, deterministically, in three layers (standing, situation, memory); each role's pack has a size budget, set per role and tested; the core fills it in priority order and reports anything left out. FR-05, NFR-01 (byte-identical packs), NFR-07 (still within budget after three simulated years). The Compliance Checker's pack holds only the artifact, the `check`/`verify` results, the policy limits and the required-evidence checklist.

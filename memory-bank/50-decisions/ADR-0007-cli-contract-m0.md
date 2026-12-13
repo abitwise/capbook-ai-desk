@@ -97,6 +97,8 @@ Amended 2026-12-07 (Architect/Design, subtask gf-arch90). ADR-0016 gf-arch89 (ow
 
 Pointer (Architect/Design, subtask cap-128-arch, 2026-12-13). Under CAP-128 option R1 (ADR-0006 cap-128-arch), a master that repeats an `id` is refused by the master read, before any row is resolved, so `positions import` does not reach `AMBIGUOUS_ID` through the CLI. The value, its hint and its `null` condition stay in the contract. One sub-bullet under "A repeated master id" is marked "(cap-128-arch)".
 
+Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 decision 1 gives `show <record>` its contract: the record form `<kind>:<arg>@<hash16>`, a read that prints one omitted section only when its bytes are the ones the pack left out, and `REF_MALFORMED`, `REF_KIND_UNKNOWN` and `REF_NOT_FOUND` with `field: record`. Decision 5 makes `context --subject` repeatable, with a step 1 well-formedness check. Owner item D-26-4b (decision 4b, option K) would add `data.path` to the `context --run` output.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
