@@ -24,4 +24,7 @@
 | 2026-12-13T12:49:36.660Z | observation | architect-design | high |  | # Architect/Design: facts behind ADR-0030 decision 7 as accepted (read at grugops/planning f891394a, 2026-12-13, nothing run) |
 | 2026-12-13T12:49:54.935Z | decision | architect-design | high |  | # Architect/Design: ADR-0030 decision 7 accepted as option A (owner M1); writer tiers, order and refusal pinned for the BA/PM fold (task cap-024-arch3) |
 | 2026-12-13T12:50:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-024 Q1 and Q2 and the ADR-0030 step 2a pointer to the Architect (task cap-024-arch2) |
+| 2026-12-13T12:51:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0030 decision 7 fold to BA/PM (task cap-024-ba3) |
+| 2026-12-13T12:54:15.601Z | decision | ba-pm | high |  | # BA/PM: CAP-024 folds ADR-0030 decision 7 (owner M1, option A): criteria 20 to 24; READY, stays in Ready for Dev (task cap-024-ba3) |
+| 2026-12-13T12:54:15.640Z | observation | ba-pm | high |  | # BA/PM: shipped code decision 7 reuses, and the run finish growth that sizes criterion 20 (read at grugops/planning 79406259, not run) |
 | 2026-12-13T15:45:00Z | decision | orchestrator | high |  | # Orchestrator: merge-order condition between CAP-136 and CAP-024, CAP-039 and CAP-041 |
