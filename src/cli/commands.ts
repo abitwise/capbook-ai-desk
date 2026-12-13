@@ -21,6 +21,13 @@ import { setInstruments } from "../core/instruments/set.js";
 import { isIsoDate } from "../core/model/date.js";
 import { setPrice } from "../core/prices/set.js";
 import {
+  finishRun,
+  runStatus,
+  startRun,
+  type DispatchMode,
+} from "../core/run/commands.js";
+import { WORKFLOWS, type Workflow } from "../core/run/manifest.js";
+import {
   setPolicy,
   showPolicy,
   validatePolicy,
@@ -844,6 +851,111 @@ export const computeCommand: CommandSpec = {
   text: computeText,
 };
 
+const DISPATCH_MODES: readonly string[] = ["spawn", "role-load"];
+
+const writeCtx = (args: CommandArgs, command: string) => ({
+  command,
+  profile: args.profile,
+  now: args.now,
+  pid: args.pid,
+  host: args.host,
+});
+
+/**
+ * `capdesk run start --workflow <w> [--dispatch spawn|role-load] [--harness <h>]`
+ * (CAP-024, ADR-0030): opens a run. `--profile` is the global flag, never an
+ * option here (criterion 10).
+ */
+export const runStartCommand: CommandSpec = {
+  name: "run start",
+  summary: "Open a run and write its manifest",
+  takesAsOf: true,
+  opensBook: true,
+  mutates: true,
+  options: {
+    workflow: { type: "string" },
+    dispatch: { type: "string" },
+    harness: { type: "string" },
+  },
+  positionals: { min: 0, max: 0 },
+  requiredFlags: ["workflow"],
+  checkFlags: ({ workflow, dispatch }) => {
+    const faults: Problem<ErrorCode>[] = [];
+    if (
+      given(workflow) &&
+      !(WORKFLOWS as readonly string[]).includes(workflow)
+    ) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--workflow must be setup, update or status",
+        field: "workflow",
+      });
+    }
+    if (given(dispatch) && !DISPATCH_MODES.includes(dispatch)) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--dispatch must be spawn or role-load",
+        field: "dispatch",
+      });
+    }
+    return faults;
+  },
+  run: (args) => {
+    const { workflow, dispatch, harness } = args.flags;
+    return startRun(args.book, writeCtx(args, "run start"), {
+      asOf: args.asOf,
+      workflow: workflow as Workflow,
+      dispatch: given(dispatch) ? (dispatch as DispatchMode) : undefined,
+      harness: given(harness) ? harness : null,
+      coreVersion: readVersion(),
+    });
+  },
+  text: (result) =>
+    `run: ${String(result.data.run)}\ndispatch mode: ${String(result.data.dispatch_mode)}\n`,
+};
+
+/** `capdesk run finish <id>` (CAP-024): marks the run finished. */
+export const runFinishCommand: CommandSpec = {
+  name: "run finish",
+  summary: "Mark a run finished",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: true,
+  options: {},
+  positionals: { min: 1, max: 1 },
+  run: (args) =>
+    finishRun(
+      args.book,
+      args.asOf,
+      writeCtx(args, "run finish"),
+      args.positionals[0] ?? "",
+    ),
+  text: (result) =>
+    `run: ${String(result.data.run)}\nstatus: ${String(result.data.status)}\n`,
+};
+
+/** `capdesk run status [<id>]` (CAP-024): one run's state, or the run ids. A read. */
+export const runStatusCommand: CommandSpec = {
+  name: "run status",
+  summary: "Show a run's status, or list the runs",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: false,
+  options: {},
+  positionals: { min: 0, max: 1 },
+  run: (args) =>
+    runStatus(args.book, args.asOf, "run status", args.positionals[0]),
+  text: (result) => {
+    const { runs } = result.data;
+    if (Array.isArray(runs)) {
+      return runs.length === 0
+        ? "no runs\n"
+        : runs.map((r) => `${String(r)}\n`).join("");
+    }
+    return `run: ${String(result.data.run)}\nstatus: ${String(result.data.status)}\nverified artifact: ${result.data.verified_artifact === true ? "yes" : "no"}\n`;
+  },
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
 export const DEFAULT_COMMANDS: Registry = [
   initCommand,
@@ -857,6 +969,9 @@ export const DEFAULT_COMMANDS: Registry = [
   pricesSetCommand,
   positionsImportCommand,
   computeCommand,
+  runStartCommand,
+  runFinishCommand,
+  runStatusCommand,
 ];
 
 function readVersion(): string {

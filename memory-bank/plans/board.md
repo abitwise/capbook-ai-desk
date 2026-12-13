@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by Security/NFR
+_Updated: 2026-12-13 by Tech Lead
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -109,12 +109,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-018] Import sources, saved mappings and the map flag  (owner: BA/PM, since: 2026-11-27)
 - [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
 - [CAP-020] positions add for a change described in conversation  (owner: BA/PM, since: 2026-11-27)
-- [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-11-27)
-- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: BA/PM, since: 2026-11-27)
 - [CAP-027] Pack builders for Portfolio Analyst and Compliance Checker  (owner: BA/PM, since: 2026-11-27)
 - [CAP-028] Pack builders for Desk Lead and Strategist  (owner: BA/PM, since: 2026-11-27)
 - [CAP-029] Pack builder for Bookkeeper  (owner: BA/PM, since: 2026-11-27)
-- [CAP-030] render computed blocks for the M0 kinds  (owner: BA/PM, since: 2026-11-27)
 - [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-11-27)
 - [CAP-032] verify referenced record ids  (owner: BA/PM, since: 2026-11-27)
 - [CAP-033] artifact submit stores verified artifacts and verdicts  (owner: BA/PM, since: 2026-11-27)
@@ -141,43 +138,50 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
+- [CAP-141] FILE_MISSING and step 2a hints stop saying git can always restore a file (CAP-068 follow-up, design first)  (owner: BA/PM, since: 2026-12-13)
+- [CAP-142] NFR-15 for ledger adopt, prices class - heap measurement (CAP-086 R-086-2 follow-up, test only)  (owner: BA/PM, since: 2026-12-13)
 
-## Ready (WIP 8/8)
-- [CAP-060] Writer and init recovery hardening  (owner: BA/PM, since: 2026-12-13)
+## Ready (WIP 6/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
-- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: BA/PM, since: 2026-12-13)
-- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: BA/PM, since: 2026-12-13)
-- [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: BA/PM, since: 2026-12-13)
-- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
+- [CAP-144] Five more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: BA/PM, since: 2026-12-13)
+- [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-12-13)
+- [CAP-030] render computed blocks for the M0 kinds  (owner: BA/PM, since: 2026-12-13)
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 0/2)
+## In Design (WIP 1/2)
+- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 4/6)
+## Ready for Dev (WIP 5/6)
 - [CAP-023] compute concentration and coverage gaps  (owner: Orch, since: 2026-12-13)
-- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Orch, since: 2026-12-13)
-- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and removal  (owner: Orch, since: 2026-12-13)
 - [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Orch, since: 2026-12-13)
+- [CAP-060] Writer and init recovery hardening  (owner: Orch, since: 2026-12-13)
+- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: Orch, since: 2026-12-13)
+- [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 
-## In Development (WIP 0/3)
+## In Development (WIP 3/3)
+- [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: SW Eng, since: 2026-12-13)
+- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: SW Eng, since: 2026-12-13)
+- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: SW Eng, since: 2026-12-13)
 
 ## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 2/4)
-- [CAP-024] Run manifests with run start, finish and status  (owner: UAT Planner, since: 2026-12-13)
-- [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
+## Ready for UAT (WIP 0/4)
 
 ## In UAT (WIP 1/4)
-- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Human owner, since: 2026-12-13)
+- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-13)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
+- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Human owner, since: 2026-12-13)
+- [CAP-024] Run manifests with run start, finish and status  (owner: Human owner, since: 2026-12-13)
+- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and…  (owner: Human owner, since: 2026-12-13)
 - [CAP-139] Four more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-12)
 - [CAP-138] Nine more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-11)
 - [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
@@ -194,10 +198,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: Human owner, since: 2026-12-08)
 - [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: Human owner, since: 2026-12-05)
 - [CAP-035] Desk Lead routing of plain-language requests  (owner: Human owner, since: 2026-12-05)
-- [CAP-121] Repository .npmrc with min-release-age=7 (ADR-0029 O2)  (owner: Human owner, since: 2026-12-04)
-- [CAP-122] Import groundwork: buildScoped refuses an import origin for another account, and the POSIX quoting function  (owner: Human owner, since: 2026-12-04)
-- [CAP-021] prices set for manual closes and FX  (owner: Human owner, since: 2026-12-04)
-- [CAP-014] Synthetic example book fixture  (owner: Human owner, since: 2026-12-04)
 
 ## Blocked (visible, time-tracked)
 

@@ -14,6 +14,7 @@ export const HEAVY_TEST_FILES = [
   "test/cli/positions-diff-heap.test.ts",
   "test/cli/positions-import-heap.test.ts",
   "test/cli/prices-heap.test.ts",
+  "test/cli/run-heap.test.ts",
   "test/core/model/parse-work-calibration-p4b-2.test.ts",
   "test/core/model/parse-work-calibration-p4b.test.ts",
   "test/core/model/parse-work-calibration.test.ts",

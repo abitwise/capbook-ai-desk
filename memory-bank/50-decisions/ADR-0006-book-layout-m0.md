@@ -58,6 +58,8 @@ Pointer (Architect/Design, subtask cap-024-arch4, 2026-12-13). The manifest writ
 
 Pointer (Architect/Design, subtask cap-024-arch2, 2026-12-13). The run manifest's `kit_version` is the kit version the book's install record names (`.capdesk/install.json`, ADR-0005), as a string or `null`. It is not the package version. It is `null` until the record names a kit-version key and an amendment adds its reader, so CAP-024 writes `null`. ADR-0030 decision 8.
 
+Pointer (Architect/Design, subtask cap025-026-arch, 2026-12-13). The run manifest gains `outcome_reasons` and `reason`, always written, after `finished_at` (ADR-0030 decision 10), and each `artifacts[]` entry gains `hash`, the `sha256:` id of its stored bytes (ADR-0030 decision 11). The "Run manifest" paragraph below is not edited.
+
 Amended 2026-12-13 (Architect/Design, subtask cap-128-arch, context `cap-128`). Rules CAP-128 option R1 (Architect note 20261206T203938Z-architect-design-observation-89d841d0, context `cap-022`; Orchestrator routing 20261213T134500Z-orchestrator-decision-1f638b7d). `id`s are unique in the instruments schema, and the one master reader refuses a master that repeats one, so no reader picks between two entries. The instruments.yaml paragraph, Alternatives, Consequences and Rollback each gain lines marked "(cap-128-arch)". The message is in ADR-0026 (cap-128-arch). CAP-017's `AMBIGUOUS_ID` is revisited in ADR-0014 and ADR-0007 (cap-128-arch). No new error code and no file format change: a master the core writes never repeats an `id` (ADR-0009).
 
 ## Context

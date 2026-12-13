@@ -5,45 +5,16 @@
 // listing, then the prices files by date. Memory (NFR-15): each document is
 // parsed, reduced to what the figures need and dropped before the next read.
 import type { ErrorCode } from "../codes.js";
-import { readHeads, readVersion } from "../book/versions.js";
+import { readHeads } from "../book/versions.js";
 import { readHeldInstruments } from "../instruments/master.js";
-import { readStoredPolicy, type Policy } from "../policy/schema.js";
-import { parseVersion, type PositionVersion } from "../positions/version.js";
-import { listPriceDates, readLatestPrices } from "../prices/file.js";
 import { fail, succeed, type CliResult, type Problem } from "../result.js";
 import type { Exposures } from "./concentration.js";
 import { computeFigures } from "./figures.js";
+import { loadPolicy, loadPositions, readPriceInputs } from "./inputs.js";
 
 export const COMPUTE_COMMAND = "compute";
 
 type Errors = [Problem<ErrorCode>, ...Problem<ErrorCode>[]];
-type Refused = { ok: false; errors: Errors; data?: Record<string, unknown> };
-
-/** The policy head, parsed; its bytes are dropped on return. */
-function loadPolicy(
-  root: string,
-  id: string,
-): { ok: true; policy: Policy; file: string } | Refused {
-  const read = readVersion(root, "policy", id, "policy");
-  if (!read.ok) return read;
-  const stored = readStoredPolicy(read.bytes, read.file);
-  return stored.ok
-    ? { ok: true, policy: stored.policy, file: read.file }
-    : { ok: false, errors: [stored.error] };
-}
-
-/** The positions head, parsed; its bytes are dropped on return. */
-function loadPositions(
-  root: string,
-  id: string,
-): { ok: true; version: PositionVersion } | Refused {
-  const read = readVersion(root, "positions", id, "positions");
-  if (!read.ok) return read;
-  const parsed = parseVersion(read.bytes, read.file);
-  return parsed.ok
-    ? { ok: true, version: parsed.version }
-    : { ok: false, errors: [parsed.error] };
-}
 
 /** `compute`: the figures of the heads at `asOf`, or exactly the first read fault. */
 export function compute(root: string, asOf: string): CliResult {
@@ -94,14 +65,7 @@ export function compute(root: string, asOf: string): CliResult {
     exposuresOf.set(i.id, x);
   }
 
-  const listed = listPriceDates(root, asOf);
-  if (!listed.ok) return refuse(listed.errors);
-  const latest = readLatestPrices(
-    root,
-    listed.dates,
-    held,
-    policy.base_currency,
-  );
+  const latest = readPriceInputs(root, asOf, held, policy.base_currency);
   if (!latest.ok) return refuse(latest.errors);
 
   const { data, warnings } = computeFigures({

@@ -145,6 +145,10 @@ Each line links one ticket's trace file. tools/grugops/trace-render.js renders t
 | CAP-138 | [CAP-138](traceability/CAP-138.md) |
 | CAP-139 | [CAP-139](traceability/CAP-139.md) |
 | CAP-140 | [CAP-140](traceability/CAP-140.md) |
+| CAP-141 | [CAP-141](traceability/CAP-141.md) |
+| CAP-142 | [CAP-142](traceability/CAP-142.md) |
+| CAP-143 | [CAP-143](traceability/CAP-143.md) |
+| CAP-144 | [CAP-144](traceability/CAP-144.md) |
 | E-1 | [E-1](traceability/E-1.md) |
 | E-2 | [E-2](traceability/E-2.md) |
 | E-3 | [E-3](traceability/E-3.md) |
@@ -153,6 +157,7 @@ Each line links one ticket's trace file. tools/grugops/trace-render.js renders t
 | FR-03 | [FR-03](traceability/FR-03.md) |
 | FR-04 | [FR-04](traceability/FR-04.md) |
 | FR-05 | [FR-05](traceability/FR-05.md) |
+| FR-06 | [FR-06](traceability/FR-06.md) |
 | FR-25 | [FR-25](traceability/FR-25.md) |
 | G-1 | [G-1](traceability/G-1.md) |
 | G-5 | [G-5](traceability/G-5.md) |
@@ -171,4 +176,5 @@ Each line links one ticket's trace file. tools/grugops/trace-render.js renders t
 | O-7 | [O-7](traceability/O-7.md) |
 | O-8 | [O-8](traceability/O-8.md) |
 | O-9 | [O-9](traceability/O-9.md) |
+| R62-2 | [R62-2](traceability/R62-2.md) |
 | WF-00 | [WF-00](traceability/WF-00.md) |

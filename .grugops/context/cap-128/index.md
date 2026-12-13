@@ -23,3 +23,5 @@
 | 2026-12-13T17:10:21.801Z | observation | software-engineer | high |  | # Engineer (cap128-dev): CAP-128 code-complete on grugops/ticket-to-pr-CAP-128 at 8d595636 (lock-blocked: full runs outstanding) |
 | 2026-12-13T17:10:21.846Z | observation | software-engineer | high |  | # Engineer (cap128-dev): CAP-128 runs as they ran; full runs lock-blocked (case B); criterion 4 and NFR-15 unsigned |
 | 2026-12-13T17:10:21.883Z | observation | software-engineer | high |  | # Engineer (cap128-dev), risk (finding, unverified): `git stash` crosses worktrees; a CAP-128/CAP-086 stash race swapped uncommitted work (repaired, verified) |
+| 2026-12-13T22:27:50Z | decision | orchestrator | high |  | Routing cap128-dev2 -> grugops-software-engineer-senior. |
+| 2026-12-13T22:28:37.577Z | observation | software-engineer | high |  | # Engineer (cap128-dev2): stopped before the full runs; docs/commands.md changed on main (routing a8269ea8 report condition) |

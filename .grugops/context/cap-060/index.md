@@ -11,3 +11,7 @@
 | 2026-12-13T15:00:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-060 to BA/PM for a Definition of Ready re-check (task cap-060-ba) |
 | 2026-12-13T15:55:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-060 design item D-060-1 to the Architect (task cap-060-arch) |
 | 2026-12-13T16:40:00Z | decision | orchestrator | high |  | # Orchestrator: route the D-060-1 fold for CAP-060 to BA/PM (task cap-060-ba2) |
+| 2026-12-13T22:40:53.743Z | decision | tech-lead | high |  | # Tech Lead plan: CAP-060 Writer and init recovery hardening (task ready-tl-triage) |
+| 2026-12-13T22:43:45Z | decision | orchestrator | high |  | Routing cap060-dev -> grugops-software-engineer-senior (Tech Lead plan f9cfdbed). Start under owner delegation 4e367a7d. |
+| 2026-12-13T22:54:49.218Z | decision | software-engineer | high |  | # CAP-060 implementation choices (cap060-dev, senior) |
+| 2026-12-13T22:54:49.263Z | observation | software-engineer | high |  | # CAP-060 candidate d6952244: work, commands, results (cap060-dev) |
