@@ -3,4 +3,3 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap086-sec | claude-code | claude-code |  | 2026-12-13T19:59:26.481Z |
