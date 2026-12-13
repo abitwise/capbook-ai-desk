@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by BA/PM
+_Updated: 2026-12-13 by Security/NFR
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -165,11 +165,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Sec, since: 2026-12-13)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/4)
+## Ready for UAT (WIP 2/4)
 - [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
+- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: UAT Planner, since: 2026-12-13)
 
 ## In UAT (WIP 3/4)
 - [CAP-039] Adapter generator core and Claude Code adapter  (owner: Human owner, since: 2026-12-13)

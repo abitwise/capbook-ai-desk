@@ -31,6 +31,8 @@
 | 2026-12-13T19:59:40Z | decision | orchestrator | high |  | Routing cap086-sec -> grugops-security-nfr. |
 | 2026-12-13T19:59:45Z | decision | orchestrator | high |  | Routing cap086-arch -> grugops-architect-design. |
 | 2026-12-13T20:01:24.879Z | decision | architect-design | high |  | # Architect (cap086-arch): G-1, may `instruments set` change a currency once closes exist? Recommendation (a): allow. ADR-0009 stands. Not blocking CAP-086. |
+| 2026-12-13T20:05:11.190Z | decision | security-nfr | high |  | # Security/NFR (cap086-sec): CAP-086 PASS_WITH_RISKS at cefeeb2b (QE head 10a71871); In Security/NFR -> Ready for UAT |
+| 2026-12-13T20:05:14.430Z | observation | security-nfr | high |  | Security/NFR trace (cap086-sec): CAP-086 reviewed at cefeeb2b (QE 10a71871) against NFR-14, NFR-10, NFR-04 and NFR-15, and ASVS L1 V1.2.3, V1.2.5, V1.3.2, V2.2.1, V5.2.1, V5.2.2 and V5.3.2. |
 
 ## Superseded (history)
 
