@@ -54,3 +54,5 @@
 | 2026-12-13T17:11:13.759Z | observation | security-nfr | high |  | # Security/NFR: CAP-024 probes and evidence at cd26d704 (cap024-sec) |
 | 2026-12-13T17:11:19.185Z | observation | security-nfr | high |  | # Security/NFR: CAP-024 result PASS_WITH_RISKS at cd26d704 (QE 39b243cc). NFR-10 PASS, NFR-14 PASS, NFR-15 PASS, ADR-0030 d7 PASS. No required fix. 3 LOW accepted risks (cap024-sec) |
 | 2026-12-13T17:11:19.230Z | decision | security-nfr | high |  | # Security/NFR: CAP-024 rulings. Gap 1 accepted (not fixed now) under condition S24-1. Gaps 2 and 3 become CAP-025/CAP-026 merge conditions. No NFR-15 measurement before merge. In Security/NFR to Ready for UAT (cap024-sec) |
+| 2026-12-13T17:13:25.596Z | decision | ba-pm | high |  | # BA/PM: S24-1 folded into CAP-025 and CAP-026 Board notes, S24-2 into CAP-025, as candidate criteria for their next Ready check. No column moves (cap024-ba-follow) |
+| 2026-12-13T17:16:00Z | decision | orchestrator | high |  | # Orchestrator: CAP-024 Security PASS_WITH_RISKS; risks recorded; route UAT plan (cap024-uat) and BA/PM conditions (cap024-ba-follow) |
