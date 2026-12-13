@@ -25,6 +25,12 @@ Amended 2026-12-06 (Architect/Design, subtask cap-022-arch). This answers System
 
 Pointer (Architect/Design, subtask cap-024-arch, 2026-12-13). The run manifest's `prices` field (decision 13) is built from decision 14's reads without `instruments.yaml`, only when both heads are present, through one shared read path that `compute` also calls. `compute`'s own order and results do not change (ADR-0030 decisions 1 to 3). The text below is not edited.
 
+Amended 2026-12-13 (Architect/Design, subtask cap-023-arch). This answers design item A-023-2 from the BA/PM Definition-of-Ready re-check of CAP-023 (context `cap-023`, note 20261213T101426Z-ba-pm-decision-f5dfc9ed). The new text is decision 15 and the entries marked "(cap-023-arch)". It refuses no input that a writer accepts today, and no writer, reader or stored file changes.
+- A-023-2 (a): three new breach types, and two new fields `sector` and `country` on every breach entry (decision 12 reshaped, decision 15).
+- A-023-2 (b): the three concentration limits join `limits`.
+- A-023-2 (c): `data` gains two keys, `concentration` (weight-based, `null` under `WEIGHTS_UNAVAILABLE`) and `exposure_gaps` (as is).
+- A-023-2 (d): confirmed. A coverage share below 0% in an overdraft book is shown as computed.
+
 ## Context
 
 ADR-0006 selects, per held instrument, the latest close on or before the as-of, and FX on the same rule. It said "a missing price or rate is an unknown and a coverage gap" without saying how weights treat the gap. It also did not say which command writes that unknown, and `compute` and `render` are pure reads. ADR-0010 left the `stale` block without a judgement column until thresholds existed. The policy schema had `cash.excess_must_be_labelled` as a required field, but cash labels only arrive in M1, so every M0 status pack with excess cash would show an unlabelled-excess breach.
@@ -91,6 +97,7 @@ The owner decided on 2026-11-27:
 **9. When no weight-based figure can be computed (gf-arch85, A-022-1).** The weight-based figures are the decision 3 list: weights (with the "Cash (no sleeve)" line), drift, cap at market, cash buckets, and concentration with its coverage shares (decision 10). `compute` reports them only when V is above 0 and every weight, drift and share among them is inside the share domain of ADR-0002 rule 5 (gf-arch85), a magnitude below 1e9. The cash bucket amounts need no domain check, because the row bound keeps them in range. Otherwise it reports none of them. It exits 0, and `warnings[]` holds exactly one `WEIGHTS_UNAVAILABLE`, a warning (exit null), with no `file`, `line` or `field`.
 - Its message is fixed. When V is not above 0, it reads `portfolio value is not above 0, so no weight-based figure is computed`. When V is above 0 and a share is out of range, it reads `a share is out of the range compute can show, so no weight-based figure is computed`. The hint is the Tech Lead's.
 - `compute` still reports V, the valuation coverage, the unvalued rows, the price selection with dates and ages, and the concentration gap lists with their counts (decision 10). Gap lists and "below 100%" are decided on counts, so they need no V.
+  - (cap-023-arch) In `data` the gap lists are the key `exposure_gaps`, which stays as is, and the concentration figures are the key `concentration`, which is `null` (decision 15).
 - No breach is raised, because nothing is judged.
 - The usual case is a book with positions and no prices yet: every row is `PRICE_NEVER` and V is 0. Others are a negative cash row (an overdraft, ADR-0018 `CASH_NEGATIVE`) that brings V to 0 or below, or so near 0 that a weight leaves the share domain, and a sleeve target so near 0 that its relative drift leaves it. The last two are degenerate books, and the warning names them.
 - With M = 0 (a position version with no rows), coverage is the count alone, "valued 0 of 0 holdings", with no share, and V is 0.
@@ -112,6 +119,7 @@ The owner decided on 2026-11-27:
   - The share of each currency is shown and is not tested. Sector and country are tested per name.
 - **Why cash this way.** The ADR-0027 preset sets `non_base_currency_max` to "equity's share plus its 5 pp band", on the stated premise that bonds and cash are held in euros. So cash must count in the currency figure by its own currency: cash held in dollars is outside the euro. A cash gap in sector and country would hold coverage below 100% in every book that holds cash, with nothing the owner could fix. A gap that can never close teaches the owner to ignore gaps, as a preset that breaches at target teaches the owner to ignore breaches (ADR-0027). A named "Cash" bucket would let a large cash balance breach `sector_max`, but cash is judged by the `cash` sleeve and the cash buckets (decision 8).
 - When decision 9 applies, no share or coverage share is shown. The gap lists and counts still are.
+- (cap-023-arch) Decision 15 fixes how these figures and their breaches appear in `compute`'s `data`.
 - This is an Architect default. BA/PM may change it with CAP-023.
 
 **11. Cash buckets and the unlabelled-excess breach (cap-022-arch; SA-Q70, SA-Q71).** Let C be the valued cash total: the sum of the valued cash rows, in the base currency. A fund in the `cash` sleeve is not in C (decision 8). Let F = `cash.floor` × V, the reserve the policy asks for.
@@ -146,6 +154,7 @@ The owner decided on 2026-11-27:
   - Every list is sorted by its key fields, in order, with `byCodeUnit` (ADR-0002 rule 3). Sleeves are sorted by id, not kept in policy order.
   - Every success has the same key set. A weight-based key (decision 9) is `null` under `WEIGHTS_UNAVAILABLE`, never absent. A list with no entry is `[]`.
   - Later tickets add keys, as CAP-023 adds `concentration` in the same list form. Renaming or reshaping a key below needs an amendment here.
+  - (cap-023-arch) CAP-023 adds `concentration` and `exposure_gaps`, adds three fields to `limits` and two fields to every `breaches` entry (decision 15).
 - **The keys on exit 0.**
 
   | Key | Value | Under `WEIGHTS_UNAVAILABLE` |
@@ -157,9 +166,11 @@ The owner decided on 2026-11-27:
   | `coverage` | `{valued, holdings, share_pct}`: N, M and `formatWeight(N / M)`. `share_pct` is `null` when M = 0. | as is |
   | `unvalued` | `{positions, cash}`. Each entry is the stored row as it is, plus `reason` (`PRICE_NEVER`, `FX_NEVER` or `FIGURE_OUT_OF_RANGE`). Position entries are `{account, instrument, quantity, cost_basis, currency, reason}`, sorted by (account, instrument). Cash entries are `{account, currency, amount, reason}`, sorted by (account, currency). | as is |
   | `no_sleeve` | the ids of the held instruments that have at least one valued row and no policy sleeve: no `sleeve` in the master, no master entry, or a sleeve the policy lacks. Sorted. | as is |
-  | `limits` | `{drift_abs_pp, drift_rel_pct, position_max_at_market_pct}`: `formatWeight` of `abs_pp / 100`, `rel_pct / 100` and `position_max_at_market`. A limit whose side is 1e9 or more is `null`, because no value can exceed it (ADR-0002 rule 5, gf-arch85). | as is |
+  | `limits` | `{drift_abs_pp, drift_rel_pct, position_max_at_market_pct}`: `formatWeight` of `abs_pp / 100`, `rel_pct / 100` and `position_max_at_market`. A limit whose side is 1e9 or more is `null`, because no value can exceed it (ADR-0002 rule 5, gf-arch85). (cap-023-arch) Plus `sector_max_pct`, `country_max_pct` and `non_base_currency_max_pct` (decision 15). | as is |
   | `weights` | `{positions, sleeves, cash_no_sleeve}`, below | `null` |
   | `cash_buckets` | `{cash, permanent, excess, shortfall}`: the decision 11 amounts, where `cash` is C | `null` |
+  | (cap-023-arch) `concentration` | `{sector, country, currency, non_base_pct}` (decision 15) | `null` |
+  | (cap-023-arch) `exposure_gaps` | `{sector, country, currency}`, each a sorted list of instrument ids (decision 15) | as is |
   | `breaches` | the list below | `[]` |
 
 - **`weights.positions`.** One entry per position as BA/PM defines it in SA-Q69, valued rows only.
@@ -172,6 +183,7 @@ The owner decided on 2026-11-27:
   - `type` is `drift_abs`, `drift_rel`, `cap_at_market` or `cash_excess`.
   - A drift breach names its `sleeve`. A cap breach names its `instrument`, and also its `account` if SA-Q69 makes a position a row. A `cash_excess` breach names nothing.
   - Entries are sorted by `type` in the order just listed, then by the subject fields.
+  - (cap-023-arch) Each entry is now `{type, sleeve, account, instrument, sector, country}`, and `type` gains `sector_max`, `country_max` and `non_base_currency_max`, sorted after `cash_excess` in that order. CAP-022's four types carry `sector: null` and `country: null` (decision 15).
 - **Warnings.** The book gate's `OUT_OF_BAND_PENDING` warnings come first (`src/cli/main.ts`), then `EXCESS_LABELS_UNAVAILABLE`, then `WEIGHTS_UNAVAILABLE`.
 - **On exit 2,** `data` holds no figure. It is `{}`, or only what the failing read already returns, such as `data.missing` on a head's `FILE_MISSING` (ADR-0026).
 - **Text mode.** One line per figure, each starting with fixed text, in `data` order. The Tech Lead plan names the lines, and the fixed texts for a `null` limit and a `null` relative drift. No figure is ever written in exponent form. Sleeve ids and account ids are owner text, so a line with more than one field writes them in the quoted form (ADR-0007, gf-arch51).
@@ -204,6 +216,42 @@ The owner decided on 2026-11-27:
 - **NFR-15.** The files are parsed one after the other, and each parse is dropped before the next. Only the latest close per held instrument and the latest rate per pair whose `quote` is `base_currency` are kept. So what is kept does not grow with the number of dates.
 - **Cost.** Every date on or before the as-of is read on every `compute`. The wall time on a book with years of dates is `UNKNOWN - verify`. No NFR sets a time target (`perf_p95_ms` is `n/a`). The Tech Lead measures one realistic shape and records it, never asserted. An index or a cache is a later change, and it must keep the selection and the exit codes stated here.
 
+**15. Concentration in `data`, and its breaches (cap-023-arch; A-023-2).** CAP-023 builds decision 10 into `compute`. Decision 10 keeps what the figures mean. This decision fixes the keys, the limits and the breach entries. The decision 12 rules for every key still hold.
+
+- **(a) Breach types and the subject fields.**
+  - Three new types, each named after the policy limit it tests: `sector_max`, `country_max` and `non_base_currency_max`.
+  - They sort after `cash_excess`, in that order. The full order is `drift_abs`, `drift_rel`, `cap_at_market`, `cash_excess`, `sector_max`, `country_max`, `non_base_currency_max`. CAP-022's entries keep their order among themselves.
+  - Every entry gains two fields, `sector` and `country`, and is now `{type, sleeve, account, instrument, sector, country}`. A `sector_max` breach names its sector in `sector`. A `country_max` breach names its country in `country`. A `non_base_currency_max` breach names nothing, like `cash_excess`, because it is one breach for the book on the summed share (decision 10). Fields that do not apply are `null`, on CAP-022's four types too.
+  - One `sector_max` entry per sector name whose share, through `toBasisPoints`, is strictly greater than `sector_max` through `toBasisPoints` (ADR-0002 rule 5). `country_max` is the same per country name. At most one `non_base_currency_max` entry. The "Cash (no sector)" and "Cash (no country)" lines and the per-currency shares are never tested (decision 10).
+  - Within a type, entries sort by their one subject field with `byCodeUnit`: `sleeve`, `instrument`, `sector` or `country`.
+  - Text mode: `breach: sector_max, sector: "<name>"`, `breach: country_max, country: "<name>"` and `breach: non_base_currency_max`. A sector or country name is owner text from the master, so it is written in the quoted form, as a sleeve id is (ADR-0007, gf-arch51). CAP-022's breach lines keep their bytes.
+  - **Why a field per subject kind.** Decision 12 already names each subject by its kind (`sleeve`, `account`, `instrument`), so the field name tells the reader what the subject is, without reading `type`. One generic `name` field would sit beside the master's own `name` field, the instrument's display name. An agent that looks it up as an instrument name would make a silent mistake.
+
+- **(b) The three limits go in `limits`.** `limits` gains `sector_max_pct`, `country_max_pct` and `non_base_currency_max_pct`: `formatWeight` of `limits.sector_max`, `limits.country_max` and `limits.non_base_currency_max`, through the same 1e9 rule as the other limits. Policy schema 1 reads each as a number from 0 to 1 (`src/core/policy/schema.ts`), so none of them is `null` under that schema. The rule stays one rule. `limits` stays as is under `WEIGHTS_UNAVAILABLE`.
+  - Text mode: CAP-022's `limits:` line keeps its bytes. The three limits get one new line right after it, and the Tech Lead plan names its fixed text.
+  - **Why.** Every limit that `compute` judges is in one key, shown even when nothing is judged, and each breach type maps to one `limits` field. Inside `concentration` the limits would be `null` under `WEIGHTS_UNAVAILABLE`, or that key would need a null rule of its own.
+
+- **(c) Two keys: `concentration`, weight-based, and `exposure_gaps`, as is.**
+  - **`exposure_gaps`** is `{sector, country, currency}`. Each is the list of instrument ids that are gaps in that dimension (decision 10), sorted with `byCodeUnit`, `[]` when there is none. The gap count is the length of the list. There is no separate count field, as with `no_sleeve`. It stays as is under `WEIGHTS_UNAVAILABLE`.
+  - **`concentration`** is `{sector, country, currency, non_base_pct}`. It is `null` as a whole under `WEIGHTS_UNAVAILABLE`, and no concentration breach is raised then (decision 9).
+    - `sector` and `country` are each `{names, cash, coverage_pct}`.
+    - `currency` is `{names, coverage_pct}`. It has no cash field, because a cash row counts under its own currency (decision 10).
+    - `names` holds one entry per name, `{name, value, share_pct}`, sorted by `name` with `byCodeUnit`. It is `[]` when no name is in scope.
+    - `cash` is `{value, share_pct}`: C (decision 11) through `formatAmount`, and C / V through `formatWeight`. It is there also when no cash is valued (`"0.00"`), as `cash_no_sleeve` is. It is its own field, never an entry of `names`.
+    - `coverage_pct` is `formatWeight((V − G) / V)`, where G is the value of the gap instruments' valued rows (decision 10).
+    - `non_base_pct` is `formatWeight` of the non-base sum of decision 10.
+  - **Which names are listed.** A name is listed when it is in that dimension's map of at least one held instrument with at least one valued row. For currency, a name is also listed when it is the `currency` of a valued cash row. A name whose share is 0 is listed, for example `energy: 0` in a map. Names are compared code unit by code unit, and nothing is normalised (case, spaces, Unicode form), so `Technology` and `technology` are two names. The names are data keys, held so that no name reaches an inherited member (ADR-0002 rule 3, gf-arch16).
+  - **The figures.** An instrument's value is the sum of its valued rows in the base currency, the `weights.positions` value. A name's value is the sum, over the instruments whose map holds the name, of the instrument's value times the map's share for that name. For currency it also includes the value of the valued cash rows in that currency. `share_pct` is `formatWeight(name value / V)`: one division per name, as for a sleeve weight. The summation order is the Tech Lead plan's (decision 10), and the golden files pin it. The non-base share is the sum of the unrounded per-currency shares (decision 10), not a sum of values divided once.
+  - **Range.** Each value here is a sum of valued rows, each below 1e13 in magnitude, times shares from 0 to 1. A position version holds fewer than 1e6 rows (ADR-0002 rule 5, "Sums need no check"). So every name value is below 1e19 in magnitude, under the formatter limit of 1e21, and needs no check. Every share, cash line, coverage share and the non-base share is in the decision 9 domain check.
+  - **Why two keys.** Decision 12 keeps one rule: a weight-based key is `null` as a whole under `WEIGHTS_UNAVAILABLE`. The gap lists sit beside it, as `no_sleeve` sits beside `weights`. One mixed key would need a list of which of its fields go `null`, and every reader would have to learn it.
+  - **Why a `value` on each name.** Every other weight-based entry carries its amount beside its share (`weights.positions`, `weights.sleeves`, `cash_no_sleeve`). It also fixes the share as one division of a summed value by V, so two builders cannot round it differently.
+
+- **(d) Confirmed: a coverage share below 0% is shown as computed.** In a book with V above 0 and a net overdraft, decision 10's formula can give coverage below 0%. With V 1000.00, an unmapped instrument worth 5000.00 and cash −4000.00, sector coverage is `"-400.00"` with 1 gap. In the same kind of book a sector share can be above 100% and a currency share below 0%. Each is shown as computed, as a weight above 100% is. Decision 9 stops only a figure outside the domain. Coverage is never above 100%: a close, a rate and a quantity are each above 0 (`src/core/prices/file.ts`, ADR-0026), so G is 0 or more.
+
+- **Text mode.** One line per figure, in `data` order, each starting with fixed text. The Tech Lead plan names the lines. Each dimension's coverage line shows its gap count beside it (decision 10). Under `WEIGHTS_UNAVAILABLE` the concentration lines are one fixed line, and the gap counts and gap lines are still written. A name is owner text, so it is written in the quoted form.
+- **Not an owner item.** Every figure is derived on each read. Nothing a writer accepts is refused, and no stored file changes.
+- This is an Architect default. BA/PM may change it with CAP-023.
+
 ## Alternatives
 
 - **Refuse `compute` while any holding is unvalued.** Rejected by the owner (SA-Q7). One missing price would block every status pack.
@@ -235,6 +283,16 @@ The owner decided on 2026-11-27:
 - (cap-022-arch) **Leave the weight-based keys out under `WEIGHTS_UNAVAILABLE`.** Rejected. A reader would need two shapes for one command. `positions diff` keeps one key set too (ADR-0007, gf-arch22).
 - (cap-022-arch) **Hash ages and stale flags in the selection.** Rejected. They are not read from the price files. The as-of and the `policy=` ref already fix them.
 - (cap-022-arch) **List each held instrument with no close in the selection, as `null`.** Rejected. It repeats what the `positions=` ref gives, and it changes nothing about which edits move the id.
+- (cap-023-arch) **One generic `name` field on every breach entry** (BA/PM's suggested default). Rejected. It reads like the master's `name` field, and the field no longer says what kind of subject it holds. Its gain, one field instead of two, is small.
+- (cap-023-arch) **Put the sector or country in the `instrument` field.** Rejected. No reshape, but a reader would look a sector up as an instrument id.
+- (cap-023-arch) **A separate breach list inside `concentration`.** Rejected. No CAP-022 entry would change, but a reader who asks "is anything in breach?" would have to read two lists, and decision 12's one sort rule would split in two.
+- (cap-023-arch) **Different key sets per breach type.** Rejected. One list would hold two shapes.
+- (cap-023-arch) **The three limits inside `concentration`.** Rejected. They would be `null` under `WEIGHTS_UNAVAILABLE`, or the key would need its own null rule, and the limits would sit in two places.
+- (cap-023-arch) **One mixed `concentration` key whose shares are `null` and whose gap lists stay** (BA/PM's suggested default). Rejected. Decision 12's "a weight-based key is `null` as a whole" would gain an exception that every reader must learn. Its gain, one key per dimension, is small.
+- (cap-023-arch) **A `gap_count` field beside each gap list.** Rejected. It repeats the list's length, two fields could disagree, and `no_sleeve` has none. Text mode still prints the count.
+- (cap-023-arch) **Names with a share and no `value`.** Not chosen. It would leave open whether a share is one division of a summed value or a sum of per-instrument shares, which round differently, and it breaks the amount-beside-share pattern of `weights`.
+- (cap-023-arch) **Leave out names whose share is 0.** Rejected. It hides owner-confirmed data, and it would need a rule for which 0 counts (exact or after rounding).
+- (cap-023-arch) **Fold names by case or Unicode form.** Rejected. That guesses that two owner names mean one thing. The owner fixes the master.
 
 ## Consequences
 
@@ -276,6 +334,20 @@ The owner decided on 2026-11-27:
 - (cap-022-arch) The `EXCESS_LABELS_UNAVAILABLE` message change edits one existing test (`test/core/policy/check.test.ts`), a declared existing-test edit that the owner signs off by name before merge. `docs/commands.md` gains the `compute` section with the decision 12 `data`.
 - (cap-022-arch) CAP-023 adds `concentration` to `data` in the decision 12 list form. CAP-027, CAP-028, CAP-030 and CAP-031 call the one selection builder of decision 13. BA/PM aligns those tickets; this ADR edits none.
 - (cap-022-arch) NFRs: NFR-01 (the selection's canonical JSON and the list orders), NFR-10 (the folder fault and the fail-closed read) and NFR-15 (one parse at a time, bounded state). Each stays with the Tech Lead, its owner of record. No new NFR.
+- (cap-023-arch) CAP-023 builds decision 15. BA/PM words criteria 3, 5, 13, 14 and 15 on it, and this ADR edits no ticket. Under `WEIGHTS_UNAVAILABLE` a criterion reads `concentration: null` and the lists in `exposure_gaps`. Cases needed, beyond the decision 10 list:
+  - a `sector_max` breach entry `{type: "sector_max", sleeve: null, account: null, instrument: null, sector: "technology", country: null}`, and the full breach order across all seven types in one book;
+  - the overdraft book of decision 15 (d): sector `coverage_pct` `"-400.00"` with 1 gap;
+  - a map holding a name at share 0, listed at `"0.00"`; `Technology` and `technology` as two entries;
+  - the same `data` key set with and without `WEIGHTS_UNAVAILABLE`, with `concentration` `null` and `exposure_gaps` filled in the second.
+- (cap-023-arch) Existing-test edits, read at main e2e64537. CAP-023 declares them in its Tech Lead plan, and the owner signs them off by name before merge, as for CAP-022:
+  - the three golden files `test/fixtures/compute/{example,cash-sleeve,no-cash-sleeve}.golden.json`: the two new keys, the three new `limits` fields, and `sector` and `country` on every breach entry; and `example.golden.txt`, which gains the new lines while its existing lines keep their bytes;
+  - `test/cli/compute.test.ts`: the `KEYS` list (two more keys), the `cash_excess` entry (near line 227) and the `data.limits` pin (near line 496);
+  - `test/cli/compute-golden.test.ts`: the four breach pins (near lines 100, 161, 182 and 194);
+  - `test/core/compute/figures.test.ts`: the two breach pins (near lines 355 and 374) and the `limits` pin (near line 582).
+
+  The text-mode `limits:` pin (near line 509 of `test/cli/compute.test.ts`) and the CAP-022 breach lines keep their bytes. `docs/commands.md` gains the new keys, fields and breach types in its `compute` section.
+- (cap-023-arch) CAP-030's `concentration` block shows the same figures. It is not built, so nothing changes there now.
+- (cap-023-arch) NFRs: NFR-01 (sorted lists, the fixed summation order, golden files) and NFR-15 (exposure maps kept for held instruments only, CAP-023 criterion 7). Each stays with the Tech Lead, its owner of record. No new NFR.
 
 ## Rollback
 
@@ -284,3 +356,5 @@ Before M7: change the rules, regenerate the golden files, and supersede this ADR
 (gf-arch85) Decisions 9 and 10 and the reason `FIGURE_OUT_OF_RANGE` are derived on every read and stored nowhere. To change them, amend here, change CAP-022 and CAP-023, and regenerate the golden files. No book data moves. Rendered blocks in stored artifacts give `BLOCK_STALE` as a warning on a later `verify` (ADR-0003).
 
 (cap-022-arch) Decisions 11, 12 and 14 are derived on every read and stored nowhere. To change them, amend here, change CAP-022, and regenerate the golden files. Reverting the warning message is one string and the one test. Decision 13 is the costly one: the `prices=` id is stored in rendered blocks and run manifests, so a change to the selection form moves every id, and every stored artifact then gives a `BLOCK_STALE` warning on a later `verify` (ADR-0010). Change it before the owner stores the first status pack, or accept those warnings. No book data moves either way.
+
+(cap-023-arch) Decision 15 is derived on every read and stored nowhere. To change it, amend here, change CAP-023 and the tests above, and regenerate the golden files. No book data moves. It is a two-way decision.
