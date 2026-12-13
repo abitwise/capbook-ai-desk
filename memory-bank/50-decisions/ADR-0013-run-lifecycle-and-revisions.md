@@ -21,6 +21,8 @@ Amended 2026-11-27 (subtask gf-arch6) by ADR-0023.
 
 Pointer (Architect/Design, subtask cap-024-arch, 2026-12-13). An id that names no run (absent manifest, or not in the run id form) is `RUN_NOT_FOUND`, not `RUN_NOT_OPEN`, on `run finish`, `run status` and `--run` (ADR-0030 decision 5). `RUN_NOT_OPEN` keeps its meaning for a run that exists and is not open. The text below is not edited.
 
+Pointer (Architect/Design, subtask cap025-026-arch, 2026-12-13). ADR-0030 decisions 10 to 14 fix what this ADR leaves open for CAP-025. Decision 10: the shape of `outcome_reasons` (`{artifact, verdict, reasons}`, `[]` unless `failed`) and `reason` (`null` unless abandoned with `--reason`); both always written, and read as `[]` and `null` when absent. Decision 11: the stored artifact's content hash is recorded on its `artifacts[]` entry, so `run finish` reads no file, and `run status` uses both halves of ADR-0021 decision 6. Decision 12: `RUN_OPEN` reads the latest run's manifest only; its error shape. Decision 13: `run abandon` on a run that is not open is `RUN_NOT_OPEN`. Decision 14: `--reason` is 1 to 4096 bytes of well-formed text, else `FLAG_VALUE_INVALID`. The text below is not edited.
+
 ## Context
 
 A run's manifest records one as-of, the pack ids, the artifacts and the verdicts (§9.5, ADR-0006). Agents crash, and harness sessions end mid-run, so a run can be left `open` (SA-Q19). A second `run start` while one is open would interleave writes from two runs.

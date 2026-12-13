@@ -7,3 +7,5 @@
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-13T23:12:50Z | decision | orchestrator | high |  | Routing backlog-ba-025-026 -> grugops-ba-pm. |
 | 2026-12-13T23:20:21.097Z | decision | ba-pm | high |  | CAP-025: re-checked against main after CAP-024 landed (633230d0). Stays in Backlog. It no longer meets the Definition of Ready (open design blockers; acceptance shapes not yet measurable), and "held only by Ready WIP" is stale. Size S -> M (UNKNOWN - verify; may reach L on D-25-2 or D-25-5), P1. Routing 5a0a3623. |
+| 2026-12-13T23:24:00Z | decision | orchestrator | high |  | Routing cap025-026-arch -> grugops-architect-design. Rule on the design questions BA/PM raised: |
+| 2026-12-13T23:33:17.008Z | decision | architect-design | high |  | Architect/Design rulings for CAP-025 D-25-1 to D-25-6 (BA/PM note dada3e5e; routing 0368ac79). These are recorded as new decisions 10 to 14 in ADR-0030, marked "(cap025-026-arch)", with pointer lines in the Status of ADR-0006, ADR-0013, ADR-0021 and ADR-0026. No accepted text was edited. No owner item. No new error code (`RUN_OPEN` is ADR-0013's and CAP-025 registers it). |

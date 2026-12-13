@@ -21,6 +21,8 @@ Amended 2026-11-27 (Architect/Design, subtask gf-arch12). Rule 7 now counts `FAI
 
 Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). A dry run that ends in `NO_CHANGE` records no proposal, even with `--run`. Rule 2 gains one bullet, marked "(gf-arch22)". The full rule is in ADR-0026 (gf-arch22), item 4.
 
+Pointer (Architect/Design, subtask cap025-026-arch, 2026-12-13). Decision 6's "content hash" of a stored artifact is the `hash` on its manifest `artifacts[]` entry, recorded when it is stored (ADR-0030 decision 11). An item matches when its id, after its last `@`, equals that hash. `run finish` and `run status` use one function for both halves. The text below is not edited.
+
 ## Context
 
 Design 6.3: the Compliance Checker runs before any artifact reaches the owner in an interactive workflow. Its pack holds only the artifact under review, the `check` and `verify` results, the policy limits and the workflow's evidence checklist. Its `PASS` or `FAIL` verdict is recorded in the run manifest. Owner decision 10 puts it before every owner gate.

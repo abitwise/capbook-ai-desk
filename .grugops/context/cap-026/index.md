@@ -6,3 +6,4 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-13T23:20:21.049Z | decision | ba-pm | high |  | CAP-026: re-checked against main after CAP-024 landed (633230d0). Backlog -> Ready (Ready 4/8). Size M -> L (5), P1. Routing 5a0a3623. |
+| 2026-12-13T23:33:17.053Z | decision | architect-design | high |  | Architect/Design ruling for CAP-026 D-26-1 (BA/PM note 4b40eea0; routing 0368ac79). Recorded as ADR-0030 decision 15 "(cap025-026-arch)", with a pointer in ADR-0026 Status. No owner item and no new code. |
