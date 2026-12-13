@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by BA/PM
+_Updated: 2026-12-13 by Tech Lead
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -111,7 +111,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-018] Import sources, saved mappings and the map flag  (owner: BA/PM, since: 2026-11-27)
 - [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
 - [CAP-020] positions add for a change described in conversation  (owner: BA/PM, since: 2026-11-27)
-- [CAP-023] compute concentration and coverage gaps  (owner: BA/PM, since: 2026-11-27)
 - [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-11-27)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: BA/PM, since: 2026-11-27)
 - [CAP-027] Pack builders for Portfolio Analyst and Compliance Checker  (owner: BA/PM, since: 2026-11-27)
@@ -154,15 +153,16 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready (WIP 4/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
-- [CAP-024] Run manifests with run start, finish and status  (owner: BA/PM, since: 2026-12-13)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-039] Adapter generator core and Claude Code adapter  (owner: BA/PM, since: 2026-12-13)
+- [CAP-023] compute concentration and coverage gaps  (owner: BA/PM, since: 2026-12-13)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 0/2)
 
-## Ready for Dev (WIP 1/6)
+## Ready for Dev (WIP 2/6)
+- [CAP-024] Run manifests with run start, finish and status  (owner: Orch, since: 2026-12-13)
 - [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 
 ## In Development (WIP 0/3)

@@ -13,4 +13,8 @@
 | 2026-12-13T10:21:11.157Z | observation | architect-design | high |  | # Architect/Design: facts the CAP-024 design rests on, read at local main f6997073 (2026-12-13) |
 | 2026-12-13T10:26:09.515Z | decision | ba-pm | high |  | # BA/PM: CAP-024 ADR-0030 fold and Definition of Ready re-check: READY, Backlog to Ready |
 | 2026-12-13T10:26:09.564Z | observation | ba-pm | high |  | # BA/PM: step 2a refuses before ADR-0030's group 5 faults on a real folder or a hand edit (read at 9cfb405f, not run) |
+| 2026-12-13T10:37:01.046Z | observation | tech-lead | high |  | # Tech Lead: CAP-024 base facts at local main 856c0b9e (read, not run) |
+| 2026-12-13T10:37:05.907Z | decision | tech-lead | high |  | # Tech Lead: CAP-024 scored and planned: senior, sum 10, L, one PR; Ready to Ready for Dev (task cap-024-tl) |
+| 2026-12-13T10:37:58.446Z | observation | tech-lead | high |  | # Tech Lead: CAP-024 plan addendum: base drift and merge order |
 | 2026-12-13T11:20:00Z | decision | orchestrator | high |  | # Orchestrator: route the ADR-0030 fold for CAP-024 to BA/PM (task cap-024-ba2); owner item M1 relayed to the owner |
+| 2026-12-13T11:35:00Z | decision | orchestrator | high |  | # Orchestrator: route CAP-024 (Ready, P1, L) to the Tech Lead for scoring and the dev plan (task cap-024-tl) |
