@@ -25,3 +25,5 @@
 | 2026-12-13T18:26:31.643Z | decision | qe-e2e | high |  | # QE/E2E cap068-qe2: W-2 delta PASS at 15dee2ac; CAP-068 stays In UAT (owner-accepted) |
 | 2026-12-13T18:30:00Z | decision | orchestrator | high |  | # Orchestrator: owner accepts CAP-068 with W-2 changed; route the docs edit (cap068-dev2), then a QE delta (cap068-qe2) |
 | 2026-12-13T18:35:00Z | decision | orchestrator | high |  | # Orchestrator: route the W-2 QE delta (task cap068-qe2) |
+| 2026-12-13T20:00:00Z | decision | orchestrator | high |  | Routing cap068-ba-followup -> grugops-ba-pm. |
+| 2026-12-13T20:02:51.561Z | decision | ba-pm | high |  | # BA/PM cap068-ba-followup: QE follow-up 037456fa placed as new ticket CAP-141 (Backlog, not started, not scored) |

@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-13 by QE/E2E
+_Updated: 2026-12-13 by BA/PM
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -141,6 +141,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-092] init into an empty target that cannot be written names the fault, not .git (CAP-091 follow-up)  (owner: BA/PM, since: 2026-11-30)
 - [CAP-110] Harness spike on Antigravity CLI: 7 checks, clean profile, ancestor .agents/ and GEMINI.md, comment stripping  (owner: BA/PM, since: 2026-11-30)
 - [CAP-117] P4c: comment-line parse-work weight (part i, design first) and swallowed-throw fail-closed check (S1)  (owner: BA/PM, since: 2026-12-01)
+- [CAP-141] FILE_MISSING and step 2a hints stop saying git can always restore a file (CAP-068 follow-up, design first)  (owner: BA/PM, since: 2026-12-13)
 
 ## Ready (WIP 8/8)
 - [CAP-060] Writer and init recovery hardening  (owner: BA/PM, since: 2026-12-13)
