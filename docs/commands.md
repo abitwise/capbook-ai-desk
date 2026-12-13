@@ -2,6 +2,8 @@
 
 The record of capdesk's commands, flags, output, exit codes and error codes (ADR-0007). Each command ticket adds its command section, its flags and its codes here. `test/core/codes.test.ts` fails when the `## Codes` table and the code registry `src/core/codes.ts` differ.
 
+What capdesk sends to your model provider, what it keeps for good and what removing data costs: [Privacy](privacy.md).
+
 ## Global flags
 
 | Flag                                | Default               | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
