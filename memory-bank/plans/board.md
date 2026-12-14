@@ -144,8 +144,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-156] CAP-150 P4: parse-work-write, parse-work-write-p4b and instruments-heap on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-157] CAP-150 P5: positions-import-heap books on the cache, if the owner answers OI-2 yes  (owner: BA/PM, since: 2026-12-14)
 
-## Ready (WIP 8/8)
-- [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Tech Lead, since: 2026-12-14)
+## Ready (WIP 7/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
@@ -166,7 +165,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-144] Light calls at 50%+ of the 5000 ms default on hosted macOS get a timeout (CAP-143 as E-6)  (owner: Orch, since: 2026-12-14)
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Orch, since: 2026-12-14)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
+- [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Engineer, since: 2026-12-14)
 - [CAP-154] CAP-150 tiers: per-ticket gate T1 at most 1200 s on one core, batch full run T2, selector and trigger guard  (owner: Engineer, since: 2026-12-14)
 
 ## In Review (WIP 0/3)
