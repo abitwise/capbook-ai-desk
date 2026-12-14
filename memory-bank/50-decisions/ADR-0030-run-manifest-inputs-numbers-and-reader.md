@@ -32,6 +32,8 @@ Amended 2026-12-13 (Architect/Design, subtask cap025-026-arch, contexts `cap-025
 
 Amends ADR-0006 ("Run manifest"), ADR-0013 (`RUN_NOT_OPEN` for an id that names no run), ADR-0017 decisions 13 and 14 (the run manifest as a caller of the selection read) and ADR-0026 (one new code and the `run start` group 5 order). Each gains one pointer line in its Status, and its own text is not edited. "Within the rules": nothing here refuses an input a shipped command accepts, because no `run` command is on main at f6997073.
 
+Pointer (Architect/Design, subtask arch-030-031, 2026-12-14). `verify` (CAP-031) is a decision 6 reader. It reads the manifest of its front matter `run` once, through `readManifest`, after step 1's key checks. It reads decision 11's `hash` to tell a stored artifact from a draft (ADR-0033 decisions 3 and 5). If neither CAP-025 nor CAP-033 has added `hash` when CAP-031 builds, CAP-031 adds it under decision 11's rule. The text below is not edited.
+
 ## Context
 
 - ADR-0006 lists the manifest field `prices`. ADR-0017 decision 13 says the field is built by the one selection builder. CAP-022 shipped that builder as `buildSelection` (`src/core/prices/selection.ts`). Its inputs are `base` (the policy's `base_currency`), `held` and `cashCurrencies` (from the position version), and the latest closes and rates on or before the as-of (`listPriceDates` and `readLatestPrices`, `src/core/prices/file.ts`).

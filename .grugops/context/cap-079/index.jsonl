@@ -1,1 +1,2 @@
 {"id":"20261213T235835Z-ba-pm-decision-0e560940","kind":"decision","by":"ba-pm","at":"2026-12-13T23:58:35.815Z","verified_by":"","confidence":"high","refs":["CAP-079","EPIC-001","FEAT-001","ADR-0007","NFR-14","NFR-10","backlog-ba-hardening"],"supersedes":null}
+{"id":"20261214T001407Z-architect-design-decision-a9563a11","kind":"decision","by":"architect-design","at":"2026-12-14T00:14:07.113Z","verified_by":"","confidence":"high","refs":["CAP-079","ADR-0007","ADR-0011","ADR-0026","CAP-087","D-79-1","arch-030-031","6b83d9ae","0e560940","406bf5c0"],"supersedes":null}

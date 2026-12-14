@@ -8,6 +8,8 @@ Amended by ADR-0017 (2026-11-27, subtask gf-arch3, owner decisions 11 and 14): t
 
 Amended 2026-11-27 (Architect/Design, subtask gf-arch8), answering System Analyst SA-Q39 (context `gf-analysis4`). The `inbox` row's refs are now final: `policy`, `positions`, `prices`, `unknowns`. No `instruments=` ref, because the valued/unvalued classification reads a close's own currency, not the master's (ADR-0017 decision 2, gf-arch8). No `doctor=` ref, because BA/PM's M0 inbox has two sources, open unknowns and unvalued holdings (context `gf-plan3`, CAP-046). The `stale` row keeps its refs for the same reason. The edited cell is marked "(gf-arch8)".
 
+Pointer (Architect/Design, subtask arch-030-031, 2026-12-14). ADR-0033 decision 3 says which `verify` is "a later verify of a stored artifact": the CLI's, on a file whose bytes have the `hash` of an `artifacts[]` entry in the manifest of the run its front matter names. Decision 6 makes each moved derived ref of a block one problem, `field` the ref name, and has the book reads run once per as-of and set of stored refs. Owner item D-31-1 (ADR-0033 decision 4, proposed) would name the later warning `BLOCK_OUTDATED` in place of "a `BLOCK_STALE` *warning*". Until the owner answers, the text below stands. It is not edited.
+
 ## Context
 
 Design 8.1 says the status pack holds: what changed, weights against targets, breaches, cash buckets, concentration with coverage, the inbox, and stale data. ADR-0003 has block kinds only for weights, drift, cash-buckets, caps, concentration, coverage and unknowns. Any figure under "what changed", "inbox" or "stale data" would therefore be an unchecked prose number, which is the case anti-goal 1 forbids.

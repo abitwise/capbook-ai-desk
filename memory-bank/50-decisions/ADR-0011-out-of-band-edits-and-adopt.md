@@ -84,6 +84,8 @@ Amended 2026-12-13 (Architect/Design, subtask cap-086-arch2). Rules CAP-086 pre-
 - **P-2 confirmed.** When HEAD's blob has the ledgered hash but fails stage 3 or 4, the recorded entries count as not available. The path gets the fail-closed row: never `PRICE_CONFLICT`, never accepted. In this version the case cannot arise from a capdesk write (see the "Not available" list).
 - **Within the rules.** Option A refuses more and accepts nothing new. It reuses the finding doctor already gives, with its fixed code, message and hint (NFR-14). Nothing is shipped: `src/` has no prices class yet, and no existing test line moves. So this amendment needs no owner item. The owner still signs CAP-086 E-1..E-10.
 
+Pointer (Architect/Design, subtask arch-030-031, 2026-12-14). Owner item D-79-1, drafted in the arch-030-031 decision note (context `cap-079`), would give `CHAIN_BROKEN` a second fixed hint when the finding is the ledger read fault with errno `EACCES` or `EPERM`: `check that you can read the book's folders and .capdesk/ledger.jsonl, then run capdesk doctor again`. That changes gf-arch69's "one hint for every `CHAIN_BROKEN`", so it waits for the owner. The text below is not edited.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.

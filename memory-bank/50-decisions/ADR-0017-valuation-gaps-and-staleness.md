@@ -31,6 +31,8 @@ Amended 2026-12-13 (Architect/Design, subtask cap-023-arch). This answers design
 - A-023-2 (c): `data` gains two keys, `concentration` (weight-based, `null` under `WEIGHTS_UNAVAILABLE`) and `exposure_gaps` (as is).
 - A-023-2 (d): confirmed. A coverage share below 0% in an overdraft book is shown as computed.
 
+Pointer (Architect/Design, subtask arch-030-031, 2026-12-14). ADR-0033 decision 2 applies decision 9 to the CAP-030 blocks. Each of the five weight-based kinds exits 0 with one `WEIGHTS_UNAVAILABLE` and holds one fixed no-figure line. `concentration` also keeps its gap counts and gap ids, and no limit or breach line is shown. A block that shows a breach type also shows that type's limit from `limits`. `EXCESS_LABELS_UNAVAILABLE` goes with `cash-buckets` only. No figure is added. The text below is not edited.
+
 ## Context
 
 ADR-0006 selects, per held instrument, the latest close on or before the as-of, and FX on the same rule. It said "a missing price or rate is an unknown and a coverage gap" without saying how weights treat the gap. It also did not say which command writes that unknown, and `compute` and `render` are pure reads. ADR-0010 left the `stale` block without a judgement column until thresholds existed. The policy schema had `cash.excess_must_be_labelled` as a required field, but cash labels only arrive in M1, so every M0 status pack with excess cash would show an unlabelled-excess breach.
