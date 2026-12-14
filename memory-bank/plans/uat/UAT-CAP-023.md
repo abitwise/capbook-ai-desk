@@ -1262,5 +1262,5 @@ Your acceptance is not a merge. The Orchestrator takes CAP-023 to an integration
 - [ ] U15 (optional) 75 of 75 tests
 - [ ] Limitations L1 to L10 read, including R-023-1 (LOW, with its probe before merge), INFO-2 and CAP-128 G-3/G-4
 - [ ] Before-merge conditions understood (E-1..E-5 by name, the heap probe, gate twice, CAP-128 tree, drift, hosted CI)
-- [ ] Answer: accept / accept with notes / hold (scenario: ____). Date: ________
-- [ ] "CAP-023 E-1..E-5" signed on a separate line: ________
+- [x] Answer: accept (verbatim: "CAP-023: accept") by Olger Oeselg. Date: 2026-12-14. Shell: not stated. Recorded by the Orchestrator from chat.
+- [x] "CAP-023 E-1..E-5" signed on a separate line: verbatim `"CAP-023 E-1..E-5": accept - Olger` (2026-12-14). Probe R-023-1 ran without a 1536 MiB abort (note 192ba3c1); goes into batch 48 after batch 47 closes.

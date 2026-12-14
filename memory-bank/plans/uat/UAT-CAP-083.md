@@ -368,8 +368,8 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | (pending) |
-| Name | |
-| Date | |
-| Shell | |
-| Notes | |
+| Answer | accept (verbatim: "CAP-083, CAP-060: accept both - Olger") |
+| Name | Olger Oeselg |
+| Date | 2026-12-14 |
+| Shell | not stated |
+| Notes | Recorded by the Orchestrator from chat. Joins integration batch 47 (merged at 835f182e, before CAP-060). |
