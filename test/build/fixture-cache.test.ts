@@ -1,0 +1,1046 @@
+// CAP-153 (ADR-0035 section 1.7 items 1 to 3): the guard of the heavy-fixture
+// cache test/helpers/fixture-cache.ts. A light file. Every case runs on a
+// scratch root (a fake dist/, lockfile, node_modules/<dep>/package.json and
+// builder modules) and a fresh temp cache directory, with injected host facts,
+// never on a real cache directory. The build callback is an in-process fake
+// that follows the builder contract, so this file starts no Node child. Heap
+// flag names are built from parts with no `=`, so this file carries no cap.
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import path, { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as config from "../../vitest.config.js";
+import { HEAVY_TEST_FILES } from "../../vitest.config.js";
+import { tempDir } from "../helpers/book.js";
+import { mkfifo, socketAt } from "../helpers/doctor.js";
+import {
+  builderImports,
+  cachedFixtureWith,
+  fixtureKey,
+  KEY_INPUTS,
+  optionsFromEnv,
+  type CacheOptions,
+  type FixtureResult,
+  type FixtureSpec,
+  type Json,
+  type KeyInput,
+} from "../helpers/fixture-cache.js";
+
+// A pass-through node:fs that records the write calls while `fsTrace.on` is set
+// (case A1, probe PR-1: the helper's named imports see this module).
+const fsTrace = vi.hoisted(() => ({ on: false, calls: [] as string[][] }));
+vi.mock("node:fs", async (orig) => {
+  const fs = await orig<typeof import("node:fs")>();
+  const wrap =
+    <A extends unknown[], R>(name: string, f: (...a: A) => R) =>
+    (...a: A): R => {
+      if (fsTrace.on) fsTrace.calls.push([name, String(a[0]), String(a[1])]);
+      return f(...a);
+    };
+  return {
+    ...fs,
+    writeFileSync: wrap("writeFileSync", fs.writeFileSync),
+    copyFileSync: wrap("copyFileSync", fs.copyFileSync),
+    mkdirSync: wrap("mkdirSync", fs.mkdirSync),
+    renameSync: wrap("renameSync", fs.renameSync),
+  };
+});
+
+const repo = fileURLToPath(new URL("../../", import.meta.url));
+const BUILDER = "test/helpers/heavy-builders/b.mjs";
+const LINE =
+  /^fixture-cache b (hit|miss|corrupt|store-failed|off) [0-9a-f]{12}$/;
+
+interface Scratch {
+  root: string;
+  opts: CacheOptions;
+  spec: FixtureSpec;
+  logs: string[];
+  returned: number;
+}
+
+const scratches: Scratch[] = [];
+
+/** A scratch root, a fresh cache directory and fixed facts. */
+function scratch(over: Partial<CacheOptions> = {}): Scratch {
+  const root = tempDir();
+  const files: Record<string, string> = {
+    "dist/core/a.js": "export const a = 1;\n",
+    "dist/core/b.js": "export const b = 2;\n",
+    "package.json": JSON.stringify({ dependencies: { dep: "^1.0.0" } }),
+    "package-lock.json": JSON.stringify({ lockfileVersion: 3 }),
+    "node_modules/dep/package.json": JSON.stringify({ version: "1.0.0" }),
+    [BUILDER]:
+      'import { writeFileSync } from "node:fs";\n' +
+      'import { a } from "../../../dist/core/a.js";\n' +
+      'import { lib } from "./lib.mjs";\n' +
+      "writeFileSync(lib, String(a));\n",
+    "test/helpers/heavy-builders/lib.mjs": 'export const lib = "x";\n',
+    "test/helpers/heavy-builders/other.mjs": "export const other = 1;\n",
+  };
+  for (const [rel, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), text);
+  }
+  const logs: string[] = [];
+  const s: Scratch = {
+    root,
+    logs,
+    returned: 0,
+    spec: { builder: BUILDER, params: { rows: 3 } },
+    opts: {
+      root,
+      cacheDir: tempDir(),
+      off: false,
+      capBytes: 1 << 30,
+      entryMaxBytes: 1 << 30,
+      facts: {
+        format: 1,
+        node: { version: "v26.0.0", platform: "linux", arch: "x64" },
+        git: "git version 2.0.0",
+        env: { TZ: "UTC", LANG: null, LC_ALL: null, GIT_CONFIG_NOSYSTEM: "1" },
+      },
+      log: (line) => logs.push(line),
+      ...over,
+    },
+  };
+  scratches.push(s);
+  return s;
+}
+
+// Criterion 6: every call that returns logs exactly one line, in the section 1.4 form.
+afterEach(() => {
+  for (const s of scratches.splice(0)) {
+    expect(s.logs.length).toBe(s.returned);
+    for (const line of s.logs) expect(line).toMatch(LINE);
+  }
+});
+
+type Content = string | Buffer | ((out: string) => string);
+const FILES: Record<string, Content> = {
+  "a.txt": "alpha\n",
+  "sub/b.bin": Buffer.from([0, 1, 2, 255]),
+  "sub/deep/c.txt": "gamma",
+};
+
+interface FakeBuild {
+  (argv: readonly string[]): string;
+  calls: string[][];
+}
+
+/** A counting build callback: writes `files` (and an empty dir) under `out`, returns `result`. */
+function fakeBuild(
+  files: Record<string, Content> = FILES,
+  result: Json | ((out: string) => Json) = { rows: 3 },
+  also?: (out: string) => void,
+): FakeBuild {
+  const calls: string[][] = [];
+  const fn = (argv: readonly string[]): string => {
+    calls.push([...argv]);
+    const { out } = JSON.parse(argv[1] ?? "") as { out: string };
+    mkdirSync(join(out, "empty"));
+    for (const [rel, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(out, rel)), { recursive: true });
+      writeFileSync(
+        join(out, rel),
+        typeof content === "function" ? content(out) : content,
+      );
+    }
+    also?.(out);
+    return JSON.stringify(typeof result === "function" ? result(out) : result);
+  };
+  return Object.assign(fn, { calls });
+}
+
+function run(
+  s: Scratch,
+  build: FakeBuild,
+  dest: string = tempDir(),
+  opts: CacheOptions = s.opts,
+): FixtureResult {
+  const r = cachedFixtureWith(opts, s.spec, dest, build);
+  s.returned += 1;
+  return r;
+}
+
+/** sha256 per file and "dir" per directory, by relative path. */
+function treeOf(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const d of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    const abs = join(d.parentPath, d.name);
+    const rel = path.relative(dir, abs).split(path.sep).join("/");
+    out[rel] = d.isDirectory()
+      ? "dir"
+      : createHash("sha256").update(readFileSync(abs)).digest("hex");
+  }
+  return Object.fromEntries(Object.entries(out).sort());
+}
+
+function list(dir: string): string[] {
+  return existsSync(dir) ? readdirSync(dir).sort() : [];
+}
+
+const tag = (line: string | undefined): string =>
+  (line ?? "").split(" ")[3] ?? "";
+
+function keyOf(s: Scratch): string {
+  return fixtureKey(s.opts, s.spec).key;
+}
+
+function flipLastByte(file: string): void {
+  const bytes = readFileSync(file);
+  bytes[bytes.length - 1] = (bytes[bytes.length - 1] ?? 0) ^ 1;
+  writeFileSync(file, bytes);
+}
+
+type Mutator = readonly [label: string, apply: (s: Scratch) => void];
+
+// One change per key input, applied alone (criterion 1). Typed by KEY_INPUTS, so an
+// input with no entry fails the typecheck, and the test below fails at run time.
+const MUTATORS: Record<KeyInput, readonly Mutator[]> = {
+  format: [["format 1 to 2", (s) => (s.opts.facts.format = 2)]],
+  builder: [
+    ["a byte of the builder", (s) => flipLastByte(join(s.root, BUILDER))],
+    [
+      "a byte of an imported sibling",
+      (s) => flipLastByte(join(s.root, "test/helpers/heavy-builders/lib.mjs")),
+    ],
+  ],
+  dist: [
+    [
+      "a byte of a dist file",
+      (s) => flipLastByte(join(s.root, "dist/core/a.js")),
+    ],
+    [
+      "a dist file added",
+      (s) => writeFileSync(join(s.root, "dist/core/c.js"), "export {};\n"),
+    ],
+  ],
+  lock: [
+    ["a lockfile byte", (s) => flipLastByte(join(s.root, "package-lock.json"))],
+  ],
+  runtime: [
+    [
+      "an installed dependency version",
+      (s) =>
+        writeFileSync(
+          join(s.root, "node_modules/dep/package.json"),
+          JSON.stringify({ version: "1.0.1" }),
+        ),
+    ],
+  ],
+  node: [
+    ["node version", (s) => (s.opts.facts.node.version = "v26.0.1")],
+    ["platform", (s) => (s.opts.facts.node.platform = "darwin")],
+    ["arch", (s) => (s.opts.facts.node.arch = "arm64")],
+  ],
+  git: [["git version", (s) => (s.opts.facts.git = "git version 2.0.1")]],
+  env: [
+    ["an env value", (s) => (s.opts.facts.env.TZ = "Europe/Tallinn")],
+    ["a GIT_* variable set", (s) => (s.opts.facts.env.GIT_X = "1")],
+  ],
+  params: [
+    ["a param value", (s) => (s.spec = { ...s.spec, params: { rows: 4 } })],
+  ],
+};
+
+const MUTATOR_ROWS = KEY_INPUTS.flatMap((input) =>
+  MUTATORS[input].map(([label, apply]) => ({ input, label, apply })),
+);
+
+describe("the key (criterion 1)", () => {
+  it("K1: KEY_INPUTS are the nine inputs of ADR-0035 section 1.3, in order", () => {
+    expect(KEY_INPUTS).toEqual([
+      "format",
+      "builder",
+      "dist",
+      "lock",
+      "runtime",
+      "node",
+      "git",
+      "env",
+      "params",
+    ]);
+  });
+
+  it("K2: the mutator table has a non-empty entry for every key input", () => {
+    expect(Object.keys(MUTATORS).sort()).toEqual([...KEY_INPUTS].sort());
+    for (const input of KEY_INPUTS)
+      expect(MUTATORS[input].length).toBeGreaterThan(0);
+    expect(MUTATOR_ROWS).toHaveLength(14);
+  });
+
+  it.each(MUTATOR_ROWS)(
+    "K3: $input, $label alone: the next call misses and builds once",
+    ({ apply }) => {
+      const s = scratch();
+      const build = fakeBuild();
+      run(s, build);
+      expect(build.calls).toHaveLength(1);
+      expect(s.logs[0]).toMatch(/ miss /);
+      apply(s);
+      expect(run(s, build).hit).toBe(false);
+      expect(s.logs[1]).toMatch(/ miss /);
+      expect(build.calls).toHaveLength(2);
+      expect(tag(s.logs[1])).not.toBe(tag(s.logs[0]));
+    },
+  );
+
+  it("K4: equal inputs hit: no build, equal bytes and result", () => {
+    const s = scratch();
+    const build = fakeBuild();
+    const d1 = tempDir();
+    const first = run(s, build, d1);
+    const d2 = tempDir();
+    const second = run(s, build, d2);
+    expect(first.hit).toBe(false);
+    expect(second.hit).toBe(true);
+    expect(build.calls).toHaveLength(1);
+    expect(s.logs[1]).toBe(`fixture-cache b hit ${tag(s.logs[0])}`);
+    expect(treeOf(d2)).toEqual(treeOf(d1));
+    expect(treeOf(d2)).toHaveProperty("empty", "dir");
+    expect(second.result).toEqual(first.result);
+    expect(second.result).toEqual({ rows: 3 });
+  });
+
+  it("K5: two different destination directories hit (the output path is not a key input)", () => {
+    const s = scratch();
+    const build = fakeBuild();
+    const d1 = tempDir();
+    const d2 = join(tempDir(), "deeper", "dest");
+    mkdirSync(d2, { recursive: true });
+    run(s, build, d1);
+    expect(run(s, build, d2).hit).toBe(true);
+    expect(build.calls).toHaveLength(1);
+    expect(treeOf(d2)).toEqual(treeOf(d1));
+  });
+
+  it("K6: an unimported sibling and the order of param keys do not change the key", () => {
+    const s = scratch();
+    s.spec = { builder: BUILDER, params: { a: 1, b: [1, { y: 2, x: 1 }] } };
+    const build = fakeBuild();
+    run(s, build);
+    flipLastByte(join(s.root, "test/helpers/heavy-builders/other.mjs"));
+    s.spec = { builder: BUILDER, params: { b: [1, { x: 1, y: 2 }], a: 1 } };
+    expect(run(s, build).hit).toBe(true);
+    expect(build.calls).toHaveLength(1);
+  });
+
+  it.each([
+    ["a function", { f: () => 1 }],
+    ["undefined", { u: undefined }],
+    ["NaN", { n: Number.NaN }],
+    ["Infinity", { n: Number.POSITIVE_INFINITY }],
+    ["-Infinity", { n: Number.NEGATIVE_INFINITY }],
+    ["a nested NaN", { a: [Number.NaN] }],
+    ["a Date", { d: new Date(0) }],
+    ["a bigint", { b: 1n }],
+  ])(
+    "K7: a param that is not plain JSON (%s) throws before any build",
+    (_label, params) => {
+      const s = scratch();
+      s.spec = {
+        builder: BUILDER,
+        params: params as unknown as FixtureSpec["params"],
+      };
+      const build = fakeBuild();
+      expect(() => run(s, build)).toThrow(/fixture-cache: params/);
+      expect(build.calls).toHaveLength(0);
+      expect(list(join(s.opts.cacheDir, "entries"))).toEqual([]);
+    },
+  );
+
+  it.each([
+    [
+      "a builder outside heavy-builders/",
+      "test/helpers/x.mjs",
+      "",
+      /heavy-builders/,
+    ],
+    [
+      "import(",
+      "test/helpers/heavy-builders/d.mjs",
+      'await import("node:fs");\n',
+      /import\(/,
+    ],
+    [
+      "a package import",
+      "test/helpers/heavy-builders/d.mjs",
+      'import y from "yaml";\n',
+      /"yaml"/,
+    ],
+    [
+      "a parent import",
+      "test/helpers/heavy-builders/d.mjs",
+      'import x from "../x.mjs";\n',
+      /"\.\.\/x\.mjs"/,
+    ],
+    [
+      "a sibling with a bad import",
+      "test/helpers/heavy-builders/d.mjs",
+      'import "./e.mjs";\n',
+      /"zod"/,
+    ],
+  ])(
+    "K8: contract error, %s, throws before any build",
+    (_label, builder, source, message) => {
+      const s = scratch();
+      const dir = join(s.root, "test/helpers/heavy-builders");
+      writeFileSync(join(s.root, builder), source);
+      writeFileSync(join(dir, "e.mjs"), 'export { z } from "zod";\n');
+      s.spec = { builder, params: {} };
+      const build = fakeBuild();
+      expect(() => run(s, build)).toThrow(message);
+      expect(build.calls).toHaveLength(0);
+    },
+  );
+
+  it("K8: params.out and a non-empty dest throw before any build", () => {
+    const s = scratch();
+    const build = fakeBuild();
+    s.spec = { builder: BUILDER, params: { out: "/elsewhere" } };
+    expect(() => run(s, build)).toThrow(/params may not hold `out`/);
+    s.spec = { builder: BUILDER, params: { rows: 3 } };
+    const dest = tempDir();
+    writeFileSync(join(dest, "x"), "x");
+    expect(() => run(s, build, dest)).toThrow(/not an empty directory/);
+    expect(() => run(s, build, join(dest, "missing"))).toThrow(
+      /not an empty directory/,
+    );
+    expect(build.calls).toHaveLength(0);
+  });
+
+  it("K9: the build callback gets the builder path and one JSON argument", () => {
+    const s = scratch();
+    const build = fakeBuild();
+    const dest = tempDir();
+    run(s, build, dest);
+    expect(build.calls).toEqual([
+      [join(s.root, BUILDER), JSON.stringify({ out: dest, rows: 3 })],
+    ]);
+  });
+});
+
+function entryDir(s: Scratch): string {
+  return join(s.opts.cacheDir, "entries", keyOf(s));
+}
+
+function rewriteManifest(
+  entry: string,
+  edit: (m: Record<string, unknown>) => void,
+): void {
+  const file = join(entry, "manifest.json");
+  const m = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  edit(m);
+  writeFileSync(file, JSON.stringify(m));
+}
+
+describe("a corrupt entry is a miss (criterion 2)", () => {
+  it.each([
+    [
+      "a truncated file",
+      (e: string) => writeFileSync(join(e, "files/a.txt"), "al"),
+    ],
+    [
+      "one flipped byte",
+      (e: string) => flipLastByte(join(e, "files/sub/deep/c.txt")),
+    ],
+    ["a deleted manifest", (e: string) => rmSync(join(e, "manifest.json"))],
+    [
+      "a garbage manifest",
+      (e: string) => writeFileSync(join(e, "manifest.json"), "{not json"),
+    ],
+    [
+      "a manifest of another format",
+      (e: string) => rewriteManifest(e, (m) => (m.format = 2)),
+    ],
+    [
+      "a manifest with another key",
+      (e: string) => rewriteManifest(e, (m) => (m.key = "0".repeat(64))),
+    ],
+    [
+      "an extra file",
+      (e: string) => writeFileSync(join(e, "files/extra.txt"), "extra"),
+    ],
+    ["a missing file", (e: string) => rmSync(join(e, "files/sub/b.bin"))],
+    [
+      "a leftover tmp/ directory in the entry",
+      (e: string) => mkdirSync(join(e, "tmp")),
+    ],
+  ])(
+    "C: %s rebuilds, trashes the entry, logs corrupt, and the next call hits",
+    (_label, damage) => {
+      const s = scratch();
+      const build = fakeBuild();
+      const d1 = tempDir();
+      run(s, build, d1);
+      damage(entryDir(s));
+      const d2 = tempDir();
+      const r = run(s, build, d2);
+      expect(r.hit).toBe(false);
+      expect(r.result).toEqual({ rows: 3 });
+      expect(build.calls).toHaveLength(2);
+      expect(s.logs[1]).toBe(`fixture-cache b corrupt ${tag(s.logs[0])}`);
+      expect(list(join(s.opts.cacheDir, "trash"))).toHaveLength(1);
+      expect(treeOf(d2)).toEqual(treeOf(d1));
+      const d3 = tempDir();
+      expect(run(s, build, d3).hit).toBe(true);
+      expect(build.calls).toHaveLength(2);
+      expect(treeOf(d3)).toEqual(treeOf(d1));
+    },
+  );
+});
+
+function expectNothingStored(s: Scratch): void {
+  expect(list(join(s.opts.cacheDir, "entries"))).toEqual([]);
+  expect(list(join(s.opts.cacheDir, "tmp"))).toEqual([]);
+}
+
+describe("leak and type checks refuse the store (criterion 3)", () => {
+  it("L1: the destination path in a stored file throws", () => {
+    const s = scratch();
+    const build = fakeBuild({
+      ...FILES,
+      "sub/where.txt": (out) => `at ${out}\n`,
+    });
+    expect(() => run(s, build)).toThrow(
+      /sub\/where\.txt holds the destination path/,
+    );
+    expectNothingStored(s);
+  });
+
+  it("L2: the destination path in the result throws", () => {
+    const s = scratch();
+    const build = fakeBuild(FILES, (out) => ({ dir: out }));
+    expect(() => run(s, build)).toThrow(/result holds the destination path/);
+    expectNothingStored(s);
+  });
+
+  it("L3: the destination's realpath in a file throws when dest is a symlinked path", () => {
+    const s = scratch();
+    const real = tempDir();
+    const alias = join(tempDir(), "alias");
+    symlinkSync(real, alias);
+    const build = fakeBuild({
+      ...FILES,
+      "real.txt": () => realpathSync(alias),
+    });
+    expect(() => run(s, build, alias)).toThrow(
+      /real\.txt holds the destination path/,
+    );
+    expectNothingStored(s);
+  });
+
+  it("L4: a symlink in the output throws", () => {
+    const s = scratch();
+    const build = fakeBuild(FILES, { rows: 3 }, (out) =>
+      symlinkSync("a.txt", join(out, "link")),
+    );
+    expect(() => run(s, build)).toThrow(/non-regular file: link/);
+    expectNothingStored(s);
+  });
+
+  it("L5: a FIFO in the output throws", () => {
+    const s = scratch();
+    const build = fakeBuild(FILES, { rows: 3 }, (out) =>
+      mkfifo(join(out, "fifo")),
+    );
+    expect(() => run(s, build)).toThrow(/non-regular file: fifo/);
+    expectNothingStored(s);
+  });
+
+  it("L6: a socket in the output throws (a short socket path for the macOS leg)", async () => {
+    const s = scratch();
+    const short = mkdtempSync("/tmp/fc-");
+    try {
+      await socketAt(join(short, "s"));
+      const build = fakeBuild(FILES, { rows: 3 }, (out) =>
+        renameSync(join(short, "s"), join(out, "sock")),
+      );
+      expect(() => run(s, build)).toThrow(/non-regular file: sock/);
+      expectNothingStored(s);
+    } finally {
+      rmSync(short, { recursive: true, force: true });
+    }
+  });
+
+  it("L7: the destination path under .git/objects/ and in .git/index is allowed", () => {
+    const s = scratch();
+    const build = fakeBuild({
+      ...FILES,
+      "repo/.git/objects/ab/cd": (out) => out,
+      "repo/.git/index": (out) => out,
+    });
+    run(s, build);
+    expect(list(join(s.opts.cacheDir, "entries"))).toHaveLength(1);
+    expect(run(s, build).hit).toBe(true);
+  });
+});
+
+describe("a restore never shares bytes with the cache (criterion 4)", () => {
+  it("R1: no restored file is a symlink or a hardlink", () => {
+    const s = scratch();
+    const build = fakeBuild();
+    run(s, build);
+    const dest = tempDir();
+    expect(run(s, build, dest).hit).toBe(true);
+    for (const rel of ["a.txt", "sub/b.bin", "sub/deep/c.txt"]) {
+      expect(lstatSync(join(dest, rel)).isSymbolicLink()).toBe(false);
+      expect(statSync(join(dest, rel)).nlink).toBe(1);
+    }
+  });
+
+  it("R2: the result holds no cache path, and a result that names the cache throws", () => {
+    const s = scratch();
+    const build = fakeBuild();
+    run(s, build);
+    const { result } = run(s, build);
+    const json = JSON.stringify(result);
+    expect(json).not.toContain(s.opts.cacheDir);
+    expect(json).not.toContain(realpathSync(s.opts.cacheDir));
+    const t = scratch();
+    expect(() => run(t, fakeBuild(FILES, { at: t.opts.cacheDir }))).toThrow(
+      /result holds the destination path/,
+    );
+    expectNothingStored(t);
+  });
+
+  it("R3: a write to a restored file does not reach the cache", () => {
+    const s = scratch();
+    const build = fakeBuild();
+    const d1 = tempDir();
+    run(s, build, d1);
+    const d2 = tempDir();
+    run(s, build, d2);
+    writeFileSync(join(d2, "a.txt"), "changed");
+    const d3 = tempDir();
+    expect(run(s, build, d3).hit).toBe(true);
+    expect(readFileSync(join(d3, "a.txt"), "utf8")).toBe("alpha\n");
+    expect(treeOf(d3)).toEqual(treeOf(d1));
+  });
+});
+
+describe("the store is atomic (criterion 5)", () => {
+  it("A1: manifest.json is the last write into the temp copy before the rename", () => {
+    const s = scratch();
+    const key = keyOf(s);
+    fsTrace.calls = [];
+    fsTrace.on = true;
+    try {
+      run(s, fakeBuild());
+    } finally {
+      fsTrace.on = false;
+    }
+    const entry = join(s.opts.cacheDir, "entries", key);
+    const at = fsTrace.calls.findIndex(
+      (c) => c[0] === "renameSync" && c[2] === entry,
+    );
+    expect(at).toBeGreaterThan(0);
+    const tmp = fsTrace.calls[at]?.[1] ?? "";
+    expect(path.basename(tmp)).toMatch(new RegExp(`^${key}\\.`));
+    const target = (c: string[]): string =>
+      (c[0] === "copyFileSync" ? c[2] : c[1]) ?? "";
+    const writes = fsTrace.calls
+      .slice(0, at)
+      .filter(
+        (c) => c[0] !== "mkdirSync" && target(c).startsWith(tmp + path.sep),
+      );
+    expect(writes.length).toBeGreaterThan(3);
+    expect(writes.at(-1)).toEqual([
+      "writeFileSync",
+      join(tmp, "manifest.json"),
+      expect.any(String),
+    ]);
+    expect(
+      fsTrace.calls.slice(at + 1).filter((c) => target(c).startsWith(tmp)),
+    ).toEqual([]);
+  });
+
+  it("A2: a second store of the same key keeps the existing entry", () => {
+    const s = scratch();
+    const inner = fakeBuild();
+    const innerDest = tempDir();
+    let manifest = { ino: 0, mtimeMs: 0 };
+    const outer = fakeBuild(FILES, { rows: 3 }, () => {
+      run(s, inner, innerDest);
+      const st = statSync(join(entryDir(s), "manifest.json"));
+      manifest = { ino: st.ino, mtimeMs: st.mtimeMs };
+    });
+    const outerDest = tempDir();
+    const r = run(s, outer, outerDest);
+    expect(r.hit).toBe(false);
+    expect(s.logs).toEqual([s.logs[0], s.logs[0]]);
+    expect(s.logs[0]).toMatch(/ miss /);
+    expect(list(join(s.opts.cacheDir, "entries"))).toEqual([keyOf(s)]);
+    const st = statSync(join(entryDir(s), "manifest.json"));
+    expect({ ino: st.ino, mtimeMs: st.mtimeMs }).toEqual(manifest);
+    expect(list(join(s.opts.cacheDir, "tmp"))).toEqual([]);
+    expect(treeOf(outerDest)).toEqual(treeOf(innerDest));
+  });
+
+  it("A3: first use removes tmp/ copies over 1 hour old and empties trash/, once", () => {
+    const s = scratch();
+    const cache = s.opts.cacheDir;
+    const now = Date.now() / 1000;
+    for (const [rel, age] of [
+      ["tmp/old", 7200],
+      ["tmp/young", 60],
+      ["trash/x", 0],
+    ] as const) {
+      mkdirSync(join(cache, rel), { recursive: true });
+      writeFileSync(join(cache, rel, "f"), "x");
+      utimesSync(join(cache, rel), now - age, now - age);
+    }
+    const build = fakeBuild();
+    run(s, build);
+    expect(list(join(cache, "tmp"))).toEqual(["young"]);
+    expect(list(join(cache, "trash"))).toEqual([]);
+    mkdirSync(join(cache, "tmp/old2"));
+    utimesSync(join(cache, "tmp/old2"), now - 7200, now - 7200);
+    run(s, build);
+    expect(list(join(cache, "tmp"))).toEqual(["old2", "young"]);
+  });
+
+  it("A4: a leftover temp copy of the same key is a plain miss, and the store succeeds", () => {
+    const s = scratch();
+    const left = join(s.opts.cacheDir, "tmp", `${keyOf(s)}.1.x`, "files");
+    mkdirSync(left, { recursive: true });
+    writeFileSync(join(left, "a.txt"), "partial");
+    const build = fakeBuild();
+    expect(run(s, build).hit).toBe(false);
+    expect(s.logs[0]).toMatch(/ miss /);
+    expect(run(s, build).hit).toBe(true);
+    expect(build.calls).toHaveLength(1);
+  });
+});
+
+describe("a cache error never fails a test (criterion 6)", () => {
+  it("E1: a cache directory under a regular file: store-failed, result returned", () => {
+    const s = scratch();
+    const file = join(tempDir(), "file");
+    writeFileSync(file, "x");
+    s.opts.cacheDir = join(file, "cache");
+    const build = fakeBuild();
+    const dest = tempDir();
+    const r = run(s, build, dest);
+    expect(r).toEqual({ result: { rows: 3 }, hit: false });
+    expect(s.logs).toEqual([
+      `fixture-cache b store-failed ${keyOf(s).slice(0, 12)}`,
+    ]);
+    expect(build.calls).toHaveLength(1);
+    expect(Object.keys(treeOf(dest))).toContain("sub/deep/c.txt");
+  });
+
+  it("E2: a read-only entries/ directory: store-failed, result returned", () => {
+    const s = scratch();
+    const entries = join(s.opts.cacheDir, "entries");
+    mkdirSync(entries);
+    chmodSync(entries, 0o555);
+    try {
+      const r = run(s, fakeBuild());
+      expect(r.result).toEqual({ rows: 3 });
+      expect(s.logs[0]).toMatch(/ store-failed /);
+      expect(list(join(s.opts.cacheDir, "tmp"))).toEqual([]);
+    } finally {
+      chmodSync(entries, 0o755);
+    }
+  });
+
+  it("E3: off builds every time and creates nothing in the cache directory", () => {
+    const s = scratch();
+    s.opts.cacheDir = join(tempDir(), "absent");
+    s.opts.off = true;
+    const build = fakeBuild();
+    expect(run(s, build).hit).toBe(false);
+    expect(run(s, build).hit).toBe(false);
+    expect(build.calls).toHaveLength(2);
+    expect(s.logs.map((l) => l.split(" ")[2])).toEqual(["off", "off"]);
+    expect(existsSync(s.opts.cacheDir)).toBe(false);
+  });
+
+  it("E4: off with a stored entry builds and leaves the entry untouched", () => {
+    const s = scratch();
+    const build = fakeBuild();
+    run(s, build);
+    const entry = entryDir(s);
+    const before = {
+      tree: treeOf(entry),
+      used: statSync(join(entry, "last-used")).mtimeMs,
+    };
+    s.opts.off = true;
+    expect(run(s, build).result).toEqual({ rows: 3 });
+    expect(build.calls).toHaveLength(2);
+    expect(s.logs[1]).toMatch(/ off /);
+    expect({
+      tree: treeOf(entry),
+      used: statSync(join(entry, "last-used")).mtimeMs,
+    }).toEqual(before);
+  });
+
+  it("E6: the default log writes the line through console.log", () => {
+    const s = scratch();
+    const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const opts = { ...s.opts, log: optionsFromEnv({}, s.root).log };
+      cachedFixtureWith(opts, s.spec, tempDir(), fakeBuild());
+      expect(spy.mock.calls).toEqual([
+        [`fixture-cache b miss ${keyOf(s).slice(0, 12)}`],
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("E7: optionsFromEnv reads the directory, off, the cap and the env facts", () => {
+    const root = "/r";
+    const base = optionsFromEnv({}, root);
+    expect(base.cacheDir).toBe(
+      join(root, "node_modules/.cache/capdesk-test-fixtures"),
+    );
+    expect(
+      optionsFromEnv({ CAPDESK_FIXTURE_CACHE_DIR: "" }, root).cacheDir,
+    ).toBe(base.cacheDir);
+    expect(
+      optionsFromEnv({ CAPDESK_FIXTURE_CACHE_DIR: "/c" }, root).cacheDir,
+    ).toBe("/c");
+    expect(base.off).toBe(false);
+    expect(optionsFromEnv({ CAPDESK_FIXTURE_CACHE: "off" }, root).off).toBe(
+      true,
+    );
+    expect(optionsFromEnv({ CAPDESK_FIXTURE_CACHE: "OFF" }, root).off).toBe(
+      false,
+    );
+    expect(optionsFromEnv({ CAPDESK_FIXTURE_CACHE: "0" }, root).off).toBe(
+      false,
+    );
+    expect(base.capBytes).toBe(2147483648);
+    expect(
+      optionsFromEnv({ CAPDESK_FIXTURE_CACHE_MAX_MIB: "3" }, root).capBytes,
+    ).toBe(3145728);
+    for (const bad of ["0", "-1", "1.5", "abc"]) {
+      expect(() =>
+        optionsFromEnv({ CAPDESK_FIXTURE_CACHE_MAX_MIB: bad }, root),
+      ).toThrow(/not a positive integer/);
+    }
+    expect(base.entryMaxBytes).toBe(1073741824);
+    expect(base.facts.format).toBe(1);
+    expect(base.facts.node).toEqual({
+      version: process.version,
+      platform: process.platform,
+      arch: process.arch,
+    });
+    expect(base.facts.git).toMatch(/^git version /);
+    expect(base.facts.env).toEqual({ TZ: null, LANG: null, LC_ALL: null });
+    expect(
+      optionsFromEnv({ TZ: "UTC", GIT_A: "1", HOME: "/h", LC_CTYPE: "C" }, root)
+        .facts.env,
+    ).toEqual({ TZ: "UTC", LANG: null, LC_ALL: null, GIT_A: "1" });
+  });
+});
+
+describe("size bounds (criterion 7)", () => {
+  it("S1: a build over the per-entry bound is returned and not stored", () => {
+    const s = scratch({ entryMaxBytes: 4096 });
+    const build = fakeBuild({ "big.bin": Buffer.alloc(5000, 7) });
+    expect(run(s, build).result).toEqual({ rows: 3 });
+    expect(list(join(s.opts.cacheDir, "entries"))).toEqual([]);
+    run(s, build);
+    expect(build.calls).toHaveLength(2);
+    expect(s.logs.map((l) => l.split(" ")[2])).toEqual(["miss", "miss"]);
+  });
+
+  it("S2: over the cap, least recently used entries go until the total is at most 75%", () => {
+    const s = scratch({ entryMaxBytes: 4096 });
+    const build = fakeBuild({ "e.bin": Buffer.alloc(3000, 1) });
+    const entries = join(s.opts.cacheDir, "entries");
+    const keys: string[] = [];
+    const store = (n: number): void => {
+      s.spec = { builder: BUILDER, params: { n } };
+      keys.push(keyOf(s));
+      run(s, build);
+    };
+    const bytes = (): number =>
+      readdirSync(entries, { recursive: true, withFileTypes: true })
+        .filter((d) => d.isFile())
+        .reduce((sum, d) => sum + statSync(join(d.parentPath, d.name)).size, 0);
+    store(1);
+    const one = bytes();
+    // Every entry has the same size, so the cap holds three and not four.
+    s.opts.capBytes = Math.floor(3.5 * one);
+    store(2);
+    store(3);
+    expect(list(entries)).toHaveLength(3);
+    const now = Date.now() / 1000;
+    keys.forEach((k, i) => {
+      utimesSync(
+        join(entries, k, "last-used"),
+        now - 300 + i * 100,
+        now - 300 + i * 100,
+      );
+    });
+    store(4);
+    expect(list(entries)).toEqual([keys[2], keys[3]].sort());
+    expect(bytes()).toBeLessThanOrEqual(0.75 * s.opts.capBytes);
+    expect(list(join(s.opts.cacheDir, "trash"))).toEqual([]);
+  });
+});
+
+// The determinism grep of ADR-0035 section 1.4: forms a builder source may not hold.
+const NONDETERMINISTIC: readonly RegExp[] = [
+  /\bDate\.now\b/,
+  /\bnew\s+Date\s*\(\s*\)/,
+  /\bMath\.random\b/,
+  /\brandomUUID\b/,
+  /\brandomBytes\b/,
+  /\bperformance\.now\b/,
+  /\bprocess\.env\b/,
+];
+
+/** The builder-contract violations of one source: the import rule, then the grep. */
+function contractViolations(source: string): string[] {
+  const found: string[] = [];
+  try {
+    builderImports(source);
+  } catch (err) {
+    found.push((err as Error).message);
+  }
+  for (const form of NONDETERMINISTIC)
+    if (form.test(source)) found.push(String(form));
+  return found;
+}
+
+/** The importers that are not heavy, or are T1-gated. */
+function importerViolations(
+  importers: readonly string[],
+  heavy: readonly string[],
+  gated: readonly string[],
+): string[] {
+  return importers.filter((f) => !heavy.includes(f) || gated.includes(f));
+}
+
+// ADR-0035 section 2.2: the 5 calibration files, which never use the cache.
+const GATED = [
+  "test/core/model/parse-work-calibration-p4b-2.test.ts",
+  "test/core/model/parse-work-calibration-p4b.test.ts",
+  "test/core/model/parse-work-calibration.test.ts",
+  "test/core/model/parse-work-p4b-children.test.ts",
+  "test/core/model/parse-work-p4b-qe.test.ts",
+];
+
+describe("the contract on the real tree (criterion 8)", () => {
+  it("G1: every heavy builder passes the import rule and the determinism grep", () => {
+    const dir = join(repo, "test/helpers/heavy-builders");
+    const builders = list(dir).filter((f) => f.endsWith(".mjs"));
+    for (const f of builders) {
+      expect([
+        f,
+        contractViolations(readFileSync(join(dir, f), "utf8")),
+      ]).toEqual([f, []]);
+    }
+  });
+
+  it.each([
+    'import x from "yaml";',
+    'import x from "../../x.mjs";',
+    'import x from "../../../dist/../src/x.js";',
+    'export { x } from "./sub/x.mjs";',
+    'const m = await import("node:fs");',
+    "const t = Date.now();",
+    "const d = new Date();",
+    "const r = Math.random();",
+    'import { randomUUID } from "node:crypto";',
+    'import { randomBytes } from "node:crypto";',
+    "const p = performance.now();",
+    "const e = process.env.HOME;",
+  ])("G1: a builder source is rejected: %s", (source) => {
+    expect(contractViolations(source)).not.toEqual([]);
+  });
+
+  it("G1: allowed forms pass", () => {
+    const source = [
+      'import { writeFileSync } from "node:fs";',
+      'import {\n  a,\n  b,\n} from "../../../dist/core/book/init.js";',
+      'import "./side.mjs";',
+      'export * from "./lib.mjs";',
+      "const d = new Date(0);",
+      "const url = import.meta.url;",
+    ].join("\n");
+    expect(contractViolations(source)).toEqual([]);
+    expect(builderImports(source)).toEqual([
+      "node:fs",
+      "../../../dist/core/book/init.js",
+      "./lib.mjs",
+      "./side.mjs",
+    ]);
+  });
+
+  it("G2: fixture-cache.ts starts no Node and carries no heap cap; its only child is git --version", () => {
+    const source = readFileSync(
+      join(repo, "test/helpers/fixture-cache.ts"),
+      "utf8",
+    );
+    expect(source).not.toContain("process." + "execPath");
+    // The review grep of ADR-0001 gf-arch75, built from parts.
+    const cap = new RegExp(
+      "max[-_]?(old[-_]?space|heap)" + "|space_size|heap_size|resourceLimits",
+    );
+    expect(source).not.toMatch(cap);
+    const children = [
+      ...source.matchAll(
+        /\b(?:execFileSync|execFile|execSync|exec|spawnSync|spawn|fork)\s*\(/g,
+      ),
+    ].map((m) => source.slice(m.index, m.index + 34));
+    expect(children).toEqual(['execFileSync("git", ["--version"],']);
+  });
+
+  it("G3: every importer of fixture-cache.ts is heavy and not T1-gated", () => {
+    const importers = readdirSync(join(repo, "test"), {
+      recursive: true,
+      encoding: "utf8",
+    })
+      .map((f) => "test/" + f.split("\\").join("/"))
+      .filter(
+        (f) => /\.(?:ts|mts|mjs)$/.test(f) && !f.startsWith("test/fixtures/"),
+      )
+      .filter((f) => f !== "test/build/fixture-cache.test.ts")
+      .filter((f) =>
+        /["'][^"']*fixture-cache\.(?:js|ts)["']/.test(
+          readFileSync(join(repo, f), "utf8"),
+        ),
+      )
+      .sort();
+    expect(importers).toEqual([]);
+    const exported: unknown = (config as unknown as Record<string, unknown>)
+      .T1_GATED_FILES;
+    if (exported !== undefined) {
+      expect([...(exported as string[])].sort()).toEqual(GATED);
+    }
+    expect(importerViolations(importers, HEAVY_TEST_FILES, GATED)).toEqual([]);
+  });
+
+  it("G3: a light importer and a gated importer are both violations", () => {
+    expect(
+      importerViolations(
+        ["test/cli/light.test.ts", GATED[0] ?? "", "test/cli/run-heap.test.ts"],
+        ["test/cli/run-heap.test.ts", GATED[0] ?? ""],
+        GATED,
+      ),
+    ).toEqual(["test/cli/light.test.ts", GATED[0]]);
+  });
+});
