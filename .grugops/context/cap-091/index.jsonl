@@ -1,1 +1,2 @@
 {"id":"20261213T235835Z-ba-pm-decision-891e1d41","kind":"decision","by":"ba-pm","at":"2026-12-13T23:58:35.909Z","verified_by":"","confidence":"high","refs":["CAP-091","EPIC-001","FEAT-001","ADR-0026","NFR-10","NFR-14","backlog-ba-hardening"],"supersedes":null}
+{"id":"20261214T002732Z-tech-lead-decision-51525715","kind":"decision","by":"tech-lead","at":"2026-12-14T00:27:32.931Z","verified_by":"","confidence":"high","refs":["CAP-091","ADR-0026","NFR-10","NFR-14","tl-145-090-091","f21e92d3","891e1d41","CAP-087","CAP-092","CAP-095","CAP-099"],"supersedes":null}

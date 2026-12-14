@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-14 by UAT Planner
+_Updated: 2026-12-14 by Tech Lead
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -170,11 +170,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: UAT Planner, since: 2026-12-14)
 
-## In UAT (WIP 2/4)
+## In UAT (WIP 1/4)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-13)
-- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Human owner, since: 2026-12-14)
 
 ## Ready to Release (WIP 0/4)
 
