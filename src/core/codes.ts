@@ -111,6 +111,9 @@ export const CODES = {
   WEIGHTS_UNAVAILABLE: { kind: "warning", exit: null },
   // ADR-0030.
   RUN_NOT_FOUND: usage,
+  // the shared open-run check (CAP-145): a run that is not open (ADR-0013,
+  // ADR-0030 decision 13).
+  RUN_NOT_OPEN: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;
