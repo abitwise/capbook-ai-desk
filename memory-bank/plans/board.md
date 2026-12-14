@@ -153,24 +153,24 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 4/6)
-- [CAP-060] Writer and init recovery hardening  (owner: Orch, since: 2026-12-13)
+## Ready for Dev (WIP 3/6)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-144] Five more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: Orch, since: 2026-12-14)
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-060] Writer and init recovery hardening  (owner: QE/E2E, since: 2026-12-14)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 3/4)
+## Ready for UAT (WIP 2/4)
 - [CAP-023] compute concentration and coverage gaps  (owner: UAT Planner, since: 2026-12-14)
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: UAT Planner, since: 2026-12-14)
-- [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: UAT Planner, since: 2026-12-14)
 
-## In UAT (WIP 0/4)
+## In UAT (WIP 1/4)
+- [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: Human owner, since: 2026-12-14)
 
 ## Ready to Release (WIP 4/4)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Orch, since: 2026-12-14)
