@@ -5,7 +5,8 @@
 // field or line (ADR-0026 gf-arch25 item 6): it cannot be adopted, so the only
 // remedy is a restore. Messages are fixed text. CAP-011 extends this file: the
 // entry schema and the full-entry read (readMaster) for `instruments set` and the
-// `--instruments` merged-master check.
+// `--instruments` merged-master check. CAP-128 (ADR-0006 cap-128-arch): ids are
+// unique, so a master that repeats one is refused here for every reader.
 import { z } from "zod";
 import { readBookFile, VERSION_FILE_MAX_BYTES } from "../book/read.js";
 import {
@@ -127,6 +128,16 @@ export function readMaster(root: string): MasterResult {
     return modified(
       "the instrument master does not fit the instruments schema",
     );
+  }
+  // Byte-for-byte compare (the id pattern is ASCII); the id is not echoed (NFR-14).
+  const ids = new Set<string>();
+  for (const entry of checked.data) {
+    if (ids.has(entry.id)) {
+      return modified(
+        "the instrument master holds an instrument id more than once",
+      );
+    }
+    ids.add(entry.id);
   }
   return { ok: true, entries: checked.data, sha256: read.sha256 };
 }
