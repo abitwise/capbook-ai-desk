@@ -139,6 +139,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-141] FILE_MISSING and step 2a hints stop saying git can always restore a file (CAP-068 follow-up, design first)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-142] NFR-15 for ledger adopt, prices class - heap measurement (CAP-086 R-086-2 follow-up, test only)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-147] A failed delete stages only the removal when owner content sits at the deleted path (CAP-060 G2 and R3 follow-up)  (owner: BA/PM, since: 2026-12-14)
+- [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: BA/PM, since: 2026-12-14)
 
 ## Ready (WIP 5/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
