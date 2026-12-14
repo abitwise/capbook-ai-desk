@@ -4,5 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap023-qe | claude-code | claude-code |  | 2026-12-14T07:56:47.084Z |
-| cap133-qe | claude-code | claude-code |  | 2026-12-14T07:56:47.107Z |
 | cap136-qe | claude-code | claude-code |  | 2026-12-14T07:56:47.132Z |
