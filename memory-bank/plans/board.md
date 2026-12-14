@@ -165,10 +165,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: SW Eng, since: 2026-12-13)
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: SW Eng, since: 2026-12-13)
 
-## In Review (WIP 1/3)
-- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: QE/E2E, since: 2026-12-13)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Sec, since: 2026-12-14)
 
 ## Ready for UAT (WIP 0/4)
 
