@@ -1,0 +1,15 @@
+2026-12-13T09:15:10.1003100Z Current runner version: '2.338.2'
+2026-12-13T09:15:10.1006200Z ##[group]Run npm test
+2026-12-13T09:15:10.1009300Z [1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m
+2026-12-13T09:15:10.1012400Z  [32m✓[39m [30m[42m light [49m[39m test/a/multiline.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 3100[2mms[22m[39m
+2026-12-13T09:15:10.1015500Z    [32m✓[39m QE: the reader accepts every file adopt accepts [2m(4)[22m
+2026-12-13T09:15:10.1018600Z      [33m[2m✓[22m[39m a short one: adopt exits 0, readPricesFile reads it, prices set adds closes: [] to that date, doctor is clean[33m 400[2mms[22m[39m
+2026-12-13T09:15:10.1021700Z      [33m[2m✓[22m[39m a long list: adopt exits 0, readPricesFile reads it, prices set adds "closes":
+2026-12-13T09:15:10.1024800Z   []
+2026-12-13T09:15:10.1027900Z "fx":
+2026-12-13T09:15:10.1031000Z   - source: manual
+2026-12-13T09:15:10.1034100Z     close: '3.5'
+2026-12-13T09:15:10.1037200Z  to that date, doctor is clean[33m 1200[2mms[22m[39m
+2026-12-13T09:15:10.1040300Z      [33m[2m✓[22m[39m a flow map: adopt exits 0, readPricesFile reads it, prices set adds {fx: [{base: USD, quote: EUR}]}
+2026-12-13T09:15:10.1043400Z  to that date, doctor is clean[33m 900[2mms[22m[39m
+2026-12-13T09:15:10.1046500Z      [33m[2m✓[22m[39m another short one: adopt exits 0, readPricesFile reads it, prices set adds fx: [] to that date, doctor is clean[33m 350[2mms[22m[39m
