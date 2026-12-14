@@ -317,8 +317,8 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | |
-| Name | |
-| Date | |
-| Shell | |
-| Notes | |
+| Answer | accept (verbatim: "CAP-091 accept – Olger") |
+| Name | Olger Oeselg |
+| Date | 2026-12-14 |
+| Shell | not stated |
+| Notes | Recorded by the Orchestrator from chat. Joins the next integration batch (cut from main after batch 48). |

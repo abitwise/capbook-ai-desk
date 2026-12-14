@@ -140,12 +140,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-142] NFR-15 for ledger adopt, prices class - heap measurement (CAP-086 R-086-2 follow-up, test only)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-147] A failed delete stages only the removal when owner content sits at the deleted path (CAP-060 G2 and R3 follow-up)  (owner: BA/PM, since: 2026-12-14)
 - [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: BA/PM, since: 2026-12-14)
-- [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: BA/PM, since: 2026-12-14)
 - [CAP-155] CAP-150 P3: cash, prices, master and policy builders; four NFR-15 heap files on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-156] CAP-150 P4: parse-work-write, parse-work-write-p4b and instruments-heap on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-157] CAP-150 P5: positions-import-heap books on the cache, if the owner answers OI-2 yes  (owner: BA/PM, since: 2026-12-14)
 
 ## Ready (WIP 8/8)
+- [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Tech Lead, since: 2026-12-14)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
@@ -153,7 +153,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-030] render computed blocks for the M0 kinds  (owner: BA/PM, since: 2026-12-13)
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
 - [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: BA/PM, since: 2026-12-14)
-- [CAP-154] CAP-150 tiers: per-ticket gate T1 at most 1200 s on one core, batch full run T2, selector and trigger guard  (owner: BA/PM, since: 2026-12-14)
 
 ## In Analysis (WIP 0/2)
 
@@ -167,7 +166,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-144] Light calls at 50%+ of the 5000 ms default on hosted macOS get a timeout (CAP-143 as E-6)  (owner: Orch, since: 2026-12-14)
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Orch, since: 2026-12-14)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-154] CAP-150 tiers: per-ticket gate T1 at most 1200 s on one core, batch full run T2, selector and trigger guard  (owner: Engineer, since: 2026-12-14)
 
 ## In Review (WIP 0/3)
 

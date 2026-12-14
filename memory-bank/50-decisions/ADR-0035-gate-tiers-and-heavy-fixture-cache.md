@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed.** Written 2026-12-14 by Architect/Design (subtask `cap150-arch`). It answers owner decision 20261214T190600Z-orchestrator-decision-61c2e70f: keep one core, and do the S3 fixture cache and the T1/T2 tiers together.
+**Accepted** 2026-12-14 by the Orchestrator under the owner's delegation, on the owner's instruction ("accept ADR-0035 under delegation", note 20261214T202320Z-orchestrator-decision-8a38e6e2 in context owner-decisions). OI-1 (§3 AGENTS.md text) and OI-2 stay owner items; T1 is not a gate until OI-1 is signed. Proposed: written 2026-12-14 by Architect/Design (subtask `cap150-arch`). It answers owner decision 20261214T190600Z-orchestrator-decision-61c2e70f: keep one core, and do the S3 fixture cache and the T1/T2 tiers together.
 
 Inputs:
 - Tech Lead analysis 03b48cc1 (`.grugops/context/cap150-tl/runtime-analysis.md`);
