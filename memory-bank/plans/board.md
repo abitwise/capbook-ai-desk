@@ -168,13 +168,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Security/NFR (WIP 1/2)
 - [CAP-023] compute concentration and coverage gaps  (owner: Sec, since: 2026-12-14)
 
-## Ready for UAT (WIP 2/4)
-- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: UAT Planner, since: 2026-12-14)
-- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: UAT Planner, since: 2026-12-14)
+## Ready for UAT (WIP 0/4)
 
-## In UAT (WIP 2/4)
+## In UAT (WIP 4/4)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-13)
 - [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Human owner, since: 2026-12-14)
+- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Human owner, since: 2026-12-14)
+- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: Human owner, since: 2026-12-14)
 
 ## Ready to Release (WIP 0/4)
 
