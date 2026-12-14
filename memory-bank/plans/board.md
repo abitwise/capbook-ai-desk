@@ -170,13 +170,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 1/4)
 - [CAP-023] compute concentration and coverage gaps  (owner: UAT Planner, since: 2026-12-14)
 
-## In UAT (WIP 4/4)
-- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-13)
-- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Human owner, since: 2026-12-14)
-- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Human owner, since: 2026-12-14)
-- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: Human owner, since: 2026-12-14)
+## In UAT (WIP 0/4)
 
-## Ready to Release (WIP 0/4)
+## Ready to Release (WIP 4/4)
+- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Orch, since: 2026-12-14)
+- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Orch, since: 2026-12-14)
+- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Orch, since: 2026-12-14)
+- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: Orch, since: 2026-12-14)
 
 ## Done (WIP unlimited)
 - [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
