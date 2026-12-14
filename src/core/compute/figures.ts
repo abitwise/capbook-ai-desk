@@ -25,6 +25,12 @@ import {
   type SelectedRate,
 } from "../prices/selection.js";
 import type { Problem } from "../result.js";
+import {
+  concentrationFigures,
+  exposureGaps,
+  type Exposures,
+  type Gaps,
+} from "./concentration.js";
 
 /** The sleeve whose id puts the cash rows in a sleeve (ADR-0017 decision 8). */
 const CASH_SLEEVE = "cash";
@@ -42,6 +48,11 @@ export interface FiguresInput {
   cash: readonly CashRow[];
   /** The master sleeve of each held instrument that has one. */
   sleeveOf: ReadonlyMap<string, string>;
+  /**
+   * The owner-confirmed exposure maps of each held instrument that has one
+   * (CAP-023); absent means no instrument has a map.
+   */
+  exposuresOf?: ReadonlyMap<string, Exposures>;
   /** The latest close per held instrument on or before the as-of. */
   latestCloses: ReadonlyMap<string, SelectedClose>;
   /** The latest rate X/base per currency X on or before the as-of. */
@@ -49,10 +60,19 @@ export interface FiguresInput {
 }
 
 type Breach = {
-  type: "drift_abs" | "drift_rel" | "cap_at_market" | "cash_excess";
+  type:
+    | "drift_abs"
+    | "drift_rel"
+    | "cap_at_market"
+    | "cash_excess"
+    | "sector_max"
+    | "country_max"
+    | "non_base_currency_max";
   sleeve: string | null;
   account: null;
   instrument: string | null;
+  sector: string | null;
+  country: string | null;
 };
 
 const BREACH_ORDER: readonly Breach["type"][] = [
@@ -60,7 +80,14 @@ const BREACH_ORDER: readonly Breach["type"][] = [
   "drift_rel",
   "cap_at_market",
   "cash_excess",
+  "sector_max",
+  "country_max",
+  "non_base_currency_max",
 ];
+
+/** A concentration name: its value and its share of V (ADR-0017 decision 15). */
+type Named = { name: string; value: string; share_pct: string };
+type Line = { value: string; share_pct: string };
 
 /** `compute`'s `data` (ADR-0017 decision 12). */
 export type ComputeData = {
@@ -81,6 +108,9 @@ export type ComputeData = {
     drift_abs_pp: string | null;
     drift_rel_pct: string | null;
     position_max_at_market_pct: string | null;
+    sector_max_pct: string | null;
+    country_max_pct: string | null;
+    non_base_currency_max_pct: string | null;
   };
   weights: {
     positions: { instrument: string; value: string; weight_pct: string }[];
@@ -100,6 +130,13 @@ export type ComputeData = {
     excess: string;
     shortfall: string;
   } | null;
+  concentration: {
+    sector: { names: Named[]; cash: Line; coverage_pct: string };
+    country: { names: Named[]; cash: Line; coverage_pct: string };
+    currency: { names: Named[]; coverage_pct: string };
+    non_base_pct: string;
+  } | null;
+  exposure_gaps: Gaps;
   breaches: Breach[];
 };
 
@@ -175,7 +212,7 @@ export function computeFigures(input: FiguresInput): {
   const unvaluedPositions: ComputeData["unvalued"]["positions"] = [];
   const unvaluedCash: ComputeData["unvalued"]["cash"] = [];
   const valuedPositions: { row: PositionRow; value: number }[] = [];
-  const valuedCash: number[] = [];
+  const valuedCash: { currency: string; value: number }[] = [];
   for (const row of positions) {
     const close = closeOf.get(row.instrument);
     const rate = close === undefined ? undefined : rateFor(close.currency);
@@ -191,12 +228,13 @@ export function computeFigures(input: FiguresInput): {
   for (const row of cash) {
     const rate = rateFor(row.currency);
     const value = rate === null ? "FX_NEVER" : rowValue([row.amount], rate);
-    if (typeof value === "number") valuedCash.push(value);
-    else unvaluedCash.push({ ...row, reason: value });
+    if (typeof value === "number") {
+      valuedCash.push({ currency: row.currency, value });
+    } else unvaluedCash.push({ ...row, reason: value });
   }
 
   const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
-  const cashTotal = sum(valuedCash);
+  const cashTotal = sum(valuedCash.map((c) => c.value));
   const v = sum(valuedPositions.map((p) => p.value)) + cashTotal;
   const valued = valuedPositions.length + valuedCash.length;
   const holdings = positions.length + cash.length;
@@ -216,11 +254,19 @@ export function computeFigures(input: FiguresInput): {
     return s !== undefined && sleeveIds.has(s) ? s : undefined;
   };
   const noSleeve = instruments.filter((i) => sleeveOf(i) === undefined);
+  const exposuresOf = input.exposuresOf ?? new Map<string, Exposures>();
+  const valuedInstruments = instruments.map((id) => ({
+    id,
+    value: byInstrument.get(id) as number,
+  }));
 
   const limits = {
     abs: limitOf(policy.drift_band.abs_pp / 100),
     rel: limitOf(policy.drift_band.rel_pct / 100),
     cap: limitOf(policy.limits.position_max_at_market),
+    sector: limitOf(policy.limits.sector_max),
+    country: limitOf(policy.limits.country_max),
+    nonBase: limitOf(policy.limits.non_base_currency_max),
   };
   const shown = (x: number | null) => (x === null ? null : formatWeight(x));
 
@@ -251,9 +297,15 @@ export function computeFigures(input: FiguresInput): {
       drift_abs_pp: shown(limits.abs),
       drift_rel_pct: shown(limits.rel),
       position_max_at_market_pct: shown(limits.cap),
+      sector_max_pct: shown(limits.sector),
+      country_max_pct: shown(limits.country),
+      non_base_currency_max_pct: shown(limits.nonBase),
     },
     weights: null,
     cash_buckets: null,
+    concentration: null,
+    // Gaps are not weight-based: listed whatever V is (decision 9).
+    exposure_gaps: exposureGaps(valuedInstruments, exposuresOf),
     breaches: [],
   };
 
@@ -291,17 +343,33 @@ export function computeFigures(input: FiguresInput): {
         rel: s.target > 0 ? (w - s.target) / s.target : null,
       };
     });
-  const positionsW = instruments.map((i) => {
-    const value = byInstrument.get(i) as number;
-    return { instrument: i, value, w: value / v };
-  });
+  const positionsW = valuedInstruments.map(({ id, value }) => ({
+    instrument: id,
+    value,
+    w: value / v,
+  }));
   const cashW = cashTotal / v;
+  const conc = concentrationFigures({
+    instruments: valuedInstruments,
+    exposuresOf,
+    cash: valuedCash,
+    v,
+    base,
+  });
+  const { sector, country, currency } = conc.dims;
 
   // The share domain (ADR-0017 decision 9): every weight-based value side.
   const sides = [
     ...positionsW.map((p) => p.w),
     ...sleeves.flatMap((s) => [s.w, s.abs, ...(s.rel === null ? [] : [s.rel])]),
     ...(hasCashSleeve ? [] : [cashW]),
+    // CAP-023: the concentration shares, the cash line, coverage and non-base.
+    ...[sector, country, currency].flatMap((d) => [
+      ...d.names.map((n) => n.share),
+      d.coverage,
+    ]),
+    cashW,
+    conc.nonBase,
   ];
   if (!sides.every(inDomain)) return unavailable(SHARE_OUT_OF_RANGE);
 
@@ -330,6 +398,20 @@ export function computeFigures(input: FiguresInput): {
   ) {
     breaches.push(breach("cash_excess", null, null));
   }
+  // Concentration (decision 15): the cash lines and per-currency shares are never tested.
+  for (const n of sector.names) {
+    if (capOver(n.share, limits.sector)) {
+      breaches.push(breach("sector_max", null, null, n.name));
+    }
+  }
+  for (const n of country.names) {
+    if (capOver(n.share, limits.country)) {
+      breaches.push(breach("country_max", null, null, null, n.name));
+    }
+  }
+  if (capOver(conc.nonBase, limits.nonBase)) {
+    breaches.push(breach("non_base_currency_max", null, null));
+  }
 
   data.weights = {
     positions: positionsW.map((p) => ({
@@ -355,21 +437,51 @@ export function computeFigures(input: FiguresInput): {
     excess: formatAmount(excess),
     shortfall: formatAmount(above ? 0 : floor - cashTotal),
   };
+  const names = (d: typeof sector) =>
+    d.names.map((n) => ({
+      name: n.name,
+      value: formatAmount(n.value),
+      share_pct: formatWeight(n.share),
+    }));
+  const cashLine = {
+    value: formatAmount(cashTotal),
+    share_pct: formatWeight(cashW),
+  };
+  data.concentration = {
+    sector: {
+      names: names(sector),
+      cash: cashLine,
+      coverage_pct: formatWeight(sector.coverage),
+    },
+    country: {
+      names: names(country),
+      cash: cashLine,
+      coverage_pct: formatWeight(country.coverage),
+    },
+    currency: {
+      names: names(currency),
+      coverage_pct: formatWeight(currency.coverage),
+    },
+    non_base_pct: formatWeight(conc.nonBase),
+  };
   data.breaches = breaches.sort(
     (a, b) =>
       BREACH_ORDER.indexOf(a.type) - BREACH_ORDER.indexOf(b.type) ||
-      byCodeUnit(
-        a.sleeve ?? a.instrument ?? "",
-        b.sleeve ?? b.instrument ?? "",
-      ),
+      byCodeUnit(subject(a), subject(b)),
   );
   return { data, warnings };
 }
+
+/** A breach's one subject field, its sort key within its type. */
+const subject = (b: Breach) =>
+  b.sleeve ?? b.instrument ?? b.sector ?? b.country ?? "";
 
 function breach(
   type: Breach["type"],
   sleeve: string | null,
   instrument: string | null,
+  sector: string | null = null,
+  country: string | null = null,
 ): Breach {
-  return { type, sleeve, account: null, instrument };
+  return { type, sleeve, account: null, instrument, sector, country };
 }

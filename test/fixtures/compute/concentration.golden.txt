@@ -1,0 +1,44 @@
+policy: sha256:d8d28b569ab58108c5fcc2a419b2161c2b2d8e6a15c46ba94086e738476c9b3f
+positions: sha256:eff2b66ca0caffd83068590b28989a1d7962eec9ef33ca35ebd5b02f900fe8b6
+prices: sha256:f2473802995742d2637c33173d9effb034171a0c5ff00aa27b21c898b7b27fe0
+base currency: EUR
+close: B1, date: 2026-11-24, close: 2600.00, currency: EUR, age: 3, stale: no
+close: E1, date: 2026-11-24, close: 700.00, currency: EUR, age: 3, stale: no
+close: T1, date: 2026-11-24, close: 6600.00, currency: EUR, age: 3, stale: no
+value: 10000.00 EUR
+coverage: valued 4 of 4 holdings (100.00%)
+limits: drift abs 5.00 pp, drift rel 25.00%, position max at market 50.00%
+concentration limits: sector max 20.00%, country max 50.00%, non-base currency max 50.00%
+position: B1, value: 2600.00, weight: 26.00%
+position: E1, value: 700.00, weight: 7.00%
+position: T1, value: 6600.00, weight: 66.00%
+sleeve: "bonds", target: 30.00%, value: 2600.00, weight: 26.00%, drift: -4.00 pp, drift rel: -13.33%
+sleeve: "em", target: 10.00%, value: 700.00, weight: 7.00%, drift: -3.00 pp, drift rel: -30.00%
+sleeve: "equity", target: 60.00%, value: 6600.00, weight: 66.00%, drift: 6.00 pp, drift rel: 10.00%
+Cash (no sleeve): value: 100.00, weight: 1.00%
+cash buckets: cash 100.00, permanent 50.00, excess 50.00, shortfall 0.00
+sector: "Technology", value: 6600.00, share: 66.00%
+sector: "energy", value: 2260.00, share: 22.60%
+sector: "financials", value: 1040.00, share: 10.40%
+Cash (no sector): value: 100.00, share: 1.00%
+sector coverage: 100.00%, gaps: 0
+country: "DE", value: 700.00, share: 7.00%
+country: "FR", value: 2600.00, share: 26.00%
+country: "US", value: 6600.00, share: 66.00%
+Cash (no country): value: 100.00, share: 1.00%
+country coverage: 100.00%, gaps: 0
+currency: "EUR", value: 3400.00, share: 34.00%
+currency: "USD", value: 6600.00, share: 66.00%
+currency coverage: 100.00%, gaps: 0
+non-base currency: 66.00%
+sector gaps: 0
+country gaps: 0
+currency gaps: 0
+breach: drift_abs, sleeve: "equity"
+breach: drift_rel, sleeve: "em"
+breach: cap_at_market, instrument: T1
+breach: cash_excess
+breach: sector_max, sector: "Technology"
+breach: sector_max, sector: "energy"
+breach: country_max, country: "US"
+breach: non_base_currency_max

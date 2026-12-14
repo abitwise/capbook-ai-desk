@@ -353,7 +353,14 @@ describe("criteria 8 and 9: the cash sleeve and the Cash (no sleeve) line", () =
     expect(r.data.weights?.cash_no_sleeve).toBeNull();
     // Exactly 1 breach: the cash sleeve on the relative band (abs 500 = 500 bp).
     expect(r.data.breaches).toEqual([
-      { type: "drift_rel", sleeve: "cash", account: null, instrument: null },
+      {
+        type: "drift_rel",
+        sleeve: "cash",
+        account: null,
+        instrument: null,
+        sector: null,
+        country: null,
+      },
     ]);
   });
 
@@ -372,7 +379,14 @@ describe("criteria 8 and 9: the cash sleeve and the Cash (no sleeve) line", () =
     });
     expect(r.data.no_sleeve).toEqual([]);
     expect(r.data.breaches).toEqual([
-      { type: "drift_abs", sleeve: "equity", account: null, instrument: null },
+      {
+        type: "drift_abs",
+        sleeve: "equity",
+        account: null,
+        instrument: null,
+        sector: null,
+        country: null,
+      },
     ]);
   });
 
@@ -583,6 +597,9 @@ describe("criteria 21 to 23: WEIGHTS_UNAVAILABLE", () => {
       drift_abs_pp: null,
       drift_rel_pct: "25.00",
       position_max_at_market_pct: "100.00",
+      sector_max_pct: "100.00",
+      country_max_pct: "100.00",
+      non_base_currency_max_pct: "100.00",
     });
     expect(r.data.breaches).toEqual([]);
     expect(r.data.weights).not.toBeNull();
@@ -682,7 +699,14 @@ describe("criteria 6, 25 and 26: cash buckets and the excess breach", () => {
     const r = run(book("70.99", "29.01", true, 0.29));
     expect(r.data.cash_buckets?.excess).toBe("0.01");
     expect(r.data.breaches).toEqual([
-      { type: "cash_excess", sleeve: null, account: null, instrument: null },
+      {
+        type: "cash_excess",
+        sleeve: null,
+        account: null,
+        instrument: null,
+        sector: null,
+        country: null,
+      },
     ]);
     expect(codes(r)).toEqual(["EXCESS_LABELS_UNAVAILABLE"]);
   });
@@ -760,7 +784,14 @@ describe("criterion 28 and SA-Q76: target 0 and a sleeve named Cash (no sleeve)"
     );
     expect(codes(r)).toEqual([]);
     expect(r.data.breaches).toEqual([
-      { type: "drift_abs", sleeve: "gold", account: null, instrument: null },
+      {
+        type: "drift_abs",
+        sleeve: "gold",
+        account: null,
+        instrument: null,
+        sector: null,
+        country: null,
+      },
     ]);
   });
 });
@@ -786,7 +817,14 @@ describe("criterion 31: a position is one instrument summed across accounts", ()
       { instrument: "X", value: "700.00", weight_pct: "70.00" },
     ]);
     expect(r.data.breaches).toEqual([
-      { type: "cap_at_market", sleeve: null, account: null, instrument: "X" },
+      {
+        type: "cap_at_market",
+        sleeve: null,
+        account: null,
+        instrument: "X",
+        sector: null,
+        country: null,
+      },
     ]);
   });
 
