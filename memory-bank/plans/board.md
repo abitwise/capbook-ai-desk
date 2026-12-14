@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-14 by Orchestrator
+_Updated: 2026-12-14 by QE/E2E
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -159,14 +159,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-144] Five more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: Orch, since: 2026-12-14)
 
-## In Development (WIP 2/3)
+## In Development (WIP 1/3)
 - [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: SW Eng, since: 2026-12-13)
-- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: SW Eng, since: 2026-12-13)
 
 ## In Review (WIP 1/3)
-- [CAP-023] compute concentration and coverage gaps  (owner: SW Eng, since: 2026-12-14)
+- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: QE/E2E, since: 2026-12-14)
 
-## In Security/NFR (WIP 1/2)
+## In Security/NFR (WIP 2/2)
+- [CAP-023] compute concentration and coverage gaps  (owner: Sec, since: 2026-12-14)
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Sec, since: 2026-12-14)
 
 ## Ready for UAT (WIP 1/4)
