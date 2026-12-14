@@ -167,11 +167,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 2/3)
-- [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: QE, since: 2026-12-14)
+## In Review (WIP 1/3)
 - [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: QE, since: 2026-12-14)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Security, since: 2026-12-14)
 
 ## Ready for UAT (WIP 3/4)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: UAT Planner, since: 2026-12-14)
