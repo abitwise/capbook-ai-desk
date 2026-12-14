@@ -139,7 +139,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-141] FILE_MISSING and step 2a hints stop saying git can always restore a file (CAP-068 follow-up, design first)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-142] NFR-15 for ledger adopt, prices class - heap measurement (CAP-086 R-086-2 follow-up, test only)  (owner: BA/PM, since: 2026-12-13)
 
-## Ready (WIP 7/8)
+## Ready (WIP 8/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
@@ -147,6 +147,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-030] render computed blocks for the M0 kinds  (owner: BA/PM, since: 2026-12-13)
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: BA/PM, since: 2026-12-13)
+- [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: BA/PM, since: 2026-12-14)
 
 ## In Analysis (WIP 0/2)
 
