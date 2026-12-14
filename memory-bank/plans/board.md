@@ -162,10 +162,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 1/2)
-- [CAP-060] Writer and init recovery hardening  (owner: Security/NFR, since: 2026-12-14)
+## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-060] Writer and init recovery hardening  (owner: UAT Planner, since: 2026-12-14)
 
 ## In UAT (WIP 3/4)
 - [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: Human owner, since: 2026-12-14)
