@@ -103,6 +103,8 @@ describe("criteria 2 and 12: the example book", () => {
         sleeve: "equity-em",
         account: null,
         instrument: null,
+        sector: null,
+        country: null,
       },
     ]);
     // The absolute drift 3.46 is under the 5-point band.
@@ -159,7 +161,14 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
       funds(policyOf([["equity", 1]]), [["EQ", eq, "equity"]], [cash]);
     expect(await breaches(book("95.00", "5.00"))).toEqual([]);
     expect(await breaches(book("94.99", "5.01"))).toEqual([
-      { type: "drift_abs", sleeve: "equity", account: null, instrument: null },
+      {
+        type: "drift_abs",
+        sleeve: "equity",
+        account: null,
+        instrument: null,
+        sector: null,
+        country: null,
+      },
     ]);
   }, 10_000);
 
@@ -180,7 +189,14 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
       );
     expect(await breaches(book("87.50", "12.50"))).toEqual([]);
     expect(await breaches(book("87.49", "12.51"))).toEqual([
-      { type: "drift_rel", sleeve: "em", account: null, instrument: null },
+      {
+        type: "drift_rel",
+        sleeve: "em",
+        account: null,
+        instrument: null,
+        sector: null,
+        country: null,
+      },
     ]);
   }, 10_000);
 
@@ -192,7 +208,14 @@ describe("criterion 11: one fixture per breach type, at the limit and 1 bp above
       ]);
     expect(await breaches(book("65.00", "35.00"))).toEqual([]);
     expect(await breaches(book("65.01", "34.99"))).toEqual([
-      { type: "cap_at_market", sleeve: null, account: null, instrument: "F1" },
+      {
+        type: "cap_at_market",
+        sleeve: null,
+        account: null,
+        instrument: "F1",
+        sector: null,
+        country: null,
+      },
     ]);
   }, 10_000);
 });

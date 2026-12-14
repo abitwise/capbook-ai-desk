@@ -705,7 +705,8 @@ const limitText = (label: string, v: string | null, unit: string) =>
 
 /**
  * The `compute` lines in data order, each starting with fixed text (CAP-022 plan).
- * Sleeve and account ids are owner text in the quoted form (ADR-0007 gf-arch51);
+ * Sleeve and account ids and sector, country and currency names (CAP-023) are
+ * owner text in the quoted form (ADR-0007 gf-arch51);
  * every other book value goes through the value escape. Stored figures print as
  * stored.
  */
@@ -747,6 +748,15 @@ function computeText(result: CliResult): string {
         "%",
       ),
     ].join(", ")}`,
+    `concentration limits: ${[
+      limitText("sector max", d.limits.sector_max_pct, "%"),
+      limitText("country max", d.limits.country_max_pct, "%"),
+      limitText(
+        "non-base currency max",
+        d.limits.non_base_currency_max_pct,
+        "%",
+      ),
+    ].join(", ")}`,
   ];
   if (d.weights === null) {
     lines.push("weights: not computed (see warnings)");
@@ -778,11 +788,47 @@ function computeText(result: CliResult): string {
       ? "cash buckets: not computed (see warnings)"
       : `cash buckets: cash ${b.cash}, permanent ${b.permanent}, excess ${b.excess}, shortfall ${b.shortfall}`,
   );
+  // CAP-023 (ADR-0017 decision 15): names are owner text in the quoted form.
+  const conc = d.concentration;
+  const gaps = d.exposure_gaps;
+  const nameLines = (
+    label: string,
+    names: { name: string; value: string; share_pct: string }[],
+  ) =>
+    names.map(
+      (n) =>
+        `${label}: ${quoteValue(n.name)}, value: ${n.value}, share: ${n.share_pct}%`,
+    );
+  if (conc === null) {
+    lines.push("concentration: not computed (see warnings)");
+  } else {
+    for (const [dim, c] of [
+      ["sector", conc.sector],
+      ["country", conc.country],
+    ] as const) {
+      lines.push(
+        ...nameLines(dim, c.names),
+        `Cash (no ${dim}): value: ${c.cash.value}, share: ${c.cash.share_pct}%`,
+        `${dim} coverage: ${c.coverage_pct}%, gaps: ${gaps[dim].length}`,
+      );
+    }
+    lines.push(
+      ...nameLines("currency", conc.currency.names),
+      `currency coverage: ${conc.currency.coverage_pct}%, gaps: ${gaps.currency.length}`,
+      `non-base currency: ${conc.non_base_pct}%`,
+    );
+  }
+  for (const dim of ["sector", "country", "currency"] as const) {
+    lines.push(
+      `${dim} gaps: ${gaps[dim].length}`,
+      ...gaps[dim].map((i) => `${dim} gap: ${e(i)}`),
+    );
+  }
   if (d.weights !== null) {
     if (d.breaches.length === 0) lines.push("breaches: none");
     for (const x of d.breaches) {
       lines.push(
-        `breach: ${x.type}${x.sleeve === null ? "" : `, sleeve: ${quoteValue(x.sleeve)}`}${x.instrument === null ? "" : `, instrument: ${e(x.instrument)}`}`,
+        `breach: ${x.type}${x.sleeve === null ? "" : `, sleeve: ${quoteValue(x.sleeve)}`}${x.instrument === null ? "" : `, instrument: ${e(x.instrument)}`}${x.sector === null ? "" : `, sector: ${quoteValue(x.sector)}`}${x.country === null ? "" : `, country: ${quoteValue(x.country)}`}`,
       );
     }
   }
