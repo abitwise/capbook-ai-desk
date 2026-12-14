@@ -41,6 +41,8 @@ import {
   type Json,
   type KeyInput,
 } from "../helpers/fixture-cache.js";
+import { cpSync, linkSync } from "node:fs";
+import { cachedFixture, ROOT } from "../helpers/fixture-cache.js";
 
 // A pass-through node:fs that records the write calls while `fsTrace.on` is set
 // (case A1, probe PR-1: the helper's named imports see this module).
@@ -1042,5 +1044,774 @@ describe("the contract on the real tree (criterion 8)", () => {
         GATED,
       ),
     ).toEqual(["test/cli/light.test.ts", GATED[0]]);
+  });
+});
+
+// ---- CAP-153 QE gap tests (criterion 11). Appended by QE; no line above is edited.
+// They live in this file because G3 allows no other light importer of the helper
+// (ADR-0035 section 1.5). Names carry a qe or QE prefix.
+// - Q1: cachedFixture itself reads process.env and the repository root.
+// - Q2, Q3: the location, and the facts with GITHUB_ACTIONS and CI set.
+// - Q4: more changes per key input, each alone, and changes that must not miss.
+// - Q5: more damaged entries are rebuilt, never used.
+// - Q6: unwritable cache layouts fall back without failing.
+// - Q7: a second store with other bytes keeps the first entry.
+// - Q8: leak scan edges. Q9: no calibration file names the helper.
+// - Q10: LRU order and the size boundaries. Q11: modes and hardlinks on restore.
+const QE_DIR = "test/helpers/heavy-builders";
+const QE_LINE =
+  /^fixture-cache [bc] (hit|miss|corrupt|store-failed|off) [0-9a-f]{12}$/;
+
+interface QeScratch {
+  root: string;
+  opts: CacheOptions;
+  spec: FixtureSpec;
+  logs: string[];
+}
+
+function qeWrite(root: string, rel: string, bytes: string | Buffer): void {
+  mkdirSync(dirname(join(root, rel)), { recursive: true });
+  writeFileSync(join(root, rel), bytes);
+}
+
+/** A qeScratch root: dist/, package files, one dependency, a builder and its siblings. */
+function qeScratch(over: Partial<CacheOptions> = {}): QeScratch {
+  const root = tempDir();
+  const files: Record<string, string> = {
+    "dist/core/a.js": "export const a = 1;\n",
+    "dist/deep/x/y.js": "export const y = 2;\n",
+    "package.json": JSON.stringify({ dependencies: { dep: "^1.0.0" } }),
+    "package-lock.json": JSON.stringify({ lockfileVersion: 3 }),
+    "node_modules/dep/package.json": JSON.stringify({ version: "1.0.0" }),
+    [BUILDER]:
+      'import { writeFileSync } from "node:fs";\n' +
+      'import { lib } from "./lib.mjs";\n' +
+      'export { side } from "./side.mjs";\n' +
+      'import "./bare.mjs";\n' +
+      "writeFileSync(lib, String(lib));\n",
+    [`${QE_DIR}/lib.mjs`]:
+      'import { two } from "./lib2.mjs";\nexport const lib = two;\n',
+    [`${QE_DIR}/lib2.mjs`]: "export const two = 2;\n",
+    [`${QE_DIR}/side.mjs`]: "export const side = 3;\n",
+    [`${QE_DIR}/bare.mjs`]: "export {};\n",
+  };
+  for (const [rel, text] of Object.entries(files)) qeWrite(root, rel, text);
+  const logs: string[] = [];
+  return {
+    root,
+    logs,
+    spec: { builder: BUILDER, params: { rows: 3 } },
+    opts: {
+      root,
+      cacheDir: tempDir(),
+      off: false,
+      capBytes: 1 << 30,
+      entryMaxBytes: 1 << 30,
+      facts: {
+        format: 1,
+        node: { version: "v26.0.0", platform: "linux", arch: "x64" },
+        git: "git version 2.0.0",
+        env: { TZ: "UTC", LANG: null, LC_ALL: null },
+      },
+      log: (line) => logs.push(line),
+      ...over,
+    },
+  };
+}
+
+type QeContent = string | Buffer | ((out: string) => string);
+
+interface QeBuild {
+  (argv: readonly string[]): string;
+  calls: number;
+}
+
+const QE_FILES: Record<string, QeContent> = {
+  "a.txt": "alpha\n",
+  "sub/b.bin": Buffer.from([0, 1, 2, 255]),
+};
+
+/** A counting build callback: writes `files` under `out`, then `also`, returns `result`. */
+function qeBuild(
+  files: Record<string, QeContent> = QE_FILES,
+  result: Json = { rows: 3 },
+  also?: (out: string) => void,
+): QeBuild {
+  const fn: QeBuild = Object.assign(
+    (argv: readonly string[]): string => {
+      fn.calls += 1;
+      const { out } = JSON.parse(argv[1] ?? "") as { out: string };
+      for (const [rel, c] of Object.entries(files))
+        qeWrite(out, rel, typeof c === "function" ? c(out) : c);
+      also?.(out);
+      return JSON.stringify(result);
+    },
+    { calls: 0 },
+  );
+  return fn;
+}
+
+function qeRun(s: QeScratch, build: QeBuild, dest = tempDir()): FixtureResult {
+  return cachedFixtureWith(s.opts, s.spec, dest, build);
+}
+
+const qeKey = (s: QeScratch): string => fixtureKey(s.opts, s.spec).key;
+const qeEntry = (s: QeScratch): string =>
+  join(s.opts.cacheDir, "entries", qeKey(s));
+const qeList = (dir: string): string[] =>
+  existsSync(dir) ? readdirSync(dir).sort() : [];
+
+/** sha256 per file and "dir" per directory, by relative path. */
+function qeTree(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const d of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    const abs = join(d.parentPath, d.name);
+    out[path.relative(dir, abs)] = d.isDirectory()
+      ? "dir"
+      : createHash("sha256").update(readFileSync(abs)).digest("hex");
+  }
+  return Object.fromEntries(Object.entries(out).sort());
+}
+
+function qeFlip(file: string): void {
+  const bytes = readFileSync(file);
+  bytes[bytes.length - 1] = (bytes[bytes.length - 1] ?? 0) ^ 1;
+  writeFileSync(file, bytes);
+}
+
+/** Every log line has the section 1.4 form, with these statuses in order. */
+function qeExpectLog(s: QeScratch, statuses: string[]): void {
+  for (const line of s.logs) expect(line).toMatch(QE_LINE);
+  expect(s.logs.map((l) => l.split(" ")[2])).toEqual(statuses);
+}
+
+function qeEditManifest(
+  e: string,
+  edit: (m: Record<string, unknown>) => void,
+): void {
+  const file = join(e, "manifest.json");
+  const m = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  edit(m);
+  writeFileSync(file, JSON.stringify(m));
+}
+
+describe("QE: cachedFixture and the options (Q1 to Q3)", () => {
+  it("Q1: cachedFixture reads process.env and the repository root", () => {
+    expect(ROOT).toBe(path.resolve(repo));
+    const cache = join(tempDir(), "cache");
+    try {
+      vi.stubEnv("CAPDESK_FIXTURE_CACHE_DIR", cache);
+      vi.stubEnv("CAPDESK_FIXTURE_CACHE_MAX_MIB", "abc");
+      expect(() =>
+        cachedFixture({ builder: BUILDER, params: {} }, tempDir(), () => "{}"),
+      ).toThrow(/CAPDESK_FIXTURE_CACHE_MAX_MIB="abc" is not a positive/);
+      vi.stubEnv("CAPDESK_FIXTURE_CACHE_MAX_MIB", "");
+      const absent = `${QE_DIR}/qe-cap153-absent.mjs`;
+      let calls = 0;
+      const build = (): string => {
+        calls += 1;
+        return "{}";
+      };
+      expect(() =>
+        cachedFixture({ builder: absent, params: {} }, tempDir(), build),
+      ).toThrow(join(path.resolve(repo), absent));
+      expect(calls).toBe(0);
+      expect(existsSync(cache)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("Q2: the default location is the root's node_modules/.cache, never HOME; a set directory wins", () => {
+    const env = { HOME: "/home/someone", XDG_CACHE_HOME: "/x" };
+    expect(optionsFromEnv(env, "/r").cacheDir).toBe(
+      join("/r", "node_modules", ".cache", "capdesk-test-fixtures"),
+    );
+    const t1 = "/home/someone/.cache/capdesk-test-fixtures";
+    expect(
+      optionsFromEnv({ ...env, CAPDESK_FIXTURE_CACHE_DIR: t1 }, "/r").cacheDir,
+    ).toBe(t1);
+    const both = optionsFromEnv(
+      { CAPDESK_FIXTURE_CACHE_DIR: "/c", CAPDESK_FIXTURE_CACHE: "off" },
+      "/r",
+    );
+    expect([both.cacheDir, both.off]).toEqual(["/c", true]);
+    expect(optionsFromEnv({ CAPDESK_FIXTURE_CACHE: " off" }, "/r").off).toBe(
+      false,
+    );
+  });
+
+  it("Q3: GITHUB_ACTIONS, CI and GITHUB_* are not facts and do not move the key", () => {
+    const ci = {
+      GITHUB_ACTIONS: "true",
+      CI: "true",
+      GITHUB_WORKSPACE: "/w",
+      GITHUB_SHA: "abc",
+      RUNNER_OS: "Linux",
+      HOME: "/h",
+    };
+    expect(
+      optionsFromEnv({ TZ: "UTC", GIT_DIR: "/g", ...ci }, "/r").facts.env,
+    ).toEqual({ TZ: "UTC", LANG: null, LC_ALL: null, GIT_DIR: "/g" });
+    const s = qeScratch();
+    const plain = optionsFromEnv({ TZ: "UTC" }, s.root);
+    const onCi = optionsFromEnv({ TZ: "UTC", ...ci }, s.root);
+    expect(fixtureKey(onCi, s.spec).key).toBe(fixtureKey(plain, s.spec).key);
+    expect([onCi.off, onCi.cacheDir]).toEqual([false, plain.cacheDir]);
+  });
+
+  it.each([
+    ["TZ", { TZ: "UTC" }, { TZ: "Europe/Tallinn" }],
+    ["LANG", {}, { LANG: "C.UTF-8" }],
+    ["LC_ALL", { LC_ALL: "C" }, { LC_ALL: "en_US.UTF-8" }],
+    [
+      "a GIT_* value",
+      { GIT_CONFIG_NOSYSTEM: "1" },
+      { GIT_CONFIG_NOSYSTEM: "0" },
+    ],
+    ["a GIT_* variable removed", { GIT_CONFIG_GLOBAL: "/dev/null" }, {}],
+    ["an empty GIT_* value", {}, { GIT_X: "" }],
+  ])("Q3: through optionsFromEnv, %s changes the key", (_label, a, b) => {
+    const s = qeScratch();
+    expect(fixtureKey(optionsFromEnv(b, s.root), s.spec).key).not.toBe(
+      fixtureKey(optionsFromEnv(a, s.root), s.spec).key,
+    );
+  });
+});
+
+type QeChange = readonly [label: string, apply: (s: QeScratch) => void];
+
+// Changes beyond the guard's 14 rows, each alone, by key input (ADR-0035 section 1.3).
+const QE_CHANGES: readonly QeChange[] = [
+  [
+    "builder: a byte of a sibling of a sibling",
+    (s) => qeFlip(join(s.root, QE_DIR, "lib2.mjs")),
+  ],
+  [
+    "builder: a byte of an export-from sibling",
+    (s) => qeFlip(join(s.root, QE_DIR, "side.mjs")),
+  ],
+  [
+    "builder: a byte of a bare-import sibling",
+    (s) => qeFlip(join(s.root, QE_DIR, "bare.mjs")),
+  ],
+  [
+    "builder: equal bytes under another builder name",
+    (s) => {
+      qeWrite(s.root, `${QE_DIR}/c.mjs`, readFileSync(join(s.root, BUILDER)));
+      s.spec = { ...s.spec, builder: `${QE_DIR}/c.mjs` };
+    },
+  ],
+  ["dist: a file deleted", (s) => rmSync(join(s.root, "dist/core/a.js"))],
+  [
+    "dist: a file renamed with equal bytes",
+    (s) => {
+      qeWrite(
+        s.root,
+        "dist/core/z.js",
+        readFileSync(join(s.root, "dist/core/a.js")),
+      );
+      rmSync(join(s.root, "dist/core/a.js"));
+    },
+  ],
+  [
+    "dist: a byte of a deep file the builder does not import",
+    (s) => qeFlip(join(s.root, "dist/deep/x/y.js")),
+  ],
+  [
+    "dist: the whole dist/ removed",
+    (s) => rmSync(join(s.root, "dist"), { recursive: true }),
+  ],
+  [
+    "runtime: a dependency added and not installed",
+    (s) =>
+      qeWrite(
+        s.root,
+        "package.json",
+        JSON.stringify({ dependencies: { dep: "^1.0.0", zz: "^1.0.0" } }),
+      ),
+  ],
+  [
+    "runtime: the dependency uninstalled",
+    (s) => rmSync(join(s.root, "node_modules/dep"), { recursive: true }),
+  ],
+  [
+    "params: a nested value",
+    (s) => (s.spec = { ...s.spec, params: { rows: 3, o: { a: [1, 2] } } }),
+  ],
+  [
+    "params: a key added with null",
+    (s) => (s.spec = { ...s.spec, params: { rows: 3, extra: null } }),
+  ],
+  [
+    "params: the number 3 to the string 3",
+    (s) => (s.spec = { ...s.spec, params: { rows: "3" } }),
+  ],
+];
+
+describe("QE: more key changes miss, each alone (Q4)", () => {
+  it.each(QE_CHANGES)("Q4: %s misses and builds once", (_label, apply) => {
+    const s = qeScratch();
+    const build = qeBuild();
+    qeRun(s, build);
+    const before = qeKey(s);
+    apply(s);
+    expect(qeKey(s)).not.toBe(before);
+    expect(qeRun(s, build).hit).toBe(false);
+    expect(build.calls).toBe(2);
+    qeExpectLog(s, ["miss", "miss"]);
+  });
+
+  it("Q4: array order in params moves the key; unrelated root files do not", () => {
+    const s = qeScratch();
+    s.spec = { builder: BUILDER, params: { a: [1, 2] } };
+    const k1 = qeKey(s);
+    qeWrite(s.root, "README.md", "x");
+    qeWrite(s.root, "node_modules/other/package.json", '{"version":"9"}');
+    qeWrite(s.root, "src/x.ts", "export {};\n");
+    expect(qeKey(s)).toBe(k1);
+    s.spec = { builder: BUILDER, params: { a: [2, 1] } };
+    expect(qeKey(s)).not.toBe(k1);
+  });
+
+  it("Q4: a sparse array param throws before any build", () => {
+    const s = qeScratch();
+    const sparse: unknown[] = [1];
+    sparse[2] = 2;
+    s.spec = { builder: BUILDER, params: { a: sparse as Json } };
+    const build = qeBuild();
+    expect(() => qeRun(s, build)).toThrow(/fixture-cache: params/);
+    expect(build.calls).toBe(0);
+  });
+});
+
+describe("QE: a damaged entry is rebuilt, never used (Q5)", () => {
+  it.each([
+    [
+      "a file replaced by a symlink to equal bytes",
+      (e: string) => {
+        const f = join(e, "files/a.txt");
+        const keep = join(dirname(dirname(e)), "keep.txt");
+        writeFileSync(keep, readFileSync(f));
+        rmSync(f);
+        symlinkSync(keep, f);
+      },
+    ],
+    [
+      "a manifest with only format and key",
+      (e: string) =>
+        qeEditManifest(e, (m) => {
+          for (const k of Object.keys(m))
+            if (k !== "format" && k !== "key") Reflect.deleteProperty(m, k);
+        }),
+    ],
+    [
+      "a manifest size that differs",
+      (e: string) =>
+        qeEditManifest(e, (m) => {
+          const f = (m.files as { size: number }[])[0];
+          if (f) f.size += 1;
+        }),
+    ],
+    [
+      "a manifest hash that differs",
+      (e: string) =>
+        qeEditManifest(e, (m) => {
+          const f = (m.files as { sha256: string }[])[0];
+          if (f) f.sha256 = "0".repeat(64);
+        }),
+    ],
+    [
+      "an extra empty directory",
+      (e: string) => mkdirSync(join(e, "files/new-dir")),
+    ],
+    [
+      "a missing directory",
+      (e: string) => {
+        rmSync(join(e, "files/sub"), { recursive: true });
+      },
+    ],
+    ["a missing last-used", (e: string) => rmSync(join(e, "last-used"))],
+    [
+      "an empty manifest",
+      (e: string) => writeFileSync(join(e, "manifest.json"), ""),
+    ],
+    [
+      "a JSON null manifest",
+      (e: string) => writeFileSync(join(e, "manifest.json"), "null"),
+    ],
+    [
+      "the files/ directory removed",
+      (e: string) => rmSync(join(e, "files"), { recursive: true }),
+    ],
+    [
+      "the entry replaced by a regular file",
+      (e: string) => {
+        rmSync(e, { recursive: true });
+        writeFileSync(e, "not a directory");
+      },
+    ],
+  ])(
+    "Q5: %s: corrupt, rebuilt, trashed, and the next call hits",
+    (_label, damage) => {
+      const s = qeScratch();
+      const build = qeBuild();
+      const d1 = tempDir();
+      qeRun(s, build, d1);
+      damage(qeEntry(s));
+      const d2 = tempDir();
+      expect(qeRun(s, build, d2)).toEqual({ result: { rows: 3 }, hit: false });
+      expect(build.calls).toBe(2);
+      expect(qeTree(d2)).toEqual(qeTree(d1));
+      expect(qeList(join(s.opts.cacheDir, "trash"))).toHaveLength(1);
+      expect(qeRun(s, build).hit).toBe(true);
+      expect(build.calls).toBe(2);
+      qeExpectLog(s, ["miss", "corrupt", "hit"]);
+    },
+  );
+
+  it("Q5: an unreadable file in the entry (a copy error) is corrupt, not a failure", () => {
+    const s = qeScratch();
+    const build = qeBuild();
+    qeRun(s, build);
+    chmodSync(join(qeEntry(s), "files/a.txt"), 0o000);
+    const d = tempDir();
+    expect(qeRun(s, build, d).hit).toBe(false);
+    expect(readFileSync(join(d, "a.txt"), "utf8")).toBe("alpha\n");
+    qeExpectLog(s, ["miss", "corrupt"]);
+  });
+
+  it("Q5: a complete copy left under tmp/ is never read as an entry", () => {
+    const s = qeScratch();
+    const build = qeBuild();
+    qeRun(s, build);
+    const tmp = join(s.opts.cacheDir, "tmp", `${qeKey(s)}.1.qe`);
+    cpSync(qeEntry(s), tmp, { recursive: true });
+    rmSync(qeEntry(s), { recursive: true });
+    expect(qeRun(s, build).hit).toBe(false);
+    expect(build.calls).toBe(2);
+    qeExpectLog(s, ["miss", "miss"]);
+  });
+
+  it("Q5: an entry stored under another key's directory is corrupt, not a hit", () => {
+    const s = qeScratch();
+    const build = qeBuild();
+    qeRun(s, build);
+    const other = qeEntry(s);
+    s.spec = { builder: BUILDER, params: { rows: 4 } };
+    cpSync(other, qeEntry(s), { recursive: true });
+    expect(qeRun(s, build).hit).toBe(false);
+    qeExpectLog(s, ["miss", "corrupt"]);
+  });
+});
+
+describe("QE: an unwritable cache falls back (Q6)", () => {
+  it("Q6: a valid entry in a fully read-only cache is a hit", () => {
+    const s = qeScratch();
+    const build = qeBuild();
+    const d1 = tempDir();
+    qeRun(s, build, d1);
+    const entries = join(s.opts.cacheDir, "entries");
+    const ro = [qeEntry(s), entries, s.opts.cacheDir];
+    for (const p of ro) chmodSync(p, 0o555);
+    try {
+      const d2 = tempDir();
+      expect(qeRun(s, build, d2)).toEqual({ result: { rows: 3 }, hit: true });
+      expect(qeTree(d2)).toEqual(qeTree(d1));
+    } finally {
+      for (const p of [...ro].reverse()) chmodSync(p, 0o755);
+    }
+    qeExpectLog(s, ["miss", "hit"]);
+  });
+
+  it.each([
+    [
+      "a read-only cache root with no entries yet",
+      (c: string) => chmodSync(c, 0o555),
+      (c: string) => chmodSync(c, 0o755),
+    ],
+    [
+      "a read-only tmp/",
+      (c: string) => {
+        mkdirSync(join(c, "tmp"));
+        chmodSync(join(c, "tmp"), 0o555);
+      },
+      (c: string) => chmodSync(join(c, "tmp"), 0o755),
+    ],
+    [
+      "tmp/ is a regular file",
+      (c: string) => writeFileSync(join(c, "tmp"), "x"),
+      () => undefined,
+    ],
+    [
+      "entries/ is a regular file",
+      (c: string) => writeFileSync(join(c, "entries"), "x"),
+      () => undefined,
+    ],
+  ])("Q6: %s: store-failed, built result returned", (_l, setup, undo) => {
+    const s = qeScratch();
+    setup(s.opts.cacheDir);
+    try {
+      const d = tempDir();
+      expect(qeRun(s, qeBuild(), d)).toEqual({
+        result: { rows: 3 },
+        hit: false,
+      });
+      expect(readFileSync(join(d, "a.txt"), "utf8")).toBe("alpha\n");
+    } finally {
+      undo(s.opts.cacheDir);
+    }
+    qeExpectLog(s, ["store-failed"]);
+  });
+
+  it("Q6: trash/ as a regular file does not stop a store or a hit", () => {
+    const s = qeScratch();
+    writeFileSync(join(s.opts.cacheDir, "trash"), "x");
+    const build = qeBuild();
+    qeRun(s, build);
+    expect(qeRun(s, build).hit).toBe(true);
+    qeExpectLog(s, ["miss", "hit"]);
+  });
+});
+
+describe("QE: concurrent stores (Q7)", () => {
+  it("Q7: a second store with other bytes keeps the first entry; each caller keeps its own tree", () => {
+    const s = qeScratch();
+    const inner = qeBuild({ "a.txt": "inner\n" }, { who: "inner" });
+    const innerDest = tempDir();
+    const outer = qeBuild({ "a.txt": "outer\n" }, { who: "outer" }, () => {
+      cachedFixtureWith(s.opts, s.spec, innerDest, inner);
+    });
+    const outerDest = tempDir();
+    expect(qeRun(s, outer, outerDest).result).toEqual({ who: "outer" });
+    expect(readFileSync(join(outerDest, "a.txt"), "utf8")).toBe("outer\n");
+    expect(qeList(join(s.opts.cacheDir, "entries"))).toEqual([qeKey(s)]);
+    expect(qeList(join(s.opts.cacheDir, "tmp"))).toEqual([]);
+    const d = tempDir();
+    expect(qeRun(s, outer, d)).toEqual({ result: { who: "inner" }, hit: true });
+    expect(readFileSync(join(d, "a.txt"), "utf8")).toBe("inner\n");
+    qeExpectLog(s, ["miss", "miss", "hit"]);
+  });
+
+  it("Q7: an entry removed by another process (an eviction) is a plain miss, then a hit", () => {
+    const s = qeScratch();
+    const build = qeBuild();
+    qeRun(s, build);
+    rmSync(qeEntry(s), { recursive: true });
+    expect(qeRun(s, build).hit).toBe(false);
+    expect(qeRun(s, build).hit).toBe(true);
+    qeExpectLog(s, ["miss", "miss", "hit"]);
+  });
+});
+
+describe("QE: the leak scan (Q8)", () => {
+  it.each([
+    ["a deep file", { "sub/deep/x/leak.txt": (out: string) => `p=${out}` }],
+    [
+      "a binary file",
+      {
+        "bin.dat": (out: string) =>
+          Buffer.concat([Buffer.from([0, 255]), Buffer.from(out)]).toString(
+            "latin1",
+          ),
+      },
+    ],
+    [
+      ".git/config",
+      { "repo/.git/config": (out: string) => `[x]\n\tp = ${out}\n` },
+    ],
+    [".git/index.lock", { "repo/.git/index.lock": (out: string) => out }],
+    [
+      "git/objects without the dot",
+      { "repo/git/objects/ab/cd": (out: string) => out },
+    ],
+    [
+      "a file named objects in .git",
+      { "repo/.git/objects-list": (out: string) => out },
+    ],
+  ])(
+    "Q8: the destination path in %s throws and stores nothing",
+    (_l, files) => {
+      const s = qeScratch();
+      const build = qeBuild({ ...FILES, ...files });
+      expect(() => qeRun(s, build)).toThrow(/holds the destination path/);
+      expect(qeList(join(s.opts.cacheDir, "entries"))).toEqual([]);
+      expect(qeList(join(s.opts.cacheDir, "tmp"))).toEqual([]);
+      expect(s.logs).toEqual([]);
+    },
+  );
+
+  it("Q8: a dest given with a trailing slash or as a relative path is still scanned", () => {
+    const s = qeScratch();
+    const real = tempDir();
+    const leak = qeBuild({ "x.txt": (out: string) => out });
+    expect(() => qeRun(s, leak, `${real}/`)).toThrow(/destination path/);
+    const rel = path.relative(process.cwd(), tempDir());
+    expect(() =>
+      qeRun(s, qeBuild({ "x.txt": (out: string) => out }), rel),
+    ).toThrow(/destination path/);
+    expect(qeList(join(s.opts.cacheDir, "entries"))).toEqual([]);
+  });
+
+  it("Q8: a leak after a corrupt entry throws and leaves no entry", () => {
+    const s = qeScratch();
+    qeRun(s, qeBuild());
+    qeFlip(join(qeEntry(s), "files/a.txt"));
+    expect(() => qeRun(s, qeBuild({ "x.txt": (out: string) => out }))).toThrow(
+      /destination path/,
+    );
+    expect(qeList(join(s.opts.cacheDir, "entries"))).toEqual([]);
+    qeExpectLog(s, ["miss"]);
+  });
+
+  it("Q8: the realpath of dest in the result throws", () => {
+    const s = qeScratch();
+    const real = tempDir();
+    const alias = join(tempDir(), "alias");
+    symlinkSync(real, alias);
+    const build = qeBuild(QE_FILES, { at: real });
+    expect(() => qeRun(s, build, alias)).toThrow(
+      /result holds the destination/,
+    );
+    expect(qeList(join(s.opts.cacheDir, "entries"))).toEqual([]);
+  });
+});
+
+describe("QE: calibration files never use the cache (Q9)", () => {
+  it("Q9: every calibration file exists, is heavy, and holds no fixture-cache text in any form", () => {
+    for (const f of GATED) {
+      expect(HEAVY_TEST_FILES as readonly string[]).toContain(f);
+      const src = readFileSync(join(repo, f), "utf8");
+      expect([
+        f,
+        /fixture-cache|cachedFixture|heavy-builders/.test(src),
+      ]).toEqual([f, false]);
+    }
+  });
+
+  it("Q9: outside the helper and its guards, no file under test/ names the helper in any quote form", () => {
+    const own = new Set([
+      "test/helpers/fixture-cache.ts",
+      "test/build/fixture-cache.test.ts",
+    ]);
+    const named = readdirSync(join(repo, "test"), {
+      recursive: true,
+      encoding: "utf8",
+    })
+      .map((f) => "test/" + f.split("\\").join("/"))
+      .filter((f) => /\.(?:[cm]?[jt]s)$/.test(f) && !own.has(f))
+      .filter((f) => !f.startsWith("test/fixtures/"))
+      .filter((f) =>
+        /fixture-cache(?:\.[cm]?[jt]s)?["'`]/.test(
+          readFileSync(join(repo, f), "utf8"),
+        ),
+      );
+    expect(
+      named.filter(
+        (f) =>
+          !(HEAVY_TEST_FILES as readonly string[]).includes(f) ||
+          GATED.includes(f),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("QE: size, LRU and restore modes (Q10, Q11)", () => {
+  it("Q10: a hit refreshes last-used, so eviction drops the least recently used, not the oldest stored", () => {
+    const s = qeScratch({ entryMaxBytes: 1 << 20 });
+    const build = qeBuild({ "e.bin": Buffer.alloc(3000, 1) });
+    const entries = join(s.opts.cacheDir, "entries");
+    const keys: string[] = [];
+    const store = (n: number): void => {
+      s.spec = { builder: BUILDER, params: { n } };
+      keys.push(qeKey(s));
+      qeRun(s, build);
+    };
+    store(1);
+    const one = readdirSync(join(entries, keys[0] ?? ""), {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter((d) => d.isFile())
+      .reduce((sum, d) => sum + statSync(join(d.parentPath, d.name)).size, 0);
+    s.opts.capBytes = Math.floor(3.5 * one);
+    store(2);
+    store(3);
+    const now = Date.now() / 1000;
+    keys.forEach((k, i) => {
+      utimesSync(
+        join(entries, k, "last-used"),
+        now - 300 + i * 10,
+        now - 300 + i * 10,
+      );
+    });
+    // A hit on the oldest stored entry makes it the most recently used.
+    s.spec = { builder: BUILDER, params: { n: 1 } };
+    expect(qeRun(s, build).hit).toBe(true);
+    expect(
+      statSync(join(entries, keys[0] ?? "", "last-used")).mtimeMs,
+    ).toBeGreaterThan((now - 100) * 1000);
+    store(4);
+    expect(qeList(entries)).toEqual([keys[0], keys[3]].sort());
+  });
+
+  it("Q10: an entry exactly at the per-entry bound is stored; one byte over is not", () => {
+    const s = qeScratch({ entryMaxBytes: 4096 });
+    qeRun(s, qeBuild({ "e.bin": Buffer.alloc(4096, 1) }));
+    expect(qeList(join(s.opts.cacheDir, "entries"))).toHaveLength(1);
+    s.spec = { builder: BUILDER, params: { n: 2 } };
+    qeRun(s, qeBuild({ "e.bin": Buffer.alloc(4097, 1) }));
+    expect(qeList(join(s.opts.cacheDir, "entries"))).toHaveLength(1);
+    qeExpectLog(s, ["miss", "miss"]);
+  });
+
+  it("Q10: a total exactly at the cap evicts nothing", () => {
+    const s = qeScratch();
+    const build = qeBuild({ "e.bin": Buffer.alloc(3000, 1) });
+    qeRun(s, build);
+    const entries = join(s.opts.cacheDir, "entries");
+    const one = readdirSync(entries, { recursive: true, withFileTypes: true })
+      .filter((d) => d.isFile())
+      .reduce((sum, d) => sum + statSync(join(d.parentPath, d.name)).size, 0);
+    s.opts.capBytes = 2 * one;
+    s.spec = { builder: BUILDER, params: { rows: 4 } };
+    qeRun(s, build);
+    expect(qeList(entries)).toHaveLength(2);
+  });
+
+  it("Q11: file modes are restored, and a hardlinked build output restores as two plain files", () => {
+    const s = qeScratch();
+    const build = qeBuild(QE_FILES, { rows: 3 }, (out) => {
+      writeFileSync(join(out, "run.sh"), "#!/bin/sh\n");
+      chmodSync(join(out, "run.sh"), 0o755);
+      writeFileSync(join(out, "secret"), "s");
+      chmodSync(join(out, "secret"), 0o600);
+      linkSync(join(out, "a.txt"), join(out, "a-link.txt"));
+    });
+    qeRun(s, build);
+    const d = tempDir();
+    expect(qeRun(s, build, d).hit).toBe(true);
+    expect(statSync(join(d, "run.sh")).mode & 0o777).toBe(0o755);
+    expect(statSync(join(d, "secret")).mode & 0o777).toBe(0o600);
+    for (const f of ["a.txt", "a-link.txt"])
+      expect(statSync(join(d, f)).nlink).toBe(1);
+    expect(readFileSync(join(d, "a-link.txt"), "utf8")).toBe("alpha\n");
+  });
+
+  it("Q11: a restored read-only directory keeps its mode", () => {
+    const s = qeScratch();
+    const build = qeBuild(QE_FILES, { rows: 3 }, (out) => {
+      chmodSync(join(out, "sub"), 0o555);
+    });
+    const d1 = tempDir();
+    qeRun(s, build, d1);
+    const d2 = tempDir();
+    try {
+      expect(qeRun(s, build, d2).hit).toBe(true);
+      expect(statSync(join(d2, "sub")).mode & 0o777).toBe(0o555);
+    } finally {
+      chmodSync(join(d1, "sub"), 0o755);
+      if (existsSync(join(d2, "sub"))) chmodSync(join(d2, "sub"), 0o755);
+    }
   });
 });
