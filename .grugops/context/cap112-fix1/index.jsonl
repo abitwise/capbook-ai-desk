@@ -1,0 +1,2 @@
+{"id":"20261214T144550Z-orchestrator-observation-192ba3c1","kind":"observation","by":"orchestrator","at":"2026-12-14T14:45:50Z","verified_by":"","confidence":"high","refs":["CAP-112","CAP-058","test/scripts/survey-timeouts-qe.test.ts","test/build/invisible-chars.test.ts","grugops/integration-batch-47"],"supersedes":null}
+{"id":"20261214T144645Z-software-engineer-observation-ab8a449a","kind":"observation","by":"software-engineer","at":"2026-12-14T14:46:45.596Z","verified_by":"","confidence":"high","refs":["CAP-112"],"supersedes":null}
