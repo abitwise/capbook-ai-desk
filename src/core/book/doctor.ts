@@ -11,6 +11,7 @@ import { BOOK_FILE_MAX_BYTES, readConfig } from "./config.js";
 import {
   HEAD_LEDGER_SLACK_BYTES,
   headBlob,
+  headDeleteState,
   headLedger,
   headState,
 } from "./git.js";
@@ -242,16 +243,20 @@ export function doctor(root: string): DoctorResult {
         if (want.op === "write") pass.push(uncommitted(file));
         continue;
       }
-      const blob = headBlob(root, file);
-      if (blob.state === "failed") {
+      // A delete goes through headDeleteState, as step 5's check does
+      // (ADR-0004 cap-060-arch), so the two tests cannot drift.
+      const blob = want.op === "write" ? headBlob(root, file) : undefined;
+      const deleted =
+        want.op === "delete" ? headDeleteState(root, file, state) : undefined;
+      if (blob?.state === "failed" || deleted === "failed") {
         gitFailed = true; // the pass ends; its findings are dropped
         pass.length = 0;
         break;
       }
       const same =
-        want.op === "write"
-          ? blob.state === "blob" && bareSha256(blob.bytes) === want.sha256
-          : blob.state === "absent";
+        blob === undefined
+          ? deleted === "clear"
+          : blob.state === "blob" && bareSha256(blob.bytes) === want.sha256;
       if (!same) pass.push(uncommitted(file));
     }
     rest.push(...pass);

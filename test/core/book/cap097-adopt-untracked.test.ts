@@ -239,7 +239,8 @@ describe("the hint choice by path (criterion 7)", () => {
     ["reports/x.md", T1],
     ["runs/x.json", T1],
     [".capdesk/x.txt", T1],
-    ["prices/2026-01-02.yaml", T1],
+    // CAP-086 declared integrity edit E-5: the prices class is adoptable (T2).
+    ["prices/2026-01-02.yaml", T2],
     ["imports/mappings/a.yaml", T1],
     ["policy.yaml", T1],
     [".capdesk/config.yaml", T1],
@@ -263,7 +264,8 @@ describe("the hint choice by path (criterion 7)", () => {
     [".capdesk/config.yaml", T3],
     ["instruments.yaml", T4],
     ["unknowns.yaml", T4],
-    ["prices/2026-01-02.yaml", T4],
+    // CAP-086 declared integrity edit E-5: the prices class takes the config hint.
+    ["prices/2026-01-02.yaml", T3],
     ["imports/mappings/a.yaml", T4],
     [".capdesk/state.yaml", T4],
     ["positions/0001-0123456789abcdef.yaml", T4],

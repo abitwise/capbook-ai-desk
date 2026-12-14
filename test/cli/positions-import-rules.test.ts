@@ -243,8 +243,13 @@ describe("criterion 32: rows with more than one identifier", () => {
 });
 
 describe("G-2: a repeated master id (ADR-0014 step 2, cap-017-arch2)", () => {
-  const HINT_ID =
-    "the instrument master holds more than one entry with the id this row maps to; restore the instrument master from git and run the retry command";
+  // CAP-128 (ADR-0006 cap-128-arch): the master read refuses the repeat first.
+  const REPEAT = {
+    code: "FILE_MODIFIED",
+    message: "the instrument master holds an instrument id more than once",
+    file: "instruments.yaml",
+    hint: "restore the file from git; positions/*, policy/* and state.yaml cannot be adopted",
+  };
 
   /** The default master plus an unledgered second ETF-WORLD entry in USD. */
   function twinBook() {
@@ -261,30 +266,25 @@ describe("G-2: a repeated master id (ADR-0014 step 2, cap-017-arch2)", () => {
     ["the isin", { isin: "ZZ0TEST00094" }, "USD"],
     ["the symbol", { symbol: "WRLDU" }, "USD"],
   ])(
-    "by %s: ROW_UNMAPPED AMBIGUOUS_ID, map_command null, the fixed hint, OUT_OF_BAND_PENDING, book unchanged",
+    "by %s: the master read refuses the repeat (CAP-128 E-2), no unmapped, OUT_OF_BAND_PENDING, book unchanged",
     async (_, ids, currency) => {
       const root = twinBook();
       const body = await refused(root, () =>
         dryRun(root, csv(pos("A", ids, "1", "1.00", currency))),
       );
-      expect(body.errors.map((e) => [e.code, e.line, e.hint])).toEqual([
-        ["ROW_UNMAPPED", 2, HINT_ID],
-      ]);
-      const [u] = body.data.unmapped as Record<string, unknown>[];
-      expect(u?.reason).toBe("AMBIGUOUS_ID");
-      expect(u?.map_command).toBeNull();
-      expect(typeof u?.add_command).toBe("string");
+      expect(body.errors).toEqual([REPEAT]);
+      expect(body.data).not.toHaveProperty("unmapped");
       expect(body.warnings.map((w) => w.code)).toContain("OUT_OF_BAND_PENDING");
     },
   );
 
-  it("a row on a unique id in the same book still maps; the apply is refused by the scan before the row check", async () => {
+  it("a row on a unique id in the same book: the dry run is refused by the master read (CAP-128 E-3); the apply is refused by the scan before the row check", async () => {
     const root = twinBook();
     const file = csv(pos("A", { isin: "ZZ0TEST00029" }));
     const before = state(root);
     const d = await dryRun(root, file);
-    expect(d.code).toBe(0);
-    expect(d.body.errors).toEqual([]);
+    expect(d.code).toBe(2);
+    expect(d.body.errors).toEqual([REPEAT]);
     expect(d.body.warnings.map((w) => w.code)).toContain("OUT_OF_BAND_PENDING");
     expect(state(root)).toEqual(before);
     const a = await refused(root, () =>

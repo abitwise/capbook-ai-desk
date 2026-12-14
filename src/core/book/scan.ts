@@ -105,19 +105,23 @@ function blocks(file: string): boolean {
 export function untrackedHint(file: string): string {
   if (file === LOCK_FILE) return UNTRACKED_LOCK_HINT;
   if (file === BREAK_FILE) return UNTRACKED_GUARD_HINT;
-  if (adoptClass(file) === "strategy") return UNTRACKED_ADOPT_HINT;
+  const cls = adoptClass(file);
+  if (cls === "strategy" || cls === "prices") return UNTRACKED_ADOPT_HINT;
   return blocks(file) ? UNTRACKED_CORE_HINT : UNTRACKED_OTHER_HINT;
 }
 
 /**
  * The FILE_MODIFIED hint at `file`, chosen by path: strategy.md is to be made
  * readable (adopt then takes its edit as OWNER_EDIT; a restore discards it), the
- * config may be adopted once its listed faults are fixed, and adopt takes no
- * edit anywhere else.
+ * config and a dated prices file (CAP-086) may be adopted once their listed
+ * faults are fixed, and adopt takes no edit anywhere else.
  */
 export function modifiedHint(file: string): string {
-  if (adoptClass(file) === "strategy") return MODIFIED_STRATEGY_HINT;
-  return adoptClass(file) === "config" ? MODIFIED_ADOPT_HINT : MODIFIED_HINT;
+  const cls = adoptClass(file);
+  if (cls === "strategy") return MODIFIED_STRATEGY_HINT;
+  return cls === "config" || cls === "prices"
+    ? MODIFIED_ADOPT_HINT
+    : MODIFIED_HINT;
 }
 
 function chainBroken(message: string, line?: number): Finding {

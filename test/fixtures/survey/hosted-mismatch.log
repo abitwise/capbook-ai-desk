@@ -1,0 +1,19 @@
+2026-12-12T21:41:48.1000019Z Current runner version: '2.338.2'
+2026-12-12T21:41:49.1000020Z ##[group]Run npm test
+2026-12-12T21:41:50.1000021Z > capdesk@0.0.0 test
+2026-12-12T21:41:51.1000022Z [1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m
+2026-12-12T21:41:52.1000023Z  [31m❯[39m [30m[42m light [49m[39m test/a/one.test.ts [2m([22m[2m4 tests | 1 failed[22m[2m)[22m[33m 3100[2mms[22m[39m
+2026-12-12T21:41:53.1000024Z    [31m❯[39m outer [2m(3)[22m
+2026-12-12T21:41:54.1000025Z      [32m✓[39m middle [2m(2)[22m
+2026-12-12T21:41:55.1000026Z        [31m❯[39m inner [2m(2)[22m
+2026-12-12T21:41:56.1000027Z          [33m[2m✓[22m[39m a slow passing case[33m 2600[2mms[22m[39m
+2026-12-12T21:41:57.1000028Z (node:4242) Warning: Keys with collection values will be stringified due to JS Object restrictions: "{ x }". Set mapAsMap: true to use object keys.
+2026-12-12T21:41:58.1000029Z          [31m×[39m a slow failing case[33m 3100[2mms[22m[39m
+2026-12-12T21:41:59.1000030Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-12T21:41:30.1000031Z    [32m✓[39m top-level group [2m(1)[22m
+2026-12-12T21:41:31.1000032Z      [33m[2m✓[22m[39m a group case[33m 350[2mms[22m[39m
+2026-12-12T21:41:32.1000033Z  [32m✓[39m [30m[42m heavy [49m[39m test/a/two-heap.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 41000[2mms[22m[39m
+2026-12-12T21:41:33.1000034Z    [32m✓[39m heavy group [2m(1)[22m
+2026-12-12T21:41:34.1000035Z      [33m[2m✓[22m[39m a heavy case[33m 40900[2mms[22m[39m
+2026-12-12T21:41:35.1000036Z   ✓ a timed line no depth can place 900ms
+2026-12-12T21:41:36.1000037Z  Test Files  1 failed | 1 passed (2)

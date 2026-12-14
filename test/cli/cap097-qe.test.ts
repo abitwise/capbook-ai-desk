@@ -85,6 +85,12 @@ const validConfig = () =>
     git: { autocommit: true },
   });
 
+const RATE = { base: "USD", quote: "EUR", rate: "0.9", source: "manual" };
+
+/** A valid prices file holding only `fx` rates. */
+const pricesText = (...fx: (typeof RATE)[]) =>
+  stringifyBook({ closes: [], fx });
+
 interface Case {
   /** The finding's file. */
   file: string;
@@ -102,7 +108,8 @@ const CASES: Case[] = [
     "positions/x.yaml",
     "imports/x.csv",
     "imports/mappings/a.yaml",
-    "prices/2026-01-02.yaml",
+    // CAP-086 declared integrity edit E-6: prices/2026-01-02.yaml left the T1
+    // list; it is an adoptable T2 case below.
     "reports/x.md",
     "runs/x.json",
     ".capdesk/x.txt",
@@ -121,6 +128,15 @@ const CASES: Case[] = [
     adoptable: true,
     setup: (root) => put(root, "strategy.md", `# s\n${MARKER}\n`),
   },
+  // CAP-086 declared integrity edit E-6: an untracked dated prices file gets
+  // T2, and adopt accepts a valid one (FX only, so no master entry is needed).
+  {
+    file: "prices/2026-01-02.yaml",
+    code: "FILE_UNTRACKED",
+    hint: T2,
+    adoptable: true,
+    setup: (root) => put(root, "prices/2026-01-02.yaml", pricesText(RATE)),
+  },
   {
     file: CONFIG,
     code: "FILE_MODIFIED",
@@ -137,14 +153,20 @@ const CASES: Case[] = [
       setup: (root) => put(root, file, "edited: by hand\n"),
     }),
   ),
+  // CAP-086 declared integrity edit E-6: a hand-edited dated prices file gets
+  // G2 (T3), and adopt accepts a valid seed in HEAD plus one added rate.
   {
     file: "prices/2026-01-02.yaml",
     code: "FILE_MODIFIED",
-    hint: T4,
-    adoptable: false,
+    hint: T3,
+    adoptable: true,
     setup: (root) => {
-      testWrite(root, { "prices/2026-01-02.yaml": "[]\n" });
-      put(root, "prices/2026-01-02.yaml", "edited: by hand\n");
+      testWrite(root, { "prices/2026-01-02.yaml": pricesText(RATE) });
+      put(
+        root,
+        "prices/2026-01-02.yaml",
+        pricesText(RATE, { ...RATE, base: "GBP", rate: "1.15" }),
+      );
     },
   },
   ...["instruments.yaml", "unknowns.yaml", ".gitignore"].map((file): Case => ({

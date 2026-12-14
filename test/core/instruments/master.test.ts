@@ -8,10 +8,14 @@ import {
   truncateSync,
   writeFileSync,
 } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { VERSION_FILE_MAX_BYTES } from "../../../src/core/book/read.js";
-import { readInstruments } from "../../../src/core/instruments/master.js";
+import {
+  readInstruments,
+  readMaster,
+} from "../../../src/core/instruments/master.js";
 import { tempDir } from "../../helpers/book.js";
 
 const HINT_MODIFIED =
@@ -162,5 +166,68 @@ describe("readInstruments", () => {
       modified("the instrument master is larger than 16777216 bytes"),
     );
     rmSync(path.join(root, "instruments.yaml"));
+  });
+});
+
+// CAP-128 criterion 7 (ADR-0006 cap-128-arch, R1): ids are unique; the first repeat
+// is exactly one FILE_MODIFIED with a fixed message, checked after the schema.
+describe("readMaster: a repeated id (CAP-128)", () => {
+  const REPEAT = modified(
+    "the instrument master holds an instrument id more than once",
+  );
+  const e = (id: string, extra: Record<string, unknown> = {}) => ({
+    ...ENTRY,
+    id,
+    ...extra,
+  });
+
+  it("(a) two entries sharing one id: exactly the error, no field, line or data", () => {
+    const text = JSON.stringify([e("FX-A"), e("FX-B"), e("FX-A")]);
+    expect(readMaster(book(text))).toEqual(REPEAT);
+  });
+
+  it("(b) three entries sharing one id: one error, not two", () => {
+    const text = JSON.stringify([e("FX-A"), e("FX-A"), e("FX-A")]);
+    expect(readMaster(book(text))).toEqual(REPEAT);
+  });
+
+  it("(c) a schema fault and a repeat: the schema message alone", () => {
+    const text = JSON.stringify([e("FX-A"), e("FX-A", { type: "bogus" })]);
+    expect(readMaster(book(text))).toEqual(
+      modified("the instrument master does not fit the instruments schema"),
+    );
+  });
+
+  it("(d) unique ids: the entries in file order and the sha256 of the bytes", () => {
+    const text = JSON.stringify([e("FX-A"), e("FX-B", { sleeve: null })]);
+    expect(readMaster(book(text))).toEqual({
+      ok: true,
+      entries: [e("FX-A"), e("FX-B", { sleeve: null })],
+      sha256: `sha256:${createHash("sha256").update(text).digest("hex")}`,
+    });
+  });
+
+  it("ids are compared byte for byte: FX-A and FX-A. are two ids", () => {
+    const r = readMaster(book(JSON.stringify([e("FX-A"), e("FX-A.")])));
+    expect(r.ok).toBe(true);
+  });
+
+  it("NFR-14: the result holds no byte of the book", () => {
+    const twin = {
+      id: "ZQ7MARK",
+      name: "ZQ7NAME",
+      type: "etf",
+      currency: "EUR",
+      sleeve: "ZQ7SLEEVE",
+      isin: "ZQ7ISIN",
+      symbol: "ZQ7SYM",
+    };
+    const out = JSON.stringify(readMaster(book(JSON.stringify([twin, twin]))));
+    expect(out).not.toContain("ZQ7");
+  });
+
+  it("readInstruments passes the error through", () => {
+    const text = JSON.stringify([e("FX-A"), e("FX-B"), e("FX-A")]);
+    expect(readInstruments(book(text))).toEqual(REPEAT);
   });
 });
