@@ -1,0 +1,3 @@
+{"id":"20261214T172130Z-orchestrator-observation-8a325ce0","kind":"observation","by":"orchestrator","at":"2026-12-14T17:21:30Z","verified_by":"","confidence":"high","refs":["AGENTS.md","vitest.config.ts","package.json","gate.sh","e9017e94"],"supersedes":null}
+{"id":"20261214T172745Z-ba-pm-observation-6480e86e","kind":"observation","by":"ba-pm","at":"2026-12-14T17:27:45.208Z","verified_by":"","confidence":"high","refs":["CAP-149","CAP-150","EPIC-001","8a325ce0","e9017e94","8f71eed0","cap150-tl"],"supersedes":null}
+{"id":"20261214T172750Z-ba-pm-decision-70089c66","kind":"decision","by":"ba-pm","at":"2026-12-14T17:27:50.348Z","verified_by":"","confidence":"high","refs":["CAP-150","NFR-15","ADR-0001","EPIC-001"],"supersedes":null}
