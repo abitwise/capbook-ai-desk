@@ -148,7 +148,7 @@ describe("QE parse: describe paths across depth changes and files", () => {
 
   it("a byte-order mark before the first timestamp, a heavy label and a failed glyph are read", () => {
     const text =
-      "﻿2026-12-12T21:41:30.1000001Z  \u001b[31m×\u001b[39m  heavy  h.test.ts (1 test | 1 failed) 400ms\n" +
+      "\uFEFF2026-12-12T21:41:30.1000001Z  \u001b[31m×\u001b[39m  heavy  h.test.ts (1 test | 1 failed) 400ms\n" +
       "2026-12-12T21:41:31.1Z    \u001b[31m×\u001b[39m bad 400ms\n";
     const p = parsed(text);
     expect(p.rows).toEqual([["heavy", "h.test.ts", [], "bad", 400, "failed"]]);
