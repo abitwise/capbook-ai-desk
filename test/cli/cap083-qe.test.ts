@@ -4,6 +4,10 @@
 //   mark `positions` reported, so CAP-082's listing problem is still reported.
 //   node:fs is wrapped as in test/core/book/cap082-qe.test.ts: listings of
 //   `positions/` pass for the scan, then N good ones, then fail with a forged errno.
+// - The reverse order (Security S83-1, notes 9214c81f and 305de6cb): only <a>'s
+//   resolve listing fails, then <b>'s read stops. The count problem must not
+//   check `reported`, so it is kept after the listing problem. Plus the 250+250
+//   bound (402).
 // - The 200 boundary, two full ids with one id16, the reversed criterion 3, the
 //   text (non --json) output, and isCountProblem's table.
 // Synthetic data only: broken files are hand-placed `<NNNN>-<id16>.yaml` whose
@@ -15,8 +19,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type RealFs = typeof import("node:fs");
 
 const rec = vi.hoisted(() => ({
-  /** Fault: listings of `key` that still succeed, then the errno thrown. */
-  readdir: new Map<string, { code: string; after: number }>(),
+  /**
+   * Fault: listings of `key` that still succeed, then the errno thrown; with
+   * `times`, only that many listings throw and the later ones succeed.
+   */
+  readdir: new Map<string, { code: string; after: number; times?: number }>(),
   seen: new Map<string, number>(),
   /** Listings that pass through uncounted before the fault's count starts. */
   pass: new Map<string, number>(),
@@ -40,7 +47,9 @@ vi.mock("node:fs", async (importOriginal) => {
       if (fault !== undefined) {
         const n = rec.seen.get(key) ?? 0;
         rec.seen.set(key, n + 1);
-        if (n >= fault.after) {
+        const last =
+          fault.times === undefined ? Infinity : fault.after + fault.times;
+        if (n >= fault.after && n < last) {
           throw Object.assign(
             new Error(`forged ${fault.code}: scandir '${key}'`),
             { code: fault.code, syscall: "scandir", path: key },
@@ -93,14 +102,25 @@ function place(root: string, id16: string, n: number, from: number) {
   }
 }
 
-/** Fails listings of `<root>/positions` after the scan's and `after` good ones. */
-function armAfterScan(root: string, code: string, after: number) {
+/**
+ * Fails listings of `<root>/positions` after the scan's and `after` good ones;
+ * with `times`, only that many fail.
+ */
+function armAfterScan(
+  root: string,
+  code: string,
+  after: number,
+  times?: number,
+) {
   const key = path.join(root, "positions");
   rec.count = { key, n: 0 };
   outOfBandScan(root);
   rec.pass.set(key, rec.count.n);
   rec.count = undefined;
-  rec.readdir.set(key, { code, after });
+  rec.readdir.set(
+    key,
+    times === undefined ? { code, after } : { code, after, times },
+  );
 }
 
 async function diff(root: string, a: string, b: string) {
@@ -147,6 +167,69 @@ describe("CAP-083 QE: a count problem never hides CAP-082's listing problem", ()
       expect(JSON.stringify(r.errors)).not.toContain("forged");
     },
   );
+});
+
+describe("CAP-083 QE: the reverse order, a listing problem never hides a count problem (S83-1)", () => {
+  // Listings: check a, check b, resolve a, resolve b. Only the 3rd (resolve a)
+  // fails, so <a>'s listing problem enters `reported` first; then <b>'s read
+  // stops at 200. At base f71365a0 <b>'s count problem was dropped (201).
+  it.each(CODES)(
+    "<a>'s listing fails with %s, then <b> = Y stops at 200 of 201: exit 2, 202 errors, the listing problem first",
+    async (code) => {
+      const { root } = bookV1V2();
+      place(root, X, 1, 100);
+      place(root, Y, 201, 500);
+      armAfterScan(root, code, 2, 1);
+      const r = await diff(root, X, Y);
+      expect(rec.seen.get(path.join(root, "positions"))).toBe(4);
+      expect(r.code).toBe(2);
+      expect(r.errors).toHaveLength(202);
+      expect(pairs(r.errors)).toEqual([
+        ["FILE_MODIFIED", "positions"],
+        ...files(Y, 200, 500),
+        ["FILE_MODIFIED", "positions"],
+      ]);
+      expect(r.errors[0]?.message).toBe(
+        `the directory cannot be listed (${code})`,
+      );
+      expect(r.errors[201]?.message).toBe(count(201));
+      expect(JSON.stringify(r.errors)).not.toContain("forged");
+    },
+  );
+
+  it("<a> = X's listing fails, then <b> = sha256:X+48 stops at 200 of 201: 202 errors, X's 200 at <b>", async () => {
+    const { root } = bookV1V2();
+    place(root, X, 201, 100);
+    armAfterScan(root, "EIO", 2, 1);
+    const r = await diff(root, X, `sha256:${X}${"b".repeat(48)}`);
+    expect(rec.seen.get(path.join(root, "positions"))).toBe(4);
+    expect(r.code).toBe(2);
+    expect(r.errors).toHaveLength(202);
+    expect(pairs(r.errors)).toEqual([
+      ["FILE_MODIFIED", "positions"],
+      ...files(X, 200, 100),
+      ["FILE_MODIFIED", "positions"],
+    ]);
+    expect(r.errors[0]?.message).toBe("the directory cannot be listed (EIO)");
+    expect(r.errors[201]?.message).toBe(count(201));
+  });
+
+  it("the bound: 250 broken for X and 250 for Y give exactly 402 errors, 2 naming positions", async () => {
+    const { root } = bookV1V2();
+    place(root, X, 250, 100);
+    place(root, Y, 250, 500);
+    const r = await diff(root, X, Y);
+    expect(r.code).toBe(2);
+    expect(r.errors).toHaveLength(402);
+    expect(pairs(r.errors)).toEqual([
+      ...files(X, 200, 100),
+      ["FILE_MODIFIED", "positions"],
+      ...files(Y, 200, 500),
+      ["FILE_MODIFIED", "positions"],
+    ]);
+    expect(r.errors[200]?.message).toBe(count(250));
+    expect(r.errors[401]?.message).toBe(count(250));
+  });
 });
 
 describe("CAP-083 QE: edges of the two stops", () => {
