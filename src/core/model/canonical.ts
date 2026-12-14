@@ -181,6 +181,17 @@ function encode(value: unknown, path: string): string {
 }
 
 /**
+ * The text of a number that owner-authored configuration holds and a derived
+ * ref hashes (ADR-0034 decision 1, ADR-0002 rule 4 exception, owner option A):
+ * ECMAScript Number::toString, so `-0` is "0" and a value below 1e-6 is in
+ * exponent form. Only the exposure shares of `instruments=` use it today.
+ */
+export function numberText(x: number): string {
+  if (!Number.isFinite(x)) throw new RangeError("numberText: not finite");
+  return String(x);
+}
+
+/**
  * Serialises a value as canonical JSON (ADR-0002): object keys sorted by
  * code unit, arrays in caller order, no whitespace, no trailing newline.
  * Accepts strings, booleans, null, safe integers, arrays and plain objects;

@@ -84,3 +84,27 @@ export function quoteValue(s: string): string {
 export function escapeDocument(s: string): string {
   return textEscape(s, true);
 }
+
+/**
+ * ADR-0002 rule 4 (gf-arch18): a value inside a markdown line (a table cell, a
+ * list item, the value after a label). A backslash before each of `\`, `` ` ``,
+ * `&`, `<`, `[` and `|`, then the value escape, so the value holds no line break.
+ */
+export function mdInline(value: string): string {
+  return escapeValue(value.replace(/[\\`&<[|]/g, (c) => `\\${c}`));
+}
+
+/**
+ * ADR-0002 rule 4 (gf-arch18): a whole text embedded in a pack. The document
+ * pass, then a backtick fence one longer than the longest backtick run in the
+ * text, at least 3, with the fixed `info` word. No CAP-030 caller (CAP-026).
+ */
+export function mdFence(text: string, info: string): string {
+  const longest = Math.max(
+    0,
+    ...(text.match(/`+/g) ?? []).map((r) => r.length),
+  );
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  const body = escapeDocument(text);
+  return `${fence}${info}\n${body}${body.endsWith("\n") ? "" : "\n"}${fence}\n`;
+}
