@@ -153,16 +153,16 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 5/6)
+## Ready for Dev (WIP 4/6)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
-- [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: Orch, since: 2026-12-14)
 - [CAP-144] Six light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule; CAP-143 folded in as E-6)  (owner: Orch, since: 2026-12-14)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: Orch, since: 2026-12-14)
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Orch, since: 2026-12-14)
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: QE/E2E, since: 2026-12-14)
 
 ## In Security/NFR (WIP 1/2)
 - [CAP-146] init leaves no half-made book when a ref names a missing object (CAP-060 G1 follow-up, M0 exit path)  (owner: Security/NFR, since: 2026-12-14)
