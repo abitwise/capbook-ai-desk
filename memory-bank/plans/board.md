@@ -140,27 +140,27 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-142] NFR-15 for ledger adopt, prices class - heap measurement (CAP-086 R-086-2 follow-up, test only)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-147] A failed delete stages only the removal when owner content sits at the deleted path (CAP-060 G2 and R3 follow-up)  (owner: BA/PM, since: 2026-12-14)
 
-## Ready (WIP 6/8)
+## Ready (WIP 5/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-12-13)
 - [CAP-030] render computed blocks for the M0 kinds  (owner: BA/PM, since: 2026-12-13)
-- [CAP-146] init leaves no half-made book when a ref names a missing object (CAP-060 G1 follow-up, M0 exit path)  (owner: Orch, since: 2026-12-14)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 2/6)
+## Ready for Dev (WIP 5/6)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: Orch, since: 2026-12-14)
+- [CAP-144] Six light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule; CAP-143 folded in as E-6)  (owner: Orch, since: 2026-12-14)
+- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: Orch, since: 2026-12-14)
+- [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Orch, since: 2026-12-14)
 
-## In Development (WIP 3/3)
-- [CAP-144] Six light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule; CAP-143 folded in as E-6)  (owner: Software Engineer, since: 2026-12-14)
-- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: SW Eng, since: 2026-12-14)
-- [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: SW Eng, since: 2026-12-14)
+## In Development (WIP 1/3)
+- [CAP-146] init leaves no half-made book when a ref names a missing object (CAP-060 G1 follow-up, M0 exit path)  (owner: SW Eng, since: 2026-12-14)
 
 ## In Review (WIP 0/3)
 
