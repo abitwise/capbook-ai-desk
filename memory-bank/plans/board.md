@@ -144,31 +144,32 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-156] CAP-150 P4: parse-work-write, parse-work-write-p4b and instruments-heap on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-157] CAP-150 P5: positions-import-heap books on the cache, if the owner answers OI-2 yes  (owner: BA/PM, since: 2026-12-14)
 
-## Ready (WIP 6/8)
+## Ready (WIP 7/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-12-13)
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
 - [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: BA/PM, since: 2026-12-14)
+- [CAP-158] Six more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule, ci47 survey)  (owner: BA/PM, since: 2026-12-14)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 5/6)
+## Ready for Dev (WIP 4/6)
 - [CAP-154] CAP-150 tiers: per-ticket gate T1 at most 1200 s on one core, batch full run T2, selector and trigger guard  (owner: Orch, since: 2026-12-14)
 - [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: Orch, since: 2026-12-14)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
-- [CAP-144] Light calls at 50%+ of the 5000 ms default on hosted macOS get a timeout (CAP-143 as E-6)  (owner: Orch, since: 2026-12-14)
 - [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Orch, since: 2026-12-14)
 
 ## In Development (WIP 1/3)
 - [CAP-030] render computed blocks for the M0 kinds  (owner: Engineer, since: 2026-12-14)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
 - [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: QE, since: 2026-12-14)
+- [CAP-144] Light calls at 50%+ of the 5000 ms default on hosted macOS get a timeout (CAP-143 as E-6)  (owner: QE, since: 2026-12-14)
 
 ## In Security/NFR (WIP 0/2)
 
