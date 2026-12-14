@@ -165,6 +165,40 @@ export function readBookFile(
 }
 
 /**
+ * Reads a regular book file with no directory listing (ADR-0004 step 6, gf-arch55;
+ * CAP-090): the release of our own lock when a root or `.capdesk` cannot be listed.
+ * Each parent must be a real directory by lstat and the last component a regular
+ * file by lstat; then readPath opens it without a link, checks fstat and reads it
+ * bounded, as readBookFile does. Accepted residual: a parent swapped for a link
+ * between the lstat and the open (O_NOFOLLOW covers the last component only).
+ */
+export function readUnlistedFile(
+  root: string,
+  rel: string,
+  maxBytes: number = VERSION_FILE_MAX_BYTES,
+): ReadBookFileResult {
+  const parts = components(rel, false);
+  let path = root;
+  for (let i = 0; i < parts.length; i++) {
+    path = join(path, parts[i] as string);
+    let kind: EntryKind;
+    try {
+      kind = kindOf(lstatSync(path));
+    } catch (err) {
+      const errno = errnoOf(err);
+      if (errno === "ENOENT" || errno === "ENOTDIR") {
+        return { ok: false, reason: "missing" };
+      }
+      return { ok: false, reason: "unreadable", errno };
+    }
+    if (kind !== (i === parts.length - 1 ? "file" : "dir")) {
+      return { ok: false, reason: "not-regular" };
+    }
+  }
+  return readPath(path, maxBytes);
+}
+
+/**
  * Reads `<dir>/<name>`, an entry listDir(root, dir) has just listed, without
  * listing any directory again (ADR-0006 gf-arch41). The name is used byte for byte
  * from that listing; the open, fstat and bound are readBookFile's. A file gone
