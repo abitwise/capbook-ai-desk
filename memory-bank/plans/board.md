@@ -141,7 +141,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-147] A failed delete stages only the removal when owner content sits at the deleted path (CAP-060 G2 and R3 follow-up)  (owner: BA/PM, since: 2026-12-14)
 - [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: BA/PM, since: 2026-12-14)
 
-## Ready (WIP 7/8)
+## Ready (WIP 8/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
@@ -149,17 +149,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-030] render computed blocks for the M0 kinds  (owner: BA/PM, since: 2026-12-13)
 - [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: BA/PM, since: 2026-12-14)
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
+- [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: BA/PM, since: 2026-12-14)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 4/6)
+## Ready for Dev (WIP 5/6)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-144] Light calls at 50%+ of the 5000 ms default on hosted macOS get a timeout (CAP-143 as E-6)  (owner: Orch, since: 2026-12-14)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: Orch, since: 2026-12-14)
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Orch, since: 2026-12-14)
+- [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: Orch, since: 2026-12-14)
 
 ## In Development (WIP 0/3)
 
