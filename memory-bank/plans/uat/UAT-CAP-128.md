@@ -40,7 +40,7 @@ You are judging: is "refuse, and say why" the right answer for every command whe
 - [x] QE/E2E PASS against all 7 criteria, with 62 more tests at `024a44da`. Two mutation checks caught (62 red and 2 red). Single-file runs: 62/62 at the candidate, 51 failed at the base; the wider set of 24 files 425/425. Notes 431ec8e4, 95516573, 6a0378bd.
 - [x] Security/NFR PASS_WITH_RISKS at ASVS L1, no required fix. Four LOW risks R-128-1 to R-128-4. NFR-15 measured by probe: the id check holds 5.0 MiB at the largest master the reader accepts, about 0.4% of the read's memory. Notes 6372198c, 6f67ac56.
 - [x] R-128-2, R-128-3 and R-128-4 accepted as LOW by the Orchestrator under your standing delegation (ecadf64c), with you as risk owner; you may overrule. R-128-1 is yours already ("keep R1"). Compliance: covered by the CAP-022 and CAP-024 precedent (CAP-015 C5 in CAP-068); no new data category, recipient, call or stored field. Orchestrator note 4ce0b8b8.
-- [ ] Not an entry condition, but needed before merge: your sign-off by name of "CAP-128 E-1..E-3" (see "Before merge").
+- [x] Not an entry condition, but needed before merge: your sign-off by name of "CAP-128 E-1..E-3" (signed 2026-12-14) (see "Before merge").
 - [ ] Not met, and not needed for UAT: a full-suite run with the QE files in it, the two gate runs of the integration batch, and hosted CI. They come after your answer.
 - [ ] You have Node 26.13.0 or later, npm, git and a POSIX shell. Write your shell down in the sign-off (`ps -p $$ -o comm=`). Nobody has run this pack in zsh or on macOS, so either is new evidence.
 
@@ -479,9 +479,9 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | (pending) |
-| Name | |
-| Date | |
-| Shell | |
-| E-1 to E-3 | (pending) |
-| Notes | |
+| Answer | accept (verbatim: "CAP-128 accept, sign E-1..E-3 – Olger") |
+| Name | Olger Oeselg |
+| Date | 2026-12-14 |
+| Shell | not stated |
+| E-1 to E-3 | signed (same message) |
+| Notes | Recorded by the Orchestrator from chat. Joins integration batch 47 with CAP-086, CAP-133 and CAP-136 (merged at 39120703). |
