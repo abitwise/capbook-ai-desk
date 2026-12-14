@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-14 by QE/E2E
+_Updated: 2026-12-14 by Security/NFR
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -164,11 +164,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Review (WIP 1/3)
 - [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: QE/E2E, since: 2026-12-14)
 
-## In Security/NFR (WIP 2/2)
-- [CAP-023] compute concentration and coverage gaps  (owner: Sec, since: 2026-12-14)
+## In Security/NFR (WIP 1/2)
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: Sec, since: 2026-12-14)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-023] compute concentration and coverage gaps  (owner: UAT Planner, since: 2026-12-14)
 
 ## In UAT (WIP 4/4)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-13)
