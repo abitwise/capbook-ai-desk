@@ -105,6 +105,8 @@ Pointer (Architect/Design, subtask arch-030-031, 2026-12-14), Q-084-1 (CAP-084).
 
 Pointer (Architect/Design, subtask arch-030-031, 2026-12-14), Q-079-1 (CAP-079; CAP-087 Security/NFR R2, note 20261130T022544Z-security-nfr-decision-2313b288). The gf-arch51 owner proposal for CAP-079 (note 406bf5c0) changes only the text of `INTERNAL_ERROR`. It does not answer R2, so R2 gets its own line here. A permission fault on a book's own path during a write (the `.capdesk/lock` create, the temp-file open in the book root) stays in the exit 1 class for book I/O, git and internal faults (ADR-0026 gf-arch15: "Exit 1 stays for book I/O, git and internal faults"). It is not a named exit-2 refusal. The `init` refusals of ADR-0026 gf-arch55 and gf-arch56 are not a precedent: there the caller named the target, and the check runs before anything is written. If the owner says yes to the gf-arch51 proposal, these faults print `EACCES: open failed`, exit 1. Step 2a's `CHAIN_BROKEN` hint for an unreadable ledger is owner item D-79-1 (ADR-0011 pointer). The text below is not edited.
 
+Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034 decision 2: `render <block>` registers as one command per kind (`render weights` … `render unknowns`; later `render changes`, `render stale`, `render inbox`). An unknown kind is the existing `COMMAND_UNKNOWN`, and no code is added. The typed form `render <block>` below is unchanged.
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).

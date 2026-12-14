@@ -17,6 +17,8 @@ Map from question to decision:
 
 Amends by pointer, with no accepted text edited: ADR-0003 (verify's modes), ADR-0007 (`render` and `verify` output), ADR-0010 (the later-verify warning, pending D-31-1), ADR-0017 (decision 9 in blocks), ADR-0026 (gf-arch15 reaches `verify <artifact>`; `verify`'s order) and ADR-0030 (decision 6 "Who" and decision 11 `hash`, read by `verify`). Each gains one pointer line in its Status. Owner: none needed for decisions 1 to 3 and 5 to 7. Neither `render` nor `verify` is on main (e906931a), so nothing here narrows what a shipped command accepts.
 
+Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034: `render` registers one command per kind, so the envelope's `command` is `render <kind>` (decision 2, accepted). Each exposure share in `instruments=` is a JSON string (decision 1a, accepted), and its text is owner item D-030-1 (decision 1b, proposed). Decisions 1 to 7 below are unchanged.
+
 ## Context
 
 - ADR-0007 fixes `data` for `context` (`data.pack`, `data.id`, `data.bytes`, `data.omitted`), and ADR-0017 decision 12 fixes it for `compute`. No ADR fixes it for `render`. Agents use text mode, where stdout is the block (ADR-0007 Output). ADR-0032 decision 1 gave `show` the same pattern: the text plus its id and its parameters.
