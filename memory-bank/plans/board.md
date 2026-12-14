@@ -153,12 +153,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 3/6)
+## Ready for Dev (WIP 2/6)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
-- [CAP-144] Five more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: Orch, since: 2026-12-14)
 
-## In Development (WIP 0/3)
+## In Development (WIP 1/3)
+- [CAP-144] Six light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule; CAP-143 folded in as E-6)  (owner: Software Engineer, since: 2026-12-14)
 
 ## In Review (WIP 1/3)
 - [CAP-060] Writer and init recovery hardening  (owner: QE/E2E, since: 2026-12-14)
