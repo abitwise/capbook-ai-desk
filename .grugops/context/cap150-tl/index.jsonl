@@ -1,0 +1,1 @@
+{"id":"20261214T173050Z-tech-lead-observation-03b48cc1","kind":"observation","by":"tech-lead","at":"2026-12-14T17:30:50.885Z","verified_by":"","confidence":"medium","refs":["CAP-150","NFR-15","ADR-0001","vitest.config.ts","8a325ce0","6480e86e",".grugops/context/cap150-tl/runtime-analysis.md"],"supersedes":null}
