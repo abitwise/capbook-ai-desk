@@ -22,3 +22,5 @@
 | 2026-12-13T17:27:36.412Z | observation | software-engineer | high |  | # Software Engineer: CAP-023 built on grugops/ticket-to-pr-CAP-023 at d6702c50 (artifact pointer); lock-blocked before the heavy and full runs |
 | 2026-12-13T17:27:36.462Z | decision | software-engineer | high |  | # Software Engineer: CAP-023 build choices and deviations from plan 75c472fb |
 | 2026-12-13T17:27:36.521Z | observation | software-engineer | high |  | # Software Engineer: CAP-023 runs done and runs left (lock-blocked at hand-back) |
+| 2026-12-13T23:55:40Z | decision | orchestrator | high |  | Routing cap023-dev2 -> grugops-software-engineer-senior. The suite lock is free (cap128-dev3 released it ~23:55Z). CAP-023 is code complete at d6702c50 (notes a2694c28, 3710fd37); its lock-blocked work remains. |
+| 2026-12-14T01:24:43.434Z | observation | software-engineer | high |  | # Software Engineer: CAP-023 merged with main (batch 46) at baa7e488; heavy, headroom and both full runs green; Ready for Dev -> In Review |
