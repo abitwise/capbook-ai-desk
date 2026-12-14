@@ -31,7 +31,7 @@ You are judging: is it right that a hand-typed close can now enter the record th
 - [x] QE/E2E PASS against all 12 live criteria, with 23 more tests at `10a71871`. 2 mutation checks turned 5 tests red. 18 single-file runs, 408/408. Notes bc537db6, 5cc4259d, 691eca03. QE delta check at `e79ff211` (cap086-qe2): the 2-line docs diff confirmed; `test/cli/cap086-qe.test.ts` and the 15 files that read `docs/commands.md`, each run singly under `taskset -c 0`, 247/247, plus the 3 files below, 76/76.
 - [x] Security/NFR PASS_WITH_RISKS at ASVS L1, no required fix. NFR-10, NFR-14 and NFR-04 confirmed. Risks R-086-1 and R-086-2, each LOW. Notes 875d1677, 09a5f70e.
 - [x] R-086-1 and R-086-2 accepted as LOW by the Orchestrator under your standing delegation (ecadf64c), with you as risk owner; you may overrule. The Architect's G-1 ruling (f31ae033): option (a), no CAP-086 change. Orchestrator note 42402cec. The Architect's R-086-2 ruling (35047c8e): NFR-15 covers adopt, the rating stays LOW, a measurement ticket is proposed, and CAP-086 is not changed.
-- [ ] Not an entry condition, but needed before merge: your sign-off by name of "CAP-086 E-1..E-10" (see "Before merge").
+- [x] Not an entry condition, but needed before merge: your sign-off by name of "CAP-086 E-1..E-10" (signed 2026-12-14) (see "Before merge").
 - [ ] Not met, and not needed for UAT: a QE full-suite run with the QE file in it, the two gate runs of the integration batch, and hosted CI. They come after your answer.
 - [ ] You have Node 26.13.0 or later, npm, git and a POSIX shell. Write your shell down in the sign-off (`ps -p $$ -o comm=`). Nobody has run this pack in zsh or on macOS, so either is new evidence.
 
@@ -719,10 +719,10 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | (pending) |
-| Name | |
-| Date | |
-| Shell | |
-| E-1 to E-10 | (pending) |
+| Answer | accept (verbatim: "CAP-086 accept – Olger") |
+| Name | Olger Oeselg |
+| Date | 2026-12-14 |
+| Shell | not stated |
+| E-1 to E-10 | signed (verbatim: "CAP-086 E-1..E-10 – Olger") |
 | L10 docs typo | Fixed at `58c767fe` on your "L10 fix before merge" (note 39721050); QE-checked at `e79ff211` (cap086-qe2) |
-| Notes | |
+| Notes | Recorded by the Orchestrator from chat. Joins integration batch 47; the batch gate waits for the suite lock (the overnight candidate chain holds it until about 09:05Z). |
