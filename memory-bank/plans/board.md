@@ -157,17 +157,17 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 6/6)
+## Ready for Dev (WIP 5/6)
 - [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: Orch, since: 2026-12-14)
 - [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: Orch, since: 2026-12-14)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-144] Light calls at 50%+ of the 5000 ms default on hosted macOS get a timeout (CAP-143 as E-6)  (owner: Orch, since: 2026-12-14)
-- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: Orch, since: 2026-12-14)
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Orch, since: 2026-12-14)
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: QE, since: 2026-12-14)
 
 ## In Security/NFR (WIP 0/2)
 
