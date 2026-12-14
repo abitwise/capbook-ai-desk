@@ -23,6 +23,7 @@ import {
   MANIFEST_FULL,
   MANIFEST_RESERVE,
   nextRunNumber,
+  readerAccepts,
   readManifest,
   runIds,
   type ArtifactEntry,
@@ -89,13 +90,26 @@ type Ctx = Omit<WriteContext, "approval" | "run">;
 const toBytes = (text: string) => new TextEncoder().encode(text);
 
 /**
- * Builds the manifest's text and bytes and runs the write check: the change set
- * of the one manifest file, or the check's single error.
+ * The S24-1 self-check first (ADR-0030 decision 15): a built manifest its own
+ * reader would refuse is one INTERNAL_ERROR, returned, never thrown. Then builds
+ * the manifest's text and bytes and runs the write check, which stays last: the
+ * change set of the one manifest file, or the check's single error.
  */
 function checkedWrite(
   m: Manifest,
   limits: ManifestLimits,
 ): Map<string, Uint8Array> | { errors: Errors } {
+  if (!readerAccepts(m)) {
+    return {
+      errors: [
+        {
+          code: "INTERNAL_ERROR",
+          message:
+            "the core built a run manifest that its own reader would refuse",
+        },
+      ],
+    };
+  }
   const text = manifestText(m);
   const bytes = toBytes(text);
   const tooLarge = checkManifestWrite(text, bytes, limits);

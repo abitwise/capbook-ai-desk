@@ -106,15 +106,18 @@ export type ArtifactEntry = z.infer<typeof artifact>;
 export type ProposalEntry = z.infer<typeof proposal>;
 export type VerdictEntry = z.infer<typeof verdict>;
 
-/** ADR-0030 decision 5: an id not in the form, or with no manifest; `data.run` is the id. */
-export function runNotFound(id: string): Refusal {
+/**
+ * ADR-0030 decision 5: an id not in the form, or with no manifest; `data.run` is
+ * the id. `field` is `id` for a positional id, `run` for a `--run` flag.
+ */
+export function runNotFound(id: string, field: "run" | "id" = "id"): Refusal {
   return {
     ok: false,
     errors: [
       {
         code: "RUN_NOT_FOUND",
         message: "the book has no run with this id",
-        field: "id",
+        field,
         hint: "list the runs with capdesk run status",
       },
     ],
@@ -122,7 +125,7 @@ export function runNotFound(id: string): Refusal {
   };
 }
 
-/** One refusal; `data` is set on RUN_NOT_FOUND only. */
+/** One refusal; `data` is set on RUN_NOT_FOUND and RUN_NOT_OPEN only. */
 export interface Refusal {
   ok: false;
   errors: [Problem<ErrorCode>];
@@ -177,6 +180,62 @@ export function readManifest(root: string, id: string): ManifestResult {
     return modified("the run manifest does not fit the manifest schema");
   }
   return { ok: true, manifest: checked.data };
+}
+
+/**
+ * The shared open-run check (CAP-145; ADR-0013, ADR-0026 step 3 group 2, ADR-0030
+ * decisions 5, 6 and 13). The caller names the field: `run` for a `--run` flag,
+ * `id` for a positional id. The id form first, so a malformed id touches no file;
+ * then the one reader, whose faults pass unchanged; then a run that is not open
+ * is RUN_NOT_OPEN with a fixed message (NFR-14). An open run gives its manifest.
+ */
+export function readOpenRun(
+  root: string,
+  id: string,
+  field: "run" | "id",
+): ManifestResult {
+  if (!RUN_ID.test(id)) return runNotFound(id, field);
+  const read = readManifest(root, id);
+  if (!read.ok) {
+    return read.errors[0].code === "RUN_NOT_FOUND"
+      ? runNotFound(id, field)
+      : read;
+  }
+  if (read.manifest.status !== "open") {
+    return {
+      ok: false,
+      errors: [
+        {
+          code: "RUN_NOT_OPEN",
+          message: "the run is not open",
+          field,
+          hint: "start a new run with capdesk run start",
+        },
+      ],
+      data: { run: id },
+    };
+  }
+  return read;
+}
+
+/** Every string reachable in `v`, each key and each value, is well-formed. */
+function wellFormed(v: unknown): boolean {
+  if (typeof v === "string") return v.isWellFormed();
+  if (Array.isArray(v)) return v.every(wellFormed);
+  if (typeof v === "object" && v !== null) {
+    return Object.entries(v).every(
+      ([key, value]) => key.isWellFormed() && wellFormed(value),
+    );
+  }
+  return true;
+}
+
+/**
+ * The S24-1 writer self-check (ADR-0030 decision 15): true when the reader would
+ * accept `m`, that is the strict schema holds and every string is well-formed.
+ */
+export function readerAccepts(m: Manifest): boolean {
+  return schema.safeParse(m).success && wellFormed(m);
 }
 
 export type RunsListing =

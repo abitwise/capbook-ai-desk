@@ -833,7 +833,7 @@ export const runStartCommand: CommandSpec = {
   },
   positionals: { min: 0, max: 0 },
   requiredFlags: ["workflow"],
-  checkFlags: ({ workflow, dispatch }) => {
+  checkFlags: ({ workflow, dispatch, harness }) => {
     const faults: Problem<ErrorCode>[] = [];
     if (
       given(workflow) &&
@@ -850,6 +850,14 @@ export const runStartCommand: CommandSpec = {
         code: "FLAG_VALUE_INVALID",
         message: "--dispatch must be spawn or role-load",
         field: "dispatch",
+      });
+    }
+    // S24-1 (note fc850568): a harness the manifest reader would refuse.
+    if (given(harness) && !harness.isWellFormed()) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--harness must be well-formed Unicode text",
+        field: "harness",
       });
     }
     return faults;
