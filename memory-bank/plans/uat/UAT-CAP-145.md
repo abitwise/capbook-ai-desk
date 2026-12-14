@@ -374,9 +374,9 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | |
-| E-1 | |
-| Name | |
-| Date | |
-| Shell | |
-| Notes | |
+| Answer | accept (verbatim: "CAP-145 accept, CAP-145 E-1 – Olger") |
+| E-1 | signed (same message, as its own clause) |
+| Name | Olger Oeselg |
+| Date | 2026-12-14 |
+| Shell | not stated |
+| Notes | Recorded by the Orchestrator from chat. Joins integration batch 48 (after batch 47 lands), with CAP-023 and CAP-146; merges before CAP-025 and CAP-026. |

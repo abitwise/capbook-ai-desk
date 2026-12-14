@@ -340,8 +340,8 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer | |
-| Name | |
-| Date | |
-| Shell | |
-| Notes | |
+| Answer | accept (verbatim: "CAP-146 accept – Olger") |
+| Name | Olger Oeselg |
+| Date | 2026-12-14 |
+| Shell | not stated |
+| Notes | Recorded by the Orchestrator from chat. Joins integration batch 48, cut from main after batch 47 (which holds CAP-060) lands. |
