@@ -68,6 +68,8 @@ const realClosures = Object.fromEntries(
 );
 
 describe("the T1-gated list and t1Exclude (ADR-0035 §2.2, §2.3)", () => {
+  // c3 to c6 pass "" for "not CI": an explicit undefined takes t1Exclude's default,
+  // process.env.GITHUB_ACTIONS, which GitHub Actions sets to "true" on every step.
   it("c1 pins the 5 calibration files, all heavy, mirrored by the selector", () => {
     expect([...T1_GATED_FILES]).toEqual(PINNED);
     const heavy: readonly string[] = HEAVY_TEST_FILES;
@@ -81,8 +83,8 @@ describe("the T1-gated list and t1Exclude (ADR-0035 §2.2, §2.3)", () => {
   });
 
   it("c3 one gated name, or all 5, is returned as given", () => {
-    expect(t1Exclude(QE, undefined)).toEqual([QE]);
-    expect(t1Exclude(PINNED.join(","), undefined)).toEqual(PINNED);
+    expect(t1Exclude(QE, "")).toEqual([QE]);
+    expect(t1Exclude(PINNED.join(","), "")).toEqual(PINNED);
   });
 
   it("c4 a heavy file not gated, or a light file, throws naming it", () => {
@@ -90,20 +92,18 @@ describe("the T1-gated list and t1Exclude (ADR-0035 §2.2, §2.3)", () => {
       "test/cli/run-heap.test.ts",
       "test/build/heavy-files.test.ts",
     ])
-      expect(() => t1Exclude(name, undefined)).toThrow(name);
+      expect(() => t1Exclude(name, "")).toThrow(
+        `names "${name}", which is not on T1_GATED_FILES`,
+      );
   });
 
   it("c5 a repeated gated name throws", () => {
-    expect(() => t1Exclude(`${CAL},${CAL}`, undefined)).toThrow(
-      `"${CAL}" twice`,
-    );
+    expect(() => t1Exclude(`${CAL},${CAL}`, "")).toThrow(`"${CAL}" twice`);
   });
 
   it("c6 a trailing comma or a space-padded name throws", () => {
-    expect(() => t1Exclude(`${CAL},`, undefined)).toThrow(
-      "not on T1_GATED_FILES",
-    );
-    expect(() => t1Exclude(` ${CAL}`, undefined)).toThrow(` ${CAL}`);
+    expect(() => t1Exclude(`${CAL},`, "")).toThrow("not on T1_GATED_FILES");
+    expect(() => t1Exclude(` ${CAL}`, "")).toThrow(` ${CAL}`);
   });
 
   it("c7 any non-empty value under GITHUB_ACTIONS=true throws", () => {
