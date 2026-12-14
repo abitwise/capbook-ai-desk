@@ -250,9 +250,17 @@ export function writeChangeSet(
       "writeChangeSet: the ledger entry would not read back; nothing was written",
     );
   }
+  // CAP-060 N2: the IMMUTABLE paths (the versions) first, then the rest, so a
+  // fault never leaves a pointer naming a version that was not written. The
+  // entry's `files` keep code-unit order.
+  const immutable = (p: string) => IMMUTABLE.some((re) => re.test(p));
+  const writes = [
+    ...order.filter(immutable),
+    ...order.filter((p) => !immutable(p)),
+  ];
   let temp: string | undefined;
   try {
-    for (const p of order) {
+    for (const p of writes) {
       const bytes = changes.get(p) ?? null;
       const file = path.join(root, p);
       if (bytes === null) {

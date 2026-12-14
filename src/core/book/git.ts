@@ -10,7 +10,7 @@ import { lstatSync } from "node:fs";
 import path from "node:path";
 import { byCodeUnit } from "../model/order.js";
 import type { Errors } from "../result.js";
-import { replay } from "./chain.js";
+import { replay, type ReplayedState } from "./chain.js";
 import { bareSha256, type LedgerEntry } from "./ledger.js";
 import { LEDGER_FILE } from "./paths.js";
 
@@ -70,8 +70,16 @@ function succeeds(root: string, args: readonly string[]): boolean {
 export function gitInit(
   root: string,
 ): { ok: true } | { ok: false; errors: Errors } {
-  if (succeeds(root, ["rev-parse", "--git-dir"])) return { ok: true };
-  if (succeeds(root, ["init", "-q"])) return { ok: true };
+  // CAP-060 Gap 3: `git init -q` exits 0 on a repository whose HEAD is
+  // garbage and leaves HEAD as it was, so the repository is checked after it.
+  if (
+    (succeeds(root, ["rev-parse", "--git-dir"]) ||
+      succeeds(root, ["init", "-q"])) &&
+    succeeds(root, ["rev-parse", "--git-dir"]) &&
+    succeeds(root, ["symbolic-ref", "-q", "HEAD"])
+  ) {
+    return { ok: true };
+  }
   return {
     ok: false,
     errors: [
@@ -178,6 +186,14 @@ function onDisk(root: string, p: string): boolean {
   }
 }
 
+function isRealDir(root: string, p: string): boolean {
+  try {
+    return lstatSync(path.join(root, p)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /** The members of `paths` that git listed, by exact name (a dir pathspec lists its files). */
 function listed(out: string, paths: string[]): Set<string> {
   const names = new Set(out.split("\u{0}"));
@@ -230,16 +246,26 @@ export function commitBook(
     }
     paths = [...scope].sort(byCodeUnit);
     const seq = entries.at(-1)?.seq ?? 0;
+    // CAP-060 Gap 2: a deleted path that is now a real directory on disk stays
+    // out of the add and commit lists, so `add -f` never stages the owner's
+    // files under it and the commit does not jam. It stays in the check's scope.
+    const state = replay(entries);
+    const listedPaths = paths.filter(
+      (p) => !(state.get(p)?.op === "delete" && isRealDir(root, p)),
+    );
     // Stage set, read before staging: on disk or in the index. The ledger is
     // always on disk. -f: no ignore rule keeps a ledgered path out (gf-arch21
     // rule d).
-    const indexed = inIndex(root, paths);
-    const stage = paths.filter((p) => onDisk(root, p) || indexed.has(p));
+    const indexed = inIndex(root, listedPaths);
+    const stage = listedPaths.filter((p) => onDisk(root, p) || indexed.has(p));
     git(root, ["add", "-A", "-f", "--", ...stage]);
     // Commit set, read after staging: in the index or in HEAD. A delete staged
     // by a failed run is in HEAD only; a path a failed run staged and that was
     // then deleted is in neither once `add` has dropped it.
-    const known = new Set([...inIndex(root, paths), ...inHead(root, paths)]);
+    const known = new Set([
+      ...inIndex(root, listedPaths),
+      ...inHead(root, listedPaths),
+    ]);
     git(root, [
       ...identityArgs(root),
       "commit",
@@ -249,7 +275,7 @@ export function commitBook(
       "-m",
       `Capdesk-Ledger-Seq: ${String(seq)}`,
       "--",
-      ...paths.filter((p) => known.has(p)),
+      ...listedPaths.filter((p) => known.has(p)),
     ]);
   } catch {
     return { ok: false, errors: GIT_FAILED };
@@ -261,7 +287,8 @@ export function commitBook(
 
 /**
  * Whether HEAD holds each scope path's last ledgered state: a blob whose
- * SHA-256 is the ledger's for a write, nothing for a delete. This is doctor's
+ * SHA-256 is the ledger's for a write, nothing for a delete (or a tree of
+ * ledgered writes, headDeleteState). This is doctor's
  * UNCOMMITTED test (gf-arch24 item 5) through gitRead only, one HEAD blob at a
  * time; the first mismatch or failed read ends it, so it fails closed.
  */
@@ -275,7 +302,7 @@ function headMatches(
     const want = state.get(p);
     if (p === LEDGER_FILE || want === undefined) continue;
     if (want.op === "delete") {
-      if (headRecord(root, p).state !== "absent") return false;
+      if (headDeleteState(root, p, state) !== "clear") return false;
       continue;
     }
     const blob = headBlob(root, p);
@@ -378,12 +405,16 @@ type HeadRecord =
   | { state: "other" }
   | { state: "failed" };
 
+type HeadEntry =
+  | { state: "record"; type: string; id: string }
+  | { state: "absent" }
+  | { state: "failed" };
+
 /**
- * HEAD's record at `rel` (book-relative), by `ls-tree`. Only the record whose
- * path bytes equal `rel` counts; a tree or a submodule is "other"; an id that is
- * not hex is "failed", so it never reaches cat-file. Never throws.
+ * HEAD's one `ls-tree` record at `rel`, with its type. Only the record whose
+ * path bytes equal `rel` counts. Never throws.
  */
-function headRecord(root: string, rel: string): HeadRecord {
+function headEntry(root: string, rel: string): HeadEntry {
   const listed = gitRead(root, [
     "ls-tree",
     "-z",
@@ -409,11 +440,73 @@ function headRecord(root: string, rel: string): HeadRecord {
     if (more.length > 0 || type === undefined || id === undefined) {
       return { state: "failed" };
     }
-    if (type !== "blob") return { state: "other" };
-    if (!BLOB_ID.test(id)) return { state: "failed" };
-    return { state: "blob", id };
+    return { state: "record", type, id };
   }
   return { state: "absent" };
+}
+
+/**
+ * HEAD's record at `rel` (book-relative), by `ls-tree`. Only the record whose
+ * path bytes equal `rel` counts; a tree or a submodule is "other"; an id that is
+ * not hex is "failed", so it never reaches cat-file. Never throws.
+ */
+function headRecord(root: string, rel: string): HeadRecord {
+  const entry = headEntry(root, rel);
+  if (entry.state !== "record") return entry;
+  if (entry.type !== "blob") return { state: "other" };
+  if (!BLOB_ID.test(entry.id)) return { state: "failed" };
+  return { state: "blob", id: entry.id };
+}
+
+/**
+ * Whether HEAD still holds `rel`, whose replayed state in `state` is a delete
+ * (ADR-0004 (cap-060-arch)): "clear" when HEAD holds nothing there, or a tree
+ * whose every record under `rel` (`ls-tree -r`, read only for a tree) is a blob
+ * at a path whose replayed state is a write, paths compared as bytes; "failed"
+ * on a failed or timed-out read; "held" otherwise. Step 5's check and doctor's
+ * UNCOMMITTED share it. Never throws.
+ */
+export function headDeleteState(
+  root: string,
+  rel: string,
+  state: ReadonlyMap<string, ReplayedState>,
+): "clear" | "held" | "failed" {
+  const entry = headEntry(root, rel);
+  if (entry.state === "absent") return "clear";
+  if (entry.state === "failed") return "failed";
+  if (entry.type !== "tree") return "held";
+  const listed = gitRead(root, [
+    "ls-tree",
+    "-r",
+    "-z",
+    "--full-tree",
+    "HEAD",
+    "--",
+    rel,
+  ]);
+  if (!listed.ok) return "failed";
+  let records = 0;
+  let start = 0;
+  while (start < listed.bytes.length) {
+    let end = listed.bytes.indexOf(0, start);
+    if (end === -1) end = listed.bytes.length;
+    const record = listed.bytes.subarray(start, end);
+    start = end + 1;
+    const tab = record.indexOf(0x09);
+    if (tab === -1) return "failed";
+    const type = record.subarray(0, tab).toString("latin1").split(" ")[1];
+    const name = record.subarray(tab + 1);
+    const text = name.toString("utf8");
+    if (
+      type !== "blob" ||
+      state.get(text)?.op !== "write" ||
+      !Buffer.from(text).equals(name)
+    ) {
+      return "held";
+    }
+    records++;
+  }
+  return records > 0 ? "clear" : "held";
 }
 
 /**
