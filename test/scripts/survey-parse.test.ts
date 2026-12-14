@@ -167,9 +167,9 @@ describe("CAP-159: a case whose title spans log lines is one row", () => {
       "count check: 4 case rows + 1 file lines = 5 raw lines ending in a duration\n",
     );
     expect(multiline.code).toBe(0);
-    expect(
-      parseLog(readFileSync(MULTILINE, "utf8"), "macos").unplaced,
-    ).toEqual([]);
+    expect(parseLog(readFileSync(MULTILINE, "utf8"), "macos").unplaced).toEqual(
+      [],
+    );
   });
 
   it("fails closed when the head's depth cannot be placed: no row, the tail is unplaced, exit 1", () => {
