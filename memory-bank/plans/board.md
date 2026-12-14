@@ -163,14 +163,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: SW Eng, since: 2026-12-13)
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: SW Eng, since: 2026-12-13)
 
-## In Review (WIP 2/3)
+## In Review (WIP 1/3)
 - [CAP-023] compute concentration and coverage gaps  (owner: SW Eng, since: 2026-12-14)
-- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: QE/E2E, since: 2026-12-14)
 
 ## In Security/NFR (WIP 1/2)
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Sec, since: 2026-12-14)
 
-## Ready for UAT (WIP 0/4)
+## Ready for UAT (WIP 1/4)
+- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: UAT Planner, since: 2026-12-14)
 
 ## In UAT (WIP 2/4)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-13)
