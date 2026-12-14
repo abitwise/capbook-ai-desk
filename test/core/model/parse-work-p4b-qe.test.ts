@@ -26,6 +26,8 @@ const DIST = pathToFileURL(
 
 /** 120 s safety kill, wall recorded, not asserted (gf-arch72). */
 const KILL_MS = 120_000;
+/** 50 s safety kill of a counting child, inside the 60 s of the parent's work. */
+const COUNT_KILL_MS = 50_000;
 const TAGS = "explicit YAML tags are not allowed";
 const INVALID = "the file is not valid YAML";
 const MIB = 1048576;
@@ -164,16 +166,79 @@ process.stdout.write(JSON.stringify({ result: r.ok ? { ok: true } : r,
   bytes: Buffer.byteLength(text), maxRssMiB, wallMs }));
 `;
 
-/** The largest n whose text counts at most PARSE_WORK_MAX (all under 16 MiB). */
-function gSolve(build: (n: number) => string): number {
-  const fits = (n: number) => parseWork(build(n)) <= PARSE_WORK_MAX;
-  const n0 = 2000;
-  const c0 = parseWork(build(n0), Number.POSITIVE_INFINITY);
-  const slope = (parseWork(build(2 * n0), Number.POSITIVE_INFINITY) - c0) / n0;
-  let n = n0 + Math.floor((PARSE_WORK_MAX - c0) / slope);
-  while (!fits(n)) n--;
-  while (fits(n + 1)) n++;
-  return n;
+/**
+ * A plain counting child (4096 MiB, no coverage, 50 s SIGKILL timer, wall
+ * logged, not asserted). From dist, it finds the largest n whose text counts at
+ * most PARSE_WORK_MAX (all under 16 MiB), with the count affine from two large
+ * sample points and moved on the full texts, each n counted once. It returns n,
+ * the bytes and counts of n, and the count of n + 1.
+ */
+function countInChild(
+  shapes: Record<string, (n: number) => string>,
+  shape: string,
+  log: (s: string) => void,
+): { n: number; bytes: number; work: number; nextWork: number } {
+  const source = `
+const { parseWork, PARSE_WORK_MAX } = await import(${JSON.stringify(DIST)});
+const SHAPES = {${Object.entries(shapes)
+    .map(([k, f]) => `${JSON.stringify(k)}: ${f.toString()}`)
+    .join(", ")}};
+const build = SHAPES[JSON.parse(process.argv[1]).shape];
+const t0 = performance.now();
+const seen = new Map();
+const probe = (n) => {
+  let p = seen.get(n);
+  if (p === undefined) {
+    const text = build(n);
+    p = { bytes: Buffer.byteLength(text), work: parseWork(text) };
+    seen.set(n, p);
+  }
+  return p;
+};
+const fits = (n) => probe(n).work <= PARSE_WORK_MAX;
+const n0 = 2000;
+const c0 = parseWork(build(n0), Number.POSITIVE_INFINITY);
+const slope = (parseWork(build(2 * n0), Number.POSITIVE_INFINITY) - c0) / n0;
+let n = n0 + Math.floor((PARSE_WORK_MAX - c0) / slope);
+while (!fits(n)) n--;
+while (fits(n + 1)) n++;
+const at = probe(n);
+const wallMs = Math.round(performance.now() - t0);
+const maxRssMiB = Math.round(process.resourceUsage().maxRSS / 1024);
+process.stdout.write(JSON.stringify({ n, bytes: at.bytes, work: at.work,
+  nextWork: probe(n + 1).work, maxRssMiB, wallMs }));
+`;
+  const child = spawnSync(
+    process.execPath,
+    [
+      "--max-old-space-size=4096",
+      "--input-type=module",
+      "-e",
+      source,
+      JSON.stringify({ shape }),
+    ],
+    {
+      encoding: "utf8",
+      timeout: COUNT_KILL_MS,
+      killSignal: "SIGKILL",
+      maxBuffer: 1 << 20,
+    },
+  );
+  const fault = `counting child, ${shape}, node ${process.version} ${process.platform}: status ${String(child.status)}, signal ${String(child.signal)}, stderr ${child.stderr.slice(-2000)}`;
+  expect(child.signal, fault).toBeNull();
+  expect(child.status, fault).toBe(0);
+  const got = JSON.parse(child.stdout) as {
+    n: number;
+    bytes: number;
+    work: number;
+    nextWork: number;
+    maxRssMiB: number;
+    wallMs: number;
+  };
+  const line = `CAP-151 QE counting child ${shape} n ${String(got.n)}: maxRSS ${String(got.maxRssMiB)} MiB, wall ${String(got.wallMs)} ms`;
+  log(line);
+  console.log(line);
+  return got;
 }
 
 describe("part g, QE: flow nests the gf-arch73 list does not hold complete at the budget under 1536 MiB", () => {
@@ -181,12 +246,11 @@ describe("part g, QE: flow nests the gf-arch73 list does not hold complete at th
     it(`${shape}: the full parseBook exits normally and accepts it`, ({
       annotate,
     }) => {
-      const build = G_SHAPES[shape] as (n: number) => string;
-      const n = gSolve(build);
-      const bytes = Buffer.byteLength(build(n));
+      const counted = countInChild(G_SHAPES, shape, (s) => void annotate(s));
+      const { n, bytes } = counted;
       expect(bytes).toBeLessThanOrEqual(16777216);
-      expect(parseWork(build(n))).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      expect(parseWork(build(n + 1))).toBeGreaterThan(PARSE_WORK_MAX);
+      expect(counted.work).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(counted.nextWork).toBeGreaterThan(PARSE_WORK_MAX);
       const child = spawnSync(
         process.execPath,
         [
@@ -314,12 +378,11 @@ describe("part h, QE: block nests h leaves uncharged, and three calibration addi
     it(`${shape}: the full parseBook exits normally with its pinned result`, ({
       annotate,
     }) => {
-      const build = H_SHAPES[shape] as (n: number) => string;
-      const n = gSolve(build);
-      const bytes = Buffer.byteLength(build(n));
+      const counted = countInChild(H_SHAPES, shape, (s) => void annotate(s));
+      const { n, bytes } = counted;
       expect(bytes).toBeLessThanOrEqual(16777216);
-      expect(parseWork(build(n))).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      expect(parseWork(build(n + 1))).toBeGreaterThan(PARSE_WORK_MAX);
+      expect(counted.work).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(counted.nextWork).toBeGreaterThan(PARSE_WORK_MAX);
       const child = spawnSync(
         process.execPath,
         [
