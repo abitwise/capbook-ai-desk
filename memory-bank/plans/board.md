@@ -169,10 +169,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: QE, since: 2026-12-14)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: Security/NFR, since: 2026-12-14)
 
 ## Ready for UAT (WIP 2/4)
 - [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: UAT Planner, since: 2026-12-14)
