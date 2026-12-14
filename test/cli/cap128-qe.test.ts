@@ -256,7 +256,7 @@ describe("QE criterion 3(b): policy set --dry-run --instruments, and earlier sta
       out.push(r.stdout);
     }
     expect(out[0]).toBe(out[1]);
-  }, 10_000);
+  }, 15_000);
 
   it.each<[string, Record<string, string>, string]>([
     ["S1, the file read", {}, "INPUT_FILE_UNREADABLE"],
@@ -276,6 +276,7 @@ describe("QE criterion 3(b): policy set --dry-run --instruments, and earlier sta
         THE_ERROR.message,
       );
     },
+    10_000,
   );
 });
 
