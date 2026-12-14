@@ -160,10 +160,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-144] Six light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule; CAP-143 folded in as E-6)  (owner: Software Engineer, since: 2026-12-14)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: SW Eng, since: 2026-12-14)
 
-## In Review (WIP 1/3)
-- [CAP-060] Writer and init recovery hardening  (owner: QE/E2E, since: 2026-12-14)
+## In Review (WIP 0/3)
 
-## In Security/NFR (WIP 0/2)
+## In Security/NFR (WIP 1/2)
+- [CAP-060] Writer and init recovery hardening  (owner: Security/NFR, since: 2026-12-14)
 
 ## Ready for UAT (WIP 0/4)
 
