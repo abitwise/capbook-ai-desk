@@ -27,6 +27,50 @@ export const HEAVY_TEST_FILES = [
   "test/core/positions/write-cap.test.ts",
 ] as const;
 
+// ADR-0035 §2.2: the T1-gated calibration files. The per-ticket gate (T1) may leave
+// one out only when scripts/gate-tier.mjs finds none of its inputs changed; every other
+// file always runs. test/build/gate-tier.test.ts pins this list.
+export const T1_GATED_FILES = [
+  "test/core/model/parse-work-calibration-p4b-2.test.ts",
+  "test/core/model/parse-work-calibration-p4b.test.ts",
+  "test/core/model/parse-work-calibration.test.ts",
+  "test/core/model/parse-work-p4b-children.test.ts",
+  "test/core/model/parse-work-p4b-qe.test.ts",
+] as const;
+
+/**
+ * ADR-0035 §2.3: the heavy files CAPDESK_T1_EXCLUDE leaves out. Unset or empty gives
+ * [], the full set. Throws, so the run stops before any test, on a name not on
+ * T1_GATED_FILES, a repeated name, or a non-empty value while GITHUB_ACTIONS=true.
+ */
+export function t1Exclude(
+  value: string | undefined,
+  githubActions: string | undefined = process.env["GITHUB_ACTIONS"],
+): string[] {
+  if (value === undefined || value === "") return [];
+  if (githubActions === "true")
+    throw new Error(
+      `CAPDESK_T1_EXCLUDE must be empty when GITHUB_ACTIONS=true, so CI runs every file (ADR-0035): got "${value}"`,
+    );
+  const names = value.split(",");
+  const gated: readonly string[] = T1_GATED_FILES;
+  names.forEach((name, i) => {
+    if (!gated.includes(name))
+      throw new Error(
+        `CAPDESK_T1_EXCLUDE names "${name}", which is not on T1_GATED_FILES (ADR-0035)`,
+      );
+    if (names.indexOf(name) !== i)
+      throw new Error(`CAPDESK_T1_EXCLUDE names "${name}" twice`);
+  });
+  return names;
+}
+
+const T1_EXCLUDE = t1Exclude(process.env["CAPDESK_T1_EXCLUDE"]);
+if (T1_EXCLUDE.length > 0)
+  process.stderr.write(
+    `vitest.config.ts: CAPDESK_T1_EXCLUDE leaves out ${String(T1_EXCLUDE.length)} T1-gated file(s) (ADR-0035): ${T1_EXCLUDE.join(", ")}\n`,
+  );
+
 // Git in book tests (CAP-007) ignores the developer's global and system
 // config (signing, hooksPath, templateDir, identity), so results match CI.
 //
@@ -93,6 +137,7 @@ export default defineConfig({
         test: {
           name: "heavy",
           include: [...HEAVY_TEST_FILES],
+          exclude: [...configDefaults.exclude, ...T1_EXCLUDE],
           env: ENV,
           sequence: { groupOrder: 1 },
           maxWorkers: 2,
