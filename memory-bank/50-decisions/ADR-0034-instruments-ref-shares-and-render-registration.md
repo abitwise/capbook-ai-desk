@@ -6,9 +6,10 @@ Written 2026-12-14 by Architect/Design (subtask cap030-arch, context `cap-030`).
 
 - **Decision 1a is accepted.** It fixes the structure of the shares in the ref: each share is a JSON string, made by one function, and `canonicalJson` is unchanged.
 - **Decision 1b is proposed, not accepted. It is owner item D-030-1.** It fixes the text of each share. Every option that is lossless and safe under NFR-15 needs text that ADR-0002 rule 4 does not allow today. Under the owner's delegation (note 20261213T223130Z-orchestrator-decision-4e367a7d, with 28e33095), accepted decision text is not changed without the owner. So 1b is drafted here for the owner, with a recommendation (option A).
+  - **Decision 1b is accepted: option A** (Architect/Design, subtask cap030-arch2, 2026-12-14). Owner choice in chat on 2026-12-14, "D-030-1 for CAP-030 option A", recorded in context `gf-orch`, note 20261214T093730Z-orchestrator-decision-36483c63 (commit 639e97e5). The draft paragraph below is now in ADR-0002 rule 4, word for word, dated 2026-12-14.
 - **Decision 2 is accepted.** It confirms the Tech Lead's plan choice: one command per kind.
 
-Amends by pointer, with no accepted text edited: ADR-0002 (rule 4, pending D-030-1), ADR-0007 (`render <block>`), ADR-0010 (`instruments=`) and ADR-0033 (`render`). Each gains one pointer line in its Status. Owner: decision 1b only. `render` is not on main (f77493e4), and no hashed form holds a share yet, so nothing here changes a stored byte or narrows what a shipped command accepts.
+Amends by pointer, with no accepted text edited: ADR-0002 (rule 4; the exception paragraph was written 2026-12-14 on D-030-1 option A), ADR-0007 (`render <block>`), ADR-0010 (`instruments=`) and ADR-0033 (`render`). Each gains one pointer line in its Status. Owner: decision 1b only. `render` is not on main (f77493e4), and no hashed form holds a share yet, so nothing here changes a stored byte or narrows what a shipped command accepts.
 
 ## Context
 
@@ -41,7 +42,7 @@ Amends by pointer, with no accepted text edited: ADR-0002 (rule 4, pending D-030
 - **A pinned vector table.** A table-driven test pins the share text. Under option A, it holds at least: `0` → `"0"`, `-0` → `"0"`, `1` → `"1"`, `0.9` → `"0.9"`, `0.1 + 0.2` → `"0.30000000000000004"`, `1e-7` → `"1e-7"` and `5e-324` → `"5e-324"`. The last two rows are where the engine's choice of digits shows. Then a change of V8's printing fails CI. It never silently moves the refs of a stored artifact.
 - Why this part needs no owner: it decides the shape of the ref, not the text of the share. The shape is the same under either owner option, and it changes no accepted sentence.
 
-**1b. (D-030-1) PROPOSED, owner item D-030-1: the text of a share. Not accepted. Recommended: option A.**
+**1b. (D-030-1, accepted 2026-12-14: option A, owner choice) The text of a share. It was proposed as owner item D-030-1, with option A recommended.**
 - **Option A (recommended).** The share text is ECMAScript `Number::toString(x)` in radix 10 (`String(x)`), unchanged. Exponent form is kept, and it occurs only for a share below 1e-6. `-0` gives `"0"`.
   - **Exact data.** The text names the binary64 the renderer computes with, and no other value: `𝔽(s × 10^(n−k))` is `x` is normative. So any change of a parsed share moves the ref (criterion 14), and two different shares never hash alike. `-0` and `0` hash alike, and they are equal values. Their figures differ at most in the sign of a zero, which `num.ts` drops (gf-arch7).
   - **The same size as the file.** The text has the fewest digits that round-trip. So it never has more significant digits than the YAML token, and it is at most 24 characters for a share (a token such as `1e-6` gains leading zeros: `0.000001`). The ref adds nothing to the NFR-15 peak beyond the entries the plan already holds.
