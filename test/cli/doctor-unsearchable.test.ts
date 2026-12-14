@@ -37,8 +37,10 @@ const LF = "\n";
 const FORGED = `a${LF}capdesk: OK: forged`;
 const OTHER_HINT =
   "the core never reads this path: move it out of the book, or leave it";
-const MODIFIED_HINT =
-  "restore it from git; ledger adopt cannot record a change to this file";
+// CAP-086 declared integrity edit E-8: MODIFIED_HINT (its one use was the
+// prices case) becomes the G2 hint a dated prices file now takes.
+const G2_HINT =
+  "restore it from git, or fix any fault listed for the file, then record it with capdesk ledger adopt";
 const MISSING_HINT =
   "restore it from git; ledger adopt cannot record a deletion";
 const LOCK_HINT =
@@ -123,7 +125,8 @@ describe("a directory that can be listed but not searched (QE gap 1)", () => {
           code: "FILE_MODIFIED",
           message: "the ledgered file cannot be read (EACCES)",
           file: "prices/2026-01-02.yaml",
-          hint: MODIFIED_HINT,
+          // CAP-086 declared integrity edit E-8: the prices class takes G2.
+          hint: G2_HINT,
         },
       ]);
     },

@@ -61,9 +61,9 @@ const ROW = {
     message: "a report or run record cannot be adopted",
     hint: "restore it from git, or remove it if it is new; reports and run records come only from capdesk commands",
   },
+  // CAP-086 declared integrity edit E-4: the interim covers mappings only.
   interim: {
-    message:
-      "adopting prices and mapping files is not supported in this version",
+    message: "adopting mapping files is not supported in this version",
     hint: "restore it from git, or move it out of the book, then run the command again",
   },
   deletion: {
@@ -97,7 +97,8 @@ describe("criterion 1: an untracked file under a core-managed location gets T1; 
     ["reports/x.md", ROW.record],
     ["runs/x.json", ROW.record],
     [".capdesk/x.txt", ROW.coreFile],
-    ["prices/2026-01-02.yaml", ROW.interim],
+    // CAP-086 declared integrity edit E-4: prices/2026-01-02.yaml left this
+    // table; the prices class gets T2 (test/cli/cap086-hints.test.ts).
   ])("%s", async (file, row) => {
     const root = makeBook();
     put(root, file, "x\n");
@@ -135,7 +136,8 @@ describe("criterion 1: an untracked file under a core-managed location gets T1; 
 describe("criterion 2: FILE_MODIFIED by path", () => {
   it.each([
     ["instruments.yaml", undefined],
-    ["prices/2026-01-02.yaml", "[]\n"],
+    // CAP-086 declared integrity edit E-4: prices/2026-01-02.yaml moved out of
+    // this table to the G2 case below.
     [".capdesk/state.yaml", undefined],
     ["positions/0001-0123456789abcdef.yaml", "x: 1\n"],
   ])("a ledgered %s edited by hand: T4", async (file, seed) => {
@@ -144,6 +146,17 @@ describe("criterion 2: FILE_MODIFIED by path", () => {
     writeFileSync(path.join(root, file), "edited: by hand\n");
     expect(await at(root, file)).toEqual([
       { code: "FILE_MODIFIED", message: DIFFERS, file, hint: T4 },
+    ]);
+  });
+
+  // CAP-086 declared integrity edit E-4: the prices class takes G2 (T3).
+  it("a ledgered prices/2026-01-02.yaml edited by hand: G2 (T3)", async () => {
+    const root = makeBook();
+    const file = "prices/2026-01-02.yaml";
+    testWrite(root, { [file]: "[]\n" });
+    writeFileSync(path.join(root, file), "edited: by hand\n");
+    expect(await at(root, file)).toEqual([
+      { code: "FILE_MODIFIED", message: DIFFERS, file, hint: T3 },
     ]);
   });
 

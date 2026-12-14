@@ -429,6 +429,27 @@ export function headBlob(root: string, rel: string): HeadBlob {
 }
 
 /**
+ * headBlob with a bound (CAP-086, ADR-0011 gf-arch52 Q2): `cat-file -s` first,
+ * and a blob over `maxBytes` is "too-large" without being read; otherwise it is
+ * read with an output limit of its size + 1. Any failed or timed-out read is
+ * "failed". Never throws.
+ */
+export function headBlobWithin(
+  root: string,
+  rel: string,
+  maxBytes: number,
+): HeadBlob | { state: "too-large" } {
+  const record = headRecord(root, rel);
+  if (record.state !== "blob") return record;
+  const sized = gitRead(root, ["cat-file", "-s", record.id]);
+  const size = sized.ok ? parseBlobSize(sized.bytes) : undefined;
+  if (size === undefined) return { state: "failed" };
+  if (size > maxBytes) return { state: "too-large" };
+  const blob = gitRead(root, ["cat-file", "blob", record.id], size + 1);
+  return blob.ok ? { state: "blob", bytes: blob.bytes } : { state: "failed" };
+}
+
+/**
  * How many bytes HEAD's ledger may be longer than the disk ledger before rule f
  * fails without reading HEAD's blob (ADR-0004 gf-arch52, step 5). Tests override
  * it through the module; no writer option exists.

@@ -24,6 +24,7 @@ import {
   type ApprovalItem,
 } from "./approval.js";
 import { checkAdoptPaths } from "./adopt.js";
+import { replay } from "./chain.js";
 import { readConfig, type Config } from "./config.js";
 import { outOfBandScan } from "./doctor.js";
 import { commitBook } from "./git.js";
@@ -327,6 +328,8 @@ interface Locked {
   findings: Finding[];
   /** The bytes the config check read and validated. */
   configBytes: Uint8Array;
+  /** Adopt mode: each ledgered path's bare-hex sha256 from the intact chain. */
+  recorded: Map<string, string>;
 }
 
 /**
@@ -352,7 +355,7 @@ function onLocked<R>(
     // Step 2a (ADR-0011 gf-arch24, gf-arch52 Q1): the doctor scan. Any blocking
     // finding refuses the write, in doctor's order with no cap; a git failure
     // never refuses (rule f is skipped).
-    const { findings } = outOfBandScan(root);
+    const { findings, chain } = outOfBandScan(root);
     const [pending, ...more] = findings
       .filter((f) =>
         mode === "adopt" ? f.code === "CHAIN_BROKEN" : f.blocking,
@@ -387,10 +390,23 @@ function onLocked<R>(
       instruction,
       findings,
       configBytes: read.bytes ?? new Uint8Array(),
+      recorded:
+        mode === "adopt" ? recordedHashes(chain) : new Map<string, string>(),
     });
   } finally {
     releaseLock(locked.lock);
   }
+}
+
+/** Each written path's bare-hex sha256 in the replayed chain; empty when it is broken. */
+function recordedHashes(
+  chain: { entries: LedgerEntry[] } | null,
+): Map<string, string> {
+  const hashes = new Map<string, string>();
+  for (const [p, s] of chain === null ? [] : replay(chain.entries)) {
+    if (s.op === "write" && s.sha256 !== null) hashes.set(p, s.sha256);
+  }
+  return hashes;
 }
 
 /** Steps 3 to 5 for a built change set, or the build's own refusal. */
@@ -461,12 +477,14 @@ export function applyChangesOrUnchanged(
  * `ledger adopt` (ADR-0011 gf-arch52 Q3): onLockedBook in adopt mode, then the
  * path check, then steps 3 to 5 with exactly the bytes the check read and
  * validated, and one adopt item per path from those bytes (ADR-0012). The
- * caller's approval items are not used.
+ * caller's approval items are not used. `limits.maxBytes` (the prices read
+ * bound) is for tests only.
  */
 export function adoptPaths(
   root: string,
   ctx: WriteContext,
   paths: readonly string[],
+  limits: { maxBytes?: number } = {},
 ): WriteResult {
   return onLocked(root, ctx, "adopt", (locked) => {
     const checked = checkAdoptPaths(
@@ -474,6 +492,10 @@ export function adoptPaths(
       paths,
       locked.findings,
       locked.configBytes,
+      {
+        recorded: locked.recorded,
+        ...(limits.maxBytes === undefined ? {} : { maxBytes: limits.maxBytes }),
+      },
     );
     if (!checked.ok) {
       return { ok: false, errors: checked.errors, warnings: locked.warnings };

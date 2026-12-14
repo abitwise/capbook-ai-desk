@@ -98,6 +98,12 @@ const untracked = (file: string): Problem => ({
   file,
   hint: "the core manages this location and ledger adopt cannot record a new file here: move it out of the book, then run the command again",
 });
+// CAP-086 declared integrity edit E-9: an untracked dated prices file gets the
+// adoptable hint (T2), so it has its own helper.
+const untrackedAdoptable = (file: string): Problem => ({
+  ...untracked(file),
+  hint: "the core manages this location: record it with capdesk ledger adopt, or move it out of the book",
+});
 const DIFF_KEYS = ["accounts", "cash", "from", "positions", "to"];
 const LIST_KEYS = ["added", "changed", "removed"];
 
@@ -756,7 +762,9 @@ describe("criterion 12: flags, profile and the book's state", () => {
     const { code, body } = await diffJson(root);
     expect(code).toBe(0);
     expect(body.data).toEqual(plain.body.data);
-    expect(body.warnings).toEqual([untracked("prices/2026-11-27.yaml")]);
+    expect(body.warnings).toEqual([
+      untrackedAdoptable("prices/2026-11-27.yaml"),
+    ]);
     expect(snapshot(root)).toEqual(before);
   });
 

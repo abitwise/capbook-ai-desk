@@ -157,7 +157,8 @@ describe("criterion 4 and 7: the hint table and the pins", () => {
     [".capdesk/config.yaml", G2],
     ["instruments.yaml", T4],
     ["unknowns.yaml", T4],
-    ["prices/2026-01-02.yaml", T4],
+    // CAP-086 declared integrity edit E-7: the prices class takes G2.
+    ["prices/2026-01-02.yaml", G2],
     ["positions/0001-0123456789abcdef.yaml", T4],
     [".capdesk/state.yaml", T4],
   ])("modifiedHint(%s)", (file, hint) => {
