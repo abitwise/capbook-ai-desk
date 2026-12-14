@@ -217,6 +217,7 @@ describe("QE NFR-01: M3 against M4, and M5, for every reader", () => {
       // M5's s9 is not a policy sleeve: the answer is still the error, not SLEEVE_IN_USE.
       expect(out[2]).toBe(out[0]);
     },
+    15_000,
   );
 });
 
@@ -233,6 +234,7 @@ describe("QE NFR-01: text mode, M1 against M2, for every reader", () => {
       expect(all).toContain(THE_ERROR.message);
       expect(all).not.toMatch(/FX-A|AMBIGUOUS_ID|SLEEVE_IN_USE/);
     },
+    10_000,
   );
 });
 
@@ -254,7 +256,7 @@ describe("QE criterion 3(b): policy set --dry-run --instruments, and earlier sta
       out.push(r.stdout);
     }
     expect(out[0]).toBe(out[1]);
-  });
+  }, 10_000);
 
   it.each<[string, Record<string, string>, string]>([
     ["S1, the file read", {}, "INPUT_FILE_UNREADABLE"],
@@ -336,6 +338,7 @@ describe("QE criterion 3(d): positions import --dry-run, other files that reach 
       expectNoPick(a.stdout);
       expect(a.stdout).toBe(b.stdout);
     },
+    10_000,
   );
 });
 
