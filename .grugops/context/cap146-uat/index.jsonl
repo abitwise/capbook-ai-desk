@@ -1,0 +1,2 @@
+{"id":"20261214T150040Z-orchestrator-observation-c628837d","kind":"observation","by":"orchestrator","at":"2026-12-14T15:00:40Z","verified_by":"","confidence":"high","refs":["CAP-146","CAP-060","CAP-148","S-1","7a745377","e2306bca"],"supersedes":null}
+{"id":"20261214T150550Z-uat-planner-observation-5b2fd81e","kind":"observation","by":"uat-planner","at":"2026-12-14T15:05:50.128Z","verified_by":"","confidence":"high","refs":["CAP-146","UAT-CAP-146","CAP-060","CAP-148","S-1","2f605a89","1b91fcda","c628837d"],"supersedes":null}
