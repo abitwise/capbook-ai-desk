@@ -161,12 +161,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 2/3)
-- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: QE/E2E, since: 2026-12-14)
+## In Review (WIP 1/3)
 - [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: QE/E2E, since: 2026-12-14)
 
-## In Security/NFR (WIP 1/2)
+## In Security/NFR (WIP 2/2)
 - [CAP-023] compute concentration and coverage gaps  (owner: Sec, since: 2026-12-14)
+- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: Sec, since: 2026-12-14)
 
 ## Ready for UAT (WIP 0/4)
 
