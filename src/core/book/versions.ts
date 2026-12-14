@@ -226,6 +226,26 @@ export function nextNumber(root: string, kind: VersionKind): string | Unlisted {
   return (max + 1n).toString().padStart(4, "0");
 }
 
+const COUNT_PREFIX = "the directory holds ";
+
+/**
+ * True for the count problem of a stopped read (readCandidates): FILE_MODIFIED
+ * naming the folder (a kind, no "/"), with the count message. The listing problem
+ * (`the directory cannot be listed`) is not one.
+ */
+export function isCountProblem(p: {
+  code: string;
+  message: string;
+  file?: string;
+}): boolean {
+  return (
+    p.code === "FILE_MODIFIED" &&
+    p.file !== undefined &&
+    !p.file.includes("/") &&
+    p.message.startsWith(COUNT_PREFIX)
+  );
+}
+
 /** One intact candidate: its bytes hash to a full id that starts with its id16. */
 type OnIntact = (hash: string, file: string, bytes: Uint8Array) => void;
 
@@ -252,7 +272,7 @@ function readCandidates(
       errors.push(
         fileModified(
           kind,
-          `the directory holds ${named.length} stored versions named with this id; reading stopped after the first ${CHECK_ERRORS_MAX} faults`,
+          `${COUNT_PREFIX}${named.length} stored versions named with this id; reading stopped after the first ${CHECK_ERRORS_MAX} faults`,
         ),
       );
       break;

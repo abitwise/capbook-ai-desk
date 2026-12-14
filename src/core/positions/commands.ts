@@ -6,6 +6,7 @@
 import type { ErrorCode } from "../codes.js";
 import {
   checkRef,
+  isCountProblem,
   readHeads,
   readVersion,
   resolveRef,
@@ -103,7 +104,8 @@ function diffRefs(
     ["b", b],
   ] as const;
   // The reference check for a then b; nothing is read while one fails. A file is
-  // reported once, at its first reference, in both loops.
+  // reported once, at its first reference, in both loops; a count problem is
+  // not a file and is kept for each reference.
   const reported = new Set<string>();
   const checked: Problem<ErrorCode>[] = [];
   for (const [field, arg] of pairs) {
@@ -129,6 +131,13 @@ function diffRefs(
       continue;
     }
     for (const e of r.errors) {
+      // The count problem of a stopped read is kept for each reference (NFR-10):
+      // it never checks or enters `reported`, so it cannot hide a later listing
+      // problem on `positions`.
+      if (isCountProblem(e)) {
+        read.push(e);
+        continue;
+      }
       if (e.code === "FILE_MODIFIED" && e.file !== undefined) {
         if (reported.has(e.file)) continue;
         reported.add(e.file);
