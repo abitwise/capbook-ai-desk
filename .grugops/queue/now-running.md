@@ -5,3 +5,4 @@
 | --- | --- | --- | --- | --- |
 | cap146-tl | claude-code | claude-code |  | 2026-12-14T09:01:35.311Z |
 | ci47-fix | claude-code | claude-code | senior | 2026-12-14T21:03:16.801Z |
+| agents-oi1 | claude-code | claude-code |  | 2026-12-14T21:04:48.121Z |
