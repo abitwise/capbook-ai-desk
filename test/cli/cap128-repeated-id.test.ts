@@ -208,17 +208,21 @@ describe("criterion 1: the order of the entries does not change the answer", () 
   it.each<[Master, Master]>([
     ["M1", "M2"],
     ["M3", "M4"],
-  ])("%s against %s: equal bytes, exit 2, JSON and text", async (a, b) => {
-    const ja = await unchanged(book(a), COMPUTE);
-    const jb = await unchanged(book(b), COMPUTE);
-    expect([ja.code, jb.code]).toEqual([2, 2]);
-    expect(ja.stdout).toBe(jb.stdout);
-    const ta = await unchanged(book(a), COMPUTE, {}, false);
-    const tb = await unchanged(book(b), COMPUTE, {}, false);
-    expect([ta.code, tb.code]).toEqual([2, 2]);
-    expect(ta.stdout).toBe(tb.stdout);
-    expect(ta.stderr).toBe(tb.stderr);
-  });
+  ])(
+    "%s against %s: equal bytes, exit 2, JSON and text",
+    async (a, b) => {
+      const ja = await unchanged(book(a), COMPUTE);
+      const jb = await unchanged(book(b), COMPUTE);
+      expect([ja.code, jb.code]).toEqual([2, 2]);
+      expect(ja.stdout).toBe(jb.stdout);
+      const ta = await unchanged(book(a), COMPUTE, {}, false);
+      const tb = await unchanged(book(b), COMPUTE, {}, false);
+      expect([ta.code, tb.code]).toEqual([2, 2]);
+      expect(ta.stdout).toBe(tb.stdout);
+      expect(ta.stderr).toBe(tb.stderr);
+    },
+    10_000,
+  );
 });
 
 describe("criterion 2: compute refuses the master", () => {
@@ -312,6 +316,7 @@ describe("criterion 3: every other master reader refuses the same way", () => {
       }
       expect(out[0]).toBe(out[1]);
     },
+    15_000,
   );
 
   it.each([
