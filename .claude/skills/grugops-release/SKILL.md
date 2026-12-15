@@ -18,8 +18,6 @@ then run the release workflow `agent-factory/workflows/12-release.md`.
 
 The shared verified context is the only memory — require typed notes per `agent-factory/workflows/16-context-read-write.md`, and never relay data between agents.
 
-A named human must approve the production deploy. Never merge to a protected branch.
-Never deploy to prod without that named human confirmation. Humans always hold merge
-and deploy.
+A named human must approve the production deploy. Agents merge only where the delivery setting a named human chose allows them to, and never merge a branch that setting leaves protected. Agents never deploy to production without named human confirmation. The git host is the hard floor for every branch and environment protected there.
 
 Request: $ARGUMENTS

@@ -1,9 +1,8 @@
 {
-  "kitVersion": "3.1.0-rc.2",
+  "kitVersion": "3.1.0",
   "grugopsHome": "/home/olger/.grugops",
   "kitRoot": "/home/olger/.grugops/agent-factory",
   "installMode": "copy",
-  "source": "npm:grugops@3.1.0-rc.2",
   "target": "/home/olger/projects/public/capbook-ai-desk",
   "agents": [
     "claude",
@@ -12,129 +11,425 @@
   ],
   "ledger": [
     {
+      "path": ".agents/agents/grugops-agents-md-scribe",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-agents-md-scribe/agent.md",
+      "kind": "file",
+      "content": "sha256:2714d518eedd93ee4e7e3ae5fbcb2ae63390c2d4d1776c21a5cc9aed16e8a351;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-architect-design",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-architect-design/agent.md",
+      "kind": "file",
+      "content": "sha256:db6987ac81d23e1250cce391cd22de246d1eee6f5dd05c8b96bf6e393284d89e;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-ba-pm",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-ba-pm/agent.md",
+      "kind": "file",
+      "content": "sha256:b1217832f22f358388d587b4d82203546e7b008b001f29249a3259f43f8c34c2;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-brownfield-mapper",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-brownfield-mapper/agent.md",
+      "kind": "file",
+      "content": "sha256:4458e7757079e740ce96f6767e722c56df0d57e61df5e45a36b638265d81d847;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-compliance-officer",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-compliance-officer/agent.md",
+      "kind": "file",
+      "content": "sha256:b6b86a648e44975662cfdd0707c299a11a1dd159c513bd7546dc7ca7d12d36ff;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-consultant",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-customer",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-customer/agent.md",
+      "kind": "file",
+      "content": "sha256:1b328cacad4341a96d858382fc43a9847611ea98f31cd7a077810f07f460200a;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-dynamic",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-dynamic/agent.md",
+      "kind": "file",
+      "content": "sha256:64e952f4aa09d9daa5f4cc3af78d0cf6d8e9c9e81c1e1a4bf2d7a775be868161;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-finance",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-finance/agent.md",
+      "kind": "file",
+      "content": "sha256:698213322cffb2689a0208aaf2fb32b910c0f5b24ee5c67df97e3daeb4af634f;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-regulator",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-regulator/agent.md",
+      "kind": "file",
+      "content": "sha256:4e1b4e0d3c6fbd572517100a2d26472997480396fc3e4eece2ff8e359eafe2cd;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-risk",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-consultant-risk/agent.md",
+      "kind": "file",
+      "content": "sha256:9cbd70873d1516641a448296dda059b51077338c55cdacedf8faab946bae5706;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-consultant/agent.md",
+      "kind": "file",
+      "content": "sha256:126eb6eb5ca95b045c34e39920093561c66a26993d2f9a94329c318d10e177d9;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-designer",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-designer/agent.md",
+      "kind": "file",
+      "content": "sha256:bd62fbcf250d0531bb604f70ceeb4af41194f5dd0b6e839a3842e9b6a2fc7bab;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-factory-coach",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-factory-coach/agent.md",
+      "kind": "file",
+      "content": "sha256:e612106d55283085aab7c811b4b9b1e284cd688c9308440bca29dada49385c3c;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-frontend-ui",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-frontend-ui/agent.md",
+      "kind": "file",
+      "content": "sha256:da85a3e05dd97c7857b949fa6770430d0357c87ca67a7ca65920e5db03cb7d5f;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-greenfield-mapper",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-greenfield-mapper/agent.md",
+      "kind": "file",
+      "content": "sha256:62650433be8850d1bdef02f75021ce3043e25c143bf6ddf02bc8b70fc0285b68;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-incident-responder",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-incident-responder/agent.md",
+      "kind": "file",
+      "content": "sha256:637152ffb2b834805947e7719c45ff53a034e80e0ffb1eb6bcbab8d491053260;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-installer",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-installer/agent.md",
+      "kind": "file",
+      "content": "sha256:773028761b5da74a4b92a738bacf797459377aacd944cf9b04fb7bfb1b7a0cbc;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-qe-e2e",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-qe-e2e/agent.md",
+      "kind": "file",
+      "content": "sha256:a824b377bcc32d5fc0740441a5f752ac4f12eec185fd171b9a37bec355b83b28;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-release-manager",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-release-manager/agent.md",
+      "kind": "file",
+      "content": "sha256:bab398efe8f8fe355382a413b02d9e4a5d087510f0334d2c12b2e774a338a053;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-security-nfr",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-security-nfr/agent.md",
+      "kind": "file",
+      "content": "sha256:4538f2339b38ed87dd9da1b4d92aff05bfe094663366bf4fe86c59f598552e76;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-software-engineer-junior",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-software-engineer-junior/agent.md",
+      "kind": "file",
+      "content": "sha256:8764cf483515fcdc168b048049d634c1febfbb012dbad9358a047c665b6ff76d;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-software-engineer-mid",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-software-engineer-mid/agent.md",
+      "kind": "file",
+      "content": "sha256:67abf4fb806ae16a151b71f01828d83b379ddbd040d1570b601894cd70231cb0;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-software-engineer-senior",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-software-engineer-senior/agent.md",
+      "kind": "file",
+      "content": "sha256:802056e0b65cadfa58571fd939236b0b145b8ed93bdcd8bfde3ce5676939735c;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-system-analyst",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-system-analyst/agent.md",
+      "kind": "file",
+      "content": "sha256:53d238c636b4e3273d3d6c08053b8225fc2ff238d8fa90268c32e8565926df61;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-tech-lead",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-tech-lead/agent.md",
+      "kind": "file",
+      "content": "sha256:e3b018ff2136ba142978025cad783d7c51e13613ea2471d355cfba61990b32b3;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".agents/agents/grugops-uat-planner",
+      "kind": "dir"
+    },
+    {
+      "path": ".agents/agents/grugops-uat-planner/agent.md",
+      "kind": "file",
+      "content": "sha256:5de414aff1024f2e16031c89a6ac10b18d7420a04a72d34dbb2a12aa507e5ae0;mode=0664",
+      "kit": false
+    },
+    {
       "path": ".claude/agents/grugops-agents-md-scribe.md",
       "kind": "file",
-      "content": "sha256:e0c2e1de723364b55e86d0d1624f8cccb49c4bddad1ecc8f786b499eb593ddf0;mode=0664",
+      "content": "sha256:c1591225a1df2603c9b1e8b4215d1de4cb583392dfb22e3dcefae46415d32410;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-architect-design.md",
       "kind": "file",
-      "content": "sha256:adff7d48df1776f7871e226aac05008097db282baae2380987f29306bb939fca;mode=0664",
+      "content": "sha256:57b7152e80f87b5df1fde89751bb03109b6a8485da43878ada7ff1250c1650fe;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-ba-pm.md",
       "kind": "file",
-      "content": "sha256:3b5396dcd0cd7f2ba3920c719678d2f1e599788aa774ea85b572db6ead55553c;mode=0664",
+      "content": "sha256:677f1f0e2f48a7bf46cf7f69c06221b02506cc0edba6c160b08eaedf91b68dc9;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-brownfield-mapper.md",
       "kind": "file",
-      "content": "sha256:dfc4bc793f199157871b58c07ee22e6a804f978fbbbf566fbe7549d8fbdd83bf;mode=0664",
+      "content": "sha256:28e4e8f7084d8f9e23c55160bcf642accd9f90c080aafc011ce1aba91c7544d5;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-compliance-officer.md",
       "kind": "file",
-      "content": "sha256:dc9ee3218a90dd4a359c8b4327a11e3bd75367217405dee6e9b87bd1365c49ce;mode=0664",
+      "content": "sha256:5314bc069b2e77645a9124dffe91a3b93393d4f2dec364527379bd41fad7218a;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/agents/grugops-consultant-customer.md",
+      "kind": "file",
+      "content": "sha256:504f78639b00153a6a41475e9e6964df5d5ec07040e110b67c805c1c91dad9fb;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/agents/grugops-consultant-dynamic.md",
+      "kind": "file",
+      "content": "sha256:5333c660174ff5d67acc4b44ff69bdbc6e0cfcf9f287af8348cf8ac0c39136c1;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/agents/grugops-consultant-finance.md",
+      "kind": "file",
+      "content": "sha256:73de1ca9ea5d21f27197c433ae0258155ba58ae4115b4c35bd057f5a41bf2b0f;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/agents/grugops-consultant-regulator.md",
+      "kind": "file",
+      "content": "sha256:8f7cf4076479939cfd4aa96a95b7b8e37783da18f57e561c712dac697c293555;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/agents/grugops-consultant-risk.md",
+      "kind": "file",
+      "content": "sha256:51c32bb890a6c8069f4ed4a31d6aa344ec57a985f92f7cb80243757daa11a915;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/agents/grugops-consultant.md",
+      "kind": "file",
+      "content": "sha256:ca382763024d3ebd8141c157e9daaf6715bbafdb1f5a2af57e4520438d312650;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-designer.md",
       "kind": "file",
-      "content": "sha256:e99a3941174e28f0187cb0f2817f93703e26c88c692704d0b10f2499ce21a656;mode=0664",
+      "content": "sha256:1528e06c4aa9237b839801b834bb43d760ce57ffbd164e837ceea5937ee71ab3;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-factory-coach.md",
       "kind": "file",
-      "content": "sha256:37c40cd41a2f07230e39de9daf8e0ef0f103822108efbe091948cc8dc2d0cb85;mode=0664",
+      "content": "sha256:4cf2bbe4db813ad8554570e085d4f76b46a32a558859ccf4b73d4f2453532037;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-frontend-ui.md",
       "kind": "file",
-      "content": "sha256:b14c12cf710bb4d16d56846d04d83a45cd30cdcd356bb5e6fb5de5b86fff3fa1;mode=0664",
+      "content": "sha256:4eaa1a4fd2cc315c6036866c24065fc25e075aa702b5065571ee62813833d178;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-greenfield-mapper.md",
       "kind": "file",
-      "content": "sha256:60cefb8b5e1c79e2cf79b7fdc78d5a21abf5243186a6a463391b0ec966d07e92;mode=0664",
+      "content": "sha256:43c7c728509bb5111cb562c0f0a39d94bcc173eacfea0051cccaf873c325194c;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-incident-responder.md",
       "kind": "file",
-      "content": "sha256:276c481e00acb46a242af144857f77d8a1622baa505716718bfee83ef9c7306f;mode=0664",
+      "content": "sha256:7ca178f9421ef450ff07da813177376dd8ac3128e31431bd410e2cba68feea95;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-installer.md",
       "kind": "file",
-      "content": "sha256:2abccd30e3e2dfce330dd61499288ee69efeb38b59e121d1cacb5b67da5755f9;mode=0664",
+      "content": "sha256:94489545158c9317d1984a01a72b9e54d584406e0466441200b54e3bd32361c7;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-orchestrator.md",
       "kind": "file",
-      "content": "sha256:1c5e5dc5960f5a025fb85e33bdd3d48cb695de16ad74583e7e6c0ba35a77b071;mode=0664",
+      "content": "sha256:677933256459a98e19fdd04ee7ead9474a7658f10e28061614ee5846bd3d0dc6;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-qe-e2e.md",
       "kind": "file",
-      "content": "sha256:21324bc9b2d353f9bb578288f4c3ac8b9e8f6c8cc93b1894bd8c14089cf89dea;mode=0664",
+      "content": "sha256:c6586d1ac7d33cc9aa4e21c16ea03c25cca75b753adb2b60f0d59557faf1c4d1;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-release-manager.md",
       "kind": "file",
-      "content": "sha256:1e69f41bdaaa72dda0aefffd020d068572367c59f4c04a12f4cc5c312a9027c1;mode=0664",
+      "content": "sha256:0d95edea639396c7bd402f689751a24c22a87906c617b7cab7d55348c9e271a0;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-security-nfr.md",
       "kind": "file",
-      "content": "sha256:88d576bd0e5661cc938dff1786216b5cb4c4a2ebd5fb34aa21bce8f84cc950a3;mode=0664",
+      "content": "sha256:8e96a401ffa75a3fc2153b7d20de4c94baeeccd609a4c58dd50eb5434b290908;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-software-engineer-junior.md",
       "kind": "file",
-      "content": "sha256:759812f1b89c55cc7f757611e610545c444e4f1a45689c963450a951bc4fcccd;mode=0664",
+      "content": "sha256:4bc7d3c8be78a52f82f31e6431fb75becd3ddca70013a1c9392191fc969ffc98;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-software-engineer-mid.md",
       "kind": "file",
-      "content": "sha256:356ab29e5173f17fb56a41fd3d28c2db0884a13a858fcb29bf6a03781d0baedb;mode=0664",
+      "content": "sha256:1ee2eb3a4869fed2fda8f9a4cce148abd011ed9271c6bda23e3ad9d270980668;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-software-engineer-senior.md",
       "kind": "file",
-      "content": "sha256:dea48bd1b5d2fa2ce4b6c2de568e8674b78d7916bef7dc333f9c4802e9b2d00e;mode=0664",
+      "content": "sha256:271da9bb77a47003e2e55ae87923bd480052b2e3f397adf832482feb067756f1;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-system-analyst.md",
       "kind": "file",
-      "content": "sha256:0a01a6f88ecc14db82fa022ef8c60e8e8cd9db13acf8f644df2bae0b325766c2;mode=0664",
+      "content": "sha256:1bb9b7f8a4443d88b1ca54b1c8a5c92c1115355c72527353ac68a03ca5c1f380;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-tech-lead.md",
       "kind": "file",
-      "content": "sha256:d7b30d732c30d3d67d448f8c3cb6f53f758a7fc2a60e02cf0e3ed191f16a62e0;mode=0664",
+      "content": "sha256:43aac7f32f0f859bb8ad5f8a1f4af958b60b86d09b69168984ac665ad7faa09a;mode=0664",
       "kit": true
     },
     {
       "path": ".claude/agents/grugops-uat-planner.md",
       "kind": "file",
-      "content": "sha256:7f7eb45675f652186bc070a70168f60d3ef43014c5b68ddcd9f1646c6ee922a3;mode=0664",
+      "content": "sha256:c13588cbd0f6cce16d9c7e052b257a9880fa4f5c425c2f93c58d385491656974;mode=0664",
       "kit": true
     },
     {
@@ -147,10 +442,258 @@
       "askContent": "sha256:b04d762067e9e45b73638e1dc2511380585f0702e085d622d1b4f0234584741a"
     },
     {
+      "path": ".claude/skills/grugops-gate/SKILL.md",
+      "kind": "file",
+      "content": "sha256:33b12c0f90e4e68081898ab7bca7211e855ed9602367d16c5db55b0f2ff51635;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/skills/grugops-gate/SKILL.md.grugops-edited-2026-12-15T13-13-27.081Z",
+      "kind": "backup",
+      "origin": "edited-kit-file",
+      "of": ".claude/skills/grugops-gate/SKILL.md",
+      "content": "sha256:f7120281673f0659268dd4658edab6af7301276cd232906633a99db32c5d103d;mode=0664"
+    },
+    {
+      "path": ".claude/skills/grugops-map/SKILL.md",
+      "kind": "file",
+      "content": "sha256:afcfc22e81e5b87878980e353fabfbd4ea62a99d780032d108755733c5262ac3;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/skills/grugops-map/SKILL.md.grugops-edited-2026-12-15T13-13-27.081Z",
+      "kind": "backup",
+      "origin": "edited-kit-file",
+      "of": ".claude/skills/grugops-map/SKILL.md",
+      "content": "sha256:0a342af11fc41352542ef61808e150aba5780d9aa7cd383993fee0ebc9a86686;mode=0664"
+    },
+    {
+      "path": ".claude/skills/grugops-plan/SKILL.md",
+      "kind": "file",
+      "content": "sha256:55278994f8c5cf1056942cda84759fa25fde3ea0219980efdcccf18a88c10821;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/skills/grugops-plan/SKILL.md.grugops-edited-2026-12-15T13-13-27.081Z",
+      "kind": "backup",
+      "origin": "edited-kit-file",
+      "of": ".claude/skills/grugops-plan/SKILL.md",
+      "content": "sha256:76fbe2ca7cacf46ebd9defaa893d412c3bbecac6f0bd237f1fe62a82d3cb2481;mode=0664"
+    },
+    {
+      "path": ".claude/skills/grugops-release/SKILL.md",
+      "kind": "file",
+      "content": "sha256:ae9c2daff784094db3fd3add87db04a0180e0092297b5dbbd86c6bbece10f72f;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/skills/grugops-release/SKILL.md.grugops-edited-2026-12-15T13-13-27.081Z",
+      "kind": "backup",
+      "origin": "edited-kit-file",
+      "of": ".claude/skills/grugops-release/SKILL.md",
+      "content": "sha256:006901cb651e4b52aa29fb21f6304b82bef58b84acc0703c77a38b2faa44db96;mode=0664"
+    },
+    {
+      "path": ".claude/skills/grugops-ticket/SKILL.md",
+      "kind": "file",
+      "content": "sha256:f244bac91c7a36505a6ab15f00011f73f31679e8edda2895f4b662adbe53e75d;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/skills/grugops-ticket/SKILL.md.grugops-edited-2026-12-15T13-13-27.081Z",
+      "kind": "backup",
+      "origin": "edited-kit-file",
+      "of": ".claude/skills/grugops-ticket/SKILL.md",
+      "content": "sha256:dbe2454ea814f4843da776a16318c959955119d90c4b3b63ebeb7788640b40f6;mode=0664"
+    },
+    {
+      "path": ".claude/skills/grugops-uat/SKILL.md",
+      "kind": "file",
+      "content": "sha256:298a152fe3fc8968258418b5e16750ff890dda024a2f2a276a6c7c3bce69e0ff;mode=0664",
+      "kit": true
+    },
+    {
+      "path": ".claude/skills/grugops-uat/SKILL.md.grugops-edited-2026-12-15T13-13-27.081Z",
+      "kind": "backup",
+      "origin": "edited-kit-file",
+      "of": ".claude/skills/grugops-uat/SKILL.md",
+      "content": "sha256:4476bf399b39b560f7e5c7f670381b97d82af25a2967cf73e2d4d3631b39d4e3;mode=0664"
+    },
+    {
       "path": ".claude/skills/grugops/SKILL.md",
       "kind": "file",
-      "content": "sha256:dc31f72393afcb8951310cbed783336125b0574728bfb9da752fc9b17099232f;mode=0664",
+      "content": "sha256:26236c0d07f888bb92f26b447f172d69d05638e2948984e28dad6bb9638a950a;mode=0664",
       "kit": true
+    },
+    {
+      "path": ".codex",
+      "kind": "dir"
+    },
+    {
+      "path": ".codex/agents",
+      "kind": "dir"
+    },
+    {
+      "path": ".codex/agents/grugops-agents-md-scribe.toml",
+      "kind": "file",
+      "content": "sha256:4c7e7ef65d87410b6b0511bf7c250855677181705dff8fb052be3a5038c1d716;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-architect-design.toml",
+      "kind": "file",
+      "content": "sha256:df816f21227829aa56aee2e894207da82d0034bb483ea58070c44b54b4f2f289;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-ba-pm.toml",
+      "kind": "file",
+      "content": "sha256:6ea6d9b4cf4b794a2e9a4ca9bd4057bc55c1b7a43a6c5b901e231da522555f5f;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-brownfield-mapper.toml",
+      "kind": "file",
+      "content": "sha256:0467660791df899fc84450acfc6207652d895cfe6da886b85696481493642bff;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-compliance-officer.toml",
+      "kind": "file",
+      "content": "sha256:e00d3e1e0cefa7c4878d50c4fbf05a0eb9b4f6089bf37ba2e6e33eb47f9f3209;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-consultant-customer.toml",
+      "kind": "file",
+      "content": "sha256:b782019959e1c050c4e5fbf9610801377af0792d5319d65b3ec8a2bb0e719ead;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-consultant-dynamic.toml",
+      "kind": "file",
+      "content": "sha256:9777c405a8df73f88137d6a3c6636f8a296dddf88971ef77d86859ed196ad91b;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-consultant-finance.toml",
+      "kind": "file",
+      "content": "sha256:e7124710c505d4da1017f596ba047a1ae03a24cff5fba8dc9ecae0397bbc1300;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-consultant-regulator.toml",
+      "kind": "file",
+      "content": "sha256:217f0a4f89c8ee323712efe65df908fb0408463f3337accc41773b49de834525;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-consultant-risk.toml",
+      "kind": "file",
+      "content": "sha256:aedd69aeff2ba8afceda725209c401cf999b33ea84f51e002a0907e22df4dede;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-consultant.toml",
+      "kind": "file",
+      "content": "sha256:59b55c79589adb1d90ad97252e746c4dbc6c797813fd63df112f467129374fd6;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-designer.toml",
+      "kind": "file",
+      "content": "sha256:06c16a07ca3e0bdcf5c4d5eb26fd2df28dccd238f25f17bf86eb64258a5f1e4a;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-factory-coach.toml",
+      "kind": "file",
+      "content": "sha256:0a69019391e51ac29860fdce5f8218692c419a480ebf3bc3d31b99a1bee90ba9;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-frontend-ui.toml",
+      "kind": "file",
+      "content": "sha256:3b1fa3059034af93d05865ac2b87eca4ebb8748aa54358334a6d37729a4d98c6;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-greenfield-mapper.toml",
+      "kind": "file",
+      "content": "sha256:9fed5db5db344b98c4de75b504cd3439c899eb8d0b26c0b9cf5f7a68ab373c36;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-incident-responder.toml",
+      "kind": "file",
+      "content": "sha256:bf4dafb31d58945870503e4462fd0419336dfc302686d8c293ed7cea3045f49a;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-installer.toml",
+      "kind": "file",
+      "content": "sha256:8d4006219b35052a516b60fc89a60f80488ef88ad9a0e1f3f6e8f537887bce20;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-qe-e2e.toml",
+      "kind": "file",
+      "content": "sha256:dce2b50cbfa5489f3257dd2b5e38d3dd5e71ec82146b82f351e7c468a69c48d0;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-release-manager.toml",
+      "kind": "file",
+      "content": "sha256:b4517275ab0154ca357893b7d17ff94a8a4eb12eb2ef6bafd6118835e4fd72d5;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-security-nfr.toml",
+      "kind": "file",
+      "content": "sha256:d74de9f343996550ab134ddc1ccd850bf959d98692edf942a94a603a1f3d597a;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-software-engineer-junior.toml",
+      "kind": "file",
+      "content": "sha256:1646be676392309beb8672e834234dcf7bbcfd5f46653b4cacb91c8d4c6b2dbc;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-software-engineer-mid.toml",
+      "kind": "file",
+      "content": "sha256:309ad907b63ac923666e22718b5ef47dae204a6193693d979a6495dbc98a5cb2;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-software-engineer-senior.toml",
+      "kind": "file",
+      "content": "sha256:6bd2cb7fb6c94cb91fead9204cf1d613eb1e5f5a2e60accb9bccc31715104f44;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-system-analyst.toml",
+      "kind": "file",
+      "content": "sha256:c7d9a6903d7f743a73e620f852d9deb028444acad4202f3e4ff0b4981ac6fece;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-tech-lead.toml",
+      "kind": "file",
+      "content": "sha256:406cea8247de1874d20d5a6a63757fab20746c14b8c680d4aeeec7229d366cb1;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".codex/agents/grugops-uat-planner.toml",
+      "kind": "file",
+      "content": "sha256:94946b95fd0930f1ba2e6bf096ba06f7ce2957ebac9a56f04ec6318a2af8dce6;mode=0664",
+      "kit": false
+    },
+    {
+      "path": ".gitignore",
+      "kind": "block",
+      "block": "sha256:d6e6357c62ad00a66106c2230f0e3022d695e32823cdf5d801c5e6245454ca1d",
+      "separator": "blank-line"
     },
     {
       "path": "memory-bank/plans/build-requests",

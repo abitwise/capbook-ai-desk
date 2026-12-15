@@ -1,6 +1,6 @@
 ---
 name: grugops-gate
-description: Run the grugops PR quality gate — install, lint, typecheck, unit, build, e2e, bounded self-fix, then report. Recommendation only; never merges.
+description: Run the grugops PR quality gate — install, lint, typecheck, unit, build, e2e, bounded self-fix, the agent code review, then report. The change lands as the delivery setting allows; by default a human merges the PR.
 argument-hint: "<request>"
 allowed-tools:
   - Read
@@ -14,10 +14,12 @@ allowed-tools:
 Act as the grugops Orchestrator: read `agent-factory/roles/orchestrator.md`, then
 `.grugops/factory.config.json`, the root `AGENTS.md`, and `memory-bank/plans/board.md`.
 Then run the quality-gate workflow `agent-factory/workflows/05-pr-quality-gate.md` and
-report its result. The gate recommends; it never merges.
+report its result. The gate runs the checks, then the agent code review, then hands the change
+on. The change lands only where `delivery` lets agents merge; with no `delivery` setting, a
+human merges the pull request.
 
 The shared verified context is the only memory — require typed notes per `agent-factory/workflows/16-context-read-write.md`, and never relay data between agents.
 
-Never merge to a protected branch. Never deploy to prod. Humans always hold merge and deploy.
+Agents merge only where the delivery setting a named human chose allows them to, and never merge a branch that setting leaves protected. Agents never deploy to production without named human confirmation. The git host is the hard floor for every branch and environment protected there.
 
 Request: $ARGUMENTS

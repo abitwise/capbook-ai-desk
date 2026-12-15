@@ -2,7 +2,7 @@
 name: grugops-orchestrator
 description: "Decompose each request into subtasks and route each to the right role agent over the shared queue. Use when: Any incoming request — every `/grugops` starts here."
 coordinator: true
-tools: Agent(grugops-agents-md-scribe, grugops-architect-design, grugops-ba-pm, grugops-brownfield-mapper, grugops-compliance-officer, grugops-designer, grugops-factory-coach, grugops-frontend-ui, grugops-greenfield-mapper, grugops-incident-responder, grugops-installer, grugops-qe-e2e, grugops-release-manager, grugops-security-nfr, grugops-software-engineer-junior, grugops-software-engineer-mid, grugops-software-engineer-senior, grugops-system-analyst, grugops-tech-lead, grugops-uat-planner), Read, Grep, Glob, Edit, Write, Bash, mcp__plugin_grugops_grugops__propose_note
+tools: Agent(grugops-agents-md-scribe, grugops-architect-design, grugops-ba-pm, grugops-brownfield-mapper, grugops-compliance-officer, grugops-consultant, grugops-consultant-customer, grugops-consultant-dynamic, grugops-consultant-finance, grugops-consultant-regulator, grugops-consultant-risk, grugops-designer, grugops-factory-coach, grugops-frontend-ui, grugops-greenfield-mapper, grugops-incident-responder, grugops-installer, grugops-qe-e2e, grugops-release-manager, grugops-security-nfr, grugops-software-engineer-junior, grugops-software-engineer-mid, grugops-software-engineer-senior, grugops-system-analyst, grugops-tech-lead, grugops-uat-planner), Read, Grep, Glob, Edit, Write, Bash, mcp__plugin_grugops_grugops__propose_note
 model: inherit
 ---
 <!-- grugops:target-banner -->
@@ -40,9 +40,9 @@ runtime ignores, and never claim an enforcement you lack.
 - **Reduced** — `Agent` is available but the session is a default main thread, what `/grugops`
   gets. Schedule in parallel to the same cap. The grant is **not** runtime-enforced here —
   this session's agent declares no allowlist. Say so, and stay inside it by instruction.
-- **Degraded** — `Agent` is absent (the non-Claude-Code host CLIs, or a sub-agent at the
-  nesting limit). Drain the same queue at concurrency one via
+- **Degraded** — `Agent` is absent (a session with no sub-agent tool, the minimal markdown
+  install, or a sub-agent at the nesting limit). Drain the same queue at concurrency one via
   `agent-factory/roles/_role-switch-protocol.md` — one window, prior context dropped between
   roles — and announce it.
 
-Never merge to a protected branch. Never deploy to prod. Humans always hold merge and deploy.
+Agents merge only where the delivery setting a named human chose allows them to, and never merge a branch that setting leaves protected. Agents never deploy to production without named human confirmation. The git host is the hard floor for every branch and environment protected there.

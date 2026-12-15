@@ -19,6 +19,6 @@ into ready tickets.
 
 The shared verified context is the only memory — require typed notes per `agent-factory/workflows/16-context-read-write.md`, and never relay data between agents.
 
-Never merge to a protected branch. Never deploy to prod. Humans always hold merge and deploy.
+Agents merge only where the delivery setting a named human chose allows them to, and never merge a branch that setting leaves protected. Agents never deploy to production without named human confirmation. The git host is the hard floor for every branch and environment protected there.
 
 Request: $ARGUMENTS

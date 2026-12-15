@@ -3,3 +3,7 @@ dist/
 coverage/
 # CAP-102 G5: the local test total written by the skip guard is never committed
 test-total.json
+
+# grugops: begin — local context threads stay out of git
+**/.grugops/context/*/threads/
+# grugops: end
