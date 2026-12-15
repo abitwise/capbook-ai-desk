@@ -50,9 +50,25 @@
 | 2026-12-05T21:13:50.626Z | decision | orchestrator | high |  | On 2026-12-05 owner Olger set the branch and push practice: "continue to merge locally and push only main". Integration batches keep the current flow. Each batch is cut from local main as grugops/integration-batch-NN, ticket branches are merged no-ff, the CI-order gate is run twice on the combined head, then local main is fast-forwarded to the gated head. Only main is pushed to origin. The planning branch grugops/bootstrap-greenfield-capdesk, which holds memory-bank, .grugops state and the installed grugops agents, stays local and is not pushed. The same rule applies to ticket and integration branches. The copies of planning and grugops files on main are historical, so do not sync them to main unless the owner asks. Batch 38 (43bc461) was the first push under this practice. The owner directed the fast-forward and push in this session. |
 | 2026-12-06T22:11:46.861Z | decision | orchestrator | high |  | # Owner decisions 2026-12-06: planning lives on main; Architect gf-arch87 findings |
 | 2026-12-07T22:26:40.875Z | decision | orchestrator | high |  | # Owner decisions 2026-12-07: main pushed; no Node 24 runs, Node 26 is LTS |
+| 2026-12-12T22:00:00Z | decision | orchestrator | high |  | ## Owner decision 2026-12-12: delete ticket branches by default once the ticket is Done |
+| 2026-12-13T12:46:00Z | decision | orchestrator | high |  | # Owner decisions 2026-12-13: start development; M1 option A; R1 kept |
+| 2026-12-13T17:25:00Z | decision | orchestrator | high |  | # Owner decisions 2026-12-13 (second set): CAP-039 accepted; two AGENTS.md rules approved |
+| 2026-12-13T19:50:20Z | decision | orchestrator | high |  | Owner said in chat, 2026-12-13: "CAP-024 E-4 – Olger; continue in this session". |
+| 2026-12-13T22:28:50Z | decision | orchestrator | high |  | Owner said in chat, 2026-12-13: "F-1 ok; L10 fix before merge; O-142-2 yes". |
+| 2026-12-13T22:30:40Z | decision | orchestrator | high |  | Routing ready-tl-triage -> grugops-tech-lead. |
+| 2026-12-13T22:31:30Z | decision | orchestrator | medium |  | Supersedes 28e33095 on one point only: ticket starts. |
+| 2026-12-14T18:03:00Z | decision | orchestrator | high |  | Owner answer from chat, 2026-12-14, verbatim: "CAP-149 wording signed – Olger; skip npm test now". |
+| 2026-12-14T18:17:00Z | decision | orchestrator | high |  | Owner answer from chat, 2026-12-14, verbatim: "Batch once; CAP-150 target 1200 s – Olger". |
+| 2026-12-14T18:58:00Z | decision | orchestrator | high |  | Owner answer from chat, 2026-12-14, verbatim: "CAP-150: 2 cores for full runs – Olger". |
+| 2026-12-14T19:00:30Z | observation | orchestrator | high |  | Owner, from chat, 2026-12-14, verbatim: "but 2 cores can create temperature and sound issue". |
+| 2026-12-14T19:06:00Z | decision | orchestrator | high |  | Owner answer from chat, 2026-12-14, verbatim: "keep 1 core, but let's do fixture cache and ighter per-ticket gate together". |
+| 2026-12-14T20:23:20Z | decision | orchestrator | high |  | Owner answers from chat, 2026-12-14, verbatim: "CAP-091 accept – Olger; accept ADR-0035 under delegation, start CAP-154 and CAP-153". |
+| 2026-12-14T21:08:00Z | decision | orchestrator | high |  | Owner answers from chat, 2026-12-14, verbatim: "OI-1 signed – Olger; OI-2 yes". |
+| 2026-12-15T15:18:30.118Z | decision | orchestrator | high | human:Olger Oeselg | Owner instruction from chat, 2026-12-15, verbatim: "ok let's do this way that: 1) push_main: false ; 2) add branch protection to github main ; 3) do PR-s, but not per ticket, more like after 10-15 tickets we will do one PR in Github ; 4) overrides of requirements would be something i would want to know still, but reduce stops for small approvals. ; 5) block for proceed_past_blocked_risk, override_finding_severity and accept_human_only_failure" |
 
 ## Superseded (history)
 
 | at | kind | by | superseded-by | note |
 | --- | --- | --- | --- | --- |
 | 2026-11-27T22:51:30.536Z | observation | orchestrator | 20261127T230124Z-orchestrator-decision-c9fc4373 | # Owner answer on rounding (3rd set, partial): pending confirmation of reading |
+| 2026-12-13T22:30:00Z | decision | orchestrator | 20261213T223130Z-orchestrator-decision-4e367a7d | Owner said in chat, 2026-12-13 (~22:29Z): "pushed to main. Please run subagents through the night - 8 hours straight, if you can. In case of questions use other subagents to solve them, I have big faith in your decisions and subagents ability to drive the project." |
