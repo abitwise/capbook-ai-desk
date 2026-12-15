@@ -143,6 +143,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-155] CAP-150 P3: cash, prices, master and policy builders; four NFR-15 heap files on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-156] CAP-150 P4: parse-work-write, parse-work-write-p4b and instruments-heap on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-157] CAP-150 P5: positions-import-heap books on the cache, if the owner answers OI-2 yes  (owner: BA/PM, since: 2026-12-14)
+- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: Orch, since: 2026-12-15)
 
 ## Ready (WIP 8/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)

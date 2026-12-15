@@ -65,6 +65,7 @@
 | 2026-12-14T20:23:20Z | decision | orchestrator | high |  | Owner answers from chat, 2026-12-14, verbatim: "CAP-091 accept – Olger; accept ADR-0035 under delegation, start CAP-154 and CAP-153". |
 | 2026-12-14T21:08:00Z | decision | orchestrator | high |  | Owner answers from chat, 2026-12-14, verbatim: "OI-1 signed – Olger; OI-2 yes". |
 | 2026-12-15T15:18:30.118Z | decision | orchestrator | high | human:Olger Oeselg | Owner instruction from chat, 2026-12-15, verbatim: "ok let's do this way that: 1) push_main: false ; 2) add branch protection to github main ; 3) do PR-s, but not per ticket, more like after 10-15 tickets we will do one PR in Github ; 4) overrides of requirements would be something i would want to know still, but reduce stops for small approvals. ; 5) block for proceed_past_blocked_risk, override_finding_severity and accept_human_only_failure" |
+| 2026-12-15T22:44:21.395Z | decision | orchestrator | high | human:Olger Oeselg | The Orchestrator reported that 23 light tests that no ticket covers reached 50% or more of the 5000 ms default on hosted macOS (note f6c08090). It offered two ways: one higher default, or a ticket for these 23. It asked, verbatim: "Do you want me to create a ticket that raises the default light-test limit to 15 seconds in `vitest.config.ts`?" The owner answered in chat, 2026-12-15, verbatim: "yes". |
 
 ## Superseded (history)
 
