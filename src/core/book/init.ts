@@ -1,6 +1,7 @@
 // `capdesk init` (ADR-0006 layout, ADR-0020 config, ADR-0026 refusals). Check
 // order (plan Q4): PROFILE_DENIED, DISPATCH_SETTING_INVALID, BOOK_EXISTS,
-// INIT_TARGET_NOT_EMPTY; nothing is written before all of them pass.
+// INIT_TARGET_NOT_EMPTY; nothing is written before all of them pass. A target
+// that cannot be searched or listed is INIT_TARGET_NOT_EMPTY too (gf-arch55).
 import { lstatSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import type { WarningCode } from "../codes.js";
@@ -15,6 +16,7 @@ import {
 } from "./config.js";
 import { gitInit, hasHistory } from "./git.js";
 import { releaseLock, takeLock } from "./lock.js";
+import { errnoOf } from "./read.js";
 import { profileDenied, writeChangeSet, type Profile } from "./writer.js";
 
 export interface InitOptions {
@@ -89,6 +91,20 @@ function bookExists(book: string): InitResult {
   ]);
 }
 
+// ADR-0026 gf-arch55: the target exists but cannot be checked or listed.
+function cannotCheck(book: string, err: unknown): InitResult {
+  return refuse(
+    [
+      {
+        code: "INIT_TARGET_NOT_EMPTY",
+        message: `cannot check the target directory (${errnoOf(err)}): ${book}`,
+        hint: "check that the directory can be read and searched, then run the command again",
+      },
+    ],
+    [],
+  );
+}
+
 function isDir(p: string): boolean | undefined {
   try {
     return statSync(p).isDirectory();
@@ -136,10 +152,21 @@ export function initBook(opts: InitOptions): InitResult {
     );
   }
   if (dir === true) {
-    if (exists(path.join(book, ".capdesk"))) return bookExists(book);
-    const entries = readdirSync(book)
-      .filter((name) => name !== ".git")
-      .sort(byCodeUnit);
+    try {
+      lstatSync(path.join(book, ".capdesk"));
+      return bookExists(book);
+    } catch (err) {
+      const errno = errnoOf(err);
+      if (errno !== "ENOENT" && errno !== "ENOTDIR")
+        return cannotCheck(book, err);
+    }
+    let names: string[];
+    try {
+      names = readdirSync(book);
+    } catch (err) {
+      return cannotCheck(book, err);
+    }
+    const entries = names.filter((name) => name !== ".git").sort(byCodeUnit);
     // QE gap 7 (ADR-0026 gf-arch21), pending the BA/PM scope reading: to accept
     // history, drop this line and the `history` parts below.
     const history = exists(path.join(book, ".git")) && hasHistory(book);
