@@ -144,7 +144,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-156] CAP-150 P4: parse-work-write, parse-work-write-p4b and instruments-heap on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-157] CAP-150 P5: positions-import-heap books on the cache, if the owner answers OI-2 yes  (owner: BA/PM, since: 2026-12-14)
 
-## Ready (WIP 7/8)
+## Ready (WIP 8/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
@@ -152,11 +152,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
 - [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: BA/PM, since: 2026-12-14)
 - [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms; CI-mode check to owner  (owner: Orch, since: 2026-12-15)
+- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Orch, since: 2026-12-15)
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 1/2)
-- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
+## In Design (WIP 0/2)
 
 ## Ready for Dev (WIP 6/6)
 - [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: Orch, since: 2026-12-14)
