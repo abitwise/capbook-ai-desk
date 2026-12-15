@@ -17,6 +17,8 @@ Pointer (Architect/Design, subtask cap-024-arch2, 2026-12-13). The pack front ma
 
 Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 settles four points without editing this text. Decision 2 gives the exact `## Omitted` line for fill step 6. Decision 3 keeps the 1 KiB reserve of fill step 1 fixed, bounds the list by builder, and adds an `INTERNAL_ERROR` guard. Decision 4a makes the same pack stored again a no-op. Decision 5 makes the front-matter `subject` a sorted list. Decision 4b, which would change the "Storage" path, is owner item D-26-4b.
 
+Amended 2026-12-15, owner-signed (Architect/Design, subtask cap026-k, context `cap026-k`; signed by the owner 2026-12-15, verbatim "CAP-026 - option K for D-26-4b - Olger", note 20261215T075200Z-orchestrator-decision-3d59074b). ADR-0032 decision 4b is accepted as option K. "Storage" now names `runs/<id>/packs/<role>-<id16>.md`, and every stored pack is kept. The edited sentences are marked "(cap026-k, owner-signed 2026-12-15)". The fill rule, budgets and pack shape are unchanged.
+
 ## Context
 
 §6.2: the core builds one markdown pack per role and task, deterministically, in three layers (standing, situation, memory); each role's pack has a size budget, set per role and tested; the core fills it in priority order and reports anything left out. FR-05, NFR-01 (byte-identical packs), NFR-07 (still within budget after three simulated years). The Compliance Checker's pack holds only the artifact, the `check`/`verify` results, the policy limits and the required-evidence checklist.
@@ -51,7 +53,7 @@ Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 settles f
 
 **Builders.** One function per role in `src/core/context/roles/<role>.ts` declares that role's sections for each workflow. What a role sees is code, reviewed and golden-tested, not configuration.
 
-**Storage.** With `--run <id>` the pack is written to `runs/<id>/packs/<role>.md` (ledgered) and its id, size and omitted list go into the manifest (FR-05, NFR-03). The agent reads that file. Without `--run` the pack only goes to stdout.
+**Storage.** With `--run <id>` the pack is written to ~~`runs/<id>/packs/<role>.md`~~ `runs/<id>/packs/<role>-<id16>.md` (cap026-k, owner-signed 2026-12-15) (ledgered) and its id, size and omitted list go into the manifest (FR-05, NFR-03). The agent reads that file. Without `--run` the pack only goes to stdout. (cap026-k, owner-signed 2026-12-15) `<id16>` is the first 16 hex digits of the pack id. Every stored pack is kept and never rewritten, so a second, different pack for the same role in one run is a second file with its own manifest entry, and the first file is unchanged (ADR-0032 decision 4b).
 
 **Tests.** Golden packs per M0 role on the example book; a property test that no pack exceeds its budget for generated books of increasing size; a test that the same inputs give the same bytes (ADR-0002).
 

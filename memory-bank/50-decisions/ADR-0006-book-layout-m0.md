@@ -64,6 +64,8 @@ Amended 2026-12-13 (Architect/Design, subtask cap-128-arch, context `cap-128`). 
 
 Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 decision 4b proposes, as owner item D-26-4b, that every stored context pack is kept at `runs/<id>/packs/<role>-<id16>.md` (option K), in place of `packs/<role>.md`. The layout line here is unchanged until the owner answers.
 
+Amended 2026-12-15, owner-signed (Architect/Design, subtask cap026-k, context `cap026-k`; signed by the owner 2026-12-15, verbatim "CAP-026 - option K for D-26-4b - Olger", note 20261215T075200Z-orchestrator-decision-3d59074b). ADR-0032 decision 4b is accepted as option K. The layout line for a run's packs now reads `packs/<role>-<id16>.md`: every stored context pack is kept, content-addressed and never rewritten, like a proposal. `<id16>` is the first 16 hex digits of the pack id, as "Identity" below defines it for any content-addressed file. The edited line is marked "(cap026-k, owner-signed 2026-12-15)". The cap026-arch2 pointer above is superseded.
+
 ## Context
 
 §9 fixes the separation of concerns and leaves file names and schemas to the builder. Invariant 2: position versions, imported files and valuation records are stored once, content-hashed, never rewritten. ADR-0003 needs every input a computed block refers to to be retrievable by its hash. FR-02: imports are all-or-nothing, unmapped rows go to unknowns, mappings are saved.
@@ -84,7 +86,7 @@ book/
   prices/<YYYY-MM-DD>.yaml         end-of-day closes and FX for that date
   unknowns.yaml          data the desk refused to guess
   reports/<kind>/<as-of>-<NNNN>.md submitted artifacts of every kind but strategy: digest, profile, status packs, verdicts (gf-arch37)
-  runs/<NNNN>-<workflow>/manifest.yaml  and  packs/<role>.md
+  runs/<NNNN>-<workflow>/manifest.yaml  and  packs/<role>-<id16>.md   context packs, immutable (cap026-k, owner-signed 2026-12-15; was packs/<role>.md)
   runs/<NNNN>-<workflow>/proposals/<kind>-<id16>.<ext>   pre-gate proposals, immutable (gf-arch4, ADR-0021)
   .capdesk/config.yaml   local settings, schema 1 (gf-arch4, ADR-0020)
   .capdesk/state.yaml    heads: current policy and position version ids

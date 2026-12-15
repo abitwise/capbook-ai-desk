@@ -189,6 +189,8 @@ Each line links one ticket's trace file. tools/grugops/trace-render.js renders t
 | O-7 | [O-7](traceability/O-7.md) |
 | O-8 | [O-8](traceability/O-8.md) |
 | O-9 | [O-9](traceability/O-9.md) |
+| OI-1 | [OI-1](traceability/OI-1.md) |
+| OI-2 | [OI-2](traceability/OI-2.md) |
 | R62-2 | [R62-2](traceability/R62-2.md) |
 | S-1 | [S-1](traceability/S-1.md) |
 | S24-1 | [S24-1](traceability/S24-1.md) |

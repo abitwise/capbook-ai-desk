@@ -22,7 +22,7 @@
     "In Development": 3,
     "In Review": 3,
     "In Security/NFR": 2,
-    "Ready for UAT": 4,
+    "Ready for UAT": 15,
     "In UAT": 4,
     "Ready to Release": 4
   },
@@ -52,8 +52,24 @@
     "protected_branch_merge": "notify",
     "production_requires_human_confirmation": "block",
     "test_integrity": "block",
-    "open_pr": "block",
-    "commit_to_branch": "off"
+    "commit_to_branch": "off",
+    "proceed_past_blocked_risk": "block",
+    "sign_off_acceptance": "block",
+    "escalate_stale_blocker": "notify",
+    "exceed_wip_limit": "notify",
+    "decide_accessibility_exception": "notify",
+    "exhaust_self_fix_budget": "notify",
+    "override_finding_severity": "block",
+    "escalate_unadjudicable_result": "block",
+    "accept_human_only_failure": "block"
+  },
+  "delivery": {
+    "flow": "local-main",
+    "merger": "agent",
+    "review": "agent",
+    "merge_style": "merge",
+    "push_main": false,
+    "target": "main"
   },
   "context": {
     "compaction": "aggressive",

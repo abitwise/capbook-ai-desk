@@ -1,0 +1,4 @@
+{"id":"20261215T075300Z-orchestrator-observation-b0ef58ed","kind":"observation","by":"orchestrator","at":"2026-12-15T07:53:00Z","verified_by":"","confidence":"high","refs":["CAP-154","c0910502","ADR-0035"],"supersedes":null}
+{"id":"20261215T080651Z-qe-e2e-observation-7b2811cd","kind":"observation","by":"qe-e2e","at":"2026-12-15T08:06:51.348Z","verified_by":"","confidence":"high","refs":["CAP-154","CAP-150","ADR-0035","c0910502","b4bce559","a89733b7"],"supersedes":null}
+{"id":"20261215T080651Z-qe-e2e-observation-0518a23f","kind":"observation","by":"qe-e2e","at":"2026-12-15T08:06:51.378Z","verified_by":"","confidence":"high","refs":["CAP-154","c0910502"],"supersedes":null}
+{"id":"20261215T080651Z-qe-e2e-claim-60d7c5ba","kind":"claim","by":"qe-e2e","at":"2026-12-15T08:06:51.409Z","verified_by":"","confidence":"high","refs":["CAP-154","CAP-150","ADR-0035","c0910502","b4bce559","a89733b7"],"supersedes":null}
