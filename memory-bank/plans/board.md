@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-15 by BA/PM
+_Updated: 2026-12-15 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -175,25 +175,25 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 4/15)
-- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: UAT Planner, since: 2026-12-14)
-- [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: UAT Planner, since: 2026-12-14)
-- [CAP-146] init leaves no half-made book when a ref names a missing object (CAP-060 G1 follow-up, M0 exit path)  (owner: UAT Planner, since: 2026-12-14)
-- [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: UAT Planner, since: 2026-12-14)
+## Ready for UAT (WIP 0/15)
 
-## In UAT (WIP 4/4)
-- [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: Human owner, since: 2026-12-14)
-- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: Human owner, since: 2026-12-14)
-- [CAP-023] compute concentration and coverage gaps  (owner: Human owner, since: 2026-12-14)
-- [CAP-060] Writer and init recovery hardening  (owner: Human owner, since: 2026-12-14)
+## In UAT (WIP 0/4)
 
-## Ready to Release (WIP 4/4)
-- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Orch, since: 2026-12-14)
-- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Orch, since: 2026-12-14)
-- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Orch, since: 2026-12-14)
-- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: Orch, since: 2026-12-14)
+## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: Human owner, since: 2026-12-15)
+- [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: Human owner, since: 2026-12-15)
+- [CAP-146] init leaves no half-made book when a ref names a missing object (CAP-060 G1 follow-up, M0 exit path)  (owner: Human owner, since: 2026-12-15)
+- [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Human owner, since: 2026-12-15)
+- [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: Human owner, since: 2026-12-15)
+- [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: Human owner, since: 2026-12-15)
+- [CAP-023] compute concentration and coverage gaps  (owner: Human owner, since: 2026-12-15)
+- [CAP-060] Writer and init recovery hardening  (owner: Human owner, since: 2026-12-15)
+- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-15)
+- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Human owner, since: 2026-12-15)
+- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Human owner, since: 2026-12-15)
+- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: Human owner, since: 2026-12-15)
 - [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
 - [CAP-039] Adapter generator core and Claude Code adapter  (owner: Human owner, since: 2026-12-13)
 - [CAP-024] Run manifests with run start, finish and status  (owner: Human owner, since: 2026-12-13)
@@ -202,18 +202,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-138] Nine more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-11)
 - [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
 - [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
-- [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112…  (owner: Human owner, since: 2026-12-09)
-- [CAP-131] figures.test.ts:399 (criterion 11, 200000 positions) gets a declared timeout sized by the CAP-112 rule…  (owner: Human owner, since: 2026-12-09)
-- [CAP-134] CI gates job limit 45 -> 75 minutes, pinned in the workflow test, so the macOS leg fits after…  (owner: Human owner, since: 2026-12-08)
-- [CAP-130] Node 26 LTS floor in package.json: engines >=26.13.0, @types/node ^26, lockfile to match  (owner: Human owner, since: 2026-12-08)
-- [CAP-129] The out-of-band scan lists each folder once: no second listing per ledgered file (G-QE3-1)  (owner: Human owner, since: 2026-12-08)
-- [CAP-123] positions import at the write bounds: VERSION_TOO_LARGE on dry run and apply, NFR-15 heap child  (owner: Human owner, since: 2026-12-08)
-- [CAP-022] compute weights, drift, cash buckets and cap at market  (owner: Human owner, since: 2026-12-08)
-- [CAP-017] positions import with dry run, account scope and all-or-nothing apply  (owner: Human owner, since: 2026-12-08)
-- [CAP-126] Lockfile-only bump of minimatch to 11.0.10 (GHSA-3924-r96c-gp9w)  (owner: Human owner, since: 2026-12-08)
-- [CAP-127] CI test totals job resolves the latest Node 26 (check-latest: true), pinned by the S6 test  (owner: Human owner, since: 2026-12-08)
-- [CAP-125] Run routine GitHub Actions CI on Node 26 only  (owner: Human owner, since: 2026-12-05)
-- [CAP-035] Desk Lead routing of plain-language requests  (owner: Human owner, since: 2026-12-05)
 
 ## Blocked (visible, time-tracked)
 
