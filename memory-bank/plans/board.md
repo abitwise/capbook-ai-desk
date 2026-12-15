@@ -157,10 +157,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Architect, since: 2026-12-13)
 
-## Ready for Dev (WIP 4/6)
+## Ready for Dev (WIP 3/6)
 - [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: Orch, since: 2026-12-14)
 - [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
-- [CAP-158] Six more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule, ci47 survey)  (owner: Orch, since: 2026-12-14)
 - [CAP-159] The survey's parse step places a case whose title spans log lines, so its count check passes (FU-158-1)  (owner: Orch, since: 2026-12-14)
 
 ## In Development (WIP 3/3)
@@ -168,9 +167,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-154] CAP-150 tiers: per-ticket gate T1 at most 1200 s on one core, batch full run T2, selector and trigger guard  (owner: Engineer, since: 2026-12-14)
 - [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Engineer, since: 2026-12-15)
 
-## In Review (WIP 2/3)
+## In Review (WIP 3/3)
 - [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: QE, since: 2026-12-14)
 - [CAP-144] Light calls at 50%+ of the 5000 ms default on hosted macOS get a timeout (CAP-143 as E-6)  (owner: QE, since: 2026-12-14)
+- [CAP-158] Six more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule, ci47 survey)  (owner: QE, since: 2026-12-15)
 
 ## In Security/NFR (WIP 0/2)
 
