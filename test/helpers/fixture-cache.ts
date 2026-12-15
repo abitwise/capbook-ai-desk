@@ -134,10 +134,27 @@ export function canonicalJson(value: unknown, at = "params"): string {
 }
 
 const DYNAMIC_IMPORT = /\bimport\s*\(/;
-const FROM_IMPORT = /\b(?:import|export)\s[^;"'`]*?\bfrom\s*["']([^"']*)["']/g;
-const BARE_IMPORT = /\bimport\s*["']([^"']*)["']/g;
+// The strict forms, compact spellings included. A name list may hold names,
+// `as`, commas, whitespace and comments; anything else is not recognised.
+const QUOTED = String.raw`(["'])([^"'\n]*)\1`;
+const ID = String.raw`[A-Za-z_$][\w$]*`;
+const NAMES = String.raw`\{(?:[\w$\s,]|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*\}`;
+const FROM_IMPORT = new RegExp(
+  String.raw`\b(?:import(?![\w$])\s*(?:(?:${ID}\s*,\s*)?(?:${NAMES}|\*\s*as\s+${ID})|${ID})` +
+    String.raw`|export(?![\w$])\s*(?:\*(?:\s*as\s+${ID})?|${NAMES}))\s*\bfrom\s*${QUOTED}`,
+  "g",
+);
+const BARE_IMPORT = new RegExp(String.raw`\bimport\s*${QUOTED}`, "g");
+const LOCAL_EXPORT = new RegExp(
+  String.raw`\bexport\s*${NAMES}(?!\s*from\b)`,
+  "g",
+);
+// After the strict forms are blanked out, any of these left over fails closed.
+const UNRECOGNISED =
+  /\bimport(?![\w$])(?!\s*\.\s*meta\b)|\bexport\s*[*{]|\brequire\b|createRequire|getBuiltinModule/;
 
 function allowedSpecifier(spec: string): boolean {
+  if (spec === "node:module") return false; // createRequire and the loader.
   if (spec.startsWith("node:")) return true;
   if (/^\.\/[^/]+\.mjs$/.test(spec)) return true;
   if (spec.startsWith("../../../dist/")) {
@@ -150,17 +167,28 @@ function allowedSpecifier(spec: string): boolean {
 
 /**
  * The import specifiers of a builder source (ADR-0035 section 1.4 builder contract).
- * Throws on any `import(` and on a specifier outside `node:*`,
- * `../../../dist/**` and a sibling `./<name>.mjs`.
+ * Throws on any `import(`, on a specifier outside `node:*`, `../../../dist/**`
+ * and a sibling `./<name>.mjs`, and on any import, export-from or require form
+ * it does not recognise (it fails closed, ADR-0035 section 1.3).
  */
 export function builderImports(source: string): string[] {
   if (DYNAMIC_IMPORT.test(source)) contract("a builder may not use import(");
   const specs = [
     ...source.matchAll(FROM_IMPORT),
     ...source.matchAll(BARE_IMPORT),
-  ].map((m) => m[1] ?? "");
+  ].map((m) => m[2] ?? "");
   for (const spec of specs) {
     if (!allowedSpecifier(spec)) contract(`a builder may not import "${spec}"`);
+  }
+  const rest = source
+    .replace(FROM_IMPORT, " ")
+    .replace(BARE_IMPORT, " ")
+    .replace(LOCAL_EXPORT, " ");
+  const at = rest.search(UNRECOGNISED);
+  if (at >= 0) {
+    contract(
+      `a builder holds an import, export or require form the scanner does not recognise, at "${rest.slice(at, at + 30)}"`,
+    );
   }
   return specs;
 }
@@ -375,13 +403,18 @@ function unique(): string {
   return `${String(process.pid)}.${randomBytes(4).toString("hex")}`;
 }
 
-/** Moves a path under trash/, or removes it; errors are ignored. */
+/** Moves a path under trash/, or removes it. It never throws: errors are ignored. */
 function discard(cacheDir: string, target: string, key: string): void {
   try {
     mkdirSync(path.join(cacheDir, "trash"), { recursive: true });
     renameSync(target, path.join(cacheDir, "trash", `${key}.${unique()}`));
   } catch {
-    rmSync(target, { recursive: true, force: true });
+    try {
+      rmSync(target, { recursive: true, force: true });
+    } catch {
+      // A cache error: the entry stays. Every restore re-checks it, so it is
+      // never handed out, and the caller builds (ADR-0035 section 1.2).
+    }
   }
 }
 

@@ -1828,3 +1828,171 @@ describe("QE: size, LRU and restore modes (Q10, Q11)", () => {
     }
   });
 });
+
+// ---- CAP-153 fix (QE F1 and F2, verdict note affa83b4). Appended; no line above is edited.
+
+const FIX_B = "test/helpers/heavy-builders/b.mjs";
+
+function fixSetup(builderSrc: string) {
+  const root = tempDir();
+  const files: Record<string, string> = {
+    "dist/a.js": "x",
+    "package.json": "{}",
+    "package-lock.json": "{}",
+    [FIX_B]: builderSrc,
+    "test/helpers/heavy-builders/lib.mjs": "export const lib = 1;\n",
+  };
+  for (const [r, t] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, r)), { recursive: true });
+    writeFileSync(join(root, r), t);
+  }
+  const logs: string[] = [];
+  const opts: CacheOptions = {
+    root,
+    cacheDir: tempDir(),
+    off: false,
+    capBytes: 1 << 30,
+    entryMaxBytes: 1 << 30,
+    facts: {
+      format: 1,
+      node: { version: "v", platform: "p", arch: "a" },
+      git: "g",
+      env: {},
+    },
+    log: (l) => logs.push(l),
+  };
+  const spec: FixtureSpec = { builder: FIX_B, params: { n: 1 } };
+  let builds = 0;
+  const build = (argv: readonly string[]): string => {
+    builds++;
+    const { out } = JSON.parse(argv[1] ?? "") as { out: string };
+    writeFileSync(join(out, "f.txt"), "hello");
+    return JSON.stringify({ v: 5 });
+  };
+  return { root, opts, spec, logs, build, builds: () => builds };
+}
+
+describe("fix F1: a damaged entry in an unwritable cache falls back to building (criterion 6)", () => {
+  it.each([
+    ["entries/ read-only", ["entries"]],
+    ["the cache root and entries/ read-only", ["", "entries"]],
+  ])(
+    "F1: a deleted manifest with %s builds, returns the result, and does not throw",
+    (_label, readOnly) => {
+      const s = fixSetup('import { lib } from "./lib.mjs";\n');
+      cachedFixtureWith(s.opts, s.spec, tempDir(), s.build);
+      const key = fixtureKey(s.opts, s.spec).key;
+      rmSync(join(s.opts.cacheDir, "entries", key, "manifest.json"));
+      const dirs = readOnly.map((d) => join(s.opts.cacheDir, d));
+      for (const d of dirs) chmodSync(d, 0o555);
+      try {
+        const dest = tempDir();
+        let got: FixtureResult | undefined;
+        expect(() => {
+          got = cachedFixtureWith(s.opts, s.spec, dest, s.build);
+        }).not.toThrow();
+        expect(got).toEqual({ result: { v: 5 }, hit: false });
+        expect(readdirSync(dest)).toEqual(["f.txt"]);
+        expect(readFileSync(join(dest, "f.txt"), "utf8")).toBe("hello");
+        expect(s.builds()).toBe(2);
+        expect(s.logs.at(-1)).toMatch(/^fixture-cache b corrupt [0-9a-f]{12}$/);
+        // The damaged entry is never handed out: the next call rebuilds again.
+        expect(cachedFixtureWith(s.opts, s.spec, tempDir(), s.build).hit).toBe(
+          false,
+        );
+        expect(s.builds()).toBe(3);
+      } finally {
+        for (const d of dirs) chmodSync(d, 0o755);
+      }
+    },
+  );
+
+  it("F1: a restore copy error in a read-only cache builds and does not throw", () => {
+    const s = fixSetup('import { lib } from "./lib.mjs";\n');
+    cachedFixtureWith(s.opts, s.spec, tempDir(), s.build);
+    const key = fixtureKey(s.opts, s.spec).key;
+    const stored = join(s.opts.cacheDir, "entries", key, "files", "f.txt");
+    const dirs = ["", "entries"].map((d) => join(s.opts.cacheDir, d));
+    chmodSync(stored, 0o000);
+    for (const d of dirs) chmodSync(d, 0o555);
+    try {
+      const dest = tempDir();
+      expect(cachedFixtureWith(s.opts, s.spec, dest, s.build)).toEqual({
+        result: { v: 5 },
+        hit: false,
+      });
+      expect(readFileSync(join(dest, "f.txt"), "utf8")).toBe("hello");
+      expect(s.logs.at(-1)).toMatch(/^fixture-cache b corrupt /);
+    } finally {
+      for (const d of dirs) chmodSync(d, 0o755);
+      if (existsSync(stored)) chmodSync(stored, 0o644);
+    }
+  });
+});
+
+describe("fix F2: the import scanner fails closed (ADR-0035 sections 1.3 and 1.4)", () => {
+  it.each([
+    ["compact import", 'import{lib}from"./lib.mjs";\n'],
+    ["compact export star", 'export*from"./lib.mjs";\n'],
+    [
+      "an apostrophe in a comment inside the braces",
+      'import {\n  lib, // don\'t\n} from "./lib.mjs";\n',
+    ],
+  ])("F2: a sibling change under %s misses", (_l, src) => {
+    const s = fixSetup(src);
+    cachedFixtureWith(s.opts, s.spec, tempDir(), s.build);
+    writeFileSync(
+      join(s.root, "test/helpers/heavy-builders/lib.mjs"),
+      "export const lib = 2;\n",
+    );
+    expect(cachedFixtureWith(s.opts, s.spec, tempDir(), s.build).hit).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    'import{parse}from"yaml";',
+    'const m = import /* c */ ("node:fs");',
+    'import { createRequire } from "node:module";\nconst r = createRequire(import.meta.url);\nr("yaml");',
+    'import { createRequire as cr } from "node:module";\ncr("/x")("yaml");',
+    'const m = process.getBuiltinModule("node:module");',
+    'const y = require("yaml");',
+    'import /* c */ x from "./lib.mjs";',
+    "import x from `./lib.mjs`;",
+    'export { a, /* c */ b } from "yaml";',
+    "export { a } from `./lib.mjs`;",
+    'import "yaml" with { type: "json" };\nimport y from"yaml";',
+  ])("F2: a forbidden or unrecognised import is refused: %s", (src) => {
+    expect(() => builderImports(src)).toThrow(/fixture-cache/);
+    expect(contractViolations(src)).not.toEqual([]);
+  });
+
+  it("F2: recognised compact and commented forms give their specifiers", () => {
+    expect(
+      builderImports(
+        [
+          'import{a}from"./a.mjs";',
+          "import*as ns from'./b.mjs';",
+          'import d,{e}from"./c.mjs";',
+          'export*from"./d.mjs";',
+          'export * as n from "./e.mjs";',
+          'export{f}from"./f.mjs";',
+          'import {\n  g, // don\'t "quote"\n  /* h, */ i,\n} from "./g.mjs";',
+          'import"./h.mjs";',
+          "export { local };",
+          "export {};",
+          "const u = import.meta.url;",
+        ].join("\n"),
+      ),
+    ).toEqual([
+      "./a.mjs",
+      "./b.mjs",
+      "./c.mjs",
+      "./d.mjs",
+      "./e.mjs",
+      "./f.mjs",
+      "./g.mjs",
+      "./h.mjs",
+    ]);
+  });
+});
