@@ -86,7 +86,7 @@ limit (default from `factory.config.json#wip_limits`):
 | In Development | code being written | Software Engineer | 3 (== max parallel tickets) |
 | In Review | PR + QE running | QE/E2E | 3 |
 | In Security/NFR | risk/compliance gate | Security/NFR | 2 |
-| Ready for UAT | gates passed | UAT Planner | 4 |
+| Ready for UAT | gates passed | UAT Planner | 15 |
 | In UAT | business acceptance | UAT Planner | 4 |
 | Ready to Release | UAT signed off | Release Manager | 4 |
 | Done | merged + released (or merged, lean) | Orchestrator | unlimited |
@@ -175,7 +175,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 4/4)
+## Ready for UAT (WIP 4/15)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: UAT Planner, since: 2026-12-14)
 - [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: UAT Planner, since: 2026-12-14)
 - [CAP-146] init leaves no half-made book when a ref names a missing object (CAP-060 G1 follow-up, M0 exit path)  (owner: UAT Planner, since: 2026-12-14)
