@@ -1798,6 +1798,19 @@ describe("QE: size, LRU and restore modes (Q10, Q11)", () => {
     expect(readFileSync(join(d, "a-link.txt"), "utf8")).toBe("alpha\n");
   });
 
+  it("Q11: a stored file whose mode drifted is restored with the manifest's mode", () => {
+    const s = qeScratch();
+    const build = qeBuild(QE_FILES, { rows: 3 }, (out) => {
+      writeFileSync(join(out, "run.sh"), "#!/bin/sh\n");
+      chmodSync(join(out, "run.sh"), 0o755);
+    });
+    qeRun(s, build);
+    chmodSync(join(qeEntry(s), "files/run.sh"), 0o600);
+    const d = tempDir();
+    expect(qeRun(s, build, d).hit).toBe(true);
+    expect(statSync(join(d, "run.sh")).mode & 0o777).toBe(0o755);
+  });
+
   it("Q11: a restored read-only directory keeps its mode", () => {
     const s = qeScratch();
     const build = qeBuild(QE_FILES, { rows: 3 }, (out) => {
