@@ -107,6 +107,8 @@ Pointer (Architect/Design, subtask arch-030-031, 2026-12-14), Q-079-1 (CAP-079; 
 
 Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034 decision 2: `render <block>` registers as one command per kind (`render weights` … `render unknowns`; later `render changes`, `render stale`, `render inbox`). An unknown kind is the existing `COMMAND_UNKNOWN`, and no code is added. The typed form `render <block>` below is unchanged.
 
+Amended 2026-12-15, owner-signed (Architect/Design, subtask cap026-k, context `cap026-k`; signed by the owner 2026-12-15, verbatim "CAP-026 - option K for D-26-4b - Olger", note 20261215T075200Z-orchestrator-decision-3d59074b). ADR-0032 decision 4b is accepted as option K. The `context` output line under "Output" changes: with `--run` the pack is stored at `runs/<id>/packs/<role>-<id16>.md` and text mode prints that path, and `--json` adds `data.path` (`null` without `--run`). The edited line is marked "(cap026-k, owner-signed 2026-12-15)".
+
 ## Context
 
 §10: one binary, one library, no daemon; every command accepts `--json`, and `--as-of` where time matters. §10.5 exit codes: `0` ok, `1` error, `2` validation failure, `10` signals needing attention. Agents read the CLI's output, so it must be stable and parseable; the owner reads it too (NFR-10: specific, readable errors).
@@ -260,7 +262,7 @@ Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034 decision 2
     - A failure that hits every row usually has one cause, such as a wrong `--account` or a decimal comma. The first 200 errors show that cause.
     - Whether an M0 portfolio ever has more than 200 failing rows is `UNKNOWN - verify`. The owner's last broker export was 90 KiB.
   - Security/NFR's error-JSON residual (gf-arch15: 178 MB from a 1 MiB file) falls to about 34 KB. Memory for parsing the file stays as measured. The 1 MiB input cap stays (owner fifth decision set, item 5; ADR-0026).
-- `context` writes the pack to stdout (or to `runs/<id>/packs/<role>.md` with `--run`, ADR-0008); with `--json` the pack is returned in `data.pack` with `data.id`, `data.bytes`, `data.omitted`.
+- `context` writes the pack to stdout (or to ~~`runs/<id>/packs/<role>.md`~~ `runs/<id>/packs/<role>-<id16>.md` with `--run`, ADR-0008, and then prints only that path; cap026-k, owner-signed 2026-12-15); with `--json` the pack is returned in `data.pack` with `data.id`, `data.bytes`, `data.omitted` and (cap026-k, owner-signed 2026-12-15) `data.path`, the stored path with `--run` and `null` without it (ADR-0032 decision 4b).
 
 **Exit codes.** Exactly the four of §10.5:
 - `0` ok (including `doctor` with nothing to report).

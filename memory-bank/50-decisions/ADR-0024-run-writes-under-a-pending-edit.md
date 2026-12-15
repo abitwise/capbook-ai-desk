@@ -12,7 +12,7 @@ Amended 2026-11-30 (Architect/Design, subtask gf-arch71). Rule 5's third step sa
 
 ## Context
 
-ADR-0011 lists `context` among the read commands, which warn on a blocking out-of-band finding and still answer. ADR-0008 makes `context … --run <id>` write the pack to `runs/<id>/packs/<role>.md` and add it to the manifest. That is a ledgered change set through the guarded writer. ADR-0021 states that a dry run given `--run` is a write. `context --run` has no matching statement (SA-Q33).
+ADR-0011 lists `context` among the read commands, which warn on a blocking out-of-band finding and still answer. ADR-0008 makes `context … --run <id>` write the pack to ~~`runs/<id>/packs/<role>.md`~~ `runs/<id>/packs/<role>-<id16>.md` (cap026-k, owner-signed 2026-12-15; ADR-0032 decision 4b) and add it to the manifest. That is a ledgered change set through the guarded writer. ADR-0021 states that a dry run given `--run` is a write. `context --run` has no matching statement (SA-Q33).
 
 The System Analyst also mapped a consequence. An out-of-band edit made mid-run refuses every later write in that run, including `artifact submit`, `run finish` and `run abandon`. The run cannot be closed while the edit is pending.
 
