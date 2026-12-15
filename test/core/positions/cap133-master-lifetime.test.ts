@@ -102,7 +102,19 @@ function exposeGc(): () => void {
   v8.setFlagsFromString("--expose-gc");
   const gc = vm.runInNewContext("gc") as unknown;
   if (typeof gc !== "function") throw new TypeError("gc is not reachable");
-  return gc as () => void;
+  // A pending V8 compile job holds the function it compiles, and so that
+  // function's context, until the main thread installs the code. For a hot
+  // closure over the entries that is a root the import does not own, and it
+  // lasts as long as the background compile takes (ci47). Finish those jobs
+  // first, so the query sees only what the program itself keeps.
+  v8.setFlagsFromString("--allow-natives-syntax");
+  const settle = vm.runInNewContext(
+    "(function () { %FinalizeOptimization(); })",
+  ) as () => void;
+  return () => {
+    settle();
+    (gc as () => void)();
+  };
 }
 
 /** One run of `go` on a fresh copy of `book`, armed or not; returns what it left. */

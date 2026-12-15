@@ -6,14 +6,17 @@
 // judged, so a breaker never removes a lock another process has just taken.
 // The lock is read by the book read (readBookFile) and never through a link: a
 // lock that is not a regular file, or is over the bound, is a lock that is held,
-// never broken and never removed (NFR-14).
+// never broken and never removed (NFR-14). The release alone has a fallback: when
+// the book read cannot list the root or .capdesk (unreadable), it reads its lock
+// once more with no listing and removes it only on exactly our bytes (ADR-0004
+// step 6, gf-arch55; CAP-090).
 import { closeSync, openSync, unlinkSync, writeSync } from "node:fs";
 import path from "node:path";
 import type { WarningCode } from "../codes.js";
 import { canonicalJson } from "../model/canonical.js";
 import type { Errors, Problem } from "../result.js";
 import { BREAK_FILE, LOCK_FILE } from "./paths.js";
-import { readBookFile } from "./read.js";
+import { readBookFile, readUnlistedFile } from "./read.js";
 
 export interface Lock {
   root: string;
@@ -139,9 +142,23 @@ export function takeLock(root: string, host: string, pid: number): LockResult {
   }
 }
 
+/**
+ * The lock's text for the release; null when it cannot be read as a regular file.
+ * An unreadable book read (no listing of the root or .capdesk) gets one read with
+ * no listing; every other result is as readLock's.
+ */
+function releaseText(root: string): string | null {
+  const read = readBookFile(root, LOCK_FILE, LOCK_MAX_BYTES);
+  const again =
+    !read.ok && read.reason === "unreadable"
+      ? readUnlistedFile(root, LOCK_FILE, LOCK_MAX_BYTES)
+      : read;
+  return again.ok ? Buffer.from(again.bytes).toString("utf8") : null;
+}
+
 /** Removes the lock when it still holds our content. */
 export function releaseLock(lock: Lock): void {
-  if (readLock(lock.root) === lock.content) {
+  if (releaseText(lock.root) === lock.content) {
     unlinkIfThere(path.join(lock.root, LOCK_FILE));
   }
 }
