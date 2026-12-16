@@ -164,10 +164,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Eng, since: 2026-12-16)
+## In Development (WIP 0/3)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: QE, since: 2026-12-16)
 
 ## In Security/NFR (WIP 0/2)
 
