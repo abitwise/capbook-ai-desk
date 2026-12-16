@@ -165,10 +165,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Orch, since: 2026-12-15)
 - [CAP-030] render computed blocks for the M0 kinds  (owner: Orch, since: 2026-12-15)
 
-## In Development (WIP 1/3)
-- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: SE, since: 2026-12-16)
+## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: QE, since: 2026-12-16)
 - [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: QE, since: 2026-12-14)
 
 ## In Security/NFR (WIP 0/2)
