@@ -2135,3 +2135,50 @@ describe("fix 2: a fixture that holds its checkout's path is not stored", () => 
     },
   );
 });
+
+// ---- CAP-153 fix 3 (QE note b7cd6fe8, gaps 1 to 3). Appended; no line above is edited.
+
+describe("fix 3: disguised specifiers, eval and Function are refused", () => {
+  it.each([
+    "../../../dist/%2e%2e/src/x.js",
+    "../../../dist/.%2E/src/x.js",
+    "../../../dist/a%2ejs",
+    "../../../dist/..\\\\src/x.js",
+    "../../../dist/.\\t./src/x.js",
+    "../../../dist/../src/x.js?/../../dist/a.js",
+    "../../../dist/../src/x.js#/../../dist/a.js",
+    "./l%69b.mjs",
+  ])("fix 3: the specifier %s is refused", (spec) => {
+    expect(() => builderImports(`import "${spec}";`)).toThrow(
+      /^fixture-cache: a builder may not import /,
+    );
+  });
+
+  it.each([
+    "eval('import/**/(\"./lib.mjs\")');",
+    "(0, eval)('import\\x28\"./lib.mjs\")');",
+    "globalThis.eval('imp' + 'ort(\"./lib.mjs\")');",
+    "\\u0065val('1');",
+    "const f = new Function('return import/**/(\"./lib.mjs\")');",
+    "const F = Function;",
+  ])("fix 3: a builder that uses eval or Function is refused: %s", (src) => {
+    expect(() => builderImports(src)).toThrow(
+      /^fixture-cache: a builder may not use (?:eval|Function)$/,
+    );
+  });
+
+  it("fix 3: eval and Function in a comment, a string or a longer name pass", () => {
+    expect(
+      builderImports(
+        [
+          "// eval and Function",
+          "/** @type {Function} eval */",
+          "const s = 'eval(1); new Function()';",
+          "const evaluate = (isFunction) => `${s} eval ${isFunction}`;",
+          'import { a } from "../../../dist/core/a-b_c.js";',
+          'import fs from "node:fs/promises";',
+        ].join("\n"),
+      ),
+    ).toEqual(["../../../dist/core/a-b_c.js", "node:fs/promises"]);
+  });
+});

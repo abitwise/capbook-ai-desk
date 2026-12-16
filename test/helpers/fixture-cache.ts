@@ -141,6 +141,9 @@ const LOADER = /\brequire\b|createRequire|getBuiltinModule/;
 const COMMENT_AFTER_KEYWORD = /^(?:import|export)\s*\/[/*]/;
 
 function allowedSpecifier(spec: string): boolean {
+  // Node reads a specifier as a URL: `%2e`, a backslash, a tab, `?` or `#` could
+  // make it load another file than the path checked here.
+  if (!/^[\w.:/-]+$/.test(spec)) return false;
   if (spec === "node:module") return false; // createRequire and the loader.
   if (spec.startsWith("node:")) return true;
   if (/^\.\/[^/]+\.mjs$/.test(spec)) return true;
@@ -155,8 +158,8 @@ function allowedSpecifier(spec: string): boolean {
 /**
  * The import specifiers of a builder source (ADR-0035 section 1.4 builder contract),
  * read from the TypeScript syntax tree; side-effect imports come last.
- * Throws on any `import(`, on a specifier outside `node:*`, `../../../dist/**`
- * and a sibling `./<name>.mjs`, on a source that does not parse, and on any
+ * Throws on any `import(`, `eval` or `Function`, on a specifier outside
+ * `node:*`, `../../../dist/**` and a sibling `./<name>.mjs`, on a source that does not parse, and on any
  * import, export-from or require form it does not recognise (it fails closed,
  * ADR-0035 section 1.3).
  */
@@ -189,6 +192,9 @@ export function builderImports(source: string): string[] {
     const { text } = node as { text?: unknown };
     const loader = typeof text === "string" ? text.search(LOADER) : -1;
     if (loader >= 0) unrecognised(String(text).slice(loader));
+    // Both run text as code, which can hide an import.
+    if (ts.isIdentifier(node) && /^(?:eval|Function)$/.test(node.text))
+      contract(`a builder may not use ${node.text}`);
     if (
       (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
       node.moduleSpecifier
