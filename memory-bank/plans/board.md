@@ -172,14 +172,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 1/15)
-- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: Human owner, since: 2026-12-16)
+## Ready for UAT (WIP 0/15)
 
 ## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: Human owner, since: 2026-12-16)
 - [CAP-143] Superseded by CAP-161, not merged: hosted macOS timeouts for light calls  (owner: Human owner, since: 2026-12-16)
 - [CAP-144] Superseded by CAP-161, not merged: hosted macOS timeouts for light calls  (owner: Human owner, since: 2026-12-16)
 - [CAP-158] Superseded by CAP-161, not merged: hosted macOS timeouts for light calls  (owner: Human owner, since: 2026-12-16)
