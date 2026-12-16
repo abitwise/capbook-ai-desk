@@ -143,6 +143,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-155] CAP-150 P3: cash, prices, master and policy builders; four NFR-15 heap files on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-156] CAP-150 P4: parse-work-write, parse-work-write-p4b and instruments-heap on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-157] CAP-150 P5: positions-import-heap books on the cache, if the owner answers OI-2 yes  (owner: BA/PM, since: 2026-12-14)
+- [CAP-162] Fixture-cache hardening before its first consumers, due before or with CAP-155 (CAP-153 follow-up)  (owner: BA/PM, since: 2026-12-16)
+- [CAP-163] The hosted-log survey never hides an unplaced line or shortens a title (CAP-159 follow-up)  (owner: BA/PM, since: 2026-12-16)
+- [CAP-164] NFR-15 for render: full-size heap test of the heaviest known combined book (CAP-030 follow-up, test only)  (owner: BA/PM, since: 2026-12-16)
+- [CAP-165] Owner decision before M0 exit: which invisible and blank characters the output escape set covers (ADR-0002)  (owner: BA/PM, since: 2026-12-16)
 
 ## Ready (WIP 8/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
