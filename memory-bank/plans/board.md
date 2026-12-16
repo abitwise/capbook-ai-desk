@@ -162,12 +162,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
-- [CAP-030] render computed blocks for the M0 kinds  (owner: QE, since: 2026-12-16)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 5/15)
+## Ready for UAT (WIP 6/15)
+- [CAP-030] render computed blocks for the M0 kinds  (owner: Orch, since: 2026-12-16)
 - [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Orch, since: 2026-12-16)
 - [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: Human owner, since: 2026-12-16)
 - [CAP-159] The survey's parse step places a case whose title spans log lines, so its count check passes (FU-158-1)  (owner: Human owner, since: 2026-12-16)
