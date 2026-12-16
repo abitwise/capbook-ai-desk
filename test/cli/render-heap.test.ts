@@ -11,8 +11,13 @@
 //   one position row per instrument up to the positions store's bound, so the
 //   `instruments=` canonical JSON holds the most entries: `render weights --json`;
 // - (c) `unknowns.yaml` with the most entries the writer accepts within 16777216
-//   bytes (the instruments-heap criterion 18 shape): `render unknowns --json`.
+//   bytes (the instruments-heap criterion 18 shape): `render unknowns --json`;
+// - (d) CAP-030 Security R1: 16 held, priced instruments, each with one sector
+//   name of about 1 MiB of `|` behind a two-byte character, `sector_max` 0, so
+//   every name is in breach: `render concentration` in text mode.
 // Each bound is asserted before the run: within it, and one more entry over it.
+// After (a), (b) and (c) the same book is rendered once more in text mode (no
+// `--json`): the whole block goes through the document escape (NFR-15).
 import { execFileSync, spawnSync } from "node:child_process";
 import { statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -26,6 +31,7 @@ import {
   stringifyBook,
 } from "../../src/core/model/yaml.js";
 import { policyVersion, type Policy } from "../../src/core/policy/schema.js";
+import { buildPricesFile } from "../../src/core/prices/file.js";
 import {
   serializeVersion,
   type PositionVersion,
@@ -154,7 +160,7 @@ const r = await run(argv, { now: new Date(${JSON.stringify(NOW)}), env: {},
 const wallMs = Math.round(performance.now() - t0);
 const maxRssMiB = Math.round(process.resourceUsage().maxRSS / 1024);
 let summary = null;
-if (r.code === 0) {
+if (r.code === 0 && argv.includes("--json")) {
   const body = JSON.parse(r.stdout);
   summary = { kind: body.data.kind, refs: Object.keys(body.data.refs),
     instruments: body.data.refs.instruments ?? null,
@@ -229,6 +235,21 @@ function renderChild(
   console.log(`CAP-030 criterion 15 ${line}`);
   void annotate(line);
   return got;
+}
+
+/** The same render in text mode: exit 0, and the whole block is stdout (ASCII blocks). */
+function renderText(
+  label: string,
+  argv: string[],
+  blockBytes: number | undefined,
+  stderr: string | RegExp,
+  annotate: (m: string) => unknown,
+): void {
+  const got = renderChild(`${label}, text mode`, argv, annotate);
+  expect(got.code).toBe(0);
+  expect(got.stdoutBytes).toBe(blockBytes);
+  if (typeof stderr === "string") expect(got.stderr).toBe(stderr);
+  else expect(got.stderr).toMatch(stderr);
 }
 
 const count = (text: string) => parseWork(text, Number.MAX_SAFE_INTEGER);
@@ -353,6 +374,13 @@ describe("criterion 15: NFR-15, render under 1536 MiB", () => {
       refs: ["instruments", "policy", "positions", "prices"],
       warnings: [],
     });
+    renderText(
+      `(a) render weights`,
+      ["render", "weights", "--book", root, "--as-of", DATE],
+      got.summary?.blockBytes,
+      "",
+      annotate,
+    );
   }, 900_000);
 
   it("(b) the most held master entries in instruments=: render weights --json exits 0", ({
@@ -419,6 +447,13 @@ describe("criterion 15: NFR-15, render under 1536 MiB", () => {
     expect(got.summary?.instruments).toMatch(/^sha256:[0-9a-f]{64}$/);
     // No prices file: every row is PRICE_NEVER (ADR-0017 decision 9).
     expect(got.summary?.warnings).toEqual(["WEIGHTS_UNAVAILABLE"]);
+    renderText(
+      `(b) render weights`,
+      ["render", "weights", "--book", root, "--as-of", DATE],
+      got.summary?.blockBytes,
+      /^capdesk: WEIGHTS_UNAVAILABLE: /,
+      annotate,
+    );
   }, 900_000);
 
   it("(c) unknowns.yaml at the writer's bound: render unknowns --json exits 0", ({
@@ -464,5 +499,91 @@ describe("criterion 15: NFR-15, render under 1536 MiB", () => {
     });
     // Header, separator and one row per unknown.
     expect(got.summary?.blockLines).toBe(entries + 4);
+    renderText(
+      `(c) render unknowns`,
+      ["render", "unknowns", "--book", root, "--as-of", DATE],
+      got.summary?.blockBytes,
+      "",
+      annotate,
+    );
+  }, 900_000);
+
+  it("(d) 16 sector names of about 1 MiB of pipes, all in breach: render concentration (text) exits 0", ({
+    annotate,
+  }) => {
+    const HELD = 16;
+    const PIPES = 1_048_174;
+    // A distinct letter, U+0101 (two-byte strings in the engine), then the pipes.
+    const sector = (i: number) =>
+      `${String.fromCharCode(65 + i)}${String.fromCodePoint(0x101)}${"|".repeat(PIPES)}`;
+    const entry = (i: number) => ({
+      ...gapFree(i),
+      exposures: {
+        sector: { [sector(i)]: 1 },
+        country: { a: 1 },
+        currency: { a: 1 },
+      },
+    });
+    const masterOf = (k: number) =>
+      bookList(
+        Array.from({ length: k }, (_, i) => i),
+        entry,
+      );
+    const master = masterOf(HELD);
+    // Within the writer's bounds, one more entry over the bytes, each entry alone
+    // within the input-file bound.
+    expect(bytes(master)).toBeLessThanOrEqual(LIMIT);
+    expect(count(master)).toBeLessThanOrEqual(PARSE_WORK_MAX);
+    expect(bytes(masterOf(HELD + 1))).toBeGreaterThan(LIMIT);
+    for (let i = 0; i < HELD; i++)
+      expect(bytes(bookList([i], entry))).toBeLessThanOrEqual(1_048_576);
+
+    const ids = Array.from({ length: HELD }, (_, i) => id("H", i));
+    const root = makeBook();
+    const pv = policyVersion({
+      ...POLICY,
+      limits: { ...POLICY.limits, sector_max: 0 },
+    });
+    const v = serializeVersion(versionOf(ids));
+    const prices = buildPricesFile({
+      closes: ids.map((instrument) => ({
+        instrument,
+        close: "1",
+        currency: "EUR",
+        source: "manual" as const,
+      })),
+      fx: [],
+    });
+    const policyFile = `policy/0001-${pv.id.slice(7, 23)}.yaml`;
+    const positionsFile = `positions/0001-${v.id.slice(7, 23)}.yaml`;
+    const pricesFile = `prices/${DATE}.yaml`;
+    writeFileSync(path.join(root, policyFile), pv.bytes);
+    writeFileSync(path.join(root, positionsFile), v.bytes);
+    writeFileSync(path.join(root, "instruments.yaml"), master);
+    writeFileSync(path.join(root, "unknowns.yaml"), "[]\n");
+    writeFileSync(path.join(root, pricesFile), prices);
+    writeFileSync(
+      path.join(root, ".capdesk/state.yaml"),
+      `policy: "${pv.id}"\npositions: "${v.id}"\n`,
+    );
+    recordHandEdit(
+      root,
+      policyFile,
+      positionsFile,
+      "instruments.yaml",
+      "unknowns.yaml",
+      pricesFile,
+      ".capdesk/state.yaml",
+    );
+
+    const got = renderChild(
+      `(d) render concentration, ${HELD} held sector names of ${PIPES + 2} characters (master ${bytes(master)} bytes, count ${count(master)})`,
+      ["render", "concentration", "--book", root, "--as-of", DATE],
+      annotate,
+    );
+    expect(got.stderr).toBe("");
+    expect(got.code).toBe(0);
+    // Each name is doubled by the markdown escape and written twice, in breach.
+    expect(got.stdoutBytes).toBeGreaterThanOrEqual(4 * HELD * PIPES);
   }, 900_000);
 });
