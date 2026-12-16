@@ -3,6 +3,9 @@
 // deep, a passed and a failed case, node warnings inside a file's tree). Fixture files and
 // no child process.
 import { readFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { main, parseLog } from "../../scripts/survey-timeouts.mjs";
@@ -115,5 +118,99 @@ describe("the command line: a bad call is refused with the usage", () => {
     expect(result.code).toBe(2);
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain("usage: survey-timeouts parse");
+  });
+});
+
+// CAP-159: a case whose title spans log lines (an `.each` title that holds a line break) is one
+// row. The head line has a glyph and no duration, the middle lines are raw text, and the last
+// line ends in the duration.
+const MULTILINE = fixture("hosted-multiline.log");
+const MULTI_FILE = "test/a/multiline.test.ts";
+const MULTI_DESCRIBE = ["QE: the reader accepts every file adopt accepts"];
+const TAIL = " to that date, doctor is clean";
+const multiRow = (title: string, ms: number) =>
+  row(title, MULTI_DESCRIBE, ms, "passed", "light", MULTI_FILE);
+const asTempLog = (text: string) => {
+  const path = join(mkdtempSync(join(tmpdir(), "survey-parse-")), "job.log");
+  writeFileSync(path, text);
+  return path;
+};
+
+describe("CAP-159: a case whose title spans log lines is one row", () => {
+  const multiline = main(["parse", MULTILINE, "--leg", "macos"]);
+
+  it("emits 4 rows in log order, with each title joined by line breaks and ms from the last line", () => {
+    const lines = multiline.stdout.trimEnd().split("\n");
+    expect(lines).toHaveLength(4);
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual([
+      multiRow(
+        `a short one: adopt exits 0, readPricesFile reads it, prices set adds closes: [] to that date, doctor is clean`,
+        400,
+      ),
+      multiRow(
+        `a long list: adopt exits 0, readPricesFile reads it, prices set adds "closes":\n  []\n"fx":\n  - source: manual\n    close: '3.5'\n${TAIL}`,
+        1200,
+      ),
+      multiRow(
+        `a flow map: adopt exits 0, readPricesFile reads it, prices set adds {fx: [{base: USD, quote: EUR}]}\n${TAIL}`,
+        900,
+      ),
+      multiRow(
+        `another short one: adopt exits 0, readPricesFile reads it, prices set adds fx: [] to that date, doctor is clean`,
+        350,
+      ),
+    ]);
+  });
+
+  it("passes the count check with nothing unplaced", () => {
+    expect(multiline.stderr).toBe(
+      "count check: 4 case rows + 1 file lines = 5 raw lines ending in a duration\n",
+    );
+    expect(multiline.code).toBe(0);
+    expect(parseLog(readFileSync(MULTILINE, "utf8"), "macos").unplaced).toEqual(
+      [],
+    );
+  });
+
+  it("fails closed when the head's depth cannot be placed: no row, the tail is unplaced, exit 1", () => {
+    const text =
+      " ✓  light  f.test.ts (1 test) 400ms\n   ✓ top (1)\n       ✓ deep head adds a:\n  - b\n to that date 400ms\n";
+    const parsed = parseLog(text, "macos");
+    expect(parsed.rows).toEqual([]);
+    expect(parsed.files).toBe(1);
+    expect(parsed.durationLines).toBe(2);
+    expect(parsed.unplaced).toEqual(["line 5: to that date 400ms"]);
+    const result = main(["parse", asTempLog(text), "--leg", "macos"]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(
+      "count check: 0 case rows + 1 file lines != 2 raw lines ending in a duration: MISMATCH",
+    );
+  });
+
+  it("drops a head when a suite line follows it: the later timed line is unplaced", () => {
+    const text =
+      " ✓  light  f.test.ts (2 tests) 400ms\n   ✓ top (2)\n     ✓ head adds a:\n   ✓ other (1)\n to that date 400ms\n";
+    const parsed = parseLog(text, "macos");
+    expect(parsed.rows).toEqual([]);
+    expect(parsed.unplaced).toEqual(["line 5: to that date 400ms"]);
+    expect(main(["parse", asTempLog(text), "--leg", "macos"]).code).toBe(1);
+  });
+
+  it("drops a head when a timed file line follows it: the file line counts as a file", () => {
+    const text =
+      " ✓  light  f.test.ts (1 test) 400ms\n   ✓ top (1)\n     ✓ head adds a:\n ✓  light  g.test.ts (1 test) 500ms\n";
+    const parsed = parseLog(text, "macos");
+    expect(parsed.rows).toEqual([]);
+    expect(parsed.files).toBe(2);
+    expect(parsed.unplaced).toEqual([]);
+    expect(parsed.rows.length + parsed.files).toBe(parsed.durationLines);
+  });
+
+  it("makes one row from a single-line case that directly follows a head, as before", () => {
+    const text =
+      " ✓  light  f.test.ts (1 test) 400ms\n   ✓ top (1)\n     ✓ head adds a:\n     ✓ next 400ms\n";
+    expect(parseLog(text, "macos").rows).toEqual([
+      row("next", ["top"], 400, "passed", "light", "f.test.ts"),
+    ]);
   });
 });

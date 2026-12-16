@@ -30,6 +30,7 @@ const FILE_LINE =
   /^ [✓×❯↓] +(light|heavy) +(\S+) \(\d+ tests?(?: \| [^)]*)?\)(?: \d+ms)?$/;
 const SUITE_LINE = /^( {3,})[✓×❯↓] (.+) \(\d+(?: \| [^)]*)?\)$/;
 const CASE_LINE = /^( {3,})([✓×↓]) (.+) (\d+)ms$/;
+const HEAD_LINE = /^( {3,})([✓×↓]) (.+)$/;
 const DURATION_END = /\d+ms$/;
 const STATUS = /** @type {Record<string, string>} */ ({
   "✓": "passed",
@@ -54,6 +55,10 @@ export function parseLog(text, leg) {
   let file = "";
   /** @type {string[]} */
   let stack = [];
+  // A case title with a line break prints over several log lines: an untimed head line, raw
+  // middle lines and a timed last line. The head waits here for its last line.
+  /** @type {{ depth: number, glyph: string, parts: string[] } | undefined} */
+  let pending;
   const lines = text.split("\n");
   lines.forEach((raw, index) => {
     const line = raw.replace(/\r$/, "").replace(STAMP, "").replace(ANSI, "");
@@ -62,6 +67,7 @@ export function parseLog(text, leg) {
     const where = `line ${String(index + 1)}: ${line.trim()}`;
     const fileMatch = FILE_LINE.exec(line);
     if (fileMatch) {
+      pending = undefined;
       project = fileMatch[1] ?? "";
       file = fileMatch[2] ?? "";
       stack = [];
@@ -71,6 +77,7 @@ export function parseLog(text, leg) {
     }
     const suite = SUITE_LINE.exec(line);
     if (suite && !timed) {
+      pending = undefined;
       const depth = ((suite[1] ?? "").length - 3) / 2;
       if (file !== "" && Number.isInteger(depth) && depth <= stack.length) {
         stack = [...stack.slice(0, depth), suite[2] ?? ""];
@@ -79,6 +86,7 @@ export function parseLog(text, leg) {
     }
     const item = CASE_LINE.exec(line);
     if (item) {
+      pending = undefined;
       const depth = ((item[1] ?? "").length - 3) / 2;
       if (file === "" || !Number.isInteger(depth) || depth > stack.length) {
         unplaced.push(where);
@@ -95,7 +103,38 @@ export function parseLog(text, leg) {
       });
       return;
     }
-    if (timed) unplaced.push(where);
+    const head = timed ? null : HEAD_LINE.exec(line);
+    if (head) {
+      pending = {
+        depth: ((head[1] ?? "").length - 3) / 2,
+        glyph: head[2] ?? "",
+        parts: [head[3] ?? ""],
+      };
+      return;
+    }
+    if (!timed) {
+      pending?.parts.push(line);
+      return;
+    }
+    const tail = pending ? /^(.*) (\d+)ms$/.exec(line) : null;
+    const last = pending;
+    pending = undefined;
+    if (last && tail) {
+      const { depth, glyph, parts } = last;
+      if (file !== "" && Number.isInteger(depth) && depth <= stack.length) {
+        rows.push({
+          leg,
+          project,
+          file,
+          describe: stack.slice(0, depth),
+          title: [...parts, tail[1] ?? ""].join("\n"),
+          ms: Number(tail[2]),
+          status: STATUS[glyph] ?? "",
+        });
+        return;
+      }
+    }
+    unplaced.push(where);
   });
   return { rows, files, durationLines, unplaced };
 }
