@@ -68,7 +68,7 @@
     "merger": "agent",
     "review": "agent",
     "merge_style": "merge",
-    "push_main": false,
+    "push_main": true,
     "target": "main"
   },
   "context": {
