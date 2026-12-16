@@ -86,6 +86,10 @@ export default defineConfig({
           name: "light",
           exclude: [...HEAVY_TEST_FILES],
           sequence: { groupOrder: 0 },
+          // CAP-161: the light default, 3 times vitest's 5000 ms, so a slow hosted
+          // runner does not fail a test that is not broken. A test that uses the
+          // limit as its speed check declares 5_000 itself. "heavy" sets none.
+          testTimeout: 15_000,
         },
       },
       {

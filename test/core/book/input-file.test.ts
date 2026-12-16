@@ -70,14 +70,14 @@ describe("readInputFile", () => {
     const result = readInputFile(abs, given);
     expectRefusal(result, "INPUT_FILE_NOT_REGULAR", abs, given);
     expect(process.memoryUsage().rss).toBeLessThan(RSS_LIMIT);
-  });
+  }, 5_000);
 
   it("refuses /dev/zero, RSS under 200 MB (criterion 1)", () => {
     const given = "in/ZQXJ-zero.bin";
     const result = readInputFile("/dev/zero", given);
     expectRefusal(result, "INPUT_FILE_NOT_REGULAR", "/dev/zero", given);
     expect(process.memoryUsage().rss).toBeLessThan(RSS_LIMIT);
-  });
+  }, 5_000);
 
   it("returns a file of exactly 1048576 bytes whole (criterion 2)", () => {
     const { abs, given } = target("exact");
