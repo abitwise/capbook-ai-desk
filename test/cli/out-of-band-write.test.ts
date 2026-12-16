@@ -558,6 +558,7 @@ const FLAG_VALUE: Record<string, string> = {
 /** Flags a command requires on some forms only (CAP-017: --expect-head on the positions import apply). */
 const FORM_FLAGS: Record<string, string[]> = {
   "positions import": ["--expect-head", "none"],
+  context: ["--run", "0001-status"],
 };
 
 describe("every registered writer runs step 2a", () => {
