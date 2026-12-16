@@ -4,4 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap146-tl | claude-code | claude-code |  | 2026-12-14T09:01:35.311Z |
-| cap030-tl2 | claude-code | claude-code |  | 2026-12-16T17:51:21.389Z |
+| cap030-fix2 | claude-code | claude-code |  | 2026-12-16T18:38:27.151Z |

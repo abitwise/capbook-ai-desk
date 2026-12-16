@@ -161,7 +161,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 0/6)
 
 ## In Development (WIP 1/3)
-- [CAP-030] render computed blocks for the M0 kinds  (owner: TL, since: 2026-12-16)
+- [CAP-030] render computed blocks for the M0 kinds  (owner: Eng, since: 2026-12-16)
 
 ## In Review (WIP 0/3)
 
