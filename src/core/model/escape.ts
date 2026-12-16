@@ -50,16 +50,28 @@ const hex = (cp: number, digits: number) =>
   cp.toString(16).padStart(digits, "0");
 
 function textEscape(s: string, keepLfAndTab: boolean): string {
-  let out = "";
+  // Unchanged runs are sliced whole: adding one character at a time cost 30 or
+  // more heap bytes per character on a whole block (NFR-15, CAP-030 R1).
+  const parts: string[] = [];
+  let from = 0;
+  let at = 0;
   for (const c of s) {
     const cp = c.codePointAt(0) as number;
-    if (keepLfAndTab && (cp === 0x0a || cp === 0x09)) out += c;
-    else if (cp <= 0x1f || (cp >= 0x7f && cp <= 0x9f))
-      out += `\\x${hex(cp, 2)}`;
-    else if (inEscapeSet(cp)) out += `\\u{${hex(cp, 4)}}`;
-    else out += c;
+    const escaped =
+      cp <= 0x1f
+        ? !(keepLfAndTab && (cp === 0x0a || cp === 0x09))
+        : cp >= 0x7f && inEscapeSet(cp);
+    if (escaped) {
+      parts.push(
+        s.slice(from, at),
+        cp <= 0x9f ? `\\x${hex(cp, 2)}` : `\\u{${hex(cp, 4)}}`,
+      );
+      from = at + c.length;
+    }
+    at += c.length;
   }
-  return out;
+  parts.push(s.slice(from));
+  return parts.join("");
 }
 
 /**
@@ -100,10 +112,9 @@ export function mdInline(value: string): string {
  * text, at least 3, with the fixed `info` word. No CAP-030 caller (CAP-026).
  */
 export function mdFence(text: string, info: string): string {
-  const longest = Math.max(
-    0,
-    ...(text.match(/`+/g) ?? []).map((r) => r.length),
-  );
+  let longest = 0;
+  for (const [run] of text.matchAll(/`+/g))
+    longest = Math.max(longest, run.length);
   const fence = "`".repeat(Math.max(3, longest + 1));
   const body = escapeDocument(text);
   return `${fence}${info}\n${body}${body.endsWith("\n") ? "" : "\n"}${fence}\n`;

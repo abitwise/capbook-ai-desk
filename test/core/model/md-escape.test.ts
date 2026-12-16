@@ -38,4 +38,14 @@ describe("mdFence (ADR-0002 rule 4)", () => {
       `${BT.repeat(5)}markdown\na ${BT.repeat(4)} b${BS}x0d\n${BT.repeat(5)}\n`,
     );
   });
+
+  it("200000 separate one-backtick runs and one run of 7: no throw, a fence of 8 (CAP-030 F1)", () => {
+    const text = `${`${BT} `.repeat(200_000)}${BT.repeat(7)}\n`;
+    let out = "";
+    expect(() => {
+      out = mdFence(text, "markdown");
+    }).not.toThrow();
+    expect(out.startsWith(`${BT.repeat(8)}markdown\n`)).toBe(true);
+    expect(out.endsWith(`\n${BT.repeat(8)}\n`)).toBe(true);
+  });
 });
