@@ -45,6 +45,14 @@ const artifact = z.strictObject({
   kind: name,
   role: name,
   supersedes: name.nullable(),
+  // ADR-0030 decision 11: the SHA-256 of the exact bytes stored at `path`.
+  hash: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+});
+/** ADR-0030 decision 10: a head artifact of a failed run, and why it is not a PASS. */
+const outcomeReason = z.strictObject({
+  artifact: name,
+  verdict: z.literal("FAIL").nullable(),
+  reasons: z.array(z.string()),
 });
 const proposal = z.union([
   z.strictObject({
@@ -76,6 +84,9 @@ const schema = z
     status: z.enum(["open", "finished", "failed", "abandoned"]),
     started_at: z.string(),
     finished_at: z.string().nullable(),
+    // ADR-0030 decision 10: absent in a manifest written before CAP-025.
+    outcome_reasons: z.array(outcomeReason).default([]),
+    reason: z.string().nullable().default(null),
     as_of: z.string().refine(isIsoDate),
     profile: z.enum(["interactive", "readonly"]),
     dispatch_mode: z.enum(["spawn", "role-load"]),
@@ -98,13 +109,17 @@ const schema = z
   // ADR-0030 decision 1: `prices` is null exactly when a head is null.
   .refine(
     (m) => (m.prices === null) === (m.policy === null || m.positions === null),
-  );
+  )
+  // Decision 10: reasons exactly on a failed run, a reason only on an abandoned one.
+  .refine((m) => m.outcome_reasons.length > 0 === (m.status === "failed"))
+  .refine((m) => m.reason === null || m.status === "abandoned");
 
 export type Manifest = z.infer<typeof schema>;
 export type RoleEntry = z.infer<typeof role>;
 export type ArtifactEntry = z.infer<typeof artifact>;
 export type ProposalEntry = z.infer<typeof proposal>;
 export type VerdictEntry = z.infer<typeof verdict>;
+export type OutcomeReason = z.infer<typeof outcomeReason>;
 
 /**
  * ADR-0030 decision 5: an id not in the form, or with no manifest; `data.run` is
@@ -293,6 +308,12 @@ export function manifestText(m: Manifest): string {
     status: m.status,
     started_at: m.started_at,
     finished_at: m.finished_at,
+    outcome_reasons: m.outcome_reasons.map((o) => ({
+      artifact: o.artifact,
+      verdict: o.verdict,
+      reasons: o.reasons,
+    })),
+    reason: m.reason,
     as_of: m.as_of,
     profile: m.profile,
     dispatch_mode: m.dispatch_mode,
@@ -315,6 +336,7 @@ export function manifestText(m: Manifest): string {
       kind: a.kind,
       role: a.role,
       supersedes: a.supersedes,
+      hash: a.hash,
     })),
     proposals: m.proposals.map((p) =>
       "source" in p
@@ -340,7 +362,7 @@ export interface ManifestLimits {
   parseWorkBudget: number;
 }
 
-/** The full tier: a writer that closes a run (`run finish`). */
+/** The full tier: a writer that closes a run (`run finish`, `run abandon`). */
 export const MANIFEST_FULL: ManifestLimits = {
   maxBytes: VERSION_FILE_MAX_BYTES,
   parseWorkBudget: PARSE_WORK_MAX,
