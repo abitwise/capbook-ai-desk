@@ -15,6 +15,8 @@ import {
   HINT_MISSING,
   type VersionProblem,
 } from "../book/versions.js";
+import { numberText } from "../model/canonical.js";
+import { sha256Canonical } from "../model/hash.js";
 import { byCodeUnit } from "../model/order.js";
 import { PARSE_WORK_REASON, parseBook } from "../model/yaml.js";
 
@@ -168,24 +170,49 @@ export interface HeldInstrument extends Instrument {
 }
 
 export type HeldInstrumentsResult =
-  | { ok: true; instruments: HeldInstrument[] }
+  | { ok: true; instruments: HeldInstrument[]; instrumentsRef?: string }
   | { ok: false; errors: [VersionProblem] };
 
 const pairsOf = (m: Record<string, number>): ExposurePairs =>
   Object.entries(m).sort(([a], [b]) => byCodeUnit(a, b));
 
+/** An entry with each exposure share as its numberText string (ADR-0034 decision 1). */
+function refEntry(e: InstrumentEntry): Record<string, unknown> {
+  if (e.exposures === undefined) return e;
+  const exposures: Record<string, Record<string, string>> = {};
+  for (const [dim, m] of Object.entries(e.exposures)) {
+    exposures[dim] = Object.fromEntries(
+      Object.entries(m).map(([name, x]) => [name, numberText(x)]),
+    );
+  }
+  return { ...e, exposures };
+}
+
 /**
  * The master entries whose id is in `held`, in file order, with their sleeve and
  * exposure maps (CAP-023, `compute`); or readMaster's one FILE_* problem. NFR-15:
  * the maps of instruments not held are dropped at read time, and the parsed
- * master is released on return.
+ * master is released on return. With `refIds` (CAP-030, `render`), the same read
+ * also gives the `instruments=` ref (ADR-0010, ADR-0034 decision 1): the
+ * canonical JSON hash of the entries whose id is in `refIds`, sorted by id.
  */
 export function readHeldInstruments(
   root: string,
   held: ReadonlySet<string>,
+  refIds?: ReadonlySet<string>,
 ): HeldInstrumentsResult {
   const master = readMaster(root);
   if (!master.ok) return master;
+  // readMaster refuses a repeated id (CAP-128), so the id order is total.
+  const instrumentsRef =
+    refIds === undefined
+      ? undefined
+      : sha256Canonical(
+          master.entries
+            .filter((e) => refIds.has(e.id))
+            .sort((a, b) => byCodeUnit(a.id, b.id))
+            .map(refEntry),
+        );
   const instruments: HeldInstrument[] = [];
   for (const i of master.entries) {
     if (!held.has(i.id)) continue;
@@ -197,5 +224,7 @@ export function readHeldInstruments(
     if (x?.currency !== undefined) h.currency = pairsOf(x.currency);
     instruments.push(h);
   }
-  return { ok: true, instruments };
+  return instrumentsRef === undefined
+    ? { ok: true, instruments }
+    : { ok: true, instruments, instrumentsRef };
 }
