@@ -196,6 +196,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["render unknowns", true, false],
       ["run start", true, true],
       ["run finish", true, true],
+      ["run abandon", true, true],
       ["run status", true, false],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
@@ -248,6 +249,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       "positions import",
       "run start",
       "run finish",
+      "run abandon",
       "test write",
     ]);
     for (const spec of mutates) {

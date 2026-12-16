@@ -137,6 +137,8 @@ const CAP022 = ["WEIGHTS_UNAVAILABLE"];
 const CAP024 = ["RUN_NOT_FOUND"];
 // the open-run check (CAP-145): RUN_NOT_OPEN (ADR-0013, ADR-0030 decision 13).
 const CAP145 = ["RUN_NOT_OPEN"];
+// run start while a run is open (CAP-025): RUN_OPEN (ADR-0013, ADR-0030 decision 12).
+const CAP025 = ["RUN_OPEN"];
 
 interface Row {
   code: string;
@@ -170,7 +172,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes, the 9 CAP-017 codes, the WEIGHTS_UNAVAILABLE code, the RUN_NOT_FOUND code and the RUN_NOT_OPEN code", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes, the 9 CAP-017 codes, the WEIGHTS_UNAVAILABLE code, the RUN_NOT_FOUND code, the RUN_NOT_OPEN code and the RUN_OPEN code", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -180,7 +182,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(80);
+    expect(keys).toHaveLength(81);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -199,6 +201,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP022,
         ...CAP024,
         ...CAP145,
+        ...CAP025,
       ].sort(),
     );
   });
