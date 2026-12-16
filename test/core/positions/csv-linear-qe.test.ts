@@ -5,7 +5,7 @@
 // is quadratic. Measured on the QE host: 800,000 quoted fields on one line
 // (3.2 MB) take about 18 s; with the LF count bounded to [from, to) they take
 // about 0.1 s. Like the engineer's hostile cases, these carry no timing
-// assertion and must finish inside the default timeout.
+// assertion and must finish inside the declared 5 s timeout.
 import { describe, expect, it } from "vitest";
 import { readCsv } from "../../../src/core/positions/csv.js";
 
