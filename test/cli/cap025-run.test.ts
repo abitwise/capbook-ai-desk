@@ -137,11 +137,11 @@ describe("criteria 3, 14 and 16: run abandon", () => {
   });
 
   it("criterion 9: U+202E, U+200B and U+0085 are escaped and read back exactly; NO is double-quoted", async () => {
-    const reason = "a‮b​c\u0085d";
+    const reason = "a\u202Eb\u200Bc\u0085d";
     const one = await openBook();
     const r = await runJson(one, "run", "abandon", ID, "--reason", reason);
     expect(r.code).toBe(0);
-    for (const cp of ["‮", "​", "\u0085"]) {
+    for (const cp of ["\u202E", "\u200B", "\u0085"]) {
       expect(textOf(one)).not.toContain(cp);
     }
     expect(manifestOf(one, ID).reason).toBe(reason);
