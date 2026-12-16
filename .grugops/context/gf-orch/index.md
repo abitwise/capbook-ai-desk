@@ -31,3 +31,4 @@
 | 2026-12-16T20:50:24.346Z | observation | orchestrator | high |  | Batch 51 landed on local `main` at 838da650: CAP-153 (1e1c78c2) and CAP-030 (a6c897ba, with the QE tests of d010ae15). |
 | 2026-12-16T21:41:18.355Z | observation | orchestrator | medium |  | Hosted run 49901709439 (push of 07df7b8a, batch 51: CAP-030 and CAP-153) is RED on macOS; Linux passed. |
 | 2026-12-16T22:23:04.178Z | observation | orchestrator | high |  | The macOS fix for CAP-153 is merged into local `main` by fast-forward at c8b26f43. |
+| 2026-12-16T23:11:12.386Z | observation | orchestrator | high |  | Hosted run 49920037692 (push of 7a899a58, CAP-153 macOS fix c8b26f43) is GREEN on both legs. |
