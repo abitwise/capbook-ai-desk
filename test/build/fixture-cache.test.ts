@@ -2105,3 +2105,33 @@ describe("fix 2 F2: no import form is dropped silently (ADR-0035 section 1.3)", 
     ).toEqual(["./lib.mjs"]);
   });
 });
+
+// ---- CAP-153 fix 2 (review remark 3, note 3ea0ea2a). Appended; no line above is edited.
+
+describe("fix 2: a fixture that holds its checkout's path is not stored", () => {
+  it.each(["a stored file", "the result"])(
+    "leak: the checkout path (or its realpath) in %s throws and stores nothing",
+    (where) => {
+      const s = fixSetup('import { lib } from "./lib.mjs";\n');
+      const alias = join(tempDir(), "checkout");
+      symlinkSync(s.root, alias);
+      for (const held of [alias, realpathSync(alias)]) {
+        const inFile = where === "a stored file";
+        const build = (argv: readonly string[]): string => {
+          const { out } = JSON.parse(argv[1] ?? "") as { out: string };
+          writeFileSync(join(out, "f.txt"), inFile ? `at ${held}/dist\n` : "x");
+          return JSON.stringify({ at: inFile ? "" : `${held}/dist` });
+        };
+        expect(() =>
+          cachedFixtureWith(
+            { ...s.opts, root: alias },
+            s.spec,
+            tempDir(),
+            build,
+          ),
+        ).toThrow(/^fixture-cache: .* holds the checkout path$/);
+      }
+      expect(existsSync(join(s.opts.cacheDir, "entries"))).toBe(false);
+    },
+  );
+});

@@ -342,13 +342,14 @@ interface Manifest {
 
 /**
  * The store-time checks (ADR-0035 section 1.4): only regular files and directories,
- * and no destination path (as given or as its realpath) in the result or in a
- * stored file. Throws on a failure. Returns the files with their hashes.
+ * and no destination or checkout path (as given or as its realpath) in the
+ * result or in a stored file. Throws on a failure. Returns the files with their hashes.
  */
 function checkOutput(
   dest: string,
   result: unknown,
   cacheDir: string,
+  root: string,
 ): { dirs: Tree["dirs"]; files: Manifest["files"] } {
   const tree = walkTree(dest);
   if (tree.other.length > 0) {
@@ -364,10 +365,17 @@ function checkOutput(
         "the builder result holds the destination path or the cache path",
       );
   }
+  // Checkouts share a cache, so a hit would point at another checkout.
+  const checkout = [...new Set([root, realpathSync(root)])];
+  if (checkout.some((n) => json.includes(n)))
+    contract("the builder result holds the checkout path");
   const files = tree.files.map((f) => {
     const bytes = readFileSync(path.join(dest, f.path));
     if (!leakExempt(f.path) && needles.some((n) => bytes.includes(n))) {
       contract(`${f.path} holds the destination path`);
+    }
+    if (!leakExempt(f.path) && checkout.some((n) => bytes.includes(n))) {
+      contract(`${f.path} holds the checkout path`);
     }
     return { ...f, sha256: sha256(bytes) };
   });
@@ -637,7 +645,7 @@ export function cachedFixtureWith(
     }
   }
   const result = runBuild(build, argv);
-  const checked = checkOutput(out, result, cacheDir);
+  const checked = checkOutput(out, result, cacheDir, opts.root);
   const outcome = store(
     { ...opts, cacheDir },
     key,
