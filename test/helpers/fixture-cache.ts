@@ -444,8 +444,11 @@ function unique(): string {
   return `${String(process.pid)}.${randomBytes(4).toString("hex")}`;
 }
 
-/** Moves a path under trash/, or removes it. It never throws: errors are ignored. */
-function discard(cacheDir: string, target: string, key: string): void {
+/**
+ * Moves a path under trash/, or removes it. Returns whether the path is gone.
+ * It never throws: errors are ignored.
+ */
+function discard(cacheDir: string, target: string, key: string): boolean {
   try {
     mkdirSync(path.join(cacheDir, "trash"), { recursive: true });
     renameSync(target, path.join(cacheDir, "trash", `${key}.${unique()}`));
@@ -457,6 +460,7 @@ function discard(cacheDir: string, target: string, key: string): void {
       // never handed out, and the caller builds (ADR-0035 section 1.2).
     }
   }
+  return !existsSync(target);
 }
 
 function emptyDir(dir: string): void {
@@ -633,6 +637,7 @@ export function cachedFixtureWith(
   housekeep(cacheDir, Date.now());
   const entry = path.join(cacheDir, "entries", key);
   let corrupt = false;
+  let cleared = true;
   if (existsSync(entry)) {
     try {
       const result = restore(entry, key, opts.facts.format, out);
@@ -646,20 +651,17 @@ export function cachedFixtureWith(
       return { result, hit: true };
     } catch {
       corrupt = true;
-      discard(cacheDir, entry, key);
+      cleared = discard(cacheDir, entry, key);
       emptyDir(out);
     }
   }
   const result = runBuild(build, argv);
   const checked = checkOutput(out, result, cacheDir, opts.root);
-  const outcome = store(
-    { ...opts, cacheDir },
-    key,
-    inputs,
-    result,
-    out,
-    checked,
-  );
+  // Never store over an entry that could not be cleared: macOS lets the rename
+  // replace an emptied directory even when entries/ is read-only.
+  const outcome = cleared
+    ? store({ ...opts, cacheDir }, key, inputs, result, out, checked)
+    : "failed";
   say(corrupt ? "corrupt" : outcome === "failed" ? "store-failed" : "miss");
   return { result, hit: false };
 }

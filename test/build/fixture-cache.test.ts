@@ -2204,3 +2204,42 @@ describe("fix 3: disguised specifiers, eval and Function are refused", () => {
     },
   );
 });
+
+// ---- CI fix (hosted run 49901709439, macOS). Appended; no line above is edited.
+
+describe("CI fix: a damaged entry that could not be cleared is not stored over", () => {
+  // macOS lets a rename replace an empty directory in a read-only parent, so the
+  // emptied entry took the new one (the F1 rows above). Linux refuses that, so
+  // here the build makes entries/ writable again before the store.
+  it("a store after a failed clear is skipped; the next writable call clears and stores", () => {
+    const s = fixSetup("export {};\n");
+    const entries = join(s.opts.cacheDir, "entries");
+    const call = (build = s.build): boolean =>
+      cachedFixtureWith(s.opts, s.spec, tempDir(), build).hit;
+    call();
+    const entry = join(entries, fixtureKey(s.opts, s.spec).key);
+    rmSync(join(entry, "manifest.json"));
+    chmodSync(entries, 0o555);
+    const hits: boolean[] = [];
+    try {
+      hits.push(
+        call((argv) => {
+          expect(readdirSync(entry)).toEqual([]); // Emptied, not removed.
+          chmodSync(entries, 0o755);
+          return s.build(argv);
+        }),
+      );
+    } finally {
+      chmodSync(entries, 0o755);
+    }
+    expect(readdirSync(entry)).toEqual([]);
+    hits.push(call(), call());
+    expect(hits).toEqual([false, false, true]);
+    expect(s.logs.map((l) => l.split(" ")[2])).toEqual([
+      "miss",
+      "corrupt",
+      "corrupt",
+      "hit",
+    ]);
+  });
+});
