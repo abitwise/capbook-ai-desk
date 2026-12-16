@@ -146,25 +146,25 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-162] Fixture-cache hardening before its first consumers, due before or with CAP-155 (CAP-153 follow-up)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-163] The hosted-log survey never hides an unplaced line or shortens a title (CAP-159 follow-up)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-164] NFR-15 for render: full-size heap test of the heaviest known combined book (CAP-030 follow-up, test only)  (owner: BA/PM, since: 2026-12-16)
-- [CAP-165] Owner decision before M0 exit: which invisible and blank characters the output escape set covers (ADR-0002)  (owner: BA/PM, since: 2026-12-16)
 
-## Ready (WIP 8/8)
+## Ready (WIP 6/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
-- [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: BA/PM, since: 2026-12-13)
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
 - [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: BA/PM, since: 2026-12-14)
 - [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms; CI-mode check to owner  (owner: Orch, since: 2026-12-15)
-- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Orch, since: 2026-12-15)
 
 ## In Analysis (WIP 0/2)
 
-## In Design (WIP 0/2)
+## In Design (WIP 1/2)
+- [CAP-165] Owner decision before M0 exit: which invisible and blank characters the output escape set covers (ADR-0002)  (owner: Architect, since: 2026-12-16)
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 0/3)
+## In Development (WIP 2/3)
+- [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: Software Engineer, since: 2026-12-16)
+- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Software Engineer, since: 2026-12-16)
 
 ## In Review (WIP 0/3)
 
