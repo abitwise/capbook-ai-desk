@@ -70,6 +70,7 @@
 | 2026-12-16T09:00:47.928Z | decision | orchestrator | high | human:Olger Oeselg | Owner instruction from chat, 2026-12-16, verbatim: "I think we need to change how we operate - i will reduce branch protection in Github so that it only involves force push and history rewrite protection, but you can directly push there from local main, change settings accordingly. Because this makes initial development phases easier with before-production-ready product. Later after completing all initial epics we can change this workflow." |
 | 2026-12-16T15:45:05.662Z | decision | orchestrator | high | human:Olger Oeselg | The Orchestrator showed the owner options for two CAP-161 criteria, with a recommendation for each, and asked, verbatim: "Do you approve 5A and 6B, and me merging CAP-161 into local `main` and pushing `main` to GitHub now?" The owner answered in chat, 2026-12-16, verbatim: "Criterion 5: A ; Criterion 6: B". |
 | 2026-12-16T17:04:33.942Z | decision | orchestrator | high | human:Olger Oeselg | The Orchestrator asked, verbatim: "Do you accept CAP-161 as done, and should I start CAP-159 next?" The owner answered in chat, 2026-12-16, verbatim: "ok go ahead at full speed, accept CAP-161". |
+| 2026-12-16T22:19:53.871Z | decision | orchestrator | high | human:Olger Oeselg | The owner accepts the four tickets of batch 50: CAP-149, CAP-151, CAP-154 and CAP-159. |
 
 ## Superseded (history)
 
