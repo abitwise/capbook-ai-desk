@@ -24,3 +24,4 @@
 | 2026-12-15T12:16:00Z | observation | orchestrator | high |  | Handoff for a fresh /grugops session; the owner is restarting Claude and updating grugops. This note supersedes the state part of 12bc2eae. |
 | 2026-12-15T21:49:19.656Z | observation | orchestrator | high |  | # PR #1 merged; hosted CI green on GitHub main; 12 tickets closed |
 | 2026-12-16T09:55:13.957Z | observation | orchestrator | high |  | CAP-161 T2 gate PASS at 79fa598d33b19747d99a7806cf8814f4ed923bbd (gate5.sh, label cap161, one core, Node v26.14.0). No gate stamp on this host: no verdict stands behind this result. |
+| 2026-12-16T15:45:26.940Z | observation | orchestrator | high |  | CAP-161 merged into local `main` at a8bef299 (merge commit, parents f9d5610d and 79fa598d), no conflict. |

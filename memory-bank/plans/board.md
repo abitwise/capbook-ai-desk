@@ -167,13 +167,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 2/3)
-- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: QE, since: 2026-12-16)
+## In Review (WIP 1/3)
 - [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: QE, since: 2026-12-14)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/15)
+## Ready for UAT (WIP 1/15)
+- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: Human owner, since: 2026-12-16)
 
 ## In UAT (WIP 0/4)
 
