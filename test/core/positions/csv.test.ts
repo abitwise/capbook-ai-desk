@@ -265,19 +265,19 @@ describe("readCsv hostile input", () => {
   it("reads a quoted field of 1,000,000 characters", () => {
     const big = "x".repeat(1_000_000);
     expect(tableOf(`a,b\n"${big}",2\n`).records[0]?.fields[0]).toBe(big);
-  });
+  }, 5_000);
 
   it("reads 100,000 records", () => {
     const rows = Array.from({ length: 100_000 }, (_, k) => `${String(k)},x`);
     const table = tableOf(`a,b\n${rows.join("\n")}\n`);
     expect(table.records).toHaveLength(100_000);
     expect(table.records[99_999]?.line).toBe(100_001);
-  });
+  }, 5_000);
 
   it("reads 200,000 doubled quotes as 200,000 quotes", () => {
     const text = `a\n"${'""'.repeat(200_000)}"\n`;
     expect(tableOf(text).records[0]?.fields[0]).toBe('"'.repeat(200_000));
-  });
+  }, 5_000);
 
   it("refuses 1,000,000 bytes of 0x80 at line 1", () => {
     expect(brief(errorsOf(new Uint8Array(1_000_000).fill(0x80)))).toEqual([

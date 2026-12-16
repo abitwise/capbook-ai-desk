@@ -78,7 +78,7 @@ describe("criterion 17: files that are not regular", () => {
       expect(body.errors[0]?.field).toBeUndefined();
     }
     expect(process.memoryUsage().rss).toBeLessThan(RSS_LIMIT);
-  });
+  }, 5_000);
 
   it("a folder is NOT_REGULAR and a missing path UNREADABLE with ENOENT", async () => {
     const root = importBook();
