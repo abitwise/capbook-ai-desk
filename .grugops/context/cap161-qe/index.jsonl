@@ -1,0 +1,2 @@
+{"id":"20261216T091420Z-qe-e2e-decision-342c7ea5","kind":"decision","by":"qe-e2e","at":"2026-12-16T09:14:20.908Z","verified_by":"","confidence":"high","refs":["CAP-161","ADR-0001","CAP-016","CAP-017","CAP-057","31308bd5","ec44362a","48e9ee2a"],"supersedes":null}
+{"id":"20261216T091430Z-qe-e2e-decision-c8d04001","kind":"decision","by":"qe-e2e","at":"2026-12-16T09:14:30.198Z","verified_by":"","confidence":"high","refs":["CAP-161","ADR-0001","CAP-016","CAP-017","CAP-057","31308bd5","ec44362a","48e9ee2a"],"supersedes":"20261216T091420Z-qe-e2e-decision-342c7ea5"}
