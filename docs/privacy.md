@@ -18,6 +18,7 @@ capdesk stores some files once and never changes or deletes them. They are conte
 - `positions/`: every positions version.
 - `imports/`: every raw import file.
 - `runs/<run>/proposals/`: every proposal a run made.
+- `runs/<run>/packs/`: every context pack a run stored.
 
 The ledger (`.capdesk/ledger.jsonl`) is append-only. Each approved write adds one entry, and that entry holds the approval text exactly as you gave it (`--approval` or `--approval-file`). That text is permanent too.
 
