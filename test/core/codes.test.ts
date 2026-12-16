@@ -435,7 +435,9 @@ describe("code registry (criterion 5)", () => {
       (doc.split("\n").find((l) => l.startsWith(`| \`${code}\` `)) ?? "").split(
         "|",
       )[4] ?? "";
-    expect(cell("WEIGHTS_UNAVAILABLE").trim()).toBe("`compute`");
+    expect(cell("WEIGHTS_UNAVAILABLE").trim()).toBe(
+      "`compute`; `render` (`weights`, `drift`, `cash-buckets`, `caps`, `concentration`)",
+    );
     expect(cell("EXCESS_LABELS_UNAVAILABLE")).toContain("`compute`");
   });
 

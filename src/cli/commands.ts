@@ -13,6 +13,8 @@ import { doctor } from "../core/book/doctor.js";
 import { initBook } from "../core/book/init.js";
 import { COMPUTE_COMMAND, compute } from "../core/compute/command.js";
 import type { ComputeData } from "../core/compute/figures.js";
+import { BLOCK_KINDS } from "../core/render/blocks.js";
+import { render, renderCommandName } from "../core/render/command.js";
 import { DIFF_COMMAND, diffPositions } from "../core/positions/commands.js";
 import { importPositions } from "../core/positions/import.js";
 import { FULL_ID } from "../core/book/versions.js";
@@ -851,6 +853,25 @@ export const computeCommand: CommandSpec = {
   text: computeText,
 };
 
+/**
+ * `capdesk render <kind> [--as-of <d>]` (CAP-030): one spec per M0 block kind
+ * (ADR-0034 decision 2). Text mode prints the block alone, `data.block`; an
+ * unknown kind is COMMAND_UNKNOWN from resolve. A read: no lock, not gated.
+ */
+export const renderCommands: readonly CommandSpec[] = BLOCK_KINDS.map(
+  (kind): CommandSpec => ({
+    name: renderCommandName(kind),
+    summary: `Render the ${kind} block`,
+    takesAsOf: true,
+    opensBook: true,
+    mutates: false,
+    options: {},
+    positionals: { min: 0, max: 0 },
+    run: (args) => render(args.book, args.asOf, kind),
+    text: (result) => String(result.data.block),
+  }),
+);
+
 const DISPATCH_MODES: readonly string[] = ["spawn", "role-load"];
 
 const writeCtx = (args: CommandArgs, command: string) => ({
@@ -977,6 +998,7 @@ export const DEFAULT_COMMANDS: Registry = [
   pricesSetCommand,
   positionsImportCommand,
   computeCommand,
+  ...renderCommands,
   runStartCommand,
   runFinishCommand,
   runStatusCommand,

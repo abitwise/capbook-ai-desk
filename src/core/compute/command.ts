@@ -4,22 +4,52 @@
 // policy version, the positions version, `instruments.yaml`, the `prices/`
 // listing, then the prices files by date. Memory (NFR-15): each document is
 // parsed, reduced to what the figures need and dropped before the next read.
-import type { ErrorCode } from "../codes.js";
+import type { ErrorCode, WarningCode } from "../codes.js";
 import { readHeads } from "../book/versions.js";
 import { readHeldInstruments } from "../instruments/master.js";
 import { fail, succeed, type CliResult, type Problem } from "../result.js";
 import type { Exposures } from "./concentration.js";
-import { computeFigures } from "./figures.js";
+import { computeFigures, type ComputeData } from "./figures.js";
 import { loadPolicy, loadPositions, readPriceInputs } from "./inputs.js";
 
 export const COMPUTE_COMMAND = "compute";
 
 type Errors = [Problem<ErrorCode>, ...Problem<ErrorCode>[]];
 
+/** What `compute` reads and computes, before its envelope (CAP-030: `render` shares it). */
+export type ComputeRead =
+  | {
+      ok: true;
+      data: ComputeData;
+      warnings: Problem<WarningCode>[];
+      /** The `instruments=` ref (ADR-0010), only when asked for; else null. */
+      instrumentsRef: string | null;
+    }
+  | { ok: false; errors: Errors; data: Record<string, unknown> };
+
 /** `compute`: the figures of the heads at `asOf`, or exactly the first read fault. */
 export function compute(root: string, asOf: string): CliResult {
-  const refuse = (errors: Errors, data: Record<string, unknown> = {}) =>
-    fail(COMPUTE_COMMAND, asOf, errors, data);
+  const r = computeRead(root, asOf, false);
+  return r.ok
+    ? succeed(COMPUTE_COMMAND, asOf, r.data, r.warnings)
+    : fail(COMPUTE_COMMAND, asOf, r.errors, r.data);
+}
+
+/**
+ * The one read path of `compute` and `render` (ADR-0017 decisions 12 to 14):
+ * the reads in order, the first fault as the only error, then the figures. With
+ * `withInstrumentsRef`, the one master read also builds the `instruments=` ref
+ * over the held instruments and every policy vehicle.
+ */
+export function computeRead(
+  root: string,
+  asOf: string,
+  withInstrumentsRef: boolean,
+): ComputeRead {
+  const refuse = (
+    errors: Errors,
+    data: Record<string, unknown> = {},
+  ): ComputeRead => ({ ok: false, errors, data });
 
   const heads = readHeads(root);
   if (!heads.ok) return refuse(heads.errors);
@@ -51,7 +81,15 @@ export function compute(root: string, asOf: string): CliResult {
   const { positions, cash } = pos.version;
 
   const held = new Set(positions.map((r) => r.instrument));
-  const master = readHeldInstruments(root, held);
+  const refIds = withInstrumentsRef
+    ? new Set([
+        ...held,
+        ...policy.sleeves.flatMap((s) =>
+          (s.vehicles ?? []).map((v) => v.instrument),
+        ),
+      ])
+    : undefined;
+  const master = readHeldInstruments(root, held, refIds);
   if (!master.ok) return refuse(master.errors);
   const sleeveOf = new Map<string, string>();
   const exposuresOf = new Map<string, Exposures>();
@@ -80,5 +118,10 @@ export function compute(root: string, asOf: string): CliResult {
     latestCloses: latest.closes,
     latestRates: latest.rates,
   });
-  return succeed(COMPUTE_COMMAND, asOf, data, warnings);
+  return {
+    ok: true,
+    data,
+    warnings,
+    instrumentsRef: master.instrumentsRef ?? null,
+  };
 }

@@ -183,3 +183,113 @@ describe("the regular-expression pass equals the old loop (ADR-0002 gf-arch54)",
     expect(first).toBe(oldLoop(s, mark));
   });
 });
+
+// CAP-030 R1 (NFR-15): textEscape joins its unchanged runs instead of adding one
+// character at a time. The oracle is a test-local copy of the character loop it
+// replaced (escape.ts at d010ae15), over the ADR's own ranges; the join must give
+// the same string on every input, for the value escape and the document pass.
+function oldTextEscape(s: string, keepLfAndTab: boolean): string {
+  const member = (cp: number) =>
+    ADR_RANGES.some(([first, last]) => cp >= first && cp <= last);
+  const hex = (n: number, digits: number) =>
+    n.toString(16).padStart(digits, "0");
+  let out = "";
+  for (const c of s) {
+    const cp = c.codePointAt(0) as number;
+    if (keepLfAndTab && (cp === 0x0a || cp === 0x09)) out += c;
+    else if (cp <= 0x1f || (cp >= 0x7f && cp <= 0x9f))
+      out += `${BS}x${hex(cp, 2)}`;
+    else if (member(cp)) out += `${BS}u{${hex(cp, 4)}}`;
+    else out += c;
+  }
+  return out;
+}
+
+/** The inputs on which the two escapes differ from the oracle, as `name:value` strings. */
+function differences(inputs: Iterable<string>): string[] {
+  const bad: string[] = [];
+  for (const s of inputs) {
+    const shown = JSON.stringify([...s].map((c) => c.codePointAt(0)));
+    if (escapeValue(s) !== oldTextEscape(s, false)) bad.push(`value:${shown}`);
+    if (escapeDocument(s) !== oldTextEscape(s, true))
+      bad.push(`document:${shown}`);
+  }
+  return bad;
+}
+
+function* everyCodePoint(): Generator<string> {
+  for (let cp = 0; cp <= 0x10ffff; cp++) yield ch(cp);
+}
+
+function* everyCodeUnitInContext(): Generator<string> {
+  for (let u = 0; u <= 0xffff; u++) {
+    const unit = String.fromCharCode(u);
+    yield `a${unit}b`;
+    yield `${ch(0xd800)}${unit}`;
+    yield `${unit}${ch(0xdc00)}`;
+  }
+}
+
+describe("the run-joining text escape equals the old character loop (CAP-030 R1)", () => {
+  it("on every code point 0 to 0x10FFFF as a one-code-point string, lone surrogates included", () => {
+    expect(differences(everyCodePoint())).toEqual([]);
+  });
+
+  it("on every code unit 0 to 0xFFFF between a and b, after U+D800 and before U+DC00", () => {
+    expect(differences(everyCodeUnitInContext())).toEqual([]);
+  });
+
+  it("on random full-Unicode strings, strings of lone surrogates, and strings built from the members and all of C0", () => {
+    const pool = [
+      ...ADR_SET,
+      ...NEIGHBOURS,
+      ...Array.from({ length: 0x20 }, (_, i) => i),
+      ...ADR_RANGES.flatMap(([a, b]) => [a - 1, b + 1]),
+      0xd800,
+      0xdbff,
+      0xdc00,
+      0xdfff,
+      0x1f600,
+      0xdffff,
+      0x41,
+    ].map(ch);
+    const strings = fc.oneof(
+      fc.string({ unit: "binary", maxLength: 64 }),
+      fc
+        .array(fc.integer({ min: 0, max: 0xffff }), { maxLength: 64 })
+        .map((units) => String.fromCharCode(...units)),
+      fc
+        .array(fc.constantFrom(...pool), { maxLength: 64 })
+        .map((cs) => cs.join("")),
+    );
+    const bad: string[] = [];
+    fc.assert(
+      fc.property(strings, (s) => {
+        bad.push(...differences([s]));
+        return true;
+      }),
+      { numRuns: 2000 },
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it("on the empty string, a member first, last, alone and twice in a row, and LF and tab beside a member", () => {
+    const m = ch(0x202e);
+    const cases = [
+      "",
+      m,
+      m + m,
+      `${m}abc`,
+      `abc${m}`,
+      `ab${m}cd`,
+      `ab${m}${m}cd`,
+      `\n${m}`,
+      `${m}\n`,
+      `a\t${m}\nb`,
+      `${m}\t${m}\n${m}`,
+      `a${ch(0xe0041)}b${ch(0x9b)}c\x1bd`,
+    ];
+    expect(differences(cases)).toEqual([]);
+    expect(escapeDocument(`a\t${m}\nb`)).toBe(`a\t${BS}u{202e}\nb`);
+  });
+});
