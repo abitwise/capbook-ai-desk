@@ -1,5 +1,8 @@
 ## Done (WIP unlimited)
 
+- [CAP-138] Nine more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-11)
+- [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
+- [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
 - [CAP-135] Light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout sized by the CAP-112…  (owner: Human owner, since: 2026-12-09)
 - [CAP-131] figures.test.ts:399 (criterion 11, 200000 positions) gets a declared timeout sized by the CAP-112 rule…  (owner: Human owner, since: 2026-12-09)
 - [CAP-134] CI gates job limit 45 -> 75 minutes, pinned in the workflow test, so the macOS leg fits after…  (owner: Human owner, since: 2026-12-08)

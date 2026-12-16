@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-15 by Orchestrator
+_Updated: 2026-12-16 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -143,7 +143,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-155] CAP-150 P3: cash, prices, master and policy builders; four NFR-15 heap files on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-156] CAP-150 P4: parse-work-write, parse-work-write-p4b and instruments-heap on the cache  (owner: BA/PM, since: 2026-12-14)
 - [CAP-157] CAP-150 P5: positions-import-heap books on the cache, if the owner answers OI-2 yes  (owner: BA/PM, since: 2026-12-14)
-- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: Orch, since: 2026-12-15)
 
 ## Ready (WIP 8/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
@@ -160,8 +159,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 0/2)
 
 ## Ready for Dev (WIP 6/6)
+- [CAP-161] Light tests get a 15 s default timeout, so a slow hosted macOS runner does not fail CI  (owner: Orch, since: 2026-12-16)
 - [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: Orch, since: 2026-12-14)
-- [CAP-143] One more light call at 50%+ of the 5000 ms default on hosted macOS gets a declared timeout (CAP-112 rule)  (owner: Orch, since: 2026-12-13)
 - [CAP-159] The survey's parse step places a case whose title spans log lines, so its count check passes (FU-158-1)  (owner: Orch, since: 2026-12-14)
 - [CAP-154] CAP-150 tiers: per-ticket gate T1 at most 1200 s on one core, batch full run T2, selector and trigger guard  (owner: Orch, since: 2026-12-15)
 - [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Orch, since: 2026-12-15)
@@ -169,10 +168,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Development (WIP 0/3)
 
-## In Review (WIP 3/3)
+## In Review (WIP 1/3)
 - [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: QE, since: 2026-12-14)
-- [CAP-144] Light calls at 50%+ of the 5000 ms default on hosted macOS get a timeout (CAP-143 as E-6)  (owner: QE, since: 2026-12-14)
-- [CAP-158] Six more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule, ci47 survey)  (owner: QE, since: 2026-12-15)
 
 ## In Security/NFR (WIP 0/2)
 
@@ -183,6 +180,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-143] Superseded by CAP-161, not merged: hosted macOS timeouts for light calls  (owner: Human owner, since: 2026-12-16)
+- [CAP-144] Superseded by CAP-161, not merged: hosted macOS timeouts for light calls  (owner: Human owner, since: 2026-12-16)
+- [CAP-158] Superseded by CAP-161, not merged: hosted macOS timeouts for light calls  (owner: Human owner, since: 2026-12-16)
 - [CAP-091] init names the errno when the target directory cannot be searched or read (CAP-087 R3)  (owner: Human owner, since: 2026-12-15)
 - [CAP-145] Shared open-run check, RUN_NOT_OPEN and the run-manifest writer self-check (S24-1)  (owner: Human owner, since: 2026-12-15)
 - [CAP-146] init leaves no half-made book when a ref names a missing object (CAP-060 G1 follow-up, M0 exit path)  (owner: Human owner, since: 2026-12-15)
@@ -200,9 +200,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-024] Run manifests with run start, finish and status  (owner: Human owner, since: 2026-12-13)
 - [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and…  (owner: Human owner, since: 2026-12-13)
 - [CAP-139] Four more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-12)
-- [CAP-138] Nine more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-11)
-- [CAP-137] Three more light cases at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-09)
-- [CAP-053] Package file list for publishing  (owner: Human owner, since: 2026-12-09)
 
 ## Blocked (visible, time-tracked)
 
