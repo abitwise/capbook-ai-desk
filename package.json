@@ -25,6 +25,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --coverage",
+    "test:light": "vitest run --project light",
+    "test:heavy": "vitest run --project heavy",
+    "test:changed": "vitest run --changed --project light",
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {

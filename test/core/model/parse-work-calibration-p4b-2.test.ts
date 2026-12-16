@@ -4,10 +4,12 @@
 // last 7 of 26, from "dq-long", gf-arch73's collections nested in flow
 // collections (CAP-103 QE G1-QE), a block list of cash-like rows, and
 // gf-arch75's block collections; CAP-119 moved them here from
-// parse-work-calibration-p4b.test.ts, which holds the rest) the parent solves
-// the largest n whose text
-// counts at most PARSE_WORK_MAX under the exported counter, or the largest n of
-// at most 16777216 bytes when that comes first, and asserts the exact boundary
+// parse-work-calibration-p4b.test.ts, which holds the rest) a plain child (no
+// coverage, 4096 MiB, a 50 s SIGKILL timer, wall logged, not asserted) solves
+// from dist, with the exported counter, the largest n whose text
+// counts at most PARSE_WORK_MAX, or the largest n of
+// at most 16777216 bytes when that comes first, and the parent asserts the exact
+// boundary on the counts it returns
 // (n + 1 is over the budget or over the byte bound). The counts are affine in n
 // only for large n (the double-quote weight starts at 128 characters), so the
 // slope comes from two large sample points and the boundary is then checked on
@@ -24,13 +26,15 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PARSE_WORK_MAX, parseWork } from "../../../src/core/model/yaml.js";
+import { PARSE_WORK_MAX } from "../../../src/core/model/yaml.js";
 
 const DIST = (rel: string) =>
   pathToFileURL(path.resolve(import.meta.dirname, "../../../dist", rel)).href;
 const BYTES_MAX = 16777216;
 /** 120 s safety kill, wall recorded, not asserted (gf-arch72). */
 const KILL_MS = 120_000;
+/** 50 s safety kill of a counting child, inside the 60 s of the parent's work. */
+const COUNT_KILL_MS = 50_000;
 const ALIASES = "YAML aliases (*name) are not allowed";
 const DUPLICATE = "a key appears twice in one map";
 const COLLECTION_KEY = "a map key is a list or map";
@@ -184,25 +188,88 @@ process.stdout.write(JSON.stringify({ result: r.ok ? { ok: true } : r,
 `;
 
 /**
- * The largest n whose text is at most BYTES_MAX bytes and counts at most
- * PARSE_WORK_MAX. Bytes are affine in n; the count is affine for large n, so
- * its slope comes from two large sample points (2000 and 4000). The estimate
- * is then moved on the full texts with the monotone count until n fits and
- * n + 1 does not.
+ * The counting child: the largest n whose text is at most BYTES_MAX bytes and
+ * counts at most PARSE_WORK_MAX, from dist, with no coverage. Bytes are affine
+ * in n; the count is affine for large n, so its slope comes from two large
+ * sample points (2000 and 4000). The estimate is then moved on the full texts
+ * with the monotone count until n fits and n + 1 does not. Each n is built and
+ * counted once. It returns n and the bytes and counts of n and n + 1; the
+ * count is null when the bytes already decide.
  */
-function solve(build: (n: number) => string): number {
-  const bytes = (n: number) => Buffer.byteLength(build(n));
-  const fits = (n: number) =>
-    bytes(n) <= BYTES_MAX && parseWork(build(n)) <= PARSE_WORK_MAX;
-  const b1 = bytes(1);
-  const byBytes = 1 + Math.floor((BYTES_MAX - b1) / (bytes(2) - b1));
-  const n0 = 2000;
-  const c0 = parseWork(build(n0), Number.POSITIVE_INFINITY);
-  const slope = (parseWork(build(2 * n0), Number.POSITIVE_INFINITY) - c0) / n0;
-  let n = Math.min(byBytes, n0 + Math.floor((PARSE_WORK_MAX - c0) / slope));
-  while (!fits(n)) n--;
-  while (fits(n + 1)) n++;
-  return n;
+const COUNT_CHILD = `
+const { parseWork, PARSE_WORK_MAX } = await import(${JSON.stringify(DIST("core/model/yaml.js"))});
+${BUILD}
+const BYTES_MAX = ${String(BYTES_MAX)};
+const build = SHAPES[JSON.parse(process.argv[1]).shape];
+const t0 = performance.now();
+const bytes = (n) => Buffer.byteLength(build(n));
+const seen = new Map();
+const probe = (n) => {
+  let p = seen.get(n);
+  if (p === undefined) {
+    const text = build(n);
+    const b = Buffer.byteLength(text);
+    p = { bytes: b, work: b <= BYTES_MAX ? parseWork(text) : null };
+    seen.set(n, p);
+  }
+  return p;
+};
+const fits = (n) => {
+  const p = probe(n);
+  return p.work !== null && p.work <= PARSE_WORK_MAX;
+};
+const b1 = bytes(1);
+const byBytes = 1 + Math.floor((BYTES_MAX - b1) / (bytes(2) - b1));
+const n0 = 2000;
+const c0 = parseWork(build(n0), Number.POSITIVE_INFINITY);
+const slope = (parseWork(build(2 * n0), Number.POSITIVE_INFINITY) - c0) / n0;
+let n = Math.min(byBytes, n0 + Math.floor((PARSE_WORK_MAX - c0) / slope));
+while (!fits(n)) n--;
+while (fits(n + 1)) n++;
+const at = probe(n);
+const next = probe(n + 1);
+const wallMs = Math.round(performance.now() - t0);
+const maxRssMiB = Math.round(process.resourceUsage().maxRSS / 1024);
+process.stdout.write(JSON.stringify({ n, bytes: at.bytes, work: at.work,
+  nextBytes: next.bytes, nextWork: next.work, maxRssMiB, wallMs }));
+`;
+
+type Counted = {
+  n: number;
+  bytes: number;
+  work: number | null;
+  nextBytes: number;
+  nextWork: number | null;
+  maxRssMiB: number;
+  wallMs: number;
+};
+
+/** One counting child (4096 MiB, no coverage, 50 s SIGKILL timer); wall logged. */
+function countInChild(shape: string, log: (s: string) => void): Counted {
+  const child = spawnSync(
+    process.execPath,
+    [
+      "--max-old-space-size=4096",
+      "--input-type=module",
+      "-e",
+      COUNT_CHILD,
+      JSON.stringify({ shape }),
+    ],
+    {
+      encoding: "utf8",
+      timeout: COUNT_KILL_MS,
+      killSignal: "SIGKILL",
+      maxBuffer: 1 << 20,
+    },
+  );
+  const fault = `counting child, shape ${shape}, node ${process.version} ${process.platform}: status ${String(child.status)}, signal ${String(child.signal)}, stderr ${child.stderr.slice(-2000)}`;
+  expect(child.signal, fault).toBeNull();
+  expect(child.status, fault).toBe(0);
+  const got = JSON.parse(child.stdout) as Counted;
+  const line = `CAP-151 counting child, shape ${shape}, n ${String(got.n)}: maxRSS ${String(got.maxRssMiB)} MiB, wall ${String(got.wallMs)} ms`;
+  log(line);
+  console.log(line);
+  return got;
 }
 
 function runChild(
@@ -246,18 +313,17 @@ function runChild(
 }
 
 describe("criteria 7 and B4: every gf-arch65 shape at the budget completes under 1536 MiB", () => {
-  for (const [shape, [build, want]] of Object.entries(SHAPES)) {
+  for (const [shape, [, want]] of Object.entries(SHAPES)) {
     it(`${shape}: the full parseBook exits normally with its pinned result`, ({
       annotate,
     }) => {
-      const n = solve(build);
-      const text = build(n);
-      const bytes = Buffer.byteLength(text);
+      const counted = countInChild(shape, (s) => void annotate(s));
+      const { n, bytes } = counted;
       expect(bytes).toBeLessThanOrEqual(BYTES_MAX);
-      expect(parseWork(text)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      const next = build(n + 1);
+      expect(counted.work).toBeLessThanOrEqual(PARSE_WORK_MAX);
       expect(
-        Buffer.byteLength(next) > BYTES_MAX || parseWork(next) > PARSE_WORK_MAX,
+        counted.nextBytes > BYTES_MAX ||
+          (counted.nextWork ?? 0) > PARSE_WORK_MAX,
       ).toBe(true);
       expect(runChild({ shape, n }, bytes, (s) => void annotate(s))).toEqual(
         want,
