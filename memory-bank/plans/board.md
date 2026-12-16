@@ -160,10 +160,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Eng, since: 2026-12-16)
+## In Development (WIP 0/3)
 
-## In Review (WIP 2/3)
+## In Review (WIP 3/3)
+- [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: QE, since: 2026-12-16)
 - [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: QE, since: 2026-12-16)
 - [CAP-030] render computed blocks for the M0 kinds  (owner: QE, since: 2026-12-16)
 
