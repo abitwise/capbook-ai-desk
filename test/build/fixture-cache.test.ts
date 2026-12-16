@@ -2181,4 +2181,26 @@ describe("fix 3: disguised specifiers, eval and Function are refused", () => {
       ),
     ).toEqual(["../../../dist/core/a-b_c.js", "node:fs/promises"]);
   });
+
+  it("fix 3: node:module is refused with no other forbidden name in the source", () => {
+    expect(() => builderImports('import m from "node:module";')).toThrow(
+      /^fixture-cache: a builder may not import "node:module"$/,
+    );
+  });
+
+  it.each(["repo/.git/objects/ab/cd", "repo/.git/index"])(
+    "fix 3: the checkout path in %s is allowed and stored",
+    (rel) => {
+      const s = fixSetup("export {};\n");
+      const build = (argv: readonly string[]): string => {
+        const { out } = JSON.parse(argv[1] ?? "") as { out: string };
+        mkdirSync(dirname(join(out, rel)), { recursive: true });
+        writeFileSync(join(out, rel), `at ${s.root}\n`);
+        return "1";
+      };
+      const call = (): boolean =>
+        cachedFixtureWith(s.opts, s.spec, tempDir(), build).hit;
+      expect([call(), call()]).toEqual([false, true]);
+    },
+  );
 });
