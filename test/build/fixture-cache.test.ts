@@ -1996,3 +1996,112 @@ describe("fix F2: the import scanner fails closed (ADR-0035 sections 1.3 and 1.4
     ]);
   });
 });
+
+// ---- CAP-153 fix 2 (QE F2 again, verdict note ab3affb1). Appended; no line above is
+// edited. The forms are the six stale hits of that note, then every form QE probed.
+
+const W_FORMS: readonly (readonly [string, "miss" | "refused", string])[] = [
+  ["W1", "refused", 'export /* c */ { lib } from "./lib.mjs";\n'],
+  ["W2", "refused", 'export /* c */ * from "./lib.mjs";\n'],
+  ["W3", "miss", 'export { lib } /* c */ from "./lib.mjs";\n'],
+  ["W4", "miss", 'export { lib } // c\nfrom "./lib.mjs";\n'],
+  [
+    "W5",
+    "miss",
+    'const q = 1;\nexport { q /* c */ };\nimport { lib } from "./lib.mjs";\nimport { b /* c */ } from "./other.mjs";\n',
+  ],
+  [
+    "W6",
+    "miss",
+    'import { lib /* c */ } from /* c */ "./lib.mjs";\nimport { b /* c */ } from "./other.mjs";\n',
+  ],
+];
+
+describe("fix 2 F2: no import form is dropped silently (ADR-0035 section 1.3)", () => {
+  it.each(W_FORMS)(
+    "F2 %s: a sibling change is never a stale hit (%s)",
+    (_l, expected, src) => {
+      const s = fixSetup(src);
+      const dir = join(s.root, "test/helpers/heavy-builders");
+      writeFileSync(join(dir, "other.mjs"), "export const b = 1;\n");
+      const call = (): string => {
+        try {
+          const { hit } = cachedFixtureWith(s.opts, s.spec, tempDir(), s.build);
+          return hit ? "hit" : "miss";
+        } catch (err) {
+          expect((err as Error).message).toMatch(/^fixture-cache: a builder /);
+          return "refused";
+        }
+      };
+      const first = call();
+      writeFileSync(join(dir, "lib.mjs"), "export const lib = 2;\n");
+      expect([first, call()]).toEqual([expected, expected]);
+      expect(s.builds()).toBe(expected === "refused" ? 0 : 2);
+    },
+  );
+
+  it.each(W_FORMS)('F2 %s: the form with "yaml" is refused', (_l, _e, src) => {
+    const yaml = src.replace("./lib.mjs", "yaml");
+    expect(() => builderImports(yaml)).toThrow(/^fixture-cache: a builder /);
+    expect(contractViolations(yaml)).not.toEqual([]);
+  });
+
+  it.each([
+    // The 28 forms of note ab3affb1.
+    'export /* c */ { a } from "yaml";',
+    'export // c\n{ a } from "yaml";',
+    'export /* c */ * from "yaml";',
+    'export { a } /* c */ from "yaml";',
+    'export { a } // c\nfrom "yaml";',
+    'export { a } from /* c */ "yaml";',
+    'export * /* c */ from "yaml";',
+    'export * as /* c */ n from "yaml";',
+    'export * as "s t" from "yaml";',
+    'export { "s t" as b } from "yaml";',
+    'import { a } /* c */ from "yaml";',
+    'import a /* c */ from "yaml";',
+    'import /* c */ "yaml";',
+    'import defer * as n from "yaml";',
+    'const x = import.defer("yaml");',
+    'const x = import /* c */ . defer("yaml");',
+    'const x = import\n("yaml");',
+    'const x = import // c\n("yaml");',
+    'import é from "yaml";',
+    'import {a} from "yaml";',
+    'import {\r\n  a, // c\r\n} from "yaml";\r\n',
+    'export // c { a } from "yaml";',
+    'process.getBuiltinModule("module")',
+    'import { createRequire as c } from "module";',
+    'import { a /* the a */ } from /* why */ "yaml";\nimport { b /* the b */ } from "./lib.mjs";\n',
+    'const q = 1;\nexport { q /* kept */ };\nimport { z } from "yaml";\nimport { b /* the b */ } from "./lib.mjs";\n',
+    'const q = 1, r = 2;\nexport { q /* kept */ } from /* x */ "yaml";\nexport { r /* also */ };\n',
+    'const q = 1;\nexport { q };\nimport { z } from "yaml";\nimport { b } from "./lib.mjs";\n',
+    // More forms: escapes, newer or invalid syntax, and code the text can hide.
+    'import { createRequire as c } from "node:modul\\x65";',
+    'import y from "y\\u0061ml";',
+    'process.getBuiltinM\\u006fdule("module");',
+    'process["getBuiltinM\\x6fdule"]("module");',
+    'const x = import.defer("./lib.mjs");',
+    'import source x from "./lib.mjs";',
+    'import x = require("./lib.mjs");',
+    'import { a } from "./lib.mjs"; const = 1;',
+    'const t = `${"`"}`; export { q /* ` */ } from "yaml"; // `',
+    'const r = /["\'`/*]/; import { z } from "yaml"; // */',
+  ])("F2: a form is refused, never dropped: %j", (src) => {
+    expect(() => builderImports(src)).toThrow(/^fixture-cache: a builder /);
+  });
+
+  it("F2: import text in a string, a template or a comment is not an import", () => {
+    expect(
+      builderImports(
+        [
+          '// import a from "yaml";',
+          "const s = 'export { a } from \"yaml\";';",
+          'const t = `import b from "yaml"; ${s}`;',
+          'import { lib } from "./lib.mjs"; // from "yaml"',
+          "export { t };",
+        ].join("\n"),
+      ),
+    ).toEqual(["./lib.mjs"]);
+  });
+});

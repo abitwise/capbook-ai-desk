@@ -37,6 +37,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 export type Json =
   null | boolean | number | string | Json[] | { [k: string]: Json };
@@ -134,24 +135,10 @@ export function canonicalJson(value: unknown, at = "params"): string {
 }
 
 const DYNAMIC_IMPORT = /\bimport\s*\(/;
-// The strict forms, compact spellings included. A name list may hold names,
-// `as`, commas, whitespace and comments; anything else is not recognised.
-const QUOTED = String.raw`(["'])([^"'\n]*)\1`;
-const ID = String.raw`[A-Za-z_$][\w$]*`;
-const NAMES = String.raw`\{(?:[\w$\s,]|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*\}`;
-const FROM_IMPORT = new RegExp(
-  String.raw`\b(?:import(?![\w$])\s*(?:(?:${ID}\s*,\s*)?(?:${NAMES}|\*\s*as\s+${ID})|${ID})` +
-    String.raw`|export(?![\w$])\s*(?:\*(?:\s*as\s+${ID})?|${NAMES}))\s*\bfrom\s*${QUOTED}`,
-  "g",
-);
-const BARE_IMPORT = new RegExp(String.raw`\bimport\s*${QUOTED}`, "g");
-const LOCAL_EXPORT = new RegExp(
-  String.raw`\bexport\s*${NAMES}(?!\s*from\b)`,
-  "g",
-);
-// After the strict forms are blanked out, any of these left over fails closed.
-const UNRECOGNISED =
-  /\bimport(?![\w$])(?!\s*\.\s*meta\b)|\bexport\s*[*{]|\brequire\b|createRequire|getBuiltinModule/;
+// Names that load a module without an import declaration.
+const LOADER = /\brequire\b|createRequire|getBuiltinModule/;
+// The guard pins a refusal of a comment right after the keyword (an F2 row).
+const COMMENT_AFTER_KEYWORD = /^(?:import|export)\s*\/[/*]/;
 
 function allowedSpecifier(spec: string): boolean {
   if (spec === "node:module") return false; // createRequire and the loader.
@@ -166,31 +153,71 @@ function allowedSpecifier(spec: string): boolean {
 }
 
 /**
- * The import specifiers of a builder source (ADR-0035 section 1.4 builder contract).
+ * The import specifiers of a builder source (ADR-0035 section 1.4 builder contract),
+ * read from the TypeScript syntax tree; side-effect imports come last.
  * Throws on any `import(`, on a specifier outside `node:*`, `../../../dist/**`
- * and a sibling `./<name>.mjs`, and on any import, export-from or require form
- * it does not recognise (it fails closed, ADR-0035 section 1.3).
+ * and a sibling `./<name>.mjs`, on a source that does not parse, and on any
+ * import, export-from or require form it does not recognise (it fails closed,
+ * ADR-0035 section 1.3).
  */
 export function builderImports(source: string): string[] {
   if (DYNAMIC_IMPORT.test(source)) contract("a builder may not use import(");
-  const specs = [
-    ...source.matchAll(FROM_IMPORT),
-    ...source.matchAll(BARE_IMPORT),
-  ].map((m) => m[2] ?? "");
-  for (const spec of specs) {
-    if (!allowedSpecifier(spec)) contract(`a builder may not import "${spec}"`);
-  }
-  const rest = source
-    .replace(FROM_IMPORT, " ")
-    .replace(BARE_IMPORT, " ")
-    .replace(LOCAL_EXPORT, " ");
-  const at = rest.search(UNRECOGNISED);
-  if (at >= 0) {
+  const unrecognised = (form: string): never =>
     contract(
-      `a builder holds an import, export or require form the scanner does not recognise, at "${rest.slice(at, at + 30)}"`,
+      `a builder holds an import, export or require form the scanner does not recognise, at "${form.slice(0, 30)}"`,
     );
-  }
-  return specs;
+  // The parser recovers from a syntax error and may lose an import there.
+  const [error] =
+    ts.transpileModule(source, {
+      fileName: "builder.mjs",
+      reportDiagnostics: true,
+      compilerOptions: {
+        target: ts.ScriptTarget.ESNext,
+        module: ts.ModuleKind.ESNext,
+      },
+    }).diagnostics ?? [];
+  if (error) unrecognised(source.slice(error.start ?? 0));
+  const tree = ts.createSourceFile(
+    "builder.mjs",
+    source,
+    ts.ScriptTarget.ESNext,
+  );
+  const from: string[] = [];
+  const bare: string[] = [];
+  const visit = (node: ts.Node): void => {
+    // The raw source (the tree's own text), then each name and string unescaped.
+    const { text } = node as { text?: unknown };
+    const loader = typeof text === "string" ? text.search(LOADER) : -1;
+    if (loader >= 0) unrecognised(String(text).slice(loader));
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier
+    ) {
+      const form = node.getText(tree);
+      if (
+        !ts.isStringLiteral(node.moduleSpecifier) ||
+        COMMENT_AFTER_KEYWORD.test(form)
+      ) {
+        return unrecognised(form);
+      }
+      const spec = node.moduleSpecifier.text;
+      if (!allowedSpecifier(spec))
+        contract(`a builder may not import "${spec}"`);
+      const isBare = ts.isImportDeclaration(node) && !node.importClause;
+      (isBare ? bare : from).push(spec);
+    } else if (
+      // Any other use of the keyword but import.meta: import(, import.defer(.
+      node.kind === ts.SyntaxKind.ImportKeyword ||
+      (ts.isMetaProperty(node) &&
+        node.keywordToken === ts.SyntaxKind.ImportKeyword &&
+        node.name.text !== "meta")
+    ) {
+      unrecognised(node.getText(tree));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return [...from, ...bare];
 }
 
 /** sha256 of the builder and of every sibling module in its import closure. */
