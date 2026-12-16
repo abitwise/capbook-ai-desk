@@ -27,3 +27,4 @@
 | 2026-12-16T15:45:26.940Z | observation | orchestrator | high |  | CAP-161 merged into local `main` at a8bef299 (merge commit, parents f9d5610d and 79fa598d), no conflict. |
 | 2026-12-16T16:54:49.994Z | observation | orchestrator | high |  | CAP-161 criterion 6 is met on hosted run 49840547331 (push of 0233a292 to GitHub `main`; conclusion success). |
 | 2026-12-16T18:37:57.735Z | observation | orchestrator | high |  | Batch 50 landed on local `main` at ccccd575: CAP-149 (9b64e42a), CAP-151 (d32c3710), CAP-154 (c0910502 with the QE file 7ea2a147) and CAP-159 (f0498cab). CAP-153 was taken out after QE FAIL ab3affb1 and lands with the next batch. |
+| 2026-12-16T19:02:07.322Z | observation | orchestrator | high |  | Hosted run 49874223301 (push of 6443dc04, batch 50: CAP-149, CAP-151, CAP-154, CAP-159) is green. |
