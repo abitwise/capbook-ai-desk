@@ -26,3 +26,4 @@
 | 2026-12-16T09:55:13.957Z | observation | orchestrator | high |  | CAP-161 T2 gate PASS at 79fa598d33b19747d99a7806cf8814f4ed923bbd (gate5.sh, label cap161, one core, Node v26.14.0). No gate stamp on this host: no verdict stands behind this result. |
 | 2026-12-16T15:45:26.940Z | observation | orchestrator | high |  | CAP-161 merged into local `main` at a8bef299 (merge commit, parents f9d5610d and 79fa598d), no conflict. |
 | 2026-12-16T16:54:49.994Z | observation | orchestrator | high |  | CAP-161 criterion 6 is met on hosted run 49840547331 (push of 0233a292 to GitHub `main`; conclusion success). |
+| 2026-12-16T18:37:57.735Z | observation | orchestrator | high |  | Batch 50 landed on local `main` at ccccd575: CAP-149 (9b64e42a), CAP-151 (d32c3710), CAP-154 (c0910502 with the QE file 7ea2a147) and CAP-159 (f0498cab). CAP-153 was taken out after QE FAIL ab3affb1 and lands with the next batch. |

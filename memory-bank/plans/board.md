@@ -169,10 +169,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for UAT (WIP 5/15)
 - [CAP-153] CAP-150 P2: heavy-fixture cache helper and its key, fallback and leak guard, no consumers (ADR-0035)  (owner: Orch, since: 2026-12-16)
-- [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: Orch, since: 2026-12-16)
-- [CAP-159] The survey's parse step places a case whose title spans log lines, so its count check passes (FU-158-1)  (owner: Orch, since: 2026-12-16)
-- [CAP-154] CAP-150 tiers: per-ticket gate T1 at most 1200 s on one core, batch full run T2, selector and trigger guard  (owner: Orch, since: 2026-12-16)
-- [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: Orch, since: 2026-12-16)
+- [CAP-149] The local gate runs the full suite once, and npm scripts run the light, heavy and changed-file subsets  (owner: Human owner, since: 2026-12-16)
+- [CAP-159] The survey's parse step places a case whose title spans log lines, so its count check passes (FU-158-1)  (owner: Human owner, since: 2026-12-16)
+- [CAP-154] CAP-150 tiers: per-ticket gate T1 at most 1200 s on one core, batch full run T2, selector and trigger guard  (owner: Human owner, since: 2026-12-16)
+- [CAP-151] CAP-150 Part A: the four calibration files count each boundary once, in a plain child  (owner: Human owner, since: 2026-12-16)
 
 ## In UAT (WIP 0/4)
 
