@@ -7,4 +7,3 @@
 | cap026-ba3 | claude-code | claude-code |  | 2026-12-17T01:57:10.760Z |
 | cap025-qe | claude-code | claude-code |  | 2026-12-17T02:22:40.234Z |
 | cap025-arch2 | claude-code | claude-code |  | 2026-12-17T02:44:33.641Z |
-| cap025-comp | claude-code | claude-code |  | 2026-12-17T02:44:33.689Z |
