@@ -259,7 +259,7 @@ describe("cap026-qe: show with hostile arguments (criterion 19, NFR-14)", () => 
     `рart:a@${H}`, // Cyrillic er
     `part:a@０123456789abcde`,
     `$(id):a@${H}`,
-    `part:\u001b[2J‮@${H}`,
+    `part:\u001b[2J\u202e@${H}`,
     `part:\uD800@${H}`,
     `${"k".repeat(33)}:a@${H}`,
     `part:${"a/".repeat(500_000)}a@${H}`,
