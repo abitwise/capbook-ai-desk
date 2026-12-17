@@ -233,6 +233,33 @@ export function readOpenRun(
   return read;
 }
 
+export type OpenRunResult =
+  { ok: true; open: { run: string; started_at: string } | null } | Refusal;
+
+/**
+ * The open run of the book, if any, from the names of one `runs/` listing (ADR-0030
+ * decision 12). The latest run is the highest run id that has a manifest, and only
+ * it can be open; a folder with no manifest names no run and is passed over. At most
+ * one manifest is opened and parsed, and a fault in it is returned, never skipped.
+ */
+export function findOpenRun(
+  root: string,
+  names: readonly string[],
+): OpenRunResult {
+  for (const id of runIds(names).reverse()) {
+    const read = readManifest(root, id);
+    if (read.ok) {
+      const { status, started_at } = read.manifest;
+      return {
+        ok: true,
+        open: status === "open" ? { run: id, started_at } : null,
+      };
+    }
+    if (read.errors[0].code !== "RUN_NOT_FOUND") return read;
+  }
+  return { ok: true, open: null };
+}
+
 /** Every string reachable in `v`, each key and each value, is well-formed. */
 function wellFormed(v: unknown): boolean {
   if (typeof v === "string") return v.isWellFormed();
