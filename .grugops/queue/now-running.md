@@ -6,4 +6,5 @@
 | cap146-tl | claude-code | claude-code |  | 2026-12-14T09:01:35.311Z |
 | cap025-dev | claude-code | claude-code |  | 2026-12-16T23:11:45.774Z |
 | cap026-qe | claude-code | claude-code |  | 2026-12-17T01:31:44.330Z |
-| cap026-sec | claude-code | claude-code |  | 2026-12-17T01:31:44.360Z |
+| cap026-comp | claude-code | claude-code |  | 2026-12-17T01:50:25.207Z |
+| cap026-arch3 | claude-code | claude-code |  | 2026-12-17T01:50:25.233Z |
