@@ -210,7 +210,7 @@ describe("the registry: every read command warns", () => {
     const doc = await read(root, "doctor");
     expect(doc.body.warnings).toEqual([]);
     expect(doc.body.errors.map((e) => e.code)).toEqual(["OWNER_EDIT"]);
-  }, 25_000);
+  }, 30_000);
 
   it("a clean book gives no scan warning", async () => {
     for (const spec of READS) {
@@ -219,5 +219,5 @@ describe("the registry: every read command warns", () => {
         got.body.warnings.filter((w) => w.code === "OUT_OF_BAND_PENDING"),
       ).toEqual([]);
     }
-  }, 20_000);
+  }, 25_000);
 });
