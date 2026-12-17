@@ -1,0 +1,2 @@
+{"id":"20261217T021329Z-qe-e2e-observation-92d38aa8","kind":"observation","by":"qe-e2e","at":"2026-12-17T02:13:29.428Z","verified_by":"","confidence":"high","refs":["CAP-026","cap026-qe","ADR-0032","7fdcced1","4e4944a9","NFR-01","NFR-07","NFR-10","NFR-14"],"supersedes":null}
+{"id":"20261217T021329Z-qe-e2e-decision-dfc33641","kind":"decision","by":"qe-e2e","at":"2026-12-17T02:13:29.471Z","verified_by":"","confidence":"high","refs":["CAP-026","cap026-qe","ADR-0032","7fdcced1","CAP-112","20261215T075844Z-tech-lead-decision-a6305e8f"],"supersedes":null}
