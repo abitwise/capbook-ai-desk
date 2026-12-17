@@ -1,0 +1,2 @@
+{"id":"20261217T030915Z-qe-e2e-decision-ffb1282a","kind":"decision","by":"qe-e2e","at":"2026-12-17T03:09:15.341Z","verified_by":"","confidence":"high","refs":["CAP-025","ADR-0030","S24-2","S25-1","R-024-2","2e23f8ee","24556757","cf5e3492"],"supersedes":null}
+{"id":"20261217T030929Z-qe-e2e-observation-d227fa3b","kind":"observation","by":"qe-e2e","at":"2026-12-17T03:09:29.045Z","verified_by":"","confidence":"high","refs":["CAP-025","ADR-0030","S24-2","S25-1","NFR-10","NFR-14","67099f97","02ca4702","cf5e3492","edfa5572"],"supersedes":null}
