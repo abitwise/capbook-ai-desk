@@ -85,6 +85,7 @@ describe("ADR-0030 decision 4: one number sequence over every kind", () => {
   it("past 9999: the next run is 10000-<w>, listed by number, and it finishes", async () => {
     const root = makeBook();
     await start(root);
+    await runJson(root, "run", "finish", "0001-status");
     mkdirSync(path.join(root, "runs/9999-status")); // an empty folder, no manifest
     const r = await start(root);
     expect(r.code).toBe(0);
