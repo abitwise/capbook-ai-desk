@@ -944,6 +944,10 @@ export const runStartCommand: CommandSpec = {
     `run: ${String(result.data.run)}\ndispatch mode: ${String(result.data.dispatch_mode)}\n`,
 };
 
+/** The text of `run finish` and `run abandon`. */
+const closedText = (result: CliResult) =>
+  `run: ${String(result.data.run)}\nstatus: ${String(result.data.status)}\n`;
+
 /** `capdesk run finish <id>` (CAP-024, CAP-025): finished, or failed by its verdicts. */
 export const runFinishCommand: CommandSpec = {
   name: "run finish",
@@ -960,8 +964,7 @@ export const runFinishCommand: CommandSpec = {
       writeCtx(args, "run finish"),
       args.positionals[0] ?? "",
     ),
-  text: (result) =>
-    `run: ${String(result.data.run)}\nstatus: ${String(result.data.status)}\n`,
+  text: closedText,
 };
 
 const REASON_MAX_BYTES = 4096;
@@ -1002,8 +1005,7 @@ export const runAbandonCommand: CommandSpec = {
       given(reason) ? reason : null,
     );
   },
-  text: (result) =>
-    `run: ${String(result.data.run)}\nstatus: ${String(result.data.status)}\n`,
+  text: closedText,
 };
 
 /** `capdesk run status [<id>]` (CAP-024): one run's state, or the run ids. A read. */

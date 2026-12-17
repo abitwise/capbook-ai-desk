@@ -18,6 +18,7 @@ import {
 } from "../result.js";
 import {
   checkManifestWrite,
+  findOpenRun,
   listRuns,
   manifestFile,
   manifestText,
@@ -130,37 +131,6 @@ export interface StartInput {
 }
 
 /**
- * Group 2 of `run start` (ADR-0030 decision 12): RUN_OPEN when the latest run in
- * `names` is open, or the reader's fault on its manifest; null when no run is open.
- * Only the latest run can be open. The parsed manifest does not outlive this call.
- */
-function refuseOpenRun(
-  root: string,
-  names: readonly string[],
-): { errors: Errors; data: Record<string, unknown> } | null {
-  const id = runIds(names).at(-1);
-  if (id === undefined) return null;
-  const read = readManifest(root, id);
-  if (!read.ok) {
-    // A folder with no manifest names no run (decision 5).
-    return read.errors[0].code === "RUN_NOT_FOUND"
-      ? null
-      : { errors: read.errors, data: {} };
-  }
-  if (read.manifest.status !== "open") return null;
-  return {
-    errors: [
-      {
-        code: "RUN_OPEN",
-        message: "a run is already open in this book",
-        hint: "capdesk run abandon <id>",
-      },
-    ],
-    data: { run: id, started_at: read.manifest.started_at },
-  };
-}
-
-/**
  * `run start`: creates `runs/<NNNN>-<workflow>/manifest.yaml`, status open. Under
  * the lock, after the scan and the config check: group 2 (the one `runs/` listing
  * and the open-run check), group 4 (the dispatch table), group 5 (the number, the
@@ -184,10 +154,19 @@ export function startRun(
   const result = applyChanges(root, runCtx, (config) => {
     const runs = listRuns(root);
     if (!runs.ok) return { errors: runs.errors };
-    const open = refuseOpenRun(root, runs.names);
-    if (open !== null) {
-      data = open.data;
-      return { errors: open.errors };
+    const found = findOpenRun(root, runs.names);
+    if (!found.ok) return { errors: found.errors };
+    if (found.open !== null) {
+      data = { ...found.open };
+      return {
+        errors: [
+          {
+            code: "RUN_OPEN",
+            message: "a run is already open in this book",
+            hint: "capdesk run abandon <id>",
+          },
+        ],
+      };
     }
     const r = resolveDispatch(config.dispatch, input.dispatch);
     if (!r.ok) return { errors: [r.error] };

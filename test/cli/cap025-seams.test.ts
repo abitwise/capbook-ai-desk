@@ -63,7 +63,7 @@ vi.mock("node:fs", async (importOriginal) => {
 });
 
 const { outOfBandScan } = await import("../../src/core/book/doctor.js");
-const { makeBook, snapshot } = await import("../helpers/book.js");
+const { makeBook, NOW, snapshot } = await import("../helpers/book.js");
 const { ID, openBook, plantOpenRun, SETUP, setupBook } =
   await import("../helpers/cap025.js");
 const { testWrite } = await import("../helpers/doctor.js");
@@ -269,6 +269,112 @@ describe("criterion 20: RUN_OPEN reads the latest run only", () => {
     await runJson(root, "run", "finish", "0002-status");
     await armRuns(root, { extra: "0003-x" });
     expect((await start(root)).body.data.run).toBe("0004-status");
+  });
+
+  /** Makes each folder by hand, empty, as `mkdir` or a stopped write leaves it. */
+  const folders = (root: string, ...names: string[]) => {
+    for (const n of names) {
+      mkdirSync(path.join(root, "runs", n), { recursive: true });
+    }
+  };
+
+  it.each([
+    [["0002-status"]],
+    [["0001-update"]],
+    [["9999-status"]],
+    [["0002-status", "0003-setup", "0004-update", "0005-status", "0007-x"]],
+    [["0002-status/proposals"]],
+  ])(
+    "S25-1: an open 0001-status under %j with no manifest: RUN_OPEN names 0001, 1 manifest read",
+    async (names) => {
+      const root = await openBook();
+      folders(root, ...names);
+      const was = snapshot(root);
+      const r = await ownCalls(root, ["runs"], ...START);
+      expect(r.code).toBe(2);
+      expect(r.body.errors).toEqual([
+        {
+          code: "RUN_OPEN",
+          message: "a run is already open in this book",
+          hint: "capdesk run abandon <id>",
+        },
+      ]);
+      expect(r.body.data).toEqual({ run: ID, started_at: NOW });
+      expect(r.opened).toEqual([manifest(ID)]);
+      expect(snapshot(root)).toEqual(was);
+    },
+  );
+
+  it("S25-1: a finished 0001 under empty 0002 and 0003: exit 0, 0004-status", async () => {
+    const root = await openBook();
+    await runJson(root, "run", "finish", ID);
+    folders(root, "0002-status", "0003-status");
+    expect((await start(root)).body.data.run).toBe("0004-status");
+  });
+
+  it("S25-1: only empty folders 0001 and 0002: exit 0, 0003-status, no manifest read", async () => {
+    const root = makeBook();
+    folders(root, "0001-status", "0002-status");
+    const r = await ownCalls(root, ["runs"], ...START);
+    expect(r.code).toBe(0);
+    expect(r.body.data.run).toBe("0003-status");
+    expect(r.opened.filter((p) => p.endsWith("/manifest.yaml"))).toEqual([]);
+  });
+
+  it("S25-1: an open 0002-status above an empty 0001-status: RUN_OPEN names 0002", async () => {
+    const root = makeBook();
+    folders(root, "0001-status");
+    expect((await start(root)).body.data.run).toBe("0002-status");
+    const body = await refused(root, ...START);
+    expect(body.errors.map((e) => e.code)).toEqual(["RUN_OPEN"]);
+    expect(body.data.run).toBe("0002-status");
+  });
+
+  it("S25-1: a directory at 0002-status/manifest.yaml over an open 0001: exactly its FILE_MODIFIED", async () => {
+    const root = await openBook();
+    folders(root, "0002-status/manifest.yaml");
+    const body = await refused(root, ...START);
+    expect(body.errors).toEqual([
+      {
+        code: "FILE_MODIFIED",
+        message: "the run manifest is not a regular file",
+        file: manifest("0002-status"),
+        hint: HINT,
+      },
+    ]);
+  });
+
+  it("S25-1: a damaged 0002 under an empty 0003: exactly its FILE_MODIFIED, the open 0001 not read", async () => {
+    const root = await twoOpen();
+    testWrite(root, { [manifest("0002-status")]: BAD });
+    folders(root, "0003-status");
+    const was = snapshot(root);
+    const r = await ownCalls(root, ["runs"], ...START);
+    expect(r.code).toBe(2);
+    expect(r.body.errors.map((e) => [e.code, e.file])).toEqual([
+      ["FILE_MODIFIED", manifest("0002-status")],
+    ]);
+    expect(r.opened).toEqual([manifest("0002-status")]);
+    expect(snapshot(root)).toEqual(was);
+  });
+
+  it("decision 12's residual: a closed 0002 under an empty 0003 ends the search, the older open 0001 not read", async () => {
+    const root = await twoOpen();
+    await runJson(root, "run", "finish", "0002-status");
+    folders(root, "0003-status");
+    const r = await ownCalls(root, ["runs"], ...START);
+    expect(r.code).toBe(0);
+    expect(r.body.data.run).toBe("0004-status");
+    expect(r.opened.filter((p) => p.endsWith("/manifest.yaml"))).toEqual([
+      manifest("0002-status"),
+    ]);
+  });
+
+  it("S25-1: after the abandon of the run under an empty folder, run start goes on", async () => {
+    const root = await openBook();
+    folders(root, "0002-status");
+    expect((await runJson(root, "run", "abandon", ID)).code).toBe(0);
+    expect((await start(root)).body.data.run).toBe("0003-status");
   });
 
   it("a latest run folder with no manifest names no run: run start goes on", async () => {
