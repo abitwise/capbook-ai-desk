@@ -5,4 +5,3 @@
 | --- | --- | --- | --- | --- |
 | cap146-tl | claude-code | claude-code |  | 2026-12-14T09:01:35.311Z |
 | cap025-qe | claude-code | claude-code |  | 2026-12-17T02:22:40.234Z |
-| cap025-fix | claude-code | claude-code |  | 2026-12-17T02:49:58.034Z |
