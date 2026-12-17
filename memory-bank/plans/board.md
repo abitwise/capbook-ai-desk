@@ -146,6 +146,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-162] Fixture-cache hardening before its first consumers, due before or with CAP-155 (CAP-153 follow-up)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-163] The hosted-log survey never hides an unplaced line or shortens a title (CAP-159 follow-up)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-164] NFR-15 for render: full-size heap test of the heaviest known combined book (CAP-030 follow-up, test only)  (owner: BA/PM, since: 2026-12-16)
+- [CAP-166] Pack engine guards before the first builder  (owner: BA/PM, since: 2026-12-17)
+- [CAP-167] An approval or a reason made only of blank or invisible characters is refused (CAP-165 Security follow-up)  (owner: BA/PM, since: 2026-12-17)
 
 ## Ready (WIP 6/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
