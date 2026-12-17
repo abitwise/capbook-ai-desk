@@ -14,7 +14,7 @@ import {
   readManifest,
   type ManifestLimits,
 } from "../../src/core/run/manifest.js";
-import { ledger, makeBook, NOW, tempDir } from "../helpers/book.js";
+import { ledger, makeBook, NOW, snapshot, tempDir } from "../helpers/book.js";
 import {
   add,
   ctx,
@@ -366,7 +366,7 @@ describe("criteria 12 and 13: the full tier of a closing write", () => {
   it("criterion 12: run abandon one byte over the limit: exit 2, exactly VERSION_TOO_LARGE, the run open", async () => {
     const root = await openBook();
     const maxBytes = abandonedSize(root) - 1;
-    const was = { text: textOf(root), ledger: ledger(root) };
+    const was = { book: snapshot(root), ledger: ledger(root) };
     const r = await limited(root, "abandon", {
       maxBytes,
       parseWorkBudget: 1e6,
@@ -374,7 +374,7 @@ describe("criteria 12 and 13: the full tier of a closing write", () => {
     expect(r.code).toBe(2);
     expect(r.body.errors).toEqual([tooLarge(maxBytes)]);
     expect(r.body.data).toEqual({});
-    expect({ text: textOf(root), ledger: ledger(root) }).toEqual(was);
+    expect({ book: snapshot(root), ledger: ledger(root) }).toEqual(was);
     expect(manifestOf(root, ID).status).toBe("open");
   });
 
@@ -383,11 +383,11 @@ describe("criteria 12 and 13: the full tier of a closing write", () => {
     // F is exactly what the abandoned manifest needs; the stored one is under it.
     const limits = { maxBytes: abandonedSize(root), parseWorkBudget: 1e6 };
     expect(Buffer.byteLength(textOf(root))).toBeLessThan(limits.maxBytes);
-    const was = { text: textOf(root), ledger: ledger(root) };
+    const was = { book: snapshot(root), ledger: ledger(root) };
     const fin = await limited(root, "finish", limits);
     expect(fin.code).toBe(2);
     expect(fin.body.errors).toEqual([tooLarge(limits.maxBytes)]);
-    expect({ text: textOf(root), ledger: ledger(root) }).toEqual(was);
+    expect({ book: snapshot(root), ledger: ledger(root) }).toEqual(was);
     expect(manifestOf(root, ID).status).toBe("open");
     const ab = await limited(root, "abandon", limits);
     expect(ab.code).toBe(0);
