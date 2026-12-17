@@ -75,7 +75,9 @@ describe("ADR-0030 decision 4: one number sequence over every kind", () => {
     const root = makeBook();
     const got = [];
     for (const w of ["status", "update", "setup"]) {
-      got.push((await startAs(root, w)).body.data.run);
+      const id = (await startAs(root, w)).body.data.run;
+      got.push(id);
+      await runJson(root, "run", "finish", String(id));
     }
     expect(got).toEqual(["0001-status", "0002-update", "0003-setup"]);
   });
@@ -83,6 +85,7 @@ describe("ADR-0030 decision 4: one number sequence over every kind", () => {
   it("past 9999: the next run is 10000-<w>, listed by number, and it finishes", async () => {
     const root = makeBook();
     await start(root);
+    await runJson(root, "run", "finish", "0001-status");
     mkdirSync(path.join(root, "runs/9999-status")); // an empty folder, no manifest
     const r = await start(root);
     expect(r.code).toBe(0);
@@ -338,6 +341,7 @@ describe("ADR-0021 decision 6, path half: verified_artifact", () => {
       kind: "status-pack",
       role: "a",
       supersedes: null,
+      hash: `sha256:${"a".repeat(64)}`,
     });
     expect(await status(root)).toBe(true);
     const t = await run(["run", "status", "0001-status", "--book", root], io);

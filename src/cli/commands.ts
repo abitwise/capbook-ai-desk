@@ -26,6 +26,7 @@ import { setInstruments } from "../core/instruments/set.js";
 import { isIsoDate } from "../core/model/date.js";
 import { setPrice } from "../core/prices/set.js";
 import {
+  abandonRun,
   finishRun,
   runStatus,
   startRun,
@@ -948,10 +949,14 @@ export const runStartCommand: CommandSpec = {
     `run: ${String(result.data.run)}\ndispatch mode: ${String(result.data.dispatch_mode)}\n`,
 };
 
-/** `capdesk run finish <id>` (CAP-024): marks the run finished. */
+/** The text of `run finish` and `run abandon`. */
+const closedText = (result: CliResult) =>
+  `run: ${String(result.data.run)}\nstatus: ${String(result.data.status)}\n`;
+
+/** `capdesk run finish <id>` (CAP-024, CAP-025): finished, or failed by its verdicts. */
 export const runFinishCommand: CommandSpec = {
   name: "run finish",
-  summary: "Mark a run finished",
+  summary: "Close a run as finished, or as failed by its verdicts",
   takesAsOf: false,
   opensBook: true,
   mutates: true,
@@ -964,8 +969,48 @@ export const runFinishCommand: CommandSpec = {
       writeCtx(args, "run finish"),
       args.positionals[0] ?? "",
     ),
-  text: (result) =>
-    `run: ${String(result.data.run)}\nstatus: ${String(result.data.status)}\n`,
+  text: closedText,
+};
+
+const REASON_MAX_BYTES = 4096;
+
+/** `capdesk run abandon <id> [--reason <r>]` (CAP-025, ADR-0030 decisions 13 and 14). */
+export const runAbandonCommand: CommandSpec = {
+  name: "run abandon",
+  summary: "Close an open run as abandoned",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: true,
+  options: { reason: { type: "string" } },
+  positionals: { min: 1, max: 1 },
+  checkFlags: ({ reason }) => {
+    if (!given(reason)) return [];
+    const message = !reason.isWellFormed()
+      ? "the reason holds an unpaired surrogate"
+      : Buffer.byteLength(reason) > REASON_MAX_BYTES
+        ? `the reason is longer than ${REASON_MAX_BYTES} bytes`
+        : undefined;
+    if (message === undefined) return [];
+    return [
+      {
+        code: "FLAG_VALUE_INVALID",
+        message,
+        field: "reason",
+        hint: `give a reason of 1 to ${REASON_MAX_BYTES} bytes of text, or leave out --reason`,
+      },
+    ];
+  },
+  run: (args) => {
+    const { reason } = args.flags;
+    return abandonRun(
+      args.book,
+      args.asOf,
+      writeCtx(args, "run abandon"),
+      args.positionals[0] ?? "",
+      given(reason) ? reason : null,
+    );
+  },
+  text: closedText,
 };
 
 /** `capdesk run status [<id>]` (CAP-024): one run's state, or the run ids. A read. */
@@ -1075,6 +1120,7 @@ export const DEFAULT_COMMANDS: Registry = [
   ...renderCommands,
   runStartCommand,
   runFinishCommand,
+  runAbandonCommand,
   runStatusCommand,
   contextCommand(BUILDERS),
   showCommand(BUILDERS),

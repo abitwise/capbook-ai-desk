@@ -197,6 +197,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["render unknowns", true, false],
       ["run start", true, true],
       ["run finish", true, true],
+      ["run abandon", true, true],
       ["run status", true, false],
       ["context", true, [false, false]],
       ["show", true, false],
@@ -251,6 +252,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       "positions import",
       "run start",
       "run finish",
+      "run abandon",
       "context",
       "test write",
     ]);

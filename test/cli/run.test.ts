@@ -129,13 +129,17 @@ describe("criteria 2 and 3: run finish and run status", () => {
       status: "finished",
       started_at: NOW,
       finished_at: NOW,
+      outcome_reasons: [],
+      reason: null,
       verified_artifact: false,
     });
     const t = await run(["run", "status", "0001-status", "--book", root], io);
     expect(t.stdout).toBe(
       "run: 0001-status\nstatus: finished\nverified artifact: no\n",
     );
-    const f = await run(["run", "finish", "0001-status", "--book", root], io);
+    const two = makeBook();
+    await start(two);
+    const f = await run(["run", "finish", "0001-status", "--book", two], io);
     expect(f.stdout).toBe("run: 0001-status\nstatus: finished\n");
   });
 
@@ -148,6 +152,7 @@ describe("criteria 2 and 3: run finish and run status", () => {
       "no runs\n",
     );
     await start(root);
+    await runJson(root, "run", "finish", "0001-status");
     await runJson(
       root,
       "run",
@@ -418,6 +423,7 @@ describe("criterion 16: the run number", () => {
   it("a missing runs/ gives 0001; 0001-status plus an empty dir 0007-x gives 0008", async () => {
     const root = makeBook();
     expect((await start(root)).body.data.run).toBe("0001-status");
+    await runJson(root, "run", "finish", "0001-status");
     mkdirSync(path.join(root, "runs/0007-x"));
     const { code, body } = await start(root);
     expect(code).toBe(0);
