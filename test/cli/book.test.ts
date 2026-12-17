@@ -122,6 +122,7 @@ const FLAG_VALUE: Record<string, string> = {
 /** Flags a command requires on some forms only (CAP-017: --expect-head on the positions import apply). */
 const FORM_FLAGS: Record<string, string[]> = {
   "positions import": ["--expect-head", "none"],
+  context: ["--run", "0001-status"],
 };
 
 /** argv for a spec: its words, `--<flag> <valid value>` per required flag, its form flags, `x` per required positional. */
@@ -197,6 +198,8 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["run start", true, true],
       ["run finish", true, true],
       ["run status", true, false],
+      ["context", true, [false, false]],
+      ["show", true, false],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
@@ -248,6 +251,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       "positions import",
       "run start",
       "run finish",
+      "context",
       "test write",
     ]);
     for (const spec of mutates) {
@@ -265,7 +269,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       }).toEqual({ name: spec.name, code: 2, codes: ["PROFILE_DENIED"] });
       expect(snapshot(root)).toEqual(before);
     }
-  }, 10_000);
+  }, 15_000);
 
   it("keeps usage checks before NOT_A_BOOK", async () => {
     const { body } = await runJson(["test", "write", "x", "--book", tempDir()]);

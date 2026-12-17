@@ -55,9 +55,15 @@ interface Body {
   warnings: Problem[];
 }
 
-async function read(root: string, name = "test read") {
+async function read(root: string, name = "test read", positionals = 0) {
   const r = await run(
-    [...name.split(" "), "--book", root, "--json"],
+    [
+      ...name.split(" "),
+      ...Array<string>(positionals).fill("x"),
+      "--book",
+      root,
+      "--json",
+    ],
     io,
     REGISTRY,
   );
@@ -193,7 +199,7 @@ describe("the registry: every read command warns", () => {
     for (const spec of READS) {
       const root = makeBook();
       editStrategy(root, "# edited\n");
-      const got = await read(root, spec.name);
+      const got = await read(root, spec.name, spec.positionals.min);
       expect({ name: spec.name, first: got.body.warnings[0] }).toEqual({
         name: spec.name,
         first: OWNER_EDIT_WARNING,
@@ -204,14 +210,14 @@ describe("the registry: every read command warns", () => {
     const doc = await read(root, "doctor");
     expect(doc.body.warnings).toEqual([]);
     expect(doc.body.errors.map((e) => e.code)).toEqual(["OWNER_EDIT"]);
-  }, 25_000);
+  }, 30_000);
 
   it("a clean book gives no scan warning", async () => {
     for (const spec of READS) {
-      const got = await read(makeBook(), spec.name);
+      const got = await read(makeBook(), spec.name, spec.positionals.min);
       expect(
         got.body.warnings.filter((w) => w.code === "OUT_OF_BAND_PENDING"),
       ).toEqual([]);
     }
-  }, 20_000);
+  }, 25_000);
 });

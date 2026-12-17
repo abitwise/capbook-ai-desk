@@ -3,11 +3,19 @@
 // to 9). Each writer goes through applyChanges, so a refusal is the sole error and
 // writes nothing (NFR-10); its last step is the manifest write check (decision 7).
 import { bookKitVersion } from "../book/install.js";
+import { readBookFile } from "../book/read.js";
 import { readHeads } from "../book/versions.js";
-import { applyChanges, type WriteContext } from "../book/writer.js";
+import {
+  applyChanges,
+  applyChangesOrUnchanged,
+  NO_CHANGE,
+  type WriteContext,
+} from "../book/writer.js";
 import type { Dispatch } from "../book/config.js";
 import type { ErrorCode, WarningCode } from "../codes.js";
 import { readSelectionId } from "../compute/inputs.js";
+import type { Built } from "../context/builders.js";
+import type { Pack } from "../context/pack.js";
 import {
   fail,
   succeed,
@@ -23,8 +31,10 @@ import {
   MANIFEST_FULL,
   MANIFEST_RESERVE,
   nextRunNumber,
+  packFile,
   readerAccepts,
   readManifest,
+  readOpenRun,
   runIds,
   type ArtifactEntry,
   type Manifest,
@@ -86,6 +96,7 @@ export interface RunOptions {
 }
 
 type Ctx = Omit<WriteContext, "approval" | "run">;
+export type { Ctx as RunContext };
 
 const toBytes = (text: string) => new TextEncoder().encode(text);
 
@@ -302,6 +313,60 @@ export function addToRun<F extends keyof Additions>(
     opts.limits ?? MANIFEST_RESERVE,
     (m) => ({ ...m, [field]: [...m[field], entry] }),
   ).result;
+}
+
+/**
+ * `context --run` (CAP-026; ADR-0032 decision 4): stores the pack `build` gives as
+ * `runs/<id>/packs/<role>-<id16>.md` and appends its `roles[]` entry, one ledger
+ * entry, the reserve tier. Group 2 is the open-run check, group 5 the build. The
+ * pack the role's latest entry already names is a no-op with NO_CHANGE. A pack
+ * stored earlier in the run is named again and its file left as it is; a file
+ * with other bytes at the path goes to the writer, which refuses it.
+ */
+export function storePack(
+  root: string,
+  asOf: string,
+  ctx: Ctx,
+  id: string,
+  build: () => Built<Pack>,
+  opts: RunOptions = {},
+): CliResult {
+  let refusal: Record<string, unknown> = {};
+  let stored: Record<string, unknown> = {};
+  const result = applyChangesOrUnchanged(root, { ...ctx, run: id }, () => {
+    const read = readOpenRun(root, id, "run");
+    if (!read.ok) {
+      refusal = read.data ?? {};
+      return { errors: read.errors };
+    }
+    const built = build();
+    if (!built.ok) {
+      refusal = built.data ?? {};
+      return { errors: built.errors };
+    }
+    const m = read.manifest;
+    const { role, text, id: pack, bytes: pack_bytes, omitted } = built.value;
+    const path = packFile(id, role, pack);
+    stored = { pack: text, id: pack, bytes: pack_bytes, omitted, path };
+    if (m.roles.findLast((r) => r.role === role)?.pack === pack) {
+      return { unchanged: NO_CHANGE };
+    }
+    const changes = checkedWrite(
+      { ...m, roles: [...m.roles, { role, pack, pack_bytes, omitted }] },
+      opts.limits ?? MANIFEST_RESERVE,
+    );
+    if (!(changes instanceof Map)) return changes;
+    const bytes = toBytes(text);
+    const there = readBookFile(root, path, bytes.length);
+    if (!there.ok || there.sha256 !== pack) changes.set(path, bytes);
+    return changes;
+  });
+  return result.ok
+    ? succeed(ctx.command, asOf, stored, result.warnings)
+    : {
+        ...fail(ctx.command, asOf, result.errors, refusal),
+        warnings: result.warnings,
+      };
 }
 
 /** ADR-0021 decision 6, path half: an artifact whose latest naming verdict is PASS. */

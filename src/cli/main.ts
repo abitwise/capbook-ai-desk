@@ -27,6 +27,7 @@ import {
   helpCommand,
   versionCommand,
   type CommandSpec,
+  type FlagValues,
   type Profile,
   type Registry,
 } from "./commands.js";
@@ -173,7 +174,7 @@ function bookGate(
   spec: CommandSpec,
   book: string,
   profile: Profile,
-  flags: Record<string, string | boolean | undefined>,
+  flags: FlagValues,
 ): { errors?: Errors; warnings: Problem<WarningCode>[] } {
   // doctor: the existence form only; it reports every other fault itself (ADR-0026 gf-arch26).
   if (spec.diagnoses) return { errors: notABookEntry(book), warnings: [] };
@@ -294,7 +295,7 @@ async function evaluate(
       result: fail(name, asOf, [parseFailure(err, argv, options)]),
     };
   }
-  const values = parsed.values as Record<string, string | boolean | undefined>;
+  const values = parsed.values as FlagValues;
   const usage: Problem<ErrorCode>[] = [];
   const empty = new Set<string>();
   for (const token of parsed.tokens) {

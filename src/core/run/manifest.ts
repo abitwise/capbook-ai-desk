@@ -33,6 +33,13 @@ const NUMBERED = /^([0-9]{4,})-/;
 /** The book-relative path of a run's manifest; `id` has passed RUN_ID. */
 export const manifestFile = (id: string) => `runs/${id}/manifest.yaml`;
 
+/**
+ * The book-relative path of a stored pack (ADR-0032 decision 4b): `id` has passed
+ * RUN_ID, `role` is a registered builder's and `pack` is the pack's `sha256:` id.
+ */
+export const packFile = (id: string, role: string, pack: string) =>
+  `runs/${id}/packs/${role}-${pack.slice(7, 23)}.md`;
+
 const name = z.string().min(1);
 const role = z.strictObject({
   role: name,

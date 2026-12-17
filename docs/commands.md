@@ -391,6 +391,45 @@ An `<id>` is `^[0-9]{4,}-(setup|update|status)$`, checked before any file is tou
 
 - `VERSION_TOO_LARGE` from the run manifest check: a run manifest holds one run's records; finish or abandon this run and start a new one
 
+### `context <role> --workflow <w> [--subject <id>]... [--run <id>]`
+
+Builds the context pack of one role for one workflow (FR-05, NFR-07; ADR-0008, ADR-0032): front matter, sections, then `## Omitted`. The same book, as-of and arguments give the same bytes. No pack is registered yet, so every role is `PACK_UNDEFINED`. It takes `--as-of` (default: today, local) and one argument, the role. Usage checks: `--workflow` is required (`FLAG_MISSING`, `field: workflow`); each `--subject` must be well-formed Unicode text (`FLAG_VALUE_INVALID`, `field: subject`, `--subject must be well-formed Unicode text`). `--subject` may be repeated; the front matter's `subject` is the sorted list with repeats removed, `[]` with none.
+
+Without `--run` it is a read: no lock, nothing is written, `--profile readonly` is allowed, and text mode prints the pack. With `--run` it is a write, not gated: the pack is stored at `runs/<id>/packs/<role>-<id16>.md`, where `<id16>` is the first 16 hex digits of the pack id, and text mode prints that path alone.
+
+With `--run`, the run is checked first: an id not in the run id form, or with no manifest, is `RUN_NOT_FOUND` (`field: run`, `data.run`); a manifest fault is the `FILE_MODIFIED` of `run status`; a run that is not open is `RUN_NOT_OPEN` (`field: run`, `data.run`). Then both forms check, in this order; the first fault is the only one reported and nothing is written:
+
+1. No builder for the role and workflow: `PACK_UNDEFINED`, `data` `{role, workflow, workflows}`, where `workflows` lists what the role serves (`[]` for an unknown role).
+2. `.capdesk/state.yaml` (`FILE_MISSING` or `FILE_MODIFIED`).
+3. A head that a required section needs and the book lacks: `POLICY_HEAD_NONE`, then `POSITIONS_HEAD_NONE`; both are listed when both are missing. A section that is not required shows `Not available: no policy version yet.` or `Not available: no position version yet.` instead.
+4. The front matter, a fixed 1024 bytes for `## Omitted` and the required sections over the role's budget: `PACK_REQUIRED_OVER_BUDGET`, `data` `{budget_bytes, required_bytes}`. A required section is never dropped or cut.
+
+The other sections are then added in order while they fit whole. Each one left out is a line under `## Omitted`, with its size and the call that prints it; with none left out the line is `Nothing was omitted.`:
+
+```
+- <section-id> (<bytes> bytes): `capdesk show '<record>' --as-of <as_of>`
+```
+
+A pack that breaks the engine's own rules (a repeated section id, a list over 1024 bytes) is `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`.
+
+A stored pack adds one entry `{role, pack, pack_bytes, omitted}` at the end of the manifest's `roles` and one ledger entry whose `run` is the id. The manifest has the write check of `run start` at the reserve tier. Every stored pack is kept and never rewritten: another pack for the role is a second file and a second entry, and other bytes at a stored pack's path are `FILE_IMMUTABLE`. A pack stored earlier in the run, but not the role's latest, adds an entry and no file. The role's latest pack again writes nothing: exit 0 with the warning `NO_CHANGE`.
+
+`data` on exit 0: `{pack, id, bytes, omitted, path}`: the pack text, `sha256:<64hex>` of its bytes, their count, the ids of the sections left out in order, and the stored path (`null` without `--run`).
+
+### `show <record>`
+
+Prints one section a pack left out, by the record on its `## Omitted` line (ADR-0032 decision 1). A read: no lock, nothing is written, `--profile readonly` is allowed. It takes `--as-of` (default: today, local; pass the one the line gives) and one argument. A record is `<kind>:<arg>@<hash16>`, where `<hash16>` is the first 16 hex digits of the SHA-256 of the section's bytes. The section is built again and printed only when its hash matches, so it is always the text the pack left out.
+
+After the book checks, in this order; the first is the only error, exit 2:
+
+1. `REF_MALFORMED`, `the record is not in the form <kind>:<arg>@<16 hex digits>`.
+2. `REF_KIND_UNKNOWN`, `no pack section has this record kind`. No kind is registered yet, so every well-formed record gives it.
+3. `REF_MALFORMED`, `the record's argument is not in the form its kind takes`.
+4. A fault in a file the section is built from, with the code `context` gives for it.
+5. `REF_NOT_FOUND`, `the book gives no section for this record`: the book has none, or it now builds other bytes.
+
+Each `REF_*` error has `field: record`, `data.record` (the argument as given) and the hint `build the pack again with capdesk context and use a record from its Omitted list`. `data` on exit 0: `{record, id, bytes, section}`; text mode prints `section` alone.
+
 ## Recovery
 
 - **After a crash** (a capdesk process killed during a write): run `capdesk doctor`. A crash between the file renames and the ledger append leaves files that `doctor` reports. Revert them with git (or delete a new untracked file), then run the command again. Every M0 command is safe to repeat. Do not adopt what a crash left behind.
@@ -450,9 +489,10 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `NOTHING_TO_ADOPT`          | error   | 2    | `ledger adopt`                                                                                                                         | ADR-0026                                             |
 | `NOT_ADOPTABLE`             | error   | 2    | `ledger adopt`                                                                                                                         | ADR-0011 (gf-arch52)                                 |
 | `NOT_A_BOOK`                | error   | 2    | every command except `init`, `--version`, `--help`                                                                                     | ADR-0026                                             |
-| `NO_CHANGE`                 | warning | none | `policy set`, `instruments set`, `positions import`, `prices set`                                                                      | ADR-0026 (gf-arch22), ADR-0014                       |
+| `NO_CHANGE`                 | warning | none | `policy set`, `instruments set`, `positions import`, `prices set`, `context --run`                                                     | ADR-0026 (gf-arch22), ADR-0014                       |
 | `OUT_OF_BAND_PENDING`       | warning | none | every writing command except `init` and `ledger adopt`; every command that reads the book                                              | ADR-0011 (gf-arch52)                                 |
 | `OWNER_EDIT`                | error   | 2    | `doctor`                                                                                                                               | ADR-0004 (gf-arch24 item 7)                          |
+| `PACK_REQUIRED_OVER_BUDGET` | error   | 2    | `context`                                                                                                                              | ADR-0008, ADR-0032 (decision 3)                      |
 | `PACK_UNDEFINED`            | error   | 2    | `context`                                                                                                                              | ADR-0026                                             |
 | `PATH_REFUSED`              | error   | 2    | every writing command                                                                                                                  | NFR-14, ADR-0004 (name proposed, CAP-007)            |
 | `POLICY_HEAD_NONE`          | error   | 2    | `compute`, `render`, `context`; `policy show`, `policy validate` without `<file>`                                                      | ADR-0026                                             |
@@ -462,15 +502,15 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `PROFILE_INVALID`           | error   | 2    | every command                                                                                                                          | ADR-0007 (gf-arch8)                                  |
 | `PROPOSAL_NOT_IN_RUN`       | error   | 2    | `context`                                                                                                                              | ADR-0026, ADR-0025                                   |
 | `REF_AMBIGUOUS`             | error   | 2    | `positions diff`; `render changes --since` later                                                                                       | ADR-0026 (gf-arch22 item 3)                          |
-| `REF_KIND_UNKNOWN`          | error   | 2    | `verify`                                                                                                                               | ADR-0022                                             |
-| `REF_MALFORMED`             | error   | 2    | `verify`, `positions diff`                                                                                                             | ADR-0022                                             |
-| `REF_NOT_FOUND`             | error   | 2    | `verify`, `positions diff`                                                                                                             | ADR-0022                                             |
+| `REF_KIND_UNKNOWN`          | error   | 2    | `verify`, `show`                                                                                                                       | ADR-0022                                             |
+| `REF_MALFORMED`             | error   | 2    | `verify`, `positions diff`, `show`                                                                                                     | ADR-0022                                             |
+| `REF_NOT_FOUND`             | error   | 2    | `verify`, `positions diff`, `show`                                                                                                     | ADR-0022                                             |
 | `ROW_ACCOUNT_MISMATCH`      | error   | 2    | `positions import`                                                                                                                     | ADR-0026                                             |
 | `ROW_DUPLICATE`             | error   | 2    | `positions import`                                                                                                                     | ADR-0026                                             |
 | `ROW_UNMAPPED`              | error   | 2    | `positions import`                                                                                                                     | ADR-0007, ADR-0014                                   |
 | `RUN_FLAG_REQUIRED`         | error   | 2    | gated writes without `--run` while a run is open                                                                                       | ADR-0021                                             |
-| `RUN_NOT_FOUND`             | error   | 2    | `run finish`, `run status`                                                                                                             | ADR-0030 (decision 5)                                |
-| `RUN_NOT_OPEN`              | error   | 2    | the shared open-run check (no command calls it yet; CAP-025, CAP-026, CAP-033, CAP-050)                                                | ADR-0013, ADR-0030 (decision 13)                     |
+| `RUN_NOT_FOUND`             | error   | 2    | `run finish`, `run status`, `context --run`                                                                                            | ADR-0030 (decision 5)                                |
+| `RUN_NOT_OPEN`              | error   | 2    | `context --run`; the shared open-run check (CAP-025, CAP-033, CAP-050 later)                                                           | ADR-0013, ADR-0030 (decision 13)                     |
 | `SLEEVES_UNCHECKED`         | warning | none | `instruments set` when the book has no policy head                                                                                     | ADR-0009                                             |
 | `SLEEVE_IN_USE`             | error   | 2    | `policy validate`, `policy set`                                                                                                        | ADR-0009, ADR-0026 (gf-arch25)                       |
 | `SLEEVE_UNKNOWN`            | error   | 2    | `instruments set` when the book has a policy head                                                                                      | ADR-0009, ADR-0026 (gf-arch25)                       |
@@ -480,7 +520,7 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `VALUE_MISSING`             | error   | 2    | `policy validate`, `policy set`, `instruments set`, `positions import`, `ledger adopt`                                                 | ADR-0018, ADR-0026 (gf-arch25)                       |
 | `VERDICT_REQUIRED`          | error   | 2    | gated writes with `--run`                                                                                                              | ADR-0021                                             |
 | `VERDICT_SUBJECT_INVALID`   | error   | 2    | `artifact submit` (compliance verdict)                                                                                                 | ADR-0021                                             |
-| `VERSION_TOO_LARGE`         | error   | 2    | every command that writes a stored version (`positions import`, `positions add`, `policy set`; apply and dry run); `instruments set`, for the `instruments.yaml` and `unknowns.yaml` it builds (apply and dry run); `prices set`, for the `prices/<date>.yaml` it builds; `run start` and `run finish`, for the run manifest they build | ADR-0026 (gf-arch39), ADR-0006, ADR-0026 (gf-arch76), ADR-0030 (cap-024-arch3) |
+| `VERSION_TOO_LARGE`         | error   | 2    | every command that writes a stored version (`positions import`, `positions add`, `policy set`; apply and dry run); `instruments set`, for the `instruments.yaml` and `unknowns.yaml` it builds (apply and dry run); `prices set`, for the `prices/<date>.yaml` it builds; `run start`, `run finish` and `context --run`, for the run manifest they build | ADR-0026 (gf-arch39), ADR-0006, ADR-0026 (gf-arch76), ADR-0030 (cap-024-arch3) |
 | `WEIGHTS_UNAVAILABLE`       | warning | none | `compute`; `render` (`weights`, `drift`, `cash-buckets`, `caps`, `concentration`)                                                      | ADR-0017 (decision 9)                                |
 | `YAML_MALFORMED`            | error   | 2    | `policy validate`, `policy set`, `instruments set`, `ledger adopt`                                                                     | ADR-0018, ADR-0001 (gf-arch42), ADR-0026 (gf-arch25) |
 

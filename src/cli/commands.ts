@@ -10,6 +10,9 @@ import { escapeValue, quoteValue } from "../core/model/escape.js";
 import type { ApprovalInput } from "../core/book/approval.js";
 import { CHECK_ERRORS_MAX } from "../core/book/config.js";
 import { doctor } from "../core/book/doctor.js";
+import { context } from "../core/packs/command.js";
+import { BUILDERS, type BookBuilder } from "../core/packs/registry.js";
+import { show } from "../core/packs/show.js";
 import { initBook } from "../core/book/init.js";
 import { COMPUTE_COMMAND, compute } from "../core/compute/command.js";
 import type { ComputeData } from "../core/compute/figures.js";
@@ -27,6 +30,7 @@ import {
   runStatus,
   startRun,
   type DispatchMode,
+  type RunOptions,
 } from "../core/run/commands.js";
 import { WORKFLOWS, type Workflow } from "../core/run/manifest.js";
 import {
@@ -36,6 +40,12 @@ import {
 } from "../core/policy/commands.js";
 
 export type { Profile };
+
+/** Parsed flag values by name; a repeatable flag (`multiple`) holds its values in argv order. */
+export type FlagValues = Record<
+  string,
+  string | boolean | string[] | undefined
+>;
 
 export interface CommandArgs {
   /** Absolute book root: --book resolved against the working directory. */
@@ -50,7 +60,7 @@ export interface CommandArgs {
   /** The positionals after the command name. */
   positionals: string[];
   /** The command's own parsed flags (globals removed). */
-  flags: Record<string, string | boolean | undefined>;
+  flags: FlagValues;
   /** Host name and process id, for the book lock (ADR-0004 step 2). */
   host: string;
   pid: number;
@@ -78,9 +88,7 @@ export interface CommandSpec {
    * predicate on the command's own parsed flags when only some forms write
    * (`policy set` without `--dry-run`).
    */
-  mutates:
-    | boolean
-    | ((flags: Record<string, string | boolean | undefined>) => boolean);
+  mutates: boolean | ((flags: FlagValues) => boolean);
   /** The command's own flags; the globals are added by the CLI. */
   options: ParseArgsOptionsConfig;
   /**
@@ -96,9 +104,7 @@ export interface CommandSpec {
    * required flags (CAP-021, ADR-0026 gf-arch81 step 1). Checks only flags that
    * are present and non-empty; messages hold no argv text (ADR-0007 gf-arch22).
    */
-  checkFlags?(
-    flags: Record<string, string | boolean | undefined>,
-  ): Problem<ErrorCode>[];
+  checkFlags?(flags: FlagValues): Problem<ErrorCode>[];
   /**
    * The command diagnoses the book (doctor, ADR-0026 gf-arch26): the book gate
    * runs only the existence form of the book check, so no profile, scan or config
@@ -112,7 +118,7 @@ export interface CommandSpec {
    * step 1. Contract (Security/NFR R-a): when this returns true, the handler
    * passes WriteContext.approval to the writer, or the approval is dropped.
    */
-  gated?(flags: Record<string, string | boolean | undefined>): boolean;
+  gated?(flags: FlagValues): boolean;
   run(args: CommandArgs): CliResult | Promise<CliResult>;
   text(result: CliResult): string;
   /**
@@ -387,8 +393,7 @@ export const policyShowCommand: CommandSpec = {
     `${headLines(result.data, result.data.head)}\n${String(result.data.policy)}`,
 };
 
-const applies = (flags: Record<string, string | boolean | undefined>) =>
-  flags["dry-run"] !== true;
+const applies = (flags: FlagValues) => flags["dry-run"] !== true;
 
 /**
  * `capdesk policy set <file> [--dry-run [--instruments <draft>]]`; gated when
@@ -504,7 +509,7 @@ export const instrumentsSetCommand: CommandSpec = {
 const CURRENCY = /^[A-Z]{3}$/;
 
 /** A non-empty string flag value; an empty one is FLAG_VALUE_INVALID already. */
-const given = (v: string | boolean | undefined): v is string =>
+const given = (v: FlagValues[string]): v is string =>
   typeof v === "string" && v !== "";
 
 /**
@@ -985,6 +990,75 @@ export const runStatusCommand: CommandSpec = {
   },
 };
 
+/** The values of a repeatable flag; none when it is absent. */
+const listOf = (v: FlagValues[string]): string[] => (Array.isArray(v) ? v : []);
+
+/**
+ * `capdesk context <role> --workflow <w> [--subject <id>]... [--run <id>]`
+ * (CAP-026, ADR-0008, ADR-0032): a read that prints the pack; with `--run` a
+ * write that stores it and prints its path. Tests inject builders and limits.
+ */
+export const contextCommand = (
+  builders: readonly BookBuilder[],
+  opts: RunOptions = {},
+): CommandSpec => ({
+  name: "context",
+  summary: "Build a role's context pack, and store it in a run with --run",
+  takesAsOf: true,
+  opensBook: true,
+  mutates: (flags) => flags.run !== undefined,
+  options: {
+    workflow: { type: "string" },
+    subject: { type: "string", multiple: true },
+    run: { type: "string" },
+  },
+  positionals: { min: 1, max: 1 },
+  requiredFlags: ["workflow"],
+  checkFlags: ({ subject }) =>
+    listOf(subject).every((s) => s.isWellFormed())
+      ? []
+      : [
+          {
+            code: "FLAG_VALUE_INVALID",
+            message: "--subject must be well-formed Unicode text",
+            field: "subject",
+          },
+        ],
+  run: (args) => {
+    const { workflow, subject, run } = args.flags;
+    return context(
+      args.book,
+      writeCtx(args, "context"),
+      {
+        asOf: args.asOf,
+        role: args.positionals[0] ?? "",
+        workflow: String(workflow),
+        subject: listOf(subject),
+        coreVersion: readVersion(),
+      },
+      given(run) ? run : undefined,
+      builders,
+      opts,
+    );
+  },
+  text: ({ data }) =>
+    typeof data.path === "string" ? `${data.path}\n` : String(data.pack),
+});
+
+/** `capdesk show <record>` (CAP-026, ADR-0032 decision 1): one omitted section. A read. */
+export const showCommand = (builders: readonly BookBuilder[]): CommandSpec => ({
+  name: "show",
+  summary: "Print a section a context pack left out",
+  takesAsOf: true,
+  opensBook: true,
+  mutates: false,
+  options: {},
+  positionals: { min: 1, max: 1 },
+  run: (args) =>
+    show(args.book, args.asOf, args.positionals[0] ?? "", builders),
+  text: (result) => String(result.data.section),
+});
+
 /** Commands reached by positionals. Later tickets add theirs here. */
 export const DEFAULT_COMMANDS: Registry = [
   initCommand,
@@ -1002,6 +1076,8 @@ export const DEFAULT_COMMANDS: Registry = [
   runStartCommand,
   runFinishCommand,
   runStatusCommand,
+  contextCommand(BUILDERS),
+  showCommand(BUILDERS),
 ];
 
 function readVersion(): string {
