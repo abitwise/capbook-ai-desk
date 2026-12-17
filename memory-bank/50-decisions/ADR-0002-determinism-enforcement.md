@@ -141,6 +141,8 @@ Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034 decision 1
 
 Amended 2026-12-14 (Architect/Design, subtask cap030-arch2). The owner chose D-030-1 option A on 2026-12-14 (context `gf-orch`, note 20261214T093730Z-orchestrator-decision-36483c63, commit 639e97e5). Rule 4 gains the ADR-0034 decision 1b paragraph, marked "(ADR-0034, owner-approved 2026-12-14)", right after the sentence that ends "never depends on float printing.". That sentence is not struck, and no other text changes.
 
+Pointer (Architect/Design, subtask cap026-arch4, 2026-12-17; CAP-026 S26-2, note 20261217T015634Z-architect-design-decision-da1cf298). Measured with a CommonMark parser: `- ` directly followed by `mdInline("## Omitted")` is a heading inside the list item. So in rule 4, "The line rule", a list marker alone does not give the stated guarantee. CAP-030's blocks always put a label first. Packs are bound by ADR-0032 decision 6. The text below is not edited.
+
 ## Context
 
 Invariant 3 and NFR-01: the same book and policy version give byte-identical computed output and context packs; computation takes the "as of" date as an argument and never reads the clock. §15 relies on it for golden files and simulated-time runs. Hidden sources of variation in a Node program are: the clock, the environment, randomness, locale (`Intl`, `localeCompare`, `toLocaleString`), time zone, filesystem listing order, object key order taken from unsorted input, line endings, and floating-point functions whose results are not fixed by the spec.

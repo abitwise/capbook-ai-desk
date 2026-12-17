@@ -110,6 +110,8 @@ Pointer (Architect/Design, subtask cap026-arch2, 2026-12-13). ADR-0032 decision 
 
 Pointer (Architect/Design, subtask arch-030-031, 2026-12-14). The gf-arch15 input read covers `verify <artifact>`'s positional as written ("every file the caller names for a command to read as input"). ADR-0033 decision 6 places it first among `verify`'s own checks, after this ADR's read order (scan, then config), and decision 7 gives `verify`'s full order. A front matter `run` that names no run is `RUN_NOT_FOUND`, listed with the other step 1 reasons. A fault in the book's own reads ends `verify` as the sole error. The gf-arch14 `artifact submit` rules are unchanged: at submit, `verify` runs in `submit` mode. The text below is not edited.
 
+Pointer (Architect/Design, subtask cap026-arch4, 2026-12-17; CAP-026 review L1, note 20261217T015634Z-architect-design-decision-da1cf298). "Not omitted" in gf-arch8 means: a missing head is never a reason to leave a section out. A section that renders the fixed lines still follows the budget rule of ADR-0032 decision 3, so it is skipped and listed when its bytes do not fit. The text below is not edited.
+
 ## Context
 
 BA/PM decided several refusals (context `gf-tickets`) and the ADRs fixed others, but no code was named for them. ADR-0007 requires every error to carry a stable `UPPER_SNAKE` code. CAP-006 keeps the code registry and `docs/commands.md`, and its test fails when the two differ. NFR-10 requires every validation failure to exit 2 with the book unchanged.

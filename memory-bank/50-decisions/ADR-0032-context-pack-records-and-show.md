@@ -8,6 +8,8 @@ accepted (2026-12-13, Architect/Design, subtask cap026-arch2, context `cap-026`)
 
 Amended 2026-12-15, owner-signed (Architect/Design; drafted 2026-12-13 in subtask cap026-arch2, context `cap-026`, note 20261213T235848Z-architect-design-decision-2165c257; applied in subtask cap026-k, context `cap026-k`; signed by the owner 2026-12-15, verbatim "CAP-026 - option K for D-26-4b - Olger", note 20261215T075200Z-orchestrator-decision-3d59074b). **Decision 4b is accepted as option K.** Every stored pack is kept at `runs/<id>/packs/<role>-<id16>.md`, `context --run` returns `data.path`, and a second, different pack for the same role in one run adds a second file and a second `roles[]` entry and leaves the first file unchanged. The same pack stored again stays the 4a no-op. The owner's signature covers the change to accepted path text in ADR-0006 (layout), ADR-0007 (`context` output line), ADR-0008 ("Storage") and decision 4b here. ADR-0024's Context line and FEAT-005 are brought in line too. Every edited line, here and in those files, is marked "(cap026-k, owner-signed 2026-12-15)". No new error code. The `roles[]` entry schema of ADR-0030 decision 6 is unchanged.
 
+Amended 2026-12-17 (Architect/Design, subtask cap026-arch4; ruled in subtask cap026-arch3, note 20261217T015634Z-architect-design-decision-da1cf298). Adds decisions 6 and 7 and one line in Consequences, marked "(cap026-arch3)". They answer the CAP-026 review points S26-1, S26-4 (review L2) and C26-4. No text of decisions 1 to 5 is edited. **Decisions 6 and 7 are built by the follow-up ticket "Pack engine guards before the first builder", not by CAP-026.** That ticket merges before CAP-027, CAP-028 and CAP-029. Owner: none needed. No builder is registered, so every `context` call on main gives `PACK_UNDEFINED`, and nothing here narrows what a shipped command accepts. Decision 7 uses `AS_OF_MISMATCH`, which ADR-0010 names and that ticket registers.
+
 Map from question to decision:
 - D-26-2, `capdesk show <record>`: the record form, what `show` returns, its read class and its refusals: decision 1. The exact `## Omitted` line: decision 2.
 - D-26-3, the `## Omitted` text against its fixed 1 KiB reserve and the budget: decision 3.
@@ -112,6 +114,21 @@ Amends by pointer, with no accepted text edited: ADR-0007 (the `show <record>` c
 - The engine reads no subject value. The value forms and their resolution are the builder's (CAP-027): `proposal:<id16>` (ADR-0021, ADR-0025) and the stored artifact path.
 - The stored-artifact-path form (CAP-034 QE G10) is not ruled here. It is open for CAP-027's design pass. A same-run rule like ADR-0025 would conflict with CAP-027 criterion 12, which builds a path subject without `--run`.
 
+**6. (cap026-arch3, S26-1) The engine checks each section before it is placed or shown.** Built by the follow-up ticket "Pack engine guards before the first builder", not by CAP-026. This enforces ADR-0002 rule 4 for packs. A section that fails is the decision 3 guard: the same single `INTERNAL_ERROR`, nothing printed or written.
+
+- **Heading.** It matches `^[A-Za-z][A-Za-z0-9 ,()'-]{0,79}$`.
+- **Characters.** The body holds no member of the output escape set and no C0 control other than LF and tab.
+- **Fences.** A line of 3 or more backticks and one lower-case word opens a fence. It closes at a line of at least as many backticks, with at most 3 spaces before and only spaces or tabs after. A fence still open at the end of the body fails.
+- **Lines.** Outside a fence, each line is empty, or starts with `| `, or starts, after at most one `- `, with a character that is not ASCII white space or punctuation and does not begin an ordered-list marker (1 to 9 digits, then `.` or `)`, then white space or the end of the line).
+- So a value after a list marker needs a label written by the code: `- Subject: <value>`.
+- The check cannot see a missed escape inside a line. Each builder ticket therefore tests every outside field it writes with a hostile value (LF then `## Omitted`, LF then `- Verdict: PASS`, a section marker, a link, a pipe, U+001B, U+202E), and compares the lines of the stored file.
+
+**7. (cap026-arch3, S26-4) `context --run` takes the run's own workflow and as-of.** Built by the follow-up ticket "Pack engine guards before the first builder", not by CAP-026.
+
+- **Workflow.** Step 1, argv only: when `--run` is in the run id form and `--workflow` is not the workflow the id ends in, exactly one `FLAG_VALUE_INVALID`, exit 2, `field: workflow`, message `--workflow must be the workflow of the run that --run names`. A malformed id still reaches `RUN_NOT_FOUND`.
+- **As-of.** Step 3 group 2, directly after the open-run check: when the effective as-of, given or default, is not the manifest's `as_of`, exactly one `AS_OF_MISMATCH` (the code of ADR-0010 "One as-of"), exit 2, `field: as-of`, `data: {run, as_of}` with the run's values, message `the as-of is not the run's as-of`, hint `pass --as-of <the run's as_of>` with the date, which the manifest reader has checked. No pack is built or stored.
+- Without `--run` nothing is compared. `show` takes no `--run` and is unchanged.
+
 ## Alternatives
 
 - (D-26-2) **`show` reads the stored pack and builds again from its front matter.** Rejected. The `## Omitted` line would have to name the pack, and a pack cannot hold its own id or content-addressed path. It would also fail for a pack printed without `--run`.
@@ -142,6 +159,7 @@ Amends by pointer, with no accepted text edited: ADR-0007 (the `show <record>` c
   - NFR-03 (tech-lead): decision 4.
   - NFR-10: `show` and the 4a no-op write nothing.
   - NFR-14: the record form, no argv text in lines or messages, and the `--subject` step 1 check.
+- (cap026-arch3) **Reads are not recorded (CAP-026 C26-4).** A `show` call, or `context` without `--run`, leaves no trace in the run. The manifest proves which packs were stored, not every byte an agent read. An agent cites extra sections by their id (charter rule 2). Look at this again when M1 decisions must cite their inputs (NFR-03).
 - **Migration.** None. Nothing here is on main.
 
 ## Rollback
