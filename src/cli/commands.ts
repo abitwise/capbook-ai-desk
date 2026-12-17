@@ -10,9 +10,9 @@ import { escapeValue, quoteValue } from "../core/model/escape.js";
 import type { ApprovalInput } from "../core/book/approval.js";
 import { CHECK_ERRORS_MAX } from "../core/book/config.js";
 import { doctor } from "../core/book/doctor.js";
-import { BUILDERS, type PackBuilder } from "../core/context/builders.js";
-import { context } from "../core/context/command.js";
-import { show } from "../core/context/show.js";
+import { context } from "../core/packs/command.js";
+import { BUILDERS, type BookBuilder } from "../core/packs/registry.js";
+import { show } from "../core/packs/show.js";
 import { initBook } from "../core/book/init.js";
 import { COMPUTE_COMMAND, compute } from "../core/compute/command.js";
 import type { ComputeData } from "../core/compute/figures.js";
@@ -999,7 +999,7 @@ const listOf = (v: FlagValues[string]): string[] => (Array.isArray(v) ? v : []);
  * write that stores it and prints its path. Tests inject builders and limits.
  */
 export const contextCommand = (
-  builders: readonly PackBuilder[],
+  builders: readonly BookBuilder[],
   opts: RunOptions = {},
 ): CommandSpec => ({
   name: "context",
@@ -1046,7 +1046,7 @@ export const contextCommand = (
 });
 
 /** `capdesk show <record>` (CAP-026, ADR-0032 decision 1): one omitted section. A read. */
-export const showCommand = (builders: readonly PackBuilder[]): CommandSpec => ({
+export const showCommand = (builders: readonly BookBuilder[]): CommandSpec => ({
   name: "show",
   summary: "Print a section a context pack left out",
   takesAsOf: true,

@@ -8,6 +8,7 @@ import type {
   Section,
 } from "../../../src/core/context/builders.js";
 import { buildPack, type Pack } from "../../../src/core/context/pack.js";
+import { headsOf } from "../../../src/core/packs/registry.js";
 import { mdFence } from "../../../src/core/model/escape.js";
 import { sha256 } from "../../../src/core/model/hash.js";
 import { parseBook } from "../../../src/core/model/yaml.js";
@@ -39,13 +40,14 @@ const build = (
   others: PackBuilder[] = [],
 ) =>
   buildPack(
-    root,
     {
       asOf: AS_OF,
       role: ROLE,
       workflow: "status",
       subject,
       coreVersion: VERSION,
+      kitVersion: null,
+      heads: () => headsOf(root),
     },
     [builder, ...others],
   );
@@ -100,10 +102,11 @@ describe("criterion 1: the same inputs give the same bytes", () => {
     const root = exampleBook();
     const dist = (m: string) =>
       JSON.stringify(
-        new URL(`../../../dist/core/context/${m}.js`, import.meta.url).href,
+        new URL(`../../../dist/core/${m}.js`, import.meta.url).href,
       );
     const script = `
-      const { buildPack } = await import(${dist("pack")});
+      const { buildPack } = await import(${dist("context/pack")});
+      const { headsOf } = await import(${dist("packs/registry")});
       const text = (value) => [{ heads: [], render: () => ({ ok: true, value }) }];
       const builder = {
         role: "r", workflows: ["status"], budgetBytes: 2048,
@@ -114,7 +117,7 @@ describe("criterion 1: the same inputs give the same bytes", () => {
           { id: "b", layer: "memory", heading: "B", required: false, kind: "k", arg: "b", parts: text("x".repeat(3000)) },
         ] }),
       };
-      const built = buildPack(process.argv[1], { asOf: "${AS_OF}", role: "r",
+      const built = buildPack({ heads: () => headsOf(process.argv[1]), kitVersion: null, asOf: "${AS_OF}", role: "r",
         workflow: "status", subject: ["z", "I", "i", "ä"], coreVersion: "0" }, [builder]);
       process.stdout.write(built.value.text);`;
     const runs = assertDeterministic(process.execPath, [

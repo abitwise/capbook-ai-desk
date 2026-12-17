@@ -3,8 +3,8 @@
 // configuration, with the record kinds its non-required sections use. The engine
 // (pack.ts) writes the front matter, the section markers and `## Omitted`; a
 // builder gives section bodies, in which text from outside the code goes only
-// through mdInline and mdFence (ADR-0002 rule 4).
-import type { Heads } from "../book/versions.js";
+// through mdInline and mdFence (ADR-0002 rule 4). This folder receives data or a
+// lookup function, never a path (ADR-0002 rule 2); src/core/packs reads the book.
 import type { Errors } from "../result.js";
 
 /** A value, or the refusal that stopped it: its errors and the command's `data`. */
@@ -12,9 +12,14 @@ export type Built<T> =
   | { ok: true; value: T }
   | { ok: false; errors: Errors; data?: Record<string, unknown> };
 
+/** The book's head ids; null when there is no version yet. */
+export interface Heads {
+  policy: string | null;
+  positions: string | null;
+}
+
 /** What a section is a function of, when `show` builds it again from a record. */
 export interface BookInput {
-  root: string;
   asOf: string;
   heads: Heads;
 }
@@ -69,6 +74,3 @@ export interface PackBuilder {
    */
   sections(input: PackInput): Built<readonly Section[]>;
 }
-
-/** The registered builders. CAP-027, CAP-028 and CAP-029 add theirs here. */
-export const BUILDERS: readonly PackBuilder[] = [];

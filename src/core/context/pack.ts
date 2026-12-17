@@ -2,14 +2,18 @@
 // ADR-0032 decisions 1 to 3 and 5): the front matter, the budget fill, the
 // `## Omitted` list and the guard on the builders. Pure of clock and paths: the
 // same book, request and builders give the same bytes (NFR-01).
-import { bookKitVersion } from "../book/install.js";
-import { readHeads, type Heads } from "../book/versions.js";
 import type { ErrorCode } from "../codes.js";
 import { sha256 } from "../model/hash.js";
 import { byCodeUnit } from "../model/order.js";
 import { stringifyBook } from "../model/yaml.js";
 import type { Problem } from "../result.js";
-import type { Built, PackBuilder, RecordKind, Section } from "./builders.js";
+import type {
+  Built,
+  Heads,
+  PackBuilder,
+  RecordKind,
+  Section,
+} from "./builders.js";
 
 /** The fixed reserve for the `## Omitted` text (ADR-0008 fill step 1). */
 export const OMITTED_RESERVE = 1024;
@@ -20,6 +24,9 @@ export interface PackRequest {
   workflow: string;
   subject: readonly string[];
   coreVersion: string;
+  kitVersion: string | null;
+  /** Read only after the role and the workflow have a builder. */
+  heads: () => Built<Heads>;
 }
 
 export interface Pack {
@@ -129,7 +136,6 @@ export function sectionText(section: Section, heads: Heads): Built<string> {
 
 /** Builds one pack, or refuses. The first failing check is the only one reported. */
 export function buildPack(
-  root: string,
   req: PackRequest,
   builders: readonly PackBuilder[],
 ): Built<Pack> {
@@ -148,11 +154,11 @@ export function buildPack(
       data: { role, workflow, workflows: [...(builder?.workflows ?? [])] },
     };
   }
-  const read = readHeads(root);
+  const read = req.heads();
   if (!read.ok) return read;
-  const heads: Heads = { policy: read.policy, positions: read.positions };
+  const heads = read.value;
   const subject = [...new Set(req.subject)].sort(byCodeUnit);
-  const input = { root, asOf, heads, workflow, subject };
+  const input = { asOf, heads, workflow, subject };
 
   const listed = builder.sections(input);
   if (!listed.ok) return listed;
@@ -177,7 +183,7 @@ export function buildPack(
     as_of: asOf,
     budget_bytes: builder.budgetBytes,
     core_version: req.coreVersion,
-    kit_version: bookKitVersion(),
+    kit_version: req.kitVersion,
     policy: heads.policy,
     positions: heads.positions,
     prices: prices.value,

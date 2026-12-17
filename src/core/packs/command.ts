@@ -7,19 +7,24 @@ import {
   type RunContext,
   type RunOptions,
 } from "../run/commands.js";
-import type { PackBuilder } from "./builders.js";
-import { buildPack, type PackRequest } from "./pack.js";
+import { bookKitVersion } from "../book/install.js";
+import { buildPack, type PackRequest } from "../context/pack.js";
+import { headsOf, type BookBuilder } from "./registry.js";
 
 /** `data` on every exit 0: `path` is the stored pack's path, null when none is stored. */
 export function context(
   root: string,
   ctx: RunContext,
-  req: PackRequest,
+  req: Omit<PackRequest, "heads" | "kitVersion">,
   run: string | undefined,
-  builders: readonly PackBuilder[],
+  builders: readonly BookBuilder[],
   opts: RunOptions = {},
 ): CliResult {
-  const build = () => buildPack(root, req, builders);
+  const build = () =>
+    buildPack(
+      { ...req, heads: () => headsOf(root), kitVersion: bookKitVersion() },
+      builders.map((b) => b(root)),
+    );
   if (run !== undefined) {
     return storePack(root, req.asOf, ctx, run, build, opts);
   }

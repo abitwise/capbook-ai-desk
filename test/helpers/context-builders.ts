@@ -4,14 +4,15 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { contextCommand, showCommand } from "../../src/cli/commands.js";
 import { run } from "../../src/cli/main.js";
-import type { Heads } from "../../src/core/book/versions.js";
 import type {
+  Heads,
   PackBuilder,
   PackInput,
   Section,
   SectionPart,
 } from "../../src/core/context/builders.js";
 import { mdFence, mdInline } from "../../src/core/model/escape.js";
+import type { BookBuilder } from "../../src/core/packs/registry.js";
 import type { RunOptions } from "../../src/core/run/commands.js";
 import { io, type Envelope } from "./run-book.js";
 
@@ -100,33 +101,36 @@ export const subjectBuilder = builderOf({
  * Embeds the book's `strategy.md` in a non-required section, `strategy`, under a
  * budget that skips it when the text is long.
  */
-export const strategyBuilder = builderOf({
-  budgetBytes: 2048,
-  sections: ({ root }) => [
-    req("task", part("The task.")),
-    opt("strategy", [
-      part(() =>
-        mdFence(readFileSync(path.join(root, "strategy.md"), "utf8"), "md"),
-      ),
-    ]),
-  ],
-});
+export const strategyBuilder: BookBuilder = (root) =>
+  builderOf({
+    budgetBytes: 2048,
+    sections: () => [
+      req("task", part("The task.")),
+      opt("strategy", [
+        part(() =>
+          mdFence(readFileSync(path.join(root, "strategy.md"), "utf8"), "md"),
+        ),
+      ]),
+    ],
+  });
 
 /** `capdesk <argv> --book <root>` with `context` and `show` on `builders`. */
 export const runWith = (
-  builders: readonly PackBuilder[],
+  builders: readonly (PackBuilder | BookBuilder)[],
   root: string,
   argv: readonly string[],
   opts: RunOptions = {},
-) =>
-  run([...argv, "--book", root], io, [
-    contextCommand(builders, opts),
-    showCommand(builders),
+) => {
+  const bound = builders.map((b) => (typeof b === "function" ? b : () => b));
+  return run([...argv, "--book", root], io, [
+    contextCommand(bound, opts),
+    showCommand(bound),
   ]);
+};
 
 /** The same with `--json`, the envelope parsed. */
 export async function jsonWith(
-  builders: readonly PackBuilder[],
+  builders: readonly (PackBuilder | BookBuilder)[],
   root: string,
   argv: readonly string[],
   opts: RunOptions = {},

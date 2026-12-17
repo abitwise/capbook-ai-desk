@@ -1,10 +1,9 @@
 // CAP-026 criterion 5 (NFR-07): over generated section sizes up to several times
 // the budget, no pack exceeds its budget, no required section is dropped, and
-// every other section is either whole in the pack or listed. In memory, on one book.
+// every other section is either whole in the pack or listed. Pure and in memory.
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { buildPack } from "../../../src/core/context/pack.js";
-import { makeBook } from "../../helpers/book.js";
 import { AS_OF } from "../../helpers/compute-book.js";
 import {
   builderOf,
@@ -15,7 +14,6 @@ import {
 } from "../../helpers/context-builders.js";
 
 it("criterion 5: no pack is over its budget and nothing is lost", () => {
-  const root = makeBook();
   const seen = { packs: 0, refused: 0, omitted: 0 };
   const section = fc.record({
     required: fc.boolean(),
@@ -33,13 +31,17 @@ it("criterion 5: no pack is over its budget and nothing is lost", () => {
           text: `${s.unit.repeat(s.length)}\n`,
         }));
         const built = buildPack(
-          root,
           {
             asOf: AS_OF,
             role: ROLE,
             workflow: "status",
             subject: [],
             coreVersion: "0",
+            kitVersion: null,
+            heads: () => ({
+              ok: true,
+              value: { policy: null, positions: null },
+            }),
           },
           [
             builderOf({
