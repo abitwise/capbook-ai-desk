@@ -162,11 +162,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
+## In Development (WIP 1/3)
 - [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: Software Engineer, since: 2026-12-16)
-- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Software Engineer, since: 2026-12-16)
 
-## In Review (WIP 0/3)
+## In Review (WIP 1/3)
+- [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: QE, since: 2026-12-16)
 
 ## In Security/NFR (WIP 0/2)
 
