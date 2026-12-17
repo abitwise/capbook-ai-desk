@@ -23,6 +23,8 @@ Pointer (Architect/Design, subtask gf-arch22, 2026-11-28). A dry run that ends i
 
 Pointer (Architect/Design, subtask cap025-026-arch, 2026-12-13). Decision 6's "content hash" of a stored artifact is the `hash` on its manifest `artifacts[]` entry, recorded when it is stored (ADR-0030 decision 11). An item matches when its id, after its last `@`, equals that hash. `run finish` and `run status` use one function for both halves. The text below is not edited.
 
+Pointer (Architect/Design, subtask cap025-arch2, 2026-12-17). Decision 5's `RUN_FLAG_REQUIRED` finds the open run with the one finder of ADR-0030 decision 12, so a run folder with no manifest is passed over there too (Security/NFR S25-1, note bbf0cb6d). ADR-0030 decision 11, last bullet, says what decision 6's path match leaves open for `strategy.md` (S25-2) and why decision 5 must be in force before a run can store a second strategy. The text below is not edited.
+
 ## Context
 
 Design 6.3: the Compliance Checker runs before any artifact reaches the owner in an interactive workflow. Its pack holds only the artifact under review, the `check` and `verify` results, the policy limits and the workflow's evidence checklist. Its `PASS` or `FAIL` verdict is recorded in the run manifest. Owner decision 10 puts it before every owner gate.
