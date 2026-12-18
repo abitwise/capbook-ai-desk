@@ -30,7 +30,9 @@ Status is against `main` at `43bc461` (2026-12-06). "Built" means the module exi
 - `src/core/instruments` — built. The instrument master and `instruments set` (ADR-0009).
 - `src/core/codes.ts`, `src/core/result.ts` — built. The shared result contract (error-code registry, result object); leaf modules every core module and the CLI import (ADR-0007, gf-arch8).
 - `src/cli` — built. Thin `capdesk` CLI; the only place that reads clock, env and argv; exit codes 0/1/2/10.
-- `src/core/context` — not started. Deterministic per-role context packs (standing / situation / memory) within a budget (ADR-0008).
+- `src/core/context` — built (CAP-026). The pack engine: builders, budget fill and the omitted list (ADR-0008, ADR-0032).
+- `src/core/packs` — built (CAP-026). The pack commands, `show` and the builder registry (ADR-0032).
+- `src/core/run` — built (CAP-025). Run manifest and lifecycle: one open run, `run abandon`, the finish outcome, `storePack` (ADR-0030).
 - `src/core/artifacts` — not started. `render` computed blocks, `artifact submit`, `verify` (ADR-0003, ADR-0022, ADR-0023).
 - `src/core/adapters` — not started. Pure generator: per-harness files from `kit/` (Claude Code and Antigravity CLI first; ADR-0005 rule 1, ADR-0031). Tier (a) of ADR-0002 rule 2; it imports only `src/core/model`, the contract modules and `yaml` (cap-039-arch2).
 - `kit/` — partly built: charter, role files and presets exist; workflow skills and templates do not. `examples/book/` — synthetic fixture, built.

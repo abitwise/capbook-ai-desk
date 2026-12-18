@@ -26,3 +26,4 @@
 {"id":"20261216T222304Z-orchestrator-observation-cc352c0c","kind":"observation","by":"orchestrator","at":"2026-12-16T22:23:04.178Z","verified_by":"","confidence":"high","refs":["CAP-153"],"supersedes":null}
 {"id":"20261216T231112Z-orchestrator-observation-2b0a8604","kind":"observation","by":"orchestrator","at":"2026-12-16T23:11:12.386Z","verified_by":"","confidence":"high","refs":["CAP-153","CAP-030","7a899a58"],"supersedes":null}
 {"id":"20261217T035025Z-orchestrator-observation-a1eb1fcd","kind":"observation","by":"orchestrator","at":"2026-12-17T03:50:25.874Z","verified_by":"","confidence":"high","refs":["CAP-025","CAP-026"],"supersedes":null}
+{"id":"20261218T082657Z-orchestrator-observation-508765d6","kind":"observation","by":"orchestrator","at":"2026-12-18T08:26:57.801Z","verified_by":"","confidence":"high","refs":["CAP-025","CAP-026","batch-52"],"supersedes":null}
