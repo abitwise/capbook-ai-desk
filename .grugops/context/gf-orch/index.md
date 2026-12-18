@@ -35,3 +35,4 @@
 | 2026-12-17T03:50:25.874Z | observation | orchestrator | high |  | Batch 52 (CAP-026 at f565211e, then CAP-025 with its QE branch at edfa5572) is tested and HELD. It is not on `main`. |
 | 2026-12-18T08:26:57.801Z | observation | orchestrator | high |  | Batch 52 landed on local `main` at 3b73ece3 (fast-forward from a50bc1e1), holding CAP-025 (QE head edfa5572) and CAP-026 (head f565211e), merge eac4b654. |
 | 2026-12-18T09:23:07.286Z | observation | orchestrator | high | human:Olger Oeselg | The owner ran the CAP-030 acceptance pack with `memory-bank/plans/uat/run-UAT-CAP-030.sh` (commit c2f69eed) on 2026-12-18, on Linux, with the test books in `~/capdesk-uat-030` and the candidate checkout `/tmp/capdesk-cap030` at a6c897ba. |
+| 2026-12-18T09:55:01.414Z | observation | orchestrator | high |  | Hosted run 50262995325 on `main` at cdd9b57e (holds batch 52, 3b73ece3) is green on both legs. |
