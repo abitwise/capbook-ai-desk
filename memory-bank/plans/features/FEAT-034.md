@@ -16,6 +16,8 @@ The owner can install, update and remove the kit on any supported harness withou
 
 ## Scope
 - Install, update and uninstall per harness.
+- (settled-ba, 2026-12-18; Architect ruling 650d0a12, item 1) When update or uninstall removes the files listed in `.capdesk/install.json`, `AGENTS.md` and `CLAUDE.md` follow the marker-file table in CAP-040's scope: only the adapter section is taken out, and the file is deleted only when nothing else is in it. CAP-040 builds the rule; this feature reuses it.
+  - Known limit: if the owner's file had no final line break, the first install added one, and it stays. In that case the file is not byte-identical after an uninstall, as the acceptance outline below asks. BA/PM settles the wording when this feature is cut into tickets.
 - Kit version recorded so a book is pinned to the kit version it last ran with.
 
 ## Out of scope

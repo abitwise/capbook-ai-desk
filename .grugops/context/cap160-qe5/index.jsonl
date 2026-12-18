@@ -1,1 +1,2 @@
 {"id":"20261218T223012Z-orchestrator-decision-69d92fc4","kind":"decision","by":"orchestrator","at":"2026-12-18T22:30:12.744Z","verified_by":"","confidence":"high","refs":["CAP-160","40f99712","533d7588"],"supersedes":null}
+{"id":"20261218T225545Z-qe-e2e-claim-ddc9ff41","kind":"claim","by":"qe-e2e","at":"2026-12-18T22:55:45.722Z","verified_by":"","confidence":"high","refs":["CAP-160","ADR-0035","40f99712","a6b21f8a","533d7588","6d2ffaf8","40c37530","69d92fc4"],"supersedes":null}
