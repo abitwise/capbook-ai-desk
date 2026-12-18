@@ -11,3 +11,4 @@
 | cap160-review | claude-code | claude-code |  | 2026-12-18T13:05:48.798Z |
 | cap160-qe | claude-code | claude-code |  | 2026-12-18T13:05:48.828Z |
 | cap160-arch2 | claude-code | claude-code |  | 2026-12-18T13:05:48.875Z |
+| next-ready-ba | claude-code | claude-code |  | 2026-12-18T13:06:28.951Z |
