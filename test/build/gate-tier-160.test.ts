@@ -441,3 +441,37 @@ describe("criteria 2, 3 and 13 in a temporary git repository", () => {
     },
   );
 });
+
+// ---- CAP-160 code review b42376a0, findings 1 and 2. Appended.
+
+describe("review fixes: H3 in a template chunk, and a comment after a division", () => {
+  it("H3 a template chunk with a dist/…js path that ends at ${ fails closed", () => {
+    expectFailsClosed(
+      scan("const u = `${root}/dist/core/model/m.js${q}`;\n"),
+      "a dist path with more text in its string at line 1",
+      "chunk ends at ${",
+    );
+    expectJoins(
+      scan("const u = `${root}/dist/core/model/m.js`;\n"),
+      M,
+      "chunk ends at its backtick",
+    );
+  });
+
+  it("a block comment that opens on the same line after a division fails closed", () => {
+    const hidden = `import {\n  a, // first; then b\n  b,\n} from "${M_SPEC}";\n/** doc */\n`;
+    expectFailsClosed(
+      scan(`if (x) /\\/*/.test(s);\n${hidden}`),
+      "cannot read comments and strings: block comment after a division at line 1",
+      "after )",
+    );
+    expectFailsClosed(
+      scan(`if (x) {}\n/\\/*/.test(s);\n${hidden}`),
+      "cannot read comments and strings: block comment after a division at line 2",
+      "after }",
+    );
+    expect(scan("const h = a / b;\n/* note */\nconst c = 1;\n")).toEqual([
+      P4B2,
+    ]);
+  });
+});
