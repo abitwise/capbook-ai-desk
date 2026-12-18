@@ -475,3 +475,82 @@ describe("review fixes: H3 in a template chunk, and a comment after a division",
     ]);
   });
 });
+
+// ---- CAP-160 QE b09de099, classes A and B: a misread `/` or a line end other than LF
+// must not hide an import. Appended.
+
+describe("QE fixes: a misread slash or another line end cannot hide an import", () => {
+  const hidden = `import {\n  a, // first; then b\n} from "${M_SPEC}";\n`;
+  const cannot = "cannot read comments and strings: ";
+  const tail = `import{z}from"${M_SPEC}"; // "\n`;
+
+  it("A1 a regex after ) read as a division, whose backtick would open a template, fails closed", () => {
+    expectFailsClosed(
+      scan(
+        `if (globalThis.x) /\`/.test("a");\n${hidden}const t = "\`"; // "\n`,
+      ),
+      `${cannot}template after a division at line 1`,
+      "A1",
+    );
+  });
+
+  it("A2 and B1 a division after n!, x++ or o.in is read as one, so the import joins", () => {
+    expectJoins(
+      scan(
+        `const n: number | undefined = 4; const h = n! / 2; const s = "/\`";\n${hidden}const t = "\`"; // "\n`,
+      ),
+      M,
+      "A2",
+    );
+    for (const lead of ["n! / 2;", "x++ / 2;", "o.in / 2;", "6 / 3 / 2;"])
+      expectJoins(scan(`const h = ${lead} ${tail}`), M, lead);
+  });
+
+  it("A3 and B3 a lone CR, U+2028 or U+2029 fails closed", () => {
+    for (const end of ["\r", " ", " "]) {
+      for (const source of [
+        `// note${end}${hidden}`,
+        `// note${end}import{z}from"${M_SPEC}";\n`,
+      ])
+        expectFailsClosed(
+          scan(source),
+          `${cannot}a line end other than LF at line 1`,
+          JSON.stringify(source),
+        );
+    }
+  });
+
+  it("B1, B2 and B4 a same-line import after an unsure slash fails closed", () => {
+    const forms: [string, string][] = [
+      [
+        `const of = 4; const h = of / 2; ${tail}`,
+        "string after a regex literal at line 1",
+      ],
+      [
+        `if (globalThis.x) /"/.test("a"); ${tail}`,
+        "string after a division at line 1",
+      ],
+      [
+        `if (x) {}\n/"/.test("a"); ${tail}`,
+        "string after a division at line 2",
+      ],
+      [
+        `if (x) /[//]/.test(s); ${tail}`,
+        "line comment after a division at line 1",
+      ],
+    ];
+    for (const [source, where] of forms)
+      expectFailsClosed(scan(source), cannot + where, source);
+  });
+
+  it("controls stay clean: CRLF, divisions, and a string after a sure regex or division", () => {
+    for (const source of [
+      "const a = 1;\r\nconst b = 2;\r\n",
+      "const h = x++ / 2;\nconst k = n! / 2;\nconst p = o.in / 2;\n",
+      'const s = t.replace(/x/g, "");\n',
+      'const w = `${(a + b) / 2}`;\nconst q = 6 / 3 + "x";\n',
+      "const h = (a) / b;\n// note\nconst u = `x`;\n",
+    ])
+      expect(scan(source), JSON.stringify(source)).toEqual([P4B2]);
+  });
+});
