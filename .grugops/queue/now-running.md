@@ -3,4 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap146-tl | claude-code | claude-code |  | 2026-12-14T09:01:35.311Z |
+| cap160-d5 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-18T21:40:59.192Z |
+| cap152-review | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-18T21:40:59.226Z |
+| cap152-ba | grugops-ba-pm | grugops-ba-pm |  | 2026-12-18T21:40:59.260Z |
