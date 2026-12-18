@@ -1,0 +1,2 @@
+{"id":"20261218T132203Z-architect-design-decision-6ca94fea","kind":"decision","by":"architect-design","at":"2026-12-18T13:22:03.540Z","verified_by":"","confidence":"high","refs":["CAP-046","ADR-0036","ADR-0010","ADR-0017","ADR-0030","NFR-15","NFR-01"],"supersedes":null}
+{"id":"20261218T132203Z-architect-design-decision-6a8f669d","kind":"decision","by":"architect-design","at":"2026-12-18T13:22:03.569Z","verified_by":"","confidence":"high","refs":["CAP-041","ADR-0036","ADR-0005","ADR-0030","ADR-0031","NFR-03","NFR-10"],"supersedes":null}
