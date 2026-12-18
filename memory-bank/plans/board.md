@@ -197,15 +197,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: Human owner, since: 2026-12-15)
 - [CAP-023] compute concentration and coverage gaps  (owner: Human owner, since: 2026-12-15)
 - [CAP-060] Writer and init recovery hardening  (owner: Human owner, since: 2026-12-15)
-- [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-15)
-- [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Human owner, since: 2026-12-15)
-- [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Human owner, since: 2026-12-15)
-- [CAP-136] NFR-13: unit test that every core-created layout name is Windows-safe and case-unique (ADR-0016 rule 2)  (owner: Human owner, since: 2026-12-15)
-- [CAP-140] Two more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-13)
-- [CAP-039] Adapter generator core and Claude Code adapter  (owner: Human owner, since: 2026-12-13)
-- [CAP-024] Run manifests with run start, finish and status  (owner: Human owner, since: 2026-12-13)
-- [CAP-068] Privacy page in the user docs - what reaches the model provider, permanent book history, pushing and…  (owner: Human owner, since: 2026-12-13)
-- [CAP-139] Four more light calls at 50%+ of the 5000 ms default on hosted macOS get a declared timeout (CAP-112 rule)  (owner: Human owner, since: 2026-12-12)
 
 ## Blocked (visible, time-tracked)
 
