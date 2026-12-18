@@ -1,6 +1,7 @@
 // CAP-041 QE, cases the disk of a Linux host cannot give: a case-folding lstat, and
 // a file that belongs to another group the user is in. Also a kit folder that
-// cannot be listed. node:fs is wrapped; synthetic data only.
+// cannot be listed, two more marker states, the order of conflicts and the
+// writer's own profile check. node:fs is wrapped; synthetic data only.
 import {
   chmodSync,
   existsSync,
@@ -54,13 +55,17 @@ const shipped = readKit(
   fileURLToPath(new URL("../../../kit/", import.meta.url)),
 );
 
-function generate(root: string, kit = shipped) {
+function generate(
+  root: string,
+  kit = shipped,
+  profile: "interactive" | "readonly" = "interactive",
+) {
   return adapterGenerate(
     root,
     "2026-11-28",
     {
       command: "adapter generate",
-      profile: "interactive",
+      profile,
       now: NOW,
       pid: process.pid,
       host: HOST,
@@ -153,5 +158,16 @@ describe("the order of conflicts", () => {
     const changed = [".capdesk/kit/extra.md", ".claude/settings.json"];
     for (const p of changed) writeFileSync(path.join(root, p), "mine\n");
     expect(generate(root).errors.map((e) => e.file)).toEqual(changed);
+  });
+});
+
+describe("the writer's own profile check (NFR-04)", () => {
+  it("refuses readonly without the CLI's check in front of it", () => {
+    const root = makeBook();
+    const was = snapshot(root);
+    expect(generate(root, shipped, "readonly").errors).toMatchObject([
+      { code: "PROFILE_DENIED" },
+    ]);
+    expect(snapshot(root)).toEqual(was);
   });
 });
