@@ -66,7 +66,7 @@ _Updated: <date>_
 
 **State.** The kit is back at 3.1.0. Planning commits are on `grugops/planning` and local `main`; nothing has been pushed since 13b3a034. The timeout survey of run 50344829077 is done (note 9383e4ba). The owner answered all six open questions (note 923afe36, context owner-decisions).
 
-**Pace.** The owner asked at 2026-12-18T23:05Z for extra effort and speed for 3 h 40 min (until 2026-12-19T02:45Z). Keep every slot filled within `queue.wip_limit`; no gate, review or approval changes. `cap046-dev` runs in /tmp/capdesk-cap046.
+**Pace.** The owner asked at 2026-12-18T23:05Z for extra effort and speed for 3 h 40 min (until 2026-12-19T02:45Z). Keep every slot filled within `queue.wip_limit`; no gate, review or approval changes. CAP-046 is built (below).
 
 **Asked of the owner, not answered yet.** (1) The new ADR-0035 §2.4 text (note 4c8340c4). (2) D-171-1, CAP-171: A, the narrow refusal (recommended), or B, accept the risk (note 8d470eb9, which holds the ADR text for both). (3) CAP-031 criterion 10 and its scope sentence: "7 M0 kinds" becomes "10 M0 kinds" (exact text in note cc17c802; BA/PM applies it after a yes).
 
@@ -82,6 +82,6 @@ _Updated: <date>_
 **Then**
 - Owner answers are in the tickets (approved-ba, note 6ace6f1e). Left: CAP-031 criterion 10 says 7 block kinds and needs 10 when it is planned; CAP-170 is Ready and cap170-tl plans it; `BLOCK_STALE` still stands in FEAT-004, FEAT-006 and ADR-0002, 0003, 0010, 0015, 0017, 0036.
 - **Architect, before CAP-031 is planned:** option A into ADR-0033 decision 4, ADR-0003 step 4 and ADR-0010. The System Analyst fixes the same name in FEAT-006.
-- **CAP-046:** planned (note 56dab4a4), senior, size L, ready to dispatch to In Development when a slot frees; before it merges, the Architect marks ADR-0036 decision 3 accepted and fixes the ADR-0010 `inbox` sentence. It lands before CAP-031. Q-046-4 stays on the owner list. **CAP-031:** Ready, needs a plan. **CAP-168:** after CAP-041 merges.
+- **CAP-046:** built at 6b2f7e4c (note 44280881), worktree /tmp/capdesk-cap046. It waits in In Development for an In Review slot; when batch 54 lands, dispatch its code review and QE (E-046-1 to E-046-8, the three Tech Lead choices, the two gaps). It lands before CAP-031. Q-046-4 stays on the owner list. **CAP-031:** Ready; cap031-tl plans it against 6b2f7e4c. **CAP-168:** after CAP-041 merges.
 - S166-3 before the first of CAP-027, 028 or 029 merges.
 - `cap146-tl` in `pending/` is a leftover of a Done ticket; do not dispatch it.
