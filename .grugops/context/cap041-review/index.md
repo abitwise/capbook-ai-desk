@@ -6,3 +6,4 @@
 | at | kind | by | confidence | verified_by | note |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18T22:34:47.963Z | decision | orchestrator | high |  | Routing: agent code review of CAP-041, before QE and Security/NFR. |
+| 2026-12-18T22:37:21.829Z | observation | software-engineer | high |  | Review: changes |
