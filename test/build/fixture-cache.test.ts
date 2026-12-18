@@ -2357,3 +2357,30 @@ describe("CAP-160 F5: .git/objects/info/alternates is scanned for leaks", () => 
     expect(run(s, build).hit).toBe(true);
   });
 });
+
+// ---- CAP-160 QE round 4 (criterion 6): the two mutants the F5 cases let live.
+// Appended; no line above is edited.
+
+describe("CAP-160 QE: the alternates rule at the edges", () => {
+  it("a repository at the destination's root is scanned too", () => {
+    const s = scratch();
+    const build = fakeBuild({
+      ...FILES,
+      ".git/objects/info/alternates": (out) => `${out}/src/.git/objects\n`,
+    });
+    expect(() => run(s, build)).toThrow(
+      "fixture-cache: .git/objects/info/alternates holds the destination path",
+    );
+    expectNothingStored(s);
+  });
+
+  it("an alternates file with a relative path is stored, then a hit", () => {
+    const s = scratch();
+    const build = fakeBuild({
+      ...FILES,
+      "repo/.git/objects/info/alternates": "../../../src/.git/objects\n",
+    });
+    expect([run(s, build).hit, run(s, build).hit]).toEqual([false, true]);
+    expect(build.calls).toHaveLength(1);
+  });
+});
