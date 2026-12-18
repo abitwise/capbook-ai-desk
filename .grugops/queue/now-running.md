@@ -10,3 +10,4 @@
 | cap148-review | claude-code | claude-code |  | 2026-12-18T13:21:46.630Z |
 | cap148-sec | claude-code | claude-code |  | 2026-12-18T13:21:46.660Z |
 | cap148-qe | claude-code | claude-code |  | 2026-12-18T13:21:46.710Z |
+| ba-fold-046-041 | claude-code | claude-code |  | 2026-12-18T13:22:41.598Z |
