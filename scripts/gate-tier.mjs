@@ -176,10 +176,10 @@ function lex(text, script) {
     `cannot read comments and strings: ${what} at line ${text.slice(0, at).split("\n").length}`;
   /** @type {Before} */
   let before = "start";
-  let spread = -1; // the end of the last `...`
-  /** @param {number} at */
-  const afterSpread = (at) =>
-    spread >= 0 && mask.slice(spread, at).join("").trim() === "";
+  let last = { token: "", end: 0 }; // the last `...` or word
+  /** Whether only blanks stand between `token` and `at`. @param {string} token @param {number} at */
+  const follows = (token, at) =>
+    last.token === token && mask.slice(last.end, at).join("").trim() === "";
   // A `/` is read only where `before` proves what it is, or where no other `/` is left on
   // its line to close a regex literal. Any other `/` may be either, and a regex literal
   // ends on its line, so the two readings can differ only up to the line's end: the file
@@ -191,6 +191,15 @@ function lex(text, script) {
       rest,
     );
     if (risk === null) return null;
+    const slash = before === "regex literal?" ? "regex literal" : "division";
+    // Read as a division, a quote with no partner on the line keeps the plain reason for an open string.
+    const closed = /(["'])(?:\\.|(?!\1)[^\\])*\1/g;
+    if (
+      slash === "division" &&
+      /["']/.test(risk[0]) &&
+      /["']/.test(rest.replace(closed, ""))
+    )
+      return open("string", at);
     /** @type {Record<string, string>} */
     const names = {
       "`": "template",
@@ -199,7 +208,6 @@ function lex(text, script) {
       "{": "brace",
       "}": "brace",
     };
-    const slash = before === "regex literal?" ? "regex literal" : "division";
     return open(`${names[risk[0]] ?? "string"} after a ${slash}`, at);
   };
   /** @type {{ depth: number, at: number }[]} the brace depth and template of each `${` */
@@ -334,16 +342,19 @@ function lex(text, script) {
       const word = WORD.exec(text)?.[0];
       if (word !== undefined) {
         if (before === "member") before = "operand";
-        else if (REGEX_AFTER.has(word)) before = "start";
+        // The type query `typeof default` may name a keyword, so that proves nothing.
+        else if (REGEX_AFTER.has(word))
+          before = follows("typeof", i) ? "regex literal?" : "start";
         // In a module, `yield` right after a spread is the keyword: a type there ends.
-        else if (word === "yield" && !script && afterSpread(i))
+        else if (word === "yield" && !script && follows("...", i))
           before = "start";
         else before = UNSURE_AFTER.has(word) ? "regex literal?" : "operand";
         i += word.length;
+        last = { token: word, end: i };
       } else if (text.startsWith("...", i)) {
         before = "start";
         i += 3;
-        spread = i;
+        last = { token: "...", end: i };
       } else if (text.startsWith("++", i) || text.startsWith("--", i)) {
         i += 2; // postfix after an operand, prefix at a start: `before` holds
       } else {

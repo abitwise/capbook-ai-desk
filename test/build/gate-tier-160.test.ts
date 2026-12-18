@@ -597,8 +597,14 @@ describe("a slash the reader cannot prove never hides an import on a later line"
     ["({a:1}!", 'const h = ({a:1}! / 2) + "/`";\n', `${string} at line 1`],
     ["x as void", `const h = x as void ${division}`, "string after a regex"],
     ["x as yield", `const h = x as yield ${division}`, "string after a regex"],
+    [
+      "typeof default",
+      `const h = x as typeof default ${division}`,
+      "string after a regex",
+    ],
     ["a line end in a comment", "let x /*\n*/ /`/.test(s);\n", template],
     ["if (x) !", "if (x) !/`/.test(s);\n", `${template} at line 1`],
+    ["an odd quote", 'if (x) /"/.test("a");\n', ": string at line 1"],
     ["a brace in ${", "const t = `${x > /}/.y}`;\n", "brace after a division"],
   ])("%s fails closed", (label, lead, reason) => {
     expectFailsClosed(scan(lead + hidden), reason, label);
