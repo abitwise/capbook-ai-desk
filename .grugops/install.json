@@ -3,6 +3,7 @@
   "grugopsHome": "/home/olger/.grugops",
   "kitRoot": "/home/olger/.grugops/agent-factory",
   "installMode": "copy",
+  "source": "npm:grugops@3.1.0",
   "target": "/home/olger/projects/public/capbook-ai-desk",
   "agents": [
     "claude",

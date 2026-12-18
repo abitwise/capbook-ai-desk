@@ -4,7 +4,8 @@
 // installed to tools/grugops/claim.js and run on a host with only Node present. It is the one program that moves a
 // queue record, so each step of Workflow 17 is one command and no agent runs the protocol by hand:
 //   - `claim TASK --by ADAPTER [--level LEVEL]` takes pending/TASK.md into claimed/TASK/ and writes the claim record.
-//   - `done TASK` moves the subtask to done/ and releases claimed/TASK/, once a sealed note exists since the claim.
+//   - `done TASK` moves the subtask to done/ and releases claimed/TASK/, once a sealed note exists since the claim, or,
+//     for a task a lens adapter claimed, once its lens thread for that task exists (47 D-28, 47-21 CR-01).
 //   - `now-running` renders .grugops/queue/now-running.md, the in-flight log, from claimed/.
 //   - `sweep` returns each stale claim to pending/ and releases each claim whose subtask already sits in done/. It reads
 //     queue.stale_ttl_minutes, and Workflow 17 runs it at session start only (D-11). A claim directory with no usable
@@ -14,20 +15,23 @@
 // A command that changes the queue renders the log before it reports (D-02). Two commands run in parallel each render
 // and the last rename wins, so the log can lag the disk until the next render, and `free` counts claimed/ from disk.
 // It moves queue records and nothing else: it runs no git, pushes, merges or deploys nothing, and writes nowhere
-// outside .grugops/queue/. It reads .grugops/context/ for the note check and never writes there.
+// outside .grugops/queue/. It reads .grugops/context/ for the note check and the lens rule and never writes there.
 //
 // THE D-12 CONTRACT (D-08).
 //   exit 0 → the command did its work; stdout holds one line (`claimed TASK by ADAPTER`, `done TASK`,
 //            `rendered .grugops/queue/now-running.md`, `free N`), or for `sweep` the line `swept N`, then one
 //            `reclaimed TASK`, `released TASK (already done)`, `kept TASK (...)` or `left NAME (...)` line each, where a
 //            kept task's pending file already exists and a left name is a claimed/ entry the sweep cannot judge.
-//   exit 1 → an outcome to act on, never an error: stdout holds one line (`lost TASK`, or `not-done TASK: ...`, which
-//            leaves the task in claimed/).
+//   exit 1 → an outcome to act on, never an error: stdout holds one line (`lost TASK`; `not-done TASK: ...`, which
+//            leaves the task in claimed/; or `refused TASK: lens tasks of FOLDER are still open: ...` or
+//            `refused TASK: PATH cannot be judged (...); ...`, which leave the task in pending/ and name each open lens
+//            task or each file the gate cannot judge, see THE SYNTHESIS WAITS below).
 //   exit 2 → could not run or refused: a bad argument, a root with no .grugops directory, a symbolic link or a
 //            non-directory on the way to the queue, a task name outside the allowlist, a refused owner, a level outside
 //            the closed set, no pending subtask, a task already in done/, a task with no claim directory, a tampered
-//            claim record, a bad `ref:` line, notes that cannot be read, a config path that is not a regular file, a
-//            claimed/ that cannot be read. Exit 2 prints nothing on stdout and one
+//            claim record, a bad `ref:` line, a `consult:` line other than exactly `consult: synthesis` or a second one
+//            (47-31), notes or lens threads that cannot be read, a config path that is not a
+//            regular file, a claimed/ that cannot be read. Exit 2 prints nothing on stdout and one
 //            `Error: ` line on stderr. An unexpected error is exit 2 too, and never surfaces as Node's own exit 1: that
 //            line names a queue change that stands, so a failed render never denies a claim or a finish that was made.
 //
@@ -36,6 +40,29 @@
 // check is the embedded note walk's, so it has one owner. A hand-written note does not count, on any host: the
 // `not-done` line names the unsealed notes it found, so a host with no sealed-note writer sees the gap and never a
 // silent pass. No flag and no environment variable skips this check.
+//
+// THE LENS RULE (47 D-28, D-16) is the one other way a task completes. When the claim record's `agent` line names a lens
+// adapter, `grugops-consultant-<slot>` for a slot in the embedded CONSULT_LENS_SLOTS, `done` passes only on a lens
+// thread in .grugops/context/<folder>/threads/ (written by `note.js thread`) whose `task:` is this task, in the file of
+// the lens it carries; a fixed lens needs its own lens's file. The thread's `at:` is not compared with the claim's
+// (47-21, CR-01): `note.js thread` writes each lens file once, so after a stale sweep and a new claim the lens could
+// write no newer thread, and the task could never finish. Otherwise the line reads `not-done TASK: no lens thread
+// completes it in .grugops/context/<folder>/threads (REASON)`, with the embedded lensThreadRefusal's reason: a thread
+// for another task, an unreadable thread, a thread for another lens, or none (47-21, IN-03). A sealed note does not
+// complete such a task,
+// because a lens answer never enters the shared context. Only `claim.js claim --by` writes the `agent` line, and every
+// other agent, the base `grugops-consultant` adapter included, keeps the sealed-note check. No flag and no environment
+// variable chooses between the two rules or skips either.
+//
+// THE SYNTHESIS WAITS (47-29, GAP-47-15-R10; 47-31, WR-06). The synthesis subtask carries the line `consult: synthesis`
+// (Workflow 19 Panel step 13). A claim of a subtask with that mark `--by grugops-consultant`, the base consultant
+// adapter, exits 1 with the `refused` line and moves nothing while another subtask of the same `ref:` folder that is not
+// itself marked is in pending/, or one is in claimed/ under a lens adapter, because the synthesis is written only after
+// every lens task is in done/. The rule is the embedded claimPending's. A subtask with no mark, such as a routing or
+// single-mode task, is never held, and neither is a claim by any other adapter. For that gated claim only, a sibling
+// file that could belong to the folder and cannot be judged (a link, not a regular file, unreadable, a missing or bad
+// `ref:` line, or a claim record that cannot be read) also holds it, named by its path in its own clause:
+// `refused TASK: PATH cannot be judged (WHY); fix it before the synthesis is claimed` (47-31, WR-07).
 //
 // THE NUMBER IS EXACT OR REFUSED (RUN-02). `free` is what stops an over-spawn, so a read that fails is exit 2 and never a
 // number. A missing config, a missing key or a malformed value is not a failed read: it falls back to the documented
@@ -69,12 +96,13 @@ import * as nodePath from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants as fsConstants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, parse, resolve, sep } from "node:path";
-export const RUNNABLE_SET_STAMP = "sha256:f675debc523bddbaf4fa8fa932afc23032304324ea2f1f8158da580cd1465323";
-export const RUNNABLE_SET = Object.freeze(["claim.js", "note.js", "state-check.js", "state-roll.js", "trace-render.js"]);
+export const RUNNABLE_SET_STAMP = "sha256:7f637e7ff66da39b50a1cdd4e769a5468605643289483159fd96ef489b780da9";
+export const RUNNABLE_SET = Object.freeze(["claim.js", "note.js", "state-check.js", "state-roll.js", "trace-render.js", "upstream.js"]);
 export const RUNNABLE_SELF = "claim.js";
 // from install/state-layout.ts
 export const GRUGOPS_DIR_REL = ".grugops";
 export const CONTEXT_REL = `${GRUGOPS_DIR_REL}/context`;
+export const CONTEXT_THREADS_SUBDIR = "threads";
 export const QUEUE_REL = `${GRUGOPS_DIR_REL}/queue`;
 export const QUEUE_DONE_REL = `${QUEUE_REL}/done`;
 export const QUEUE_PENDING_REL = `${QUEUE_REL}/pending`;
@@ -89,6 +117,52 @@ export function stripControlChars(text, multiLine) {
             out += text[i];
     }
     return out;
+}
+// from scripts/consult-model.ts
+export const CONSULT_FIXED_LENSES = Object.freeze(["customer", "finance", "regulator", "risk"]);
+export const CONSULT_DYNAMIC_SLOT = "dynamic";
+export const CONSULT_LENS_SLOTS = Object.freeze([...CONSULT_FIXED_LENSES, CONSULT_DYNAMIC_SLOT]);
+export const CONSULT_ROLE_STEM = "consultant";
+export const CONSULT_ADAPTER_PREFIX = "grugops-";
+export const CONSULT_THREAD_PREFIX = `${CONSULT_ROLE_STEM}-`;
+export const LENS_NAME_RE = /^(?=.{1,40}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+export function lensThreadFileName(lens) {
+    return `${CONSULT_THREAD_PREFIX}${lens}.md`;
+}
+export function lensThreadNameLens(name) {
+    if (!name.startsWith(CONSULT_THREAD_PREFIX) || !name.endsWith(".md"))
+        return null;
+    const lens = name.slice(CONSULT_THREAD_PREFIX.length, -".md".length);
+    return LENS_NAME_RE.test(lens) ? lens : null;
+}
+export function lensAdapterSlot(agent) {
+    for (const slot of CONSULT_LENS_SLOTS) {
+        if (agent === `${CONSULT_ADAPTER_PREFIX}${CONSULT_ROLE_STEM}-${slot}`)
+            return slot;
+    }
+    return null;
+}
+export function parseLensThread(text) {
+    const lines = text.split("\n");
+    if (lines.length < 5)
+        return { kind: "refused", reason: "the thread has fewer lines than its three headers and a body" };
+    const values = [];
+    for (const [i, key] of ["task", "lens", "at"].entries()) {
+        const value = new RegExp(`^${key}: (\\S+)$`).exec(lines[i])?.[1];
+        if (value === undefined) {
+            return { kind: "refused", reason: `line ${i + 1} of the thread is not a "${key}: VALUE" header` };
+        }
+        values.push(value);
+    }
+    if (lines[3] !== "")
+        return { kind: "refused", reason: "line 4 of the thread is not the blank line after the headers" };
+    const [task, lens, at] = values;
+    if (!LENS_NAME_RE.test(lens))
+        return { kind: "refused", reason: `the lens ${JSON.stringify(lens)} is not a lens name` };
+    if (Number.isNaN(Date.parse(at)))
+        return { kind: "refused", reason: `the at value ${JSON.stringify(at)} is not a timestamp` };
+    const body = lines.slice(4).join("\n").replace(/\n$/, "");
+    return { kind: "ok", task, lens, at, body };
 }
 // from scripts/claim.ts
 export const QUEUE_STAGES = ["pending", "claimed", "done"];
@@ -230,6 +304,33 @@ export function claimPending(queueRoot, task, by, level) {
                     reason: `${ref.reason}, so done would refuse it; fix pending/${task}.md before it is claimed`,
                 };
             }
+            const mark = subtaskConsultMark(pendingText);
+            if (mark.kind === "refused") {
+                return {
+                    kind: "refused",
+                    reason: `${mark.reason}, so the synthesis gate cannot read it; fix pending/${task}.md before it is claimed`,
+                };
+            }
+            // Workflow 19 Panel step 13 (47-29, R10; 47-31, WR-06): the marked synthesis waits until every lens task is in
+            // done/. The key is the task's own mark; the base consultant adapter is only the second condition, so a routing
+            // or single-mode claim by that adapter is never held.
+            if (mark.kind === "marked" && by === `${CONSULT_ADAPTER_PREFIX}${CONSULT_ROLE_STEM}`) {
+                const { open, unjudged } = openLensSiblings(queueRoot, task, ref.folder);
+                const clauses = [];
+                // WR-07: a file the scan cannot judge is named by its path in its own clause, never as a lens task.
+                if (unjudged.length > 0) {
+                    const fix = unjudged.length === 1
+                        ? "fix it before the synthesis is claimed"
+                        : "fix them before the synthesis is claimed";
+                    clauses.push(`${unjudged.join("; ")}; ${fix}`);
+                }
+                if (open.length > 0) {
+                    clauses.push(`lens tasks of ${ref.folder} are still open: ${open.join(", ")}; ` +
+                        "claim it after every lens task is in done/ (Workflow 19 Panel step 13)");
+                }
+                if (clauses.length > 0)
+                    return { kind: "waiting", reason: clauses.join("; ") };
+            }
         }
         // `agent` repeats `by` (D-30): the three readers of `by` stay as they are, and the two lines
         // cannot differ here.
@@ -254,6 +355,91 @@ export function claimPending(queueRoot, task, by, level) {
         };
     }
     return { kind: "claimed", at };
+}
+function openLensSiblings(queueRoot, task, folder) {
+    const open = [];
+    const unjudged = [];
+    const pendingDir = join(queueRoot, "pending");
+    if (queueEntry(pendingDir) !== null) {
+        for (const name of readdirSync(pendingDir)) {
+            if (!name.endsWith(".md"))
+                continue;
+            const sibling = name.slice(0, -".md".length);
+            if (sibling === task || !isSafeQueueName(sibling))
+                continue;
+            const ref = siblingFolder(stagePath(queueRoot, sibling, "pending"), folder);
+            if (ref === null || ref.kind === "elsewhere")
+                continue;
+            if (ref.kind === "unjudged")
+                unjudged.push(`pending/${sibling}.md cannot be judged (${ref.why})`);
+            else if (ref.folder === folder && !ref.marked)
+                open.push(`${sibling} (pending)`);
+        }
+    }
+    const claimedDir = join(queueRoot, "claimed");
+    if (queueEntry(claimedDir) !== null) {
+        for (const sibling of readdirSync(claimedDir)) {
+            if (sibling === task || !isSafeQueueName(sibling))
+                continue;
+            if (queueEntry(join(claimedDir, sibling))?.isDirectory() !== true)
+                continue;
+            const ref = siblingFolder(stagePath(queueRoot, sibling, "claimed"), folder);
+            if (ref === null || ref.kind === "elsewhere")
+                continue;
+            if (ref.kind === "unjudged") {
+                unjudged.push(`claimed/${sibling}/${sibling}.md cannot be judged (${ref.why})`);
+                continue;
+            }
+            if (ref.folder !== folder)
+                continue;
+            let record;
+            try {
+                const recordText = readClaimRecord(join(claimedDir, sibling, "claim.md"));
+                record = recordText === null ? null : claimRecordFields(recordText);
+            }
+            catch {
+                record = null;
+            }
+            if (record?.kind !== "record") {
+                unjudged.push(`claimed/${sibling}/claim.md cannot be judged (the claim record cannot be read)`);
+            }
+            else if (lensAdapterSlot(record.agent) !== null || lensAdapterSlot(record.by) !== null) {
+                open.push(`${sibling} (claimed)`);
+            }
+        }
+    }
+    return { open: open.sort(), unjudged: unjudged.sort() };
+}
+function siblingFolder(path, folder) {
+    let text;
+    try {
+        const entry = queueEntry(path);
+        if (entry === null)
+            return null;
+        // Asked by lstat first, so a link is never followed and a FIFO is never opened.
+        if (entry.isSymbolicLink())
+            return { kind: "unjudged", why: "is a symbolic link" };
+        if (!entry.isFile())
+            return { kind: "unjudged", why: "is not a regular file" };
+        text = readFileSync(path, "utf8");
+    }
+    catch (e) {
+        const code = e.code;
+        if (code === "ENOENT")
+            return null; // moved to the next stage between the listing and the read
+        return { kind: "unjudged", why: `could not be read (${code ?? "unknown error"})` };
+    }
+    const ref = subtaskRefFolder(text);
+    if (ref.kind === "folder") {
+        return { kind: "folder", folder: ref.folder, marked: subtaskConsultMark(text).kind === "marked" };
+    }
+    const refs = text.split(/\r?\n/).filter((line) => line.startsWith("ref:"));
+    const elsewhere = refs.length > 0 &&
+        refs.every((line) => {
+            const named = refLineFolder(line);
+            return named !== null && named !== folder;
+        });
+    return elsewhere ? { kind: "elsewhere" } : { kind: "unjudged", why: "has no valid ref: line" };
 }
 export function completeTask(queueRoot, task) {
     assertSafeQueueTask(task);
@@ -403,8 +589,8 @@ export function subtaskRefFolder(text) {
     if (refs.length !== 1) {
         return { kind: "refused", reason: `the subtask carries ${refs.length} ref: lines, not one` };
     }
-    const folder = /^ref: \.grugops\/context\/([A-Za-z0-9._-]+)\/?$/.exec(refs[0])?.[1];
-    if (folder === undefined || !isSafeQueueName(folder)) {
+    const folder = refLineFolder(refs[0]);
+    if (folder === null) {
         return {
             kind: "refused",
             reason: `the line ${JSON.stringify(refs[0])} does not name one folder under .grugops/context/`,
@@ -412,11 +598,62 @@ export function subtaskRefFolder(text) {
     }
     return { kind: "folder", folder };
 }
+function refLineFolder(line) {
+    const folder = /^ref: \.grugops\/context\/([A-Za-z0-9._-]+)\/?$/.exec(line)?.[1];
+    return folder === undefined || !isSafeQueueName(folder) ? null : folder;
+}
+export function subtaskConsultMark(text) {
+    const marks = text.split(/\r?\n/).filter((line) => line.startsWith("consult:"));
+    if (marks.length === 0)
+        return { kind: "unmarked" };
+    if (marks.length !== 1) {
+        return { kind: "refused", reason: `the subtask carries ${marks.length} consult: lines, not one` };
+    }
+    if (marks[0] !== "consult: synthesis") {
+        return { kind: "refused", reason: `the line ${JSON.stringify(marks[0])} is not \`consult: synthesis\`` };
+    }
+    return { kind: "marked" };
+}
 export function noteSinceClaim(claimAt, noteAts) {
     const claimed = Date.parse(claimAt);
     if (Number.isNaN(claimed))
         return false;
     return noteAts.some((noteAt) => Date.parse(noteAt) >= claimed);
+}
+export function lensThreadRefusal(args) {
+    const fixed = args.slot !== CONSULT_DYNAMIC_SLOT;
+    const named = args.threads.filter((thread) => lensThreadNameLens(thread.name) !== null);
+    const candidates = fixed ? named.filter((thread) => thread.name === lensThreadFileName(args.slot)) : named;
+    let otherTask = null;
+    let unreadable = null;
+    let mismatch = null;
+    for (const thread of candidates) {
+        const parsed = parseLensThread(thread.text);
+        if (parsed.kind !== "ok") {
+            unreadable ??= `${thread.name} cannot be read as a lens thread: ${parsed.reason}`;
+            continue;
+        }
+        if (parsed.task !== args.task) {
+            if (fixed)
+                otherTask ??= `${thread.name} names task ${parsed.task}`;
+            continue;
+        }
+        if (thread.name !== lensThreadFileName(parsed.lens)) {
+            mismatch ??= `${thread.name} carries lens ${parsed.lens}, which its file name does not name`;
+            continue;
+        }
+        return null;
+    }
+    const reason = otherTask ?? unreadable ?? mismatch;
+    if (reason !== null)
+        return reason;
+    if (fixed) {
+        const others = named.map((thread) => lensThreadNameLens(thread.name)).filter((lens) => lens !== args.slot);
+        return others.length === 0
+            ? `no thread for lens ${args.slot}`
+            : `no thread for lens ${args.slot}, only for lens ${others.join(", ")}`;
+    }
+    return named.length === 0 ? "no lens thread" : `no thread names task ${args.task}`;
 }
 function atomicWrite(finalPath, data) {
     const tmp = `${finalPath}.tmp-${process.pid}-${Date.now()}-${randomUUID().slice(0, 8)}`;
@@ -1186,6 +1423,11 @@ function runClaim(task) {
         process.exitCode = 1;
         return;
     }
+    if (outcome.kind === "waiting") {
+        process.stdout.write(`refused ${printable(task)}: ${printable(outcome.reason)}\n`);
+        process.exitCode = 1;
+        return;
+    }
     renderAfter(`${task} was claimed by ${by} and stays claimed.`);
     process.stdout.write(`claimed ${printable(task)} by ${printable(by)}\n`);
 }
@@ -1251,6 +1493,56 @@ function noteWalk(folder) {
         return couldNotRun(`the notes of ${rel} could not be read (${e.message}).`);
     }
 }
+/**
+ * The lens threads of `.grugops/context/<folder>/threads/` (47 D-28), each a name and its text. An absent folder or an
+ * absent threads/ is no thread. A symbolic link or a non-directory on the way is exit 2, as for notes/. Only a name
+ * of the lens thread shape is read, and each is asked of the root-chain owner first, so a link, a FIFO or a directory
+ * under that name is refused by name and never opened; the read is bounded at the note ceiling.
+ */
+function lensThreads(folder) {
+    const rel = `${CONTEXT_REL}/${folder}/${CONTEXT_THREADS_SUBDIR}`;
+    const presence = rootChainPresence(root, rel, "directory");
+    if (presence.kind === "absent")
+        return [];
+    const problem = directoryProblem(presence);
+    if (problem !== null)
+        couldNotRun(`${rel} cannot be used: ${problem}.`);
+    let names;
+    try {
+        names = nodeFs.readdirSync(nodePath.join(root, rel)).sort();
+    }
+    catch (e) {
+        return couldNotRun(`${rel} could not be read (${codeOf(e)}).`);
+    }
+    const threads = [];
+    for (const name of names) {
+        if (lensThreadNameLens(name) === null)
+            continue;
+        const fileRel = `${rel}/${name}`;
+        const entry = rootChainPresence(root, fileRel, "entry");
+        if (entry.kind === "absent")
+            continue;
+        if (entry.kind === "unreadable" || entry.kind === "link")
+            couldNotRun(`${fileRel} cannot be used: ${entry.reason}.`);
+        if (entry.kind === "outside")
+            couldNotRun(`${fileRel} resolves outside the repository root, so it was not read.`);
+        if (entry.entry.isSymbolicLink())
+            couldNotRun(`${fileRel} is a symbolic link, so it was not read.`);
+        if (!entry.entry.isFile())
+            couldNotRun(`${fileRel} is not a regular file, so it was not read.`);
+        let text;
+        try {
+            text = readRegularFileOrNull(nodePath.join(root, fileRel), NOTE_FILE_MAX_BYTES, fileRel);
+        }
+        catch (e) {
+            couldNotRun(`${fileRel} could not be read (${e.message}).`);
+        }
+        if (text === null)
+            couldNotRun(`${fileRel} vanished after it was seen.`);
+        threads.push({ name, text });
+    }
+    return threads;
+}
 /** The one `not-done` line (D-07), which keeps the unsealed notes visible (D-28). */
 function notDoneLine(task, folder, at, walk) {
     let line = `not-done ${task}: no sealed note in ${CONTEXT_REL}/${folder}/ since ${at}`;
@@ -1300,11 +1592,27 @@ function runDone(task) {
         const ref = subtaskRefFolder(subtaskText);
         if (ref.kind === "refused")
             couldNotRun(`${ref.reason}.`);
-        const walk = noteWalk(ref.folder);
-        if (!noteSinceClaim(record.at, walk.ats)) {
-            process.stdout.write(`${printable(notDoneLine(task, ref.folder, record.at, walk))}\n`);
-            process.exitCode = 1;
-            return;
+        const slot = lensAdapterSlot(record.agent);
+        if (slot !== null) {
+            // 47 D-28: a lens adapter's task completes on its lens thread, and on nothing else (D-16).
+            const threads = lensThreads(ref.folder);
+            const refusal = lensThreadRefusal({ task, slot, threads });
+            if (refusal !== null) {
+                // 47-21, IN-03: the full threads path, and the reason no thread completes the task.
+                const threadsRel = `${CONTEXT_REL}/${ref.folder}/${CONTEXT_THREADS_SUBDIR}`;
+                const line = `not-done ${task}: no lens thread completes it in ${threadsRel} (${refusal})`;
+                process.stdout.write(`${printable(line)}\n`);
+                process.exitCode = 1;
+                return;
+            }
+        }
+        else {
+            const walk = noteWalk(ref.folder);
+            if (!noteSinceClaim(record.at, walk.ats)) {
+                process.stdout.write(`${printable(notDoneLine(task, ref.folder, record.at, walk))}\n`);
+                process.exitCode = 1;
+                return;
+            }
         }
     }
     ensureQueueDirs();

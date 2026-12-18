@@ -11,6 +11,12 @@
 //     file in notes/ that the seal check did not read as a note (WR-12, D-42). It is the host copy of the authority's
 //     context read followed by currentState: one embedded walk, through the seal check `done` and the render use. It
 //     writes nothing and never asks the governance root ladder.
+//   - `thread FOLDER --lens LENS --task TASK (--body TEXT | --body-file PATH)` writes one lens answer to
+//     .grugops/context/FOLDER/threads/consultant-LENS.md, the folder's local tier, which is never committed (47 D-28).
+//     A lens answer is an audit trail, never memory (D-16): it is not a note, passes no admission and renders no index.
+//     The file is created exclusively, so a lens answers once per folder, and it holds the `task:`, `lens:` and `at:`
+//     header lines and the body in the format scripts/consult-model.ts owns. `claim.js done` reads it as the completion
+//     of a task a lens adapter claimed.
 // It moves no queue record and runs no git. `add` writes only under .grugops/context/ and, under
 // `context.audit_retention: retained`, to the GOV-02 ledger the embedded admit() appends to. It creates no queue
 // directory and reads no queue file.
@@ -27,6 +33,21 @@
 //            published and an occupied destination: each says nothing about the note. Exit 2 prints nothing on stdout
 //            and one `Error: ` line on stderr. An unexpected error is exit 2 too, and never surfaces as Node's own exit 1.
 //            That line names a note that stands, so a failed render never denies a note that was written.
+//
+// THE D-12 CONTRACT, for `thread` (47 D-28).
+//   exit 0 → the thread was written: stdout holds one line, `threaded FOLDER LENS`. Or this lens's thread for this task
+//            was already there (47-21, CR-01): stdout holds `kept FOLDER LENS: a thread for task TASK is already there
+//            and was not replaced; claim.js done accepts it`, and nothing was written.
+//   exit 1 → an outcome to act on: stdout holds one line, `refused FOLDER: lens LENS already has a thread for task TASK`,
+//            or, when the file there is not this lens's thread (47-21, GAP-47-15-R09), `refused FOLDER: lens LENS has a
+//            thread file that cannot be read: PATH WHY`, where WHY is a symbolic link, not a regular file, could not be
+//            read, larger than the note ceiling, not in the lens thread format, or another lens on its lens line. Nothing
+//            was written. A lens answers once per folder; a re-queued lens task whose lens already answered another task
+//            reads that task's name here.
+//   exit 2 → could not run: a bad argument, a folder outside the allowlist, a `--lens` that is not a lens name, a `--task`
+//            outside the task-name allowlist, a body that is empty or cannot be read, a thread above the note ceiling, a
+//            root with no .grugops directory, a symbolic link or a non-directory on the way to threads/. Exit 2 prints
+//            nothing on stdout and one `Error: ` line on stderr.
 //
 // THE D-12 CONTRACT, for `read`. It has no exit 1, because it judges no note.
 //   exit 0 → the context was read in full. stdout holds `read FOLDER: N current, M superseded, K skipped`, then for each
@@ -52,6 +73,7 @@
 // classifier reads the role name, so an adapter name would step around it (T-41-30).
 //
 // THE TIME IS STAMPED HERE. There is no flag for `at`, so this route cannot forge the time `done` compares (T-41-36).
+// The same holds for the `at:` line of a lens thread.
 //
 // THE ROOT IS A BOUNDARY. The store is the working directory's .grugops/context/, resolved once with realpath. There is
 // no root flag: an admission may not point governance at a root the caller chose (the 30-11 rule, T-41-34). The dial comes
@@ -82,12 +104,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants as fsConstants, fstatSync, linkSync, lstatSync, mkdirSync, openSync, readSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, parse, resolve, sep } from "node:path";
-export const RUNNABLE_SET_STAMP = "sha256:f675debc523bddbaf4fa8fa932afc23032304324ea2f1f8158da580cd1465323";
-export const RUNNABLE_SET = Object.freeze(["claim.js", "note.js", "state-check.js", "state-roll.js", "trace-render.js"]);
+export const RUNNABLE_SET_STAMP = "sha256:7f637e7ff66da39b50a1cdd4e769a5468605643289483159fd96ef489b780da9";
+export const RUNNABLE_SET = Object.freeze(["claim.js", "note.js", "state-check.js", "state-roll.js", "trace-render.js", "upstream.js"]);
 export const RUNNABLE_SELF = "note.js";
 // from install/state-layout.ts
 export const GRUGOPS_DIR_REL = ".grugops";
 export const CONTEXT_REL = `${GRUGOPS_DIR_REL}/context`;
+export const CONTEXT_THREADS_SUBDIR = "threads";
 // from scripts/state-rules.ts
 export function stripControlChars(text, multiLine) {
     let out = "";
@@ -99,11 +122,43 @@ export function stripControlChars(text, multiLine) {
     }
     return out;
 }
+// from scripts/consult-model.ts
+export const CONSULT_ROLE_STEM = "consultant";
+export const CONSULT_THREAD_PREFIX = `${CONSULT_ROLE_STEM}-`;
+export const LENS_NAME_RE = /^(?=.{1,40}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+export function lensThreadFileName(lens) {
+    return `${CONSULT_THREAD_PREFIX}${lens}.md`;
+}
+export function renderLensThread(thread) {
+    const body = thread.body.replace(/(?:\r?\n)+$/, "");
+    return `task: ${thread.task}\nlens: ${thread.lens}\nat: ${thread.at}\n\n${body}\n`;
+}
+export function parseLensThread(text) {
+    const lines = text.split("\n");
+    if (lines.length < 5)
+        return { kind: "refused", reason: "the thread has fewer lines than its three headers and a body" };
+    const values = [];
+    for (const [i, key] of ["task", "lens", "at"].entries()) {
+        const value = new RegExp(`^${key}: (\\S+)$`).exec(lines[i])?.[1];
+        if (value === undefined) {
+            return { kind: "refused", reason: `line ${i + 1} of the thread is not a "${key}: VALUE" header` };
+        }
+        values.push(value);
+    }
+    if (lines[3] !== "")
+        return { kind: "refused", reason: "line 4 of the thread is not the blank line after the headers" };
+    const [task, lens, at] = values;
+    if (!LENS_NAME_RE.test(lens))
+        return { kind: "refused", reason: `the lens ${JSON.stringify(lens)} is not a lens name` };
+    if (Number.isNaN(Date.parse(at)))
+        return { kind: "refused", reason: `the at value ${JSON.stringify(at)} is not a timestamp` };
+    const body = lines.slice(4).join("\n").replace(/\n$/, "");
+    return { kind: "ok", task, lens, at, body };
+}
 export const CHECKPOINT_DEFAULTS = {
     protected_branch_merge: "block",
     production_requires_human_confirmation: "block",
     test_integrity: "block",
-    open_pr: "block",
     commit_to_branch: "off",
     proceed_past_blocked_risk: "block",
     sign_off_acceptance: "block",
@@ -149,7 +204,7 @@ const GATE_IDENTITY = "§14-gate";
 const CHECKPOINT_GUARD_IDENTITY = "§checkpoint-guard";
 const RESERVED_IDENTITIES = [GATE_IDENTITY, CHECKPOINT_GUARD_IDENTITY];
 const GATE_STAMP_RE = /^§14-gate#[A-Za-z0-9._-]+$/;
-const HUMAN_STAMP_RE = /^human:[A-Za-z0-9._-]+$/;
+export const HUMAN_STAMP_RE = /^human:[A-Za-z0-9._-]+$/;
 export const SHA_HEX_RE = /^[0-9a-f]{7,64}$/;
 const DELM_INVALID_EVIDENCE = [
     "tbd",
@@ -2493,6 +2548,8 @@ export function isGatedNote(by, kind, configResult) {
 // </runnable-embeds>
 /** The note that stands, once one may have been written; read by the two messages below. */
 let noteStands = "";
+/** What a could-not-run line says was not written. `thread` writes a lens thread, never a note. */
+let nothingWritten = "No note was written.";
 // EXIT-1 (plan 37-20): a throw that escapes every inner catch is could-not-run, never the outcome code. Registered
 // before argv is read, and every binding the handler reads is declared above it.
 process.on("uncaughtException", (e) => stoppedUnexpectedly(e));
@@ -2512,7 +2569,7 @@ function printable(value) {
 }
 /** The command could not run: one sanitized message on stderr, nothing on stdout, exit 2. Never a pass. */
 function couldNotRun(message) {
-    process.stderr.write(`Error: ${printable(message)} ${noteStands === "" ? "No note was written." : printable(noteStands)}\n`);
+    process.stderr.write(`Error: ${printable(message)} ${noteStands === "" ? nothingWritten : printable(noteStands)}\n`);
     process.exit(2);
 }
 /** The errno code of a thrown filesystem error, for a message. */
@@ -2521,7 +2578,8 @@ function codeOf(e) {
 }
 const USAGE = "Usage: node note.js add <folder> --kind <kind> --by <role> --confidence <level> (--body <text> | --body-file <path>) " +
     "[--ref <ref>]... [--verified-by <stamp>] [--supersedes <id>] [--sha <hex>] [--gate-run <id>] [--content-hash <hex>], " +
-    "or node note.js read <folder>";
+    "or node note.js read <folder>, " +
+    "or node note.js thread <folder> --lens <lens> --task <task> (--body <text> | --body-file <path>)";
 /** What `add` takes on the command line: each flag, and whether it may repeat. */
 const ADD_FLAGS = new Map([
     ["--kind", false],
@@ -2536,20 +2594,30 @@ const ADD_FLAGS = new Map([
     ["--gate-run", false],
     ["--content-hash", false],
 ]);
+/** What `thread` takes on the command line (47 D-28): no flag repeats, and there is no `--at`. */
+const THREAD_FLAGS = new Map([
+    ["--lens", false],
+    ["--task", false],
+    ["--body", false],
+    ["--body-file", false],
+]);
 const args = process.argv.slice(2);
 const command = args[0];
-if (command !== "add" && command !== "read") {
+if (command !== "add" && command !== "read" && command !== "thread") {
     couldNotRun(`${command === undefined ? "no command was given" : `unknown command ${command}`}. ${USAGE}.`);
 }
+if (command === "thread")
+    nothingWritten = "No thread was written.";
 const flags = new Map();
 const positional = [];
-for (let i = 1; i < args.length && command === "add"; i += 1) {
+const commandFlags = command === "thread" ? THREAD_FLAGS : ADD_FLAGS;
+for (let i = 1; i < args.length && command !== "read"; i += 1) {
     const arg = args[i];
     if (!arg.startsWith("--")) {
         positional.push(arg);
         continue;
     }
-    const repeats = ADD_FLAGS.get(arg);
+    const repeats = commandFlags.get(arg);
     if (repeats === undefined)
         couldNotRun(`unknown option ${arg}. ${USAGE}.`);
     if (flags.has(arg) && !repeats)
@@ -2561,8 +2629,9 @@ for (let i = 1; i < args.length && command === "add"; i += 1) {
     flags.set(arg, [...(flags.get(arg) ?? []), value]);
     i += 1;
 }
-if (command === "add" && positional.length !== 1)
-    couldNotRun(`add takes one folder; it was given ${positional.length}. ${USAGE}.`);
+if (command !== "read" && positional.length !== 1) {
+    couldNotRun(`${command} takes one folder; it was given ${positional.length}. ${USAGE}.`);
+}
 /** The one value of `flag`, or undefined when it was not given. */
 function flagValue(flag) {
     return flags.get(flag)?.[0];
@@ -2571,7 +2640,7 @@ function flagValue(flag) {
 function requiredFlag(flag) {
     const value = flagValue(flag);
     if (value === undefined)
-        couldNotRun(`add needs ${flag}. ${USAGE}.`);
+        couldNotRun(`${command} needs ${flag}. ${USAGE}.`);
     return value;
 }
 /** `--kind`, one of the six the embedded list names. */
@@ -2632,10 +2701,10 @@ function noteBody() {
     const text = flagValue("--body");
     const file = flagValue("--body-file");
     if ((text === undefined) === (file === undefined))
-        couldNotRun(`add takes exactly one of --body and --body-file. ${USAGE}.`);
+        couldNotRun(`${command} takes exactly one of --body and --body-file. ${USAGE}.`);
     const body = text ?? bodyFromFile(file);
     if (body.trim() === "")
-        couldNotRun("the note body is empty.");
+        couldNotRun(`the ${command === "thread" ? "thread" : "note"} body is empty.`);
     return body;
 }
 /** The real path of the working directory, the one root of this program. */
@@ -2822,7 +2891,167 @@ function runRead(folder) {
         out.push(`skipped ${printable(s.file)} (${printable(s.arm)})`);
     process.stdout.write(`${out.join("\n")}\n`);
 }
+/**
+ * Makes each directory from .grugops/context down to `threadsRel` a real directory, creating only on an `absent`
+ * answer and asking again afterwards, so a directory another writer created first (EEXIST) is judged, not assumed.
+ */
+function ensureThreadDirs(root, threadsRel) {
+    const folderRel = threadsRel.slice(0, threadsRel.lastIndexOf("/"));
+    for (const rel of [CONTEXT_REL, folderRel, threadsRel]) {
+        let presence = rootChainPresence(root, rel, "directory");
+        if (presence.kind === "absent") {
+            try {
+                nodeFs.mkdirSync(nodePath.join(root, rel));
+            }
+            catch (e) {
+                if (codeOf(e) !== "EEXIST")
+                    couldNotRun(`${rel} could not be created (${codeOf(e)}).`);
+            }
+            presence = rootChainPresence(root, rel, "directory");
+        }
+        const problem = directoryProblem(presence);
+        if (problem !== null)
+            couldNotRun(`${rel} cannot be used: ${problem}.`);
+    }
+}
+/**
+ * The task and lens an existing thread at `fileRel` names, or the reason it cannot be read as a lens thread (47-21,
+ * GAP-47-15-R09): a symbolic link, not a regular file, could not be read (with the error code), larger than the note
+ * ceiling, or not in the lens thread format. A link is judged by lstat first and is never opened.
+ */
+function existingThreadTask(root, fileRel) {
+    const unreadable = (reason) => ({ kind: "unreadable", reason });
+    const filePath = nodePath.join(root, fileRel);
+    let leaf;
+    try {
+        leaf = nodeFs.lstatSync(filePath);
+    }
+    catch (e) {
+        return unreadable(`could not be read (${codeOf(e)})`);
+    }
+    if (leaf.isSymbolicLink())
+        return unreadable("is a symbolic link");
+    if (!leaf.isFile())
+        return unreadable("is not a regular file");
+    const presence = rootChainPresence(root, fileRel, "entry");
+    if (presence.kind === "outside")
+        return unreadable("resolves outside the repository root");
+    if (presence.kind === "absent")
+        return unreadable("vanished after it was seen");
+    if (presence.kind === "unreadable")
+        return unreadable(`could not be read (${presence.code})`);
+    if (presence.kind === "link")
+        return unreadable("is a symbolic link");
+    if (presence.entry.isSymbolicLink())
+        return unreadable("is a symbolic link");
+    if (!presence.entry.isFile())
+        return unreadable("is not a regular file");
+    let text;
+    try {
+        text = readRegularFileOrNull(filePath, NOTE_FILE_MAX_BYTES, fileRel);
+    }
+    catch (e) {
+        if (e instanceof ReadPositionRefusal && e.condition === "above-ceiling") {
+            return unreadable(`is larger than ${NOTE_FILE_MAX_BYTES} bytes`);
+        }
+        if (e instanceof ReadPositionRefusal && e.condition === "not-a-regular-file")
+            return unreadable("is not a regular file");
+        const code = /\(([A-Z][A-Z0-9]*)\)/.exec(e.message)?.[1] ?? codeOf(e);
+        return unreadable(`could not be read (${code})`);
+    }
+    if (text === null)
+        return unreadable("vanished after it was seen");
+    const parsed = parseLensThread(text);
+    if (parsed.kind !== "ok")
+        return unreadable(`is not in the lens thread format (${parsed.reason})`);
+    return { kind: "thread", task: parsed.task, lens: parsed.lens };
+}
+/**
+ * `thread` (47 D-28): one lens answer in the folder's local tier. The path is built from the embedded state-layout and
+ * consult-model constants, the `at:` line is stamped here, and the file is created exclusively, so a lens answers once
+ * per folder and never overwrites another answer. When the file already holds this lens's thread for this task, the
+ * call prints a `kept` line and exits 0 with nothing written (47-21, CR-01), so a lens task re-claimed after a stale
+ * sweep can finish. It writes no note, renders no index and reads no queue file.
+ */
+function runThread(folder) {
+    try {
+        assertSafeTask(folder);
+    }
+    catch (e) {
+        couldNotRun(`${e.message}.`);
+    }
+    const lens = requiredFlag("--lens");
+    if (!LENS_NAME_RE.test(lens)) {
+        couldNotRun(`--lens ${lens} is not a lens name: lower-kebab, 1 to 40 characters, starting with a letter.`);
+    }
+    const task = requiredFlag("--task");
+    try {
+        assertSafeTask(task);
+    }
+    catch (e) {
+        couldNotRun(`--task ${task} is not a task name (${e.message}).`);
+    }
+    const root = resolvedRoot();
+    const stateDirProblem = directoryProblem(rootChainPresence(root, GRUGOPS_DIR_REL, "directory"));
+    if (stateDirProblem !== null) {
+        couldNotRun(`${root} has no usable ${GRUGOPS_DIR_REL} directory (${stateDirProblem}). Run from the repository root.`);
+    }
+    const threadsRel = `${CONTEXT_REL}/${folder}/${CONTEXT_THREADS_SUBDIR}`;
+    refuseUnusableStore(root, threadsRel);
+    const body = noteBody();
+    const text = renderLensThread({ task, lens, at: new Date().toISOString(), body });
+    if (Buffer.byteLength(text, "utf8") > NOTE_FILE_MAX_BYTES) {
+        couldNotRun(`the thread would be larger than ${NOTE_FILE_MAX_BYTES} bytes, which claim.js done does not read.`);
+    }
+    ensureThreadDirs(root, threadsRel);
+    const fileRel = `${threadsRel}/${lensThreadFileName(lens)}`;
+    const filePath = nodePath.join(root, fileRel);
+    let fd;
+    try {
+        fd = nodeFs.openSync(filePath, "wx");
+    }
+    catch (e) {
+        if (codeOf(e) !== "EEXIST")
+            couldNotRun(`${fileRel} could not be created (${codeOf(e)}).`);
+        const existing = existingThreadTask(root, fileRel);
+        if (existing.kind === "unreadable" || existing.lens !== lens) {
+            // 47-21, GAP-47-15-R09: one plain sentence that names the file and why it is not this lens's thread.
+            const reason = existing.kind === "unreadable" ? existing.reason : `carries lens ${existing.lens}, which its file name does not name`;
+            const why = `lens ${lens} has a thread file that cannot be read: ${fileRel} ${reason}`;
+            process.stdout.write(`refused ${printable(folder)}: ${printable(why)}\n`);
+            process.exitCode = 1;
+            return;
+        }
+        if (existing.task === task) {
+            // 47-21, CR-01: this lens already answered this task. A re-claim after a stale sweep calls `thread` again, and
+            // the one answer stands: nothing is written, and claim.js done accepts that thread.
+            const kept = `a thread for task ${task} is already there and was not replaced; claim.js done accepts it`;
+            process.stdout.write(`kept ${printable(folder)} ${printable(lens)}: ${printable(kept)}\n`);
+            return;
+        }
+        process.stdout.write(`refused ${printable(folder)}: ${printable(`lens ${lens} already has a thread for task ${existing.task}`)}\n`);
+        process.exitCode = 1;
+        return;
+    }
+    try {
+        nodeFs.writeFileSync(fd, text, "utf8");
+    }
+    catch (e) {
+        try {
+            nodeFs.closeSync(fd);
+            nodeFs.unlinkSync(filePath);
+        }
+        catch {
+            noteStands = `A partial thread may stand at ${fileRel}; a human removes it before the lens answers again.`;
+        }
+        couldNotRun(`${fileRel} could not be written (${codeOf(e)}).`);
+    }
+    nodeFs.closeSync(fd);
+    process.stdout.write(`threaded ${printable(folder)} ${printable(lens)}\n`);
+}
 if (command === "read")
     runRead(readFolder());
+else if (command === "thread")
+    runThread(positional[0]);
 else
     runAdd(positional[0]);

@@ -86,8 +86,8 @@ import * as nodePath from "node:path";
 import { randomUUID } from "node:crypto";
 import { closeSync, constants as fsConstants, fstatSync, lstatSync, openSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
-export const RUNNABLE_SET_STAMP = "sha256:f675debc523bddbaf4fa8fa932afc23032304324ea2f1f8158da580cd1465323";
-export const RUNNABLE_SET = Object.freeze(["claim.js", "note.js", "state-check.js", "state-roll.js", "trace-render.js"]);
+export const RUNNABLE_SET_STAMP = "sha256:7f637e7ff66da39b50a1cdd4e769a5468605643289483159fd96ef489b780da9";
+export const RUNNABLE_SET = Object.freeze(["claim.js", "note.js", "state-check.js", "state-roll.js", "trace-render.js", "upstream.js"]);
 export const RUNNABLE_SELF = "state-roll.js";
 // from install/state-layout.ts
 export const STATE_ROOT_REL = "memory-bank/plans";
@@ -110,6 +110,8 @@ export const BUDGETS = Object.freeze({
     ticketBytes: 65_536,
     /** UTF-8 bytes of each NFR `.md` file (8 KiB). */
     nfrBytes: 8_192,
+    /** UTF-8 bytes of each build-request `.md` file (8 KiB). */
+    buildRequestBytes: 8_192,
     /** UTF-8 bytes of each trace `.md` file (8 KiB). */
     traceBytes: 8_192,
     /** UTF-8 bytes of the progress file (16 KiB). */
@@ -144,7 +146,7 @@ export function utf8Bytes(text) {
 const DONE_COLUMN = "Done";
 const SECTION_HEADING = /^##(?: |$)/;
 const DATED_HEADING = /^## [0-9]{4}-[0-9]{2}-[0-9]{2}(?: |$)/;
-function isCalendarDate(ymd) {
+export function isCalendarDate(ymd) {
     const year = Number(ymd.slice(0, 4));
     const month = Number(ymd.slice(5, 7));
     const day = Number(ymd.slice(8, 10));
