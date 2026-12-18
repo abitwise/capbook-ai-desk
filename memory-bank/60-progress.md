@@ -76,6 +76,7 @@ _Updated: <date>_
 **Then.** CAP-046 plan (cap046-tl). BA/PM: fold note 650d0a12 into CAP-040, FEAT-034 and CAP-168, and CAP-031 (D-31-1 A). S166-3 before the first of CAP-027, 028 or 029 merges.
 
 **Asked of the owner, not answered yet**
+- **D-041-1 (blocks CAP-041, note 816fef2f):** generate refuses on a broken ledger (option A, recommended).
 - The CAP-152 wording edits.
 - One sentence in ADR-0035 §1.4: the cache also refuses the checkout path and the cache path.
 - OQ-168-1: CAP-168 on the M0 exit list (recommended yes).
