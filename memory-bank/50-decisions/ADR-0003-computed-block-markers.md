@@ -10,6 +10,8 @@ Amended 2026-11-27 (subtask gf-arch4) by ADR-0022. `verify` gains a record-refer
 
 Pointer (Architect/Design, subtask arch-030-031, 2026-12-14). ADR-0033 decisions 3, 5 and 6 say how `verify` applies this ADR. A stored artifact, which gets the later-verify rule, is one whose bytes have the `hash` of an `artifacts[]` entry in the manifest of the run its front matter names. Every other file is checked as at submit. The core version of step 4 is the manifest's `core_version`, given in `data.core_version`. Each block reports its first failing step only, and the book reads run once per as-of and set of stored refs. Owner item D-31-1 (ADR-0033 decision 4, proposed) would name the later warning `BLOCK_OUTDATED` in place of "`BLOCK_STALE` as a warning" in step 4's last sentence. Until the owner answers, that sentence stands. The text below is not edited.
 
+Amended 2026-12-18, owner-approved (Architect/Design, task arch-batch54; owner item D-31-1, option A; note 20261218T202603Z-orchestrator-decision-d264533f, context `owner-decisions`, item 2). In step 4's last sentence, the warning on a later `verify` of a stored artifact is now `BLOCK_OUTDATED` (ADR-0033 decision 4). `BLOCK_STALE` stays the error at submit. This ends the "until the owner answers" of the pointer above.
+
 ## Context
 
 §10.3: `render` produces computed sections as markdown blocks, each wrapped in markers carrying a hash of its inputs. Agents place the blocks unchanged and write around them. `artifact submit` runs `verify`, which checks that every block is intact and matches its inputs. Anti-goal 1: an agent states a number it did not get from the core. The format must (a) be invisible in rendered markdown, (b) survive an agent copying it, (c) let `verify` tell "altered" apart from "inputs have moved on", and (d) let `verify` recompute the block from immutable inputs.
@@ -38,7 +40,7 @@ Grammar:
 3. Every input ref resolves to a stored input whose content hash matches → else `BLOCK_INPUT_MISSING`.
 4. Re-render the kind from those inputs and the as-of; bytes equal the body → else `BLOCK_STALE` with the core version that rendered the artifact (from the run manifest), meaning the body is intact but no longer reproduces (core upgrade or a backfilled price).
 
-Steps 1–3 failing refuse `artifact submit` (exit 2). Step 4 also refuses at submit time, because submit happens in the same run as render; a later `verify` of a stored artifact reports `BLOCK_STALE` as a warning, not a failure.
+Steps 1–3 failing refuse `artifact submit` (exit 2). Step 4 also refuses at submit time, because submit happens in the same run as render; a later `verify` of a stored artifact reports `BLOCK_OUTDATED`, a warning, not a failure (D-31-1, owner-approved 2026-12-18).
 
 Numbers outside blocks: `verify` does not parse prose for numbers in M0. The Compliance Checker and the agent evaluations (§15) cover prose; a prose-number heuristic is a later decision.
 

@@ -4,7 +4,7 @@
 
 accepted (2026-12-14, Architect/Design, subtask arch-030-031, contexts `cap-030` and `cap-031`) for decisions 1, 2, 3, 5, 6 and 7. They answer the open items of the BA/PM re-checks of CAP-030 (note 20261213T234455Z-ba-pm-decision-c8b99993) and CAP-031 (note 20261213T234455Z-ba-pm-decision-fe24d489), routed by the Orchestrator (note 20261214T000005Z-orchestrator-decision-6b83d9ae).
 
-**Decision 4 is proposed, not accepted. It is owner item D-31-1.** Both ways to give `BLOCK_STALE` its two outcomes change accepted decision text: option A changes the code that ADR-0003 and ADR-0010 name for the later warning, and option B changes ADR-0007's one-kind registry rule. Under the owner's delegation (note 20261213T223130Z-orchestrator-decision-4e367a7d, with 28e33095), accepted decision text is not changed without the owner. So decision 4 is drafted here for the owner, with a recommendation (option A).
+**Decision 4 is accepted as option A, by the owner, on 2026-12-18** (owner item D-31-1; note 20261218T202603Z-orchestrator-decision-d264533f, context `owner-decisions`, item 2; written in by Architect/Design, task arch-batch54). It was drafted here as proposed, because it changes the code that ADR-0003 and ADR-0010 name for the later warning, and accepted decision text is not changed without the owner.
 
 Map from question to decision:
 - A-030-1, the `data` of `render --json`: decision 1.
@@ -15,7 +15,7 @@ Map from question to decision:
 - A-031-4, `readInputFile`, a cap on errors, and a bound on re-renders: decision 6.
 - `verify`'s read class, its place in the read order and its `data`, which the answers above need: decision 7.
 
-Amends by pointer, with no accepted text edited: ADR-0003 (verify's modes), ADR-0007 (`render` and `verify` output), ADR-0010 (the later-verify warning, pending D-31-1), ADR-0017 (decision 9 in blocks), ADR-0026 (gf-arch15 reaches `verify <artifact>`; `verify`'s order) and ADR-0030 (decision 6 "Who" and decision 11 `hash`, read by `verify`). Each gains one pointer line in its Status. Owner: none needed for decisions 1 to 3 and 5 to 7. Neither `render` nor `verify` is on main (e906931a), so nothing here narrows what a shipped command accepts.
+Amends by pointer, with no accepted text edited: ADR-0003 (verify's modes), ADR-0007 (`render` and `verify` output), ADR-0010 (the later-verify warning), ADR-0017 (decision 9 in blocks), ADR-0026 (gf-arch15 reaches `verify <artifact>`; `verify`'s order) and ADR-0030 (decision 6 "Who" and decision 11 `hash`, read by `verify`). Each gains one pointer line in its Status. Owner: none needed for decisions 1 to 3 and 5 to 7. Neither `render` nor `verify` is on main (e906931a), so nothing here narrows what a shipped command accepts.
 
 Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034: `render` registers one command per kind, so the envelope's `command` is `render <kind>` (decision 2, accepted). Each exposure share in `instruments=` is a JSON string (decision 1a, accepted), and its text is owner item D-030-1 (decision 1b, proposed). Decisions 1 to 7 below are unchanged.
 
@@ -74,15 +74,15 @@ Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034: `render` 
 - **Dependency.** `verify` reads `hash` from `artifacts[]`. ADR-0030 decision 11 says whichever of CAP-025 and CAP-033 builds first adds the key to the strict schema. If neither has merged when CAP-031 builds, CAP-031 adds it under the same rule (required, after `supersedes`). CAP-031 does not write it.
 - **Accepted consequence.** A `strategy.md` that the owner later adopts (ADR-0024 decision 4) is not bytes a run stored, so `verify strategy.md` uses `submit` mode, and a moved derived ref there is a refusal. Whether an M0 `strategy` artifact holds computed blocks is `UNKNOWN - verify`: ADR-0010 requires blocks only in a `status-pack`.
 
-**4. (A-031-1) PROPOSED, owner item D-31-1: two codes, `BLOCK_STALE` (error) and `BLOCK_OUTDATED` (warning).** Not accepted. Recommended: option A.
-- **Option A (recommended).**
+**4. (A-031-1) Two codes, `BLOCK_STALE` (error) and `BLOCK_OUTDATED` (warning).** Accepted as option A (owner item D-31-1, 2026-12-18).
+- **Option A (accepted).**
   - `BLOCK_STALE` stays as ADR-0003 and ADR-0026 (gf-arch14) use it: an error, exit 2. In `submit` mode it is a moved derived ref (`field` the ref name) or a re-render that differs (no `field`).
   - A new warning, `BLOCK_OUTDATED` (`kind: warning`, `exit: null`), is the same two conditions in `stored` mode. It has the same `file`, `line` and `field`. The result exits 0 when nothing else fails.
   - The text that changes: ADR-0003 step 4's last sentence ("a later `verify` of a stored artifact reports `BLOCK_STALE` as a warning") and ADR-0010's "On a later verify … a `BLOCK_STALE` *warning*" would name `BLOCK_OUTDATED`. FEAT-006's two rows that say "a `BLOCK_STALE` warning" follow (System Analyst). The registry rule does not change.
   - Why: it keeps the one-kind registry rule that every command, the CLI result check and the codes test share, as gf-arch52 kept it for `OUT_OF_BAND_PENDING`. `BLOCK_STALE` keeps the meaning it has in most places: a refusal at submit (ADR-0003, ADR-0010, ADR-0026 gf-arch14's table, CAP-031 criterion 2, and the kit's "re-render a block it calls stale").
-- **Option B.** `BLOCK_STALE` alone, with both kinds. The registry's `Entry` gains a shape for a code that can be both. The CLI result check, the `docs/commands.md` kind column and `test/core/codes.test.ts` change for every command. That changes ADR-0007's one-kind rule (and the ADR-0011 line that relies on it) for one code, which gf-arch52 rejected for the same reason.
-- **Impact either way.** Neither code is registered, and `verify` is not on main. No shipped output changes and no input is refused. CAP-031 cannot pin criterion 5 or register its codes until the owner answers. Its criteria name `BLOCK_OUTDATED` provisionally.
-- **On yes (A):** the Architect writes the two sentences above into ADR-0003 and ADR-0010, marked with the owner's date, and CAP-031's provisional wording becomes final. **On B:** the Architect writes the registry change into ADR-0007, and CAP-031 renames the warning back to `BLOCK_STALE` and adds the registry shape to its scope (size grows).
+- **Option B (not chosen).** `BLOCK_STALE` alone, with both kinds. The registry's `Entry` gains a shape for a code that can be both. The CLI result check, the `docs/commands.md` kind column and `test/core/codes.test.ts` change for every command. That changes ADR-0007's one-kind rule (and the ADR-0011 line that relies on it) for one code, which gf-arch52 rejected for the same reason.
+- **Impact either way.** Neither code is registered, and `verify` is not on main. No shipped output changes and no input is refused.
+- **Applied 2026-12-18.** ADR-0003 step 4's last sentence and ADR-0010's "On a later verify" sentence name `BLOCK_OUTDATED`, and CAP-031's provisional wording is final. Where another ADR still speaks of a `BLOCK_STALE` warning on a later `verify` (ADR-0002, ADR-0015, ADR-0017 and ADR-0036), read `BLOCK_OUTDATED`.
 
 **5. (A-031-3) The front matter `run`, the manifest read and the core version.**
 - **Step 1's codes for the front matter.** A required key that is absent is `VALUE_MISSING`. A key that is present with an invalid value is `VALUE_INVALID`. Each has `file` (the argument as given), `field` (the key) and `line` (the key's line, when present). The `compliance-verdict` rule keeps `VERDICT_SUBJECT_INVALID` (ADR-0021). Front matter that does not parse, an alias included, is one `YAML_MALFORMED` with its line. It is parsed with `parseBook`, as an input policy file is (ADR-0001). These codes are registered already. The Tech Lead plan names each key's valid form from ADR-0006, ADR-0013 and ADR-0021.
@@ -153,9 +153,9 @@ Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034: `render` 
 ## Consequences
 
 - CAP-030 gains criteria for the `--json` `data` (decision 1), the limit lines and the warnings per kind (decision 2). Its criterion 12 reads "each of the five bodies" (decision 2 (b)).
-- CAP-031 can pin criteria 2, 3 and 9 and add criteria for decisions 3, 5, 6 and 7. Criterion 5 and the registration of the warning code wait on D-31-1.
+- CAP-031 can pin criteria 2, 3 and 9 and add criteria for decisions 3, 5, 6 and 7. Criterion 5 and the registration of the warning code follow decision 4, option A.
 - `verify`'s re-render reuses CAP-030's render functions and `compute`'s read path, never a second builder (ADR-0017 decision 13). The render key grouping is the Tech Lead plan's design, and the plan names the seam a test uses to count reads.
-- FEAT-006 (System Analyst) gains, on its next refresh, the two modes and the rule for picking one, `RUN_NOT_FOUND` for a front matter `run`, the input read, the error cap, and, after D-31-1, the warning code.
+- FEAT-006 (System Analyst) gains, on its next refresh, the two modes and the rule for picking one, `RUN_NOT_FOUND` for a front matter `run`, the input read, the error cap, and the warning code `BLOCK_OUTDATED`.
 - NFR-15: `verify` parses at most what `render` parses for each render key, one key at a time. CAP-031 measures one artifact holding one block of each kind (criterion 10) and a 1 MiB artifact with one key. The many-key wall time is recorded, never asserted.
 
 ## Rollback
@@ -164,4 +164,4 @@ Neither command is on main. Before CAP-030 or CAP-031 merges, supersede this ADR
 - Decision 1: change the `data` keys by amendment. Agents read text mode, and no book byte holds `render --json` output.
 - Decision 3: a flag or a path rule replaces the hash rule in the CLI only. The library mode argument stays.
 - Decision 6: the cap and the key grouping are constants and one loop in `src/core`. Changing them changes no stored byte.
-- Decision 4 (if accepted as A): unregister `BLOCK_OUTDATED` and take option B. Stored artifacts hold no warning codes.
+- Decision 4: unregister `BLOCK_OUTDATED` and take option B. Stored artifacts hold no warning codes.

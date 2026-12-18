@@ -86,6 +86,8 @@ Amended 2026-12-13 (Architect/Design, subtask cap-086-arch2). Rules CAP-086 pre-
 
 Pointer (Architect/Design, subtask arch-030-031, 2026-12-14). Owner item D-79-1, drafted in the arch-030-031 decision note (context `cap-079`), would give `CHAIN_BROKEN` a second fixed hint when the finding is the ledger read fault with errno `EACCES` or `EPERM`: `check that you can read the book's folders and .capdesk/ledger.jsonl, then run capdesk doctor again`. That changes gf-arch69's "one hint for every `CHAIN_BROKEN`", so it waits for the owner. The text below is not edited.
 
+Amended 2026-12-18, owner-approved (Architect/Design, task arch-batch54; owner item D-041-1, option A; note 20261218T230324Z-orchestrator-decision-923afe36, context `owner-decisions`, item 1). `adapter generate` keeps its exemption from step 2a for a pending edit, but it now refuses on `CHAIN_BROKEN`, as `ledger adopt` does. Its line in "Exempt from step 2a" is replaced and marked "(D-041-1)". The old line gave as its reason that the command "writes only install files (ADR-0005)", which is no longer true: ADR-0036 decision 5 has it write a ledger entry and commit. The full ruling is note 816fef2f (context `cap041-arch2`). No new code, message or hint.
+
 ## Context
 
 §9: the core is the only writer except for `strategy.md`, and `doctor` reports anything changed outside the core. The owner adopts or reverts it. §10.4: the ledger makes an out-of-band edit visible at the next interactive run. ADR-0004 left two things open.
@@ -146,7 +148,7 @@ This covers every mutating command, including `run start`. An interactive run th
 
 Exempt from step 2a:
 - `init`, because no book exists yet.
-- `adapter generate`, which writes only install files (ADR-0005).
+- `adapter generate`, so that a pending edit elsewhere in the book does not stop an install. (D-041-1) It still refuses on `CHAIN_BROKEN`, in the same form as `ledger adopt`, because it writes a ledger entry and commits the ledger (ADR-0036 decision 5). Committing a changed ledger would remove the HEAD copy that rule f compares with.
 - `ledger adopt`, which is the remedy. It still refuses on `CHAIN_BROKEN`.
 
 **Read commands** (`compute`, `render`, `context`, `show`, `verify`, `policy show|validate`, `positions diff`, `run status`) run the same scan. They add the blocking findings to `warnings[]` as `OUT_OF_BAND_PENDING` and still answer. Nothing they produce can enter the book until the findings clear, because the submit is a write.

@@ -5,11 +5,17 @@
 Written 2026-12-18 by Architect/Design (task `arch-046-041`, context `arch-046-041`). It answers the design items of the BA/PM Definition of Ready re-checks: A-046-1 to A-046-3 on CAP-046 (note 20261218T131235Z-ba-pm-decision-f785c714) and A-041-1, A-041-3, A-041-4 and A-041-5 on CAP-041 (note 20261218T131235Z-ba-pm-decision-6076cf72). A-041-2 is the Tech Lead's. Code read at `main` 0bf5db89.
 
 - **Decisions 1, 2, 4, 5, 6 and 7 are accepted.** None changes accepted decision text. None narrows what a shipped command accepts: `render changes`, `render stale`, `render inbox` and `adapter generate` are not on `main`, and decision 1 only adds a key to `compute`'s `data`, as ADR-0017 decision 12 allows ("Later tickets add keys").
-- **Decision 3 is proposed, not accepted. It is owner item D-046-1 (A-046-2).** Counting `FIGURE_OUT_OF_RANGE` in the inbox changes the accepted text of the ADR-0010 `inbox` row. Until the owner answers, that row stands as written.
+- **Decision 3 is accepted as option A, by the owner, on 2026-12-18** (owner item D-046-1, A-046-2; note 20261218T202603Z-orchestrator-decision-d264533f, context `owner-decisions`, item 7; written in by Architect/Design, task arch-batch54). It changes the accepted text of the ADR-0010 `inbox` row, which now holds the sentence drafted here.
 
 Map: A-046-1 is decisions 1 and 2. A-046-2 is decision 3. A-046-3 is decision 4. A-041-1 and A-041-5 are decision 5. A-041-3 is decision 6. A-041-4 is decision 7.
 
 Amends by pointer, with no accepted text edited: ADR-0005 (rule 5), ADR-0010 (`stale`, `inbox`, `changes` base), ADR-0017 (decision 12), ADR-0030 (decision 8) and ADR-0031 (decision 3, O-1). Each gains one pointer line in its Status.
+
+Pointer (Architect/Design, subtask cap041-arch, 2026-12-18). How CAP-041 applies decision 5. A present record is trusted only when its bytes are the ledger's last write of it. An absent record lists nothing. Listed files to be rewritten or removed are cleared before the record is written, so an interrupted run can be repeated. A marker file whose merged result would pass 65536 bytes is refused. No decision changes.
+
+Pointer (Architect/Design, task arch-followups, 2026-12-18; CAP-041 F3). In decision 5, "Unchanged: removed" does not cover owner text in `AGENTS.md` or `CLAUDE.md`. When one is no longer generated, only the adapter section is taken out, before the record is written, and the file is deleted only when nothing else is left. CAP-040 builds it. No decision changes.
+
+Pointer (Architect/Design, task arch-followups, 2026-12-18; CAP-169). A generated path is checked against the book as it will be after the clear: an unchanged listed file that is no longer generated does not block a path under it. CAP-169 builds it. The reverse, a folder replaced by a file of the same name, stays refused (owner answer OQ-169-1: no; note 20261218T230324Z-orchestrator-decision-923afe36, item 6). No decision changes.
 
 ## Context
 
@@ -38,16 +44,16 @@ Amends by pointer, with no accepted text edited: ADR-0005 (rule 5), ADR-0010 (`s
 - **Account rows**: the `data.accounts` entries of decision 1.
 - Row order inside each group and the text are the Tech Lead plan's. The golden files pin them.
 
-**3. (D-046-1, proposed: owner item) The inbox counts every unvalued row, `FIGURE_OUT_OF_RANGE` included (A-046-2).**
+**3. (D-046-1, accepted as option A, 2026-12-18) The inbox counts every unvalued row, `FIGURE_OUT_OF_RANGE` included (A-046-2).**
 - **The question for the owner.** A holding whose price or amount is so far out of range that the desk cannot value it (`FIGURE_OUT_OF_RANGE`, for example a close of 1e22) is already left out of the weights and listed in coverage, like a holding with no price. Should the inbox count it with the other unvalued holdings?
-- **Recommendation: yes (option A).**
+- **Yes (option A, accepted).**
   - The owner has to act on it, as on a missing price: correct the figure with the command that wrote it (ADR-0017 decision 2, gf-arch85).
   - The status pack then shows one number for one thing. The inbox count equals M − N of valuation coverage and the N of every exclusion line. With option B, a pack can say "Excludes 1 unvalued holdings" and "unvalued holdings: 0" side by side.
   - No ref changes. The reason reads only the row, its close and its rate, which `positions=` and `prices=` already cover, and the base currency from `policy=`. Begin lines and CAP-046 criterion 5 stay as they are.
-- **Option B: no.** Keep `PRICE_NEVER` and `FX_NEVER` only. Then the inbox line must not be labelled "unvalued holdings", because coverage counts more rows than it does. It would need a narrower label, such as "holdings with no price or rate", and an out-of-range row would show in coverage and in the exclusion lines but not in the inbox.
-- **Draft text for the ADR-0010 `inbox` row, option A.** It replaces the gf-arch8 sentence "M0 sources: open unknowns (`unknowns=`) and unvalued holdings, `PRICE_NEVER` or `FX_NEVER` at the as-of (`policy=` for the base currency, `positions=`, `prices=`)." with:
+- **Option B (not chosen): no.** Keep `PRICE_NEVER` and `FX_NEVER` only. Then the inbox line must not be labelled "unvalued holdings", because coverage counts more rows than it does. It would need a narrower label, such as "holdings with no price or rate", and an out-of-range row would show in coverage and in the exclusion lines but not in the inbox.
+- **Text for the ADR-0010 `inbox` row, option A (applied 2026-12-18).** It replaces the gf-arch8 sentence "M0 sources: open unknowns (`unknowns=`) and unvalued holdings, `PRICE_NEVER` or `FX_NEVER` at the as-of (`policy=` for the base currency, `positions=`, `prices=`)." with:
   > (arch-046-041, D-046-1) M0 sources: open unknowns (`unknowns=`) and unvalued holdings: every position row and cash row that `compute` reports as unvalued at the as-of, with reason `PRICE_NEVER`, `FX_NEVER` or `FIGURE_OUT_OF_RANGE` (ADR-0017 decision 2) (`policy=` for the base currency, `positions=`, `prices=`). The count equals M − N of the valuation coverage.
-- **Until the owner answers.** The accepted text stands: `PRICE_NEVER` and `FX_NEVER`. The Tech Lead plans the count as one filter over the `reason` of the `data.unvalued` entries, with a `FIGURE_OUT_OF_RANGE` fixture whose expected count follows the answer. Criterion 13's reason set follows the answer. Planning need not wait. The golden files and criterion 13 need the answer before CAP-046 is built.
+- **The count** takes every entry of `data.unvalued`, whatever its `reason`. A `FIGURE_OUT_OF_RANGE` fixture pins it, and criterion 13's reason set holds all three reasons.
 
 **4. The default `changes` base read (A-046-3).** ADR-0010's rule stands: the base is the `positions` id in the manifest of the latest **finished** `status` run, or `none`. This decision says how that is read.
 - **One listing.** `render changes` with no `--since` lists `runs/` once, by ADR-0030 decision 4. A missing or linked `runs/` holds no runs, so the base is `none`. A `runs/` that cannot be listed is that decision's one `FILE_MODIFIED`, `file: runs`, the sole error.
