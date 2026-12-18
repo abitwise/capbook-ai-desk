@@ -4,6 +4,8 @@
 
 accepted (2026-12-13, Architect/Design, task cap-039-arch). Answers the open items A-039-1 to A-039-4 and V-039-1 that BA/PM left on CAP-039 (context `cap-039`, note 20261213T101958Z-ba-pm-decision-48dae442), routed by Orchestrator note 20261213T105500Z-orchestrator-decision-39321b58. Amends ADR-0005 rule 5 (what the Claude Code files hold) and ADR-0028 decision 2 (where the front matter ends). No decision here is one-way: every file it governs is generated, recorded in `.capdesk/install.json`, and replaced by regenerating.
 
+Pointer (Architect/Design, task arch-046-041, 2026-12-18). O-1 is answered by ADR-0036 decision 5. In M0 the writer does not merge into an existing `.claude/settings.json` it did not write, or into one changed since it wrote it. `adapter generate` refuses with exit 2 and writes nothing, and the owner moves the file out first. A merge, if wanted, belongs to FEAT-034. The text below is not edited.
+
 ## Context
 
 ADR-0005 rule 5 lists the Claude Code file set: the `AGENTS.md` section, `CLAUDE.md` with `@AGENTS.md`, `.claude/skills/capdesk-<workflow>/SKILL.md`, `.claude/agents/capdesk-<role>.md`, ask-rules in `.claude/settings.json`, the kit copy under `.capdesk/kit/`, and a capability statement (design 12.2 item 6). It names the paths. It does not say what three of them hold.

@@ -14,6 +14,8 @@ Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034 decision 1
 
 Pointer (Architect/Design, subtask cap166-arch, 2026-12-18; CAP-166 criterion 9). ADR-0032 decision 7 reuses `AS_OF_MISMATCH`, the code of "One as-of" below, for `context --run`: when the effective as-of, given or default, is not the run's manifest `as_of`, the command exits 2 with exactly one `AS_OF_MISMATCH`, `field: as-of` and `data: {run, as_of}`, and no pack is built or stored. The message, hint and place in the order are in decision 7. CAP-166 registers the code, and CAP-047 reuses it for this ADR's `verify` check. The text below is not edited.
 
+Pointer (Architect/Design, task arch-046-041, 2026-12-18; CAP-046). ADR-0036 decision 2 says how the `stale` rows come from `compute`'s `data`, account rows included (ADR-0036 decision 1). Decision 4 says how the default `changes` base is read: only `-status` run ids, from the highest down; a finished run decides; a damaged manifest refuses; `--since` reads none. Owner item D-046-1 (ADR-0036 decision 3, proposed) would have the `inbox` row count `FIGURE_OUT_OF_RANGE` rows too, and its draft replacement sentence is there. Until the owner answers, the text below stands. It is not edited.
+
 ## Context
 
 Design 8.1 says the status pack holds: what changed, weights against targets, breaches, cash buckets, concentration with coverage, the inbox, and stale data. ADR-0003 has block kinds only for weights, drift, cash-buckets, caps, concentration, coverage and unknowns. Any figure under "what changed", "inbox" or "stale data" would therefore be an unchecked prose number, which is the case anti-goal 1 forbids.

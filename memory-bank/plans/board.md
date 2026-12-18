@@ -160,11 +160,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
-- [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: Engineer (mid), since: 2026-12-18)
+## In Development (WIP 1/3)
 - [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: Engineer (mid), since: 2026-12-18)
 
-## In Review (WIP 2/3)
+## In Review (WIP 3/3)
+- [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: QE, since: 2026-12-18)
 - [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms; CI-mode check to owner  (owner: QE, since: 2026-12-18)
 - [CAP-166] Pack engine guards before the first builder  (owner: QE, since: 2026-12-18)
 

@@ -40,6 +40,8 @@ Clarified 2026-12-17 (Architect/Design, subtask cap025-arch2, context `cap025-ar
 - S25-1: decision 12, the two bullets marked "(cap025-arch2)". A run folder with no manifest is passed over, and the check goes on to the next lower run id.
 - S25-2: decision 11, last bullet. The path match stays. The bullet says which ticket closes the gap.
 
+Pointer (Architect/Design, task arch-046-041, 2026-12-18). This is the decision 8 amendment "with CAP-041": ADR-0036 decision 7. `.capdesk/install.json` names `kit_version`, and `bookKitVersion` reads it in CAP-041 through the one install-record reader shared with `doctor`. An absent record gives `null`. So does a record that is present but unreadable or misshapen, or a value outside the written form. That is not a refusal, and `doctor`'s finding is the signal. ADR-0036 decision 4 adds one more decision 6 reader: the default `changes` base walk, which refuses on a reader fault. The text below is not edited.
+
 ## Context
 
 - ADR-0006 lists the manifest field `prices`. ADR-0017 decision 13 says the field is built by the one selection builder. CAP-022 shipped that builder as `buildSelection` (`src/core/prices/selection.ts`). Its inputs are `base` (the policy's `base_currency`), `held` and `cashCurrencies` (from the position version), and the latest closes and rates on or before the as-of (`listPriceDates` and `readLatestPrices`, `src/core/prices/file.ts`).
