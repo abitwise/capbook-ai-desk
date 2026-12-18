@@ -1,1 +1,2 @@
 {"id":"20261218T231833Z-orchestrator-decision-3f735822","kind":"decision","by":"orchestrator","at":"2026-12-18T23:18:33.081Z","verified_by":"","confidence":"high","refs":["CAP-041","c3ef3039","57f0604c"],"supersedes":null}
+{"id":"20261218T232154Z-security-nfr-decision-640749b3","kind":"decision","by":"security-nfr","at":"2026-12-18T23:21:54.169Z","verified_by":"","confidence":"high","refs":["CAP-041","c3ef30398d5cac9cc07bfaed2d7f3c7c51fb550e","57f0604c","816fef2f","923afe36","4a8319ea","ADR-0011","ADR-0004","NFR-04","NFR-10"],"supersedes":null}
