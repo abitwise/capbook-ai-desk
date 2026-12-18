@@ -3,6 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap031-arch | grugops-architect-design | grugops-architect-design |  | 2026-12-18T23:46:10.956Z |
 | packs-ba2 | grugops-ba-pm | grugops-ba-pm |  | 2026-12-18T23:54:30.016Z |
 | packs-arch | grugops-architect-design | grugops-architect-design |  | 2026-12-18T23:55:12.773Z |
+| cap040-arch | grugops-architect-design | grugops-architect-design |  | 2026-12-18T23:57:25.663Z |
