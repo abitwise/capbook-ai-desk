@@ -127,6 +127,8 @@ const REGEX_AFTER = new Set([
   "else",
   "yield",
   "await",
+  "default",
+  "extends",
 ]);
 
 /**
@@ -175,11 +177,12 @@ function lex(text) {
       let s = k;
       while (s > 0 && /[\w$]/.test(mask[s - 1] ?? "")) s--;
       const word = mask.slice(s, k + 1).join("");
-      if (mask[s - 1] === ".") return false; // a property, such as `o.in`
+      // A property, such as `o.in`; not a spread, such as `...yield`.
+      if (mask[s - 1] === "." && mask[s - 2] !== ".") return false;
       if (UNSURE_AFTER.has(word)) return "unsure";
       return REGEX_AFTER.has(word);
     }
-    if (c === "!" && /[\w$)\]]/.test(before)) return false; // TS non-null `n!`
+    if (c === "!" && /[\w$)\]"'`]/.test(before)) return false; // TS non-null `n!`
     if ((c === "+" || c === "-") && before === c) return false; // postfix `x++`
     if (c === ")" || c === "}") return "unsure division";
     return !/[\]"'`]/.test(c);

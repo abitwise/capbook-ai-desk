@@ -558,3 +558,18 @@ describe("QE fixes: a misread slash or another line end cannot hide an import", 
       expect(scan(source), JSON.stringify(source)).toEqual([P4B2]);
   });
 });
+
+// ---- CAP-160 QE 0536a9c1: four keyword forms. Appended.
+
+describe("QE re-check: a regex after default, extends or a spread yield, and a non-null after a string", () => {
+  const hidden = `import {\n  a, // first; then b\n} from "${M_SPEC}";\n`;
+  it("each of the four is read as its JS form, so the import joins", () => {
+    for (const lead of [
+      "export default /`/;\n",
+      "class Q extends /`/.constructor {}\n",
+      "function* g() { return [...yield /`/]; }\n",
+      'const h = "a"! / 2; const s = "/`";\n',
+    ])
+      expectJoins(scan(`${lead}${hidden}const t = "\`"; // "\n`), M, lead);
+  });
+});
