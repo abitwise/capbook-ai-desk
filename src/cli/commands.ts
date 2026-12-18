@@ -33,7 +33,7 @@ import {
   type DispatchMode,
   type RunOptions,
 } from "../core/run/commands.js";
-import { WORKFLOWS, type Workflow } from "../core/run/manifest.js";
+import { RUN_ID, WORKFLOWS, type Workflow } from "../core/run/manifest.js";
 import {
   setPolicy,
   showPolicy,
@@ -1059,16 +1059,26 @@ export const contextCommand = (
   },
   positionals: { min: 1, max: 1 },
   requiredFlags: ["workflow"],
-  checkFlags: ({ subject }) =>
-    listOf(subject).every((s) => s.isWellFormed())
-      ? []
-      : [
-          {
-            code: "FLAG_VALUE_INVALID",
-            message: "--subject must be well-formed Unicode text",
-            field: "subject",
-          },
-        ],
+  checkFlags: ({ subject, workflow, run }) => {
+    const faults: Problem<ErrorCode>[] = [];
+    if (!listOf(subject).every((s) => s.isWellFormed())) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--subject must be well-formed Unicode text",
+        field: "subject",
+      });
+    }
+    // ADR-0032 decision 7 (CAP-166), argv only: a malformed id goes on to RUN_NOT_FOUND.
+    const ofRun = given(run) ? RUN_ID.exec(run)?.[1] : undefined;
+    if (ofRun !== undefined && given(workflow) && workflow !== ofRun) {
+      faults.push({
+        code: "FLAG_VALUE_INVALID",
+        message: "--workflow must be the workflow of the run that --run names",
+        field: "workflow",
+      });
+    }
+    return faults;
+  },
   run: (args) => {
     const { workflow, subject, run } = args.flags;
     return context(
