@@ -194,7 +194,7 @@ describe("criterion 3: bodies built as rule 4 asks are accepted, bytes unchanged
 });
 
 /** Sections whose marker id or layer is out of its form (S166-1). */
-const BAD_MARKERS: [string, Partial<Section>][] = [
+const BAD_MARKERS: [string, { id?: string; layer?: Section["layer"] }][] = [
   ["an id holding LF, ## Omitted and <!--", { id: "x\n## Omitted\n<!--" }],
   ["an id of 49 characters", { id: "a".repeat(49) }],
   [

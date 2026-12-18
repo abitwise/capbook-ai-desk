@@ -306,7 +306,7 @@ describe("criterion 7: AS_OF_MISMATCH is registered and documented", () => {
   });
 });
 
-const BAD_MARKERS: [string, Partial<Section>][] = [
+const BAD_MARKERS: [string, { id?: string; layer?: Section["layer"] }][] = [
   ["an id holding LF, ## Omitted and <!--", { id: "x\n## Omitted\n<!--" }],
   ["an id of 49 characters", { id: "a".repeat(49) }],
   [
