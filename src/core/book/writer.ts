@@ -227,11 +227,13 @@ function writeFile(
 }
 
 /**
- * Gives the temp file the mode of `old`, and its group, since the group bits
- * speak of that group. When the group cannot be given, they are dropped.
+ * Gives the temp file the permissions of `old`, and its group, since the group
+ * bits speak of that group. When the group cannot be given, they are dropped.
+ * Set-user-ID, set-group-ID and sticky bits are never copied: the new file can
+ * belong to another user than the old one did.
  */
 function copyMode(fd: number, old: Stats): void {
-  let mode = old.mode & 0o7777;
+  let mode = old.mode & 0o777;
   if (fstatSync(fd).gid !== old.gid) {
     try {
       fchownSync(fd, -1, old.gid);
@@ -385,11 +387,11 @@ interface Locked {
   config: Config;
   warnings: Problem<WarningCode>[];
   instruction: string | undefined;
-  /** The step 2a scan's findings (adopt mode: every finding, chain intact). */
+  /** The step 2a scan's findings (adopt and install modes: every finding, chain intact). */
   findings: Finding[];
   /** The bytes the config check read and validated. */
   configBytes: Uint8Array;
-  /** Adopt and install modes: each ledgered path's bare-hex sha256 (adopt: from the intact chain). */
+  /** Adopt and install modes: each ledgered path's bare-hex sha256, from the intact chain. */
   recorded: Map<string, string>;
 }
 
@@ -398,8 +400,9 @@ interface Locked {
  * "adopt" (ADR-0011 gf-arch52 Q3, ADR-0026 order) skips that refusal, refuses
  * on CHAIN_BROKEN alone with no OUT_OF_BAND_PENDING, always runs the approval
  * check (adopt is always gated), and hands the step every finding. "install"
- * (`adapter generate`, the ADR-0011 exemption) runs no scan at all, and hands
- * the step each ledgered path's recorded hash.
+ * (`adapter generate`, the ADR-0011 exemption) refuses on CHAIN_BROKEN alone in
+ * the same form (D-041-1): it commits the ledger, and a changed ledger in HEAD
+ * would leave rule f nothing to compare with.
  */
 function onLocked<R>(
   root: string,
@@ -416,13 +419,12 @@ function onLocked<R>(
   const { warnings } = locked;
   try {
     // Step 2a (ADR-0011 gf-arch24, gf-arch52 Q1): the doctor scan. Any blocking
-    // finding refuses the write, in doctor's order with no cap; a git failure
+    // finding refuses a "write", in doctor's order with no cap; a git failure
     // never refuses (rule f is skipped).
-    const { findings, chain } =
-      mode === "install" ? { findings: [], chain: null } : outOfBandScan(root);
+    const { findings, chain } = outOfBandScan(root);
     const [pending, ...more] = findings
       .filter((f) =>
-        mode === "adopt" ? f.code === "CHAIN_BROKEN" : f.blocking,
+        mode === "write" ? f.blocking : f.code === "CHAIN_BROKEN",
       )
       .map(stripFinding);
     if (pending !== undefined) {
@@ -430,7 +432,7 @@ function onLocked<R>(
         ok: false,
         errors: [pending, ...more],
         warnings:
-          mode === "adopt" ? warnings : [...warnings, OUT_OF_BAND_PENDING],
+          mode === "write" ? [...warnings, OUT_OF_BAND_PENDING] : warnings,
       };
     }
     const read = readConfig(root);
@@ -455,11 +457,7 @@ function onLocked<R>(
       findings,
       configBytes: read.bytes ?? new Uint8Array(),
       recorded:
-        mode === "adopt"
-          ? recordedHashes(chain)
-          : mode === "install"
-            ? recordedHashes({ entries: readLedger(root) })
-            : new Map<string, string>(),
+        mode === "write" ? new Map<string, string>() : recordedHashes(chain),
     });
   } finally {
     releaseLock(locked.lock);

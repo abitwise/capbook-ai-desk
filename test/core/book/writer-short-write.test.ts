@@ -205,6 +205,17 @@ describe("F2: a rewritten marker file keeps its mode", () => {
     expect(tempModes("AGENTS.md")[0]).toBe(0o600);
   });
 
+  it("does not copy a set-user-ID bit, not even to the temp file (Security S-2)", () => {
+    const root = makeBook();
+    writeFileSync(path.join(root, "AGENTS.md"), OWNER);
+    chmodSync(path.join(root, "AGENTS.md"), 0o4755);
+    expect(mode(root, "AGENTS.md")).toBe(0o4755);
+    expect(generate(root).errors).toEqual([]);
+    expect(mode(root, "AGENTS.md")).toBe(0o755);
+    expect(tempModes("AGENTS.md")).toContain(0o755);
+    expect(disk.modes.filter((m) => (m.mode & 0o7000) !== 0)).toEqual([]);
+  });
+
   it("drops the group bits when the file's group cannot be given", () => {
     const root = makeBook();
     writeFileSync(path.join(root, "AGENTS.md"), OWNER);

@@ -23,7 +23,7 @@ import {
   snapshot,
   tempDir,
 } from "../helpers/book.js";
-import { brief, sha256Hex, testWrite } from "../helpers/doctor.js";
+import { brief, rewriteLine, sha256Hex, testWrite } from "../helpers/doctor.js";
 import {
   io,
   manifestOf,
@@ -39,6 +39,8 @@ const { version: VERSION } = JSON.parse(
 
 const RECORD = ".capdesk/install.json";
 const SETTINGS = ".claude/settings.json";
+const LEDGER = ".capdesk/ledger.jsonl";
+const CHARTER = ".capdesk/kit/charter.md";
 const BEGIN = "<!-- capdesk:begin adapter -->";
 const END = "<!-- capdesk:end adapter -->";
 const GENERATE = ["adapter", "generate", "--harness", "claude-code"];
@@ -433,6 +435,103 @@ describe("criterion 18: the install record", () => {
     expect(manifestOf(root, "0001-status").kit_version).toBeNull();
     const { body } = await runJson(root, "doctor");
     expect(brief(body.errors)).toEqual([`INSTALL_DRIFT ${RECORD}`]);
+  });
+});
+
+/** Breaks the chain in three ways; each leaves a ledger that differs from HEAD's. */
+const BREAKS: [string, (root: string) => void][] = [
+  [
+    "the last entry's approval text changed, its hash recomputed",
+    (root) => {
+      rewriteLine(root, ledger(root).length, (entry) => ({
+        ...entry,
+        approval: {
+          ...(entry["approval"] as object),
+          instruction: "something the owner never said",
+        },
+      }));
+    },
+  ],
+  [
+    "the last entry removed",
+    (root) => {
+      const lines = text(root, LEDGER).split("\n");
+      put(root, LEDGER, `${lines.slice(0, -2).join("\n")}\n`);
+    },
+  ],
+  ["a ledger of 0 bytes", (root) => put(root, LEDGER, "")],
+];
+
+/** A book, generated first or not, whose last ledger entry is an owner approval. */
+async function approvedBook(generated: boolean): Promise<string> {
+  const root = makeBook();
+  if (generated) await generate(root);
+  testWrite(root, { "strategy.md": "# one\n" });
+  put(root, "strategy.md", "# two\n");
+  const adopt = ["ledger", "adopt", "strategy.md", "--approval", "adopt it"];
+  expect((await runJson(root, ...adopt)).code).toBe(0);
+  expect(ledger(root).at(-1)).toMatchObject({
+    approval: { instruction: "adopt it" },
+  });
+  return root;
+}
+
+/** The one CHAIN_BROKEN that doctor gives. */
+async function chainBroken(root: string) {
+  const { body } = await runJson(root, "doctor");
+  const found = body.errors.filter((e) => e.code === "CHAIN_BROKEN");
+  expect(found).toHaveLength(1);
+  return found;
+}
+
+describe("a broken ledger refuses it (D-041-1, Security S-1)", () => {
+  const cases = BREAKS.flatMap(([name, damage]) =>
+    [false, true].map((generated) => ({ name, damage, generated })),
+  );
+  it.each(cases)(
+    "$name (generated before: $generated): nothing is written and doctor still reports it",
+    async ({ damage, generated }) => {
+      const root = await approvedBook(generated);
+      damage(root);
+      if (generated) rmSync(path.join(root, CHARTER));
+      const found = await chainBroken(root);
+      const body = await refused(root, ...GENERATE);
+      expect(body.errors).toEqual(found);
+      expect(body.warnings).toEqual([]);
+      expect(existsSync(path.join(root, ".capdesk/lock"))).toBe(false);
+      expect(await chainBroken(root)).toEqual(found);
+    },
+  );
+
+  it("the ledger restored from HEAD: generate repairs the book and doctor is clean", async () => {
+    const root = await approvedBook(true);
+    BREAKS[0]?.[1](root);
+    rmSync(path.join(root, CHARTER));
+    await refused(root, ...GENERATE);
+    git(root, "checkout", "HEAD", "--", LEDGER);
+    expect((await generate(root)).data).toMatchObject({
+      written: [RECORD, CHARTER],
+    });
+    const { code, body } = await runJson(root, "doctor");
+    expect(code).toBe(0);
+    expect(body.errors).toEqual([]);
+  });
+
+  it("comes before the config check", async () => {
+    const root = await approvedBook(false);
+    BREAKS[0]?.[1](root);
+    rmSync(path.join(root, ".capdesk/config.yaml"));
+    const body = await refused(root, ...GENERATE);
+    expect(body.errors.map((e) => e.code)).toEqual(["CHAIN_BROKEN"]);
+    expect(body.warnings).toEqual([]);
+  });
+
+  it("comes also when there is nothing to write", async () => {
+    const root = await approvedBook(true);
+    expect((await generate(root)).data).toMatchObject({ written: [] });
+    BREAKS[0]?.[1](root);
+    const found = await chainBroken(root);
+    expect((await refused(root, ...GENERATE)).errors).toEqual(found);
   });
 });
 
