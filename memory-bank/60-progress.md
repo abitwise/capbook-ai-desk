@@ -71,14 +71,14 @@ _Updated: <date>_
 **Uncommitted on purpose.** `AGENTS.md` and ADR-0035 in the main checkout hold the approved CAP-160 text (note 6d2ffaf8). Commit them with batch 54, never before. Stage files by name until then.
 
 **Batch 54 = CAP-160 and CAP-152, one T2**
-- **CAP-152** (ea8050cf): review c139be65 and QE 5dc44bc3 passed. BA/PM applies wording edits 1 to 6 (92e7def0 plus the criterion 3 phrase). Criterion 7 takes its figure from the batch T2.
+- **CAP-152** (ea8050cf): review c139be65 and QE 5dc44bc3 passed. The approved wording edits 1 to 6 are in the ticket. Criterion 7 takes its figure from the batch T2.
 - **CAP-160:** QE round 5 passed at a6b21f8a. In order: cap160-fix5 (spread gap), a short QE re-check that merges it, the Architect updates ADR-0035 §2.4 (passages named in 533d7588 and ddc9ff41) and adds the §1.4 sentence, a code review of the final head (the last pass was at ed709780).
 - The gate runs on Node 26.15.1, new since the last T2.
 
 **CAP-041** (433c2282; In Review). In order: cap041-fix3 (S-1 option A and S-2), a Security re-check of those two, QE (also rules on E-041-1 to E-041-4), a code review of the final head. The Architect applies the ADR-0011, ADR-0026 and ADR-0036 text drafted in 816fef2f, 20e4e3d3 and 650d0a12; BA/PM updates the scope lines in CAP-041, FEAT-001 and FEAT-008. Accepted risks A-1 to A-4 (57f0604c) go on the acceptance list.
 
 **Then**
-- **BA/PM:** CAP-168 on the M0 exit list in CAP-043; CAP-170 drops criterion 2; CAP-169 drops criteria 2 and 4 and gains a kit naming rule; CAP-045 criterion 4 says `BLOCK_OUTDATED`.
+- Owner answers are in the tickets (approved-ba, note 6ace6f1e). Left: CAP-031 criterion 10 says 7 block kinds and needs 10 when it is planned; CAP-170 needs a Definition of Ready check and its ADR-0026 clause; `BLOCK_STALE` still stands in FEAT-004, FEAT-006 and ADR-0002, 0003, 0010, 0015, 0017, 0036.
 - **Architect, before CAP-031 is planned:** option A into ADR-0033 decision 4, ADR-0003 step 4 and ADR-0010. The System Analyst fixes the same name in FEAT-006.
 - **CAP-046:** planned (note 56dab4a4), senior, size L, ready to dispatch to In Development when a slot frees; before it merges, the Architect marks ADR-0036 decision 3 accepted and fixes the ADR-0010 `inbox` sentence. It lands before CAP-031. Q-046-4 stays on the owner list. **CAP-031:** Ready, needs a plan. **CAP-168:** after CAP-041 merges.
 - S166-3 before the first of CAP-027, 028 or 029 merges.
