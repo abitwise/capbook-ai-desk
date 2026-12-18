@@ -5,6 +5,7 @@ base currency: EUR
 close: B1, date: 2026-11-24, close: 2600.00, currency: EUR, age: 3, stale: no
 close: E1, date: 2026-11-24, close: 700.00, currency: EUR, age: 3, stale: no
 close: T1, date: 2026-11-24, close: 6600.00, currency: EUR, age: 3, stale: no
+account: "A", as of: 2026-11-27, age: 0, stale: no
 value: 10000.00 EUR
 coverage: valued 4 of 4 holdings (100.00%)
 limits: drift abs 5.00 pp, drift rel 25.00%, position max at market 50.00%

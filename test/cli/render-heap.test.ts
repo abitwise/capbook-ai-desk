@@ -14,9 +14,14 @@
 //   bytes (the instruments-heap criterion 18 shape): `render unknowns --json`;
 // - (d) CAP-030 Security R1: 16 held, priced instruments, each with one sector
 //   name of about 1 MiB of `|` behind a two-byte character, `sector_max` 0, so
-//   every name is in breach: `render concentration` in text mode.
+//   every name is in breach: `render concentration` in text mode;
+// - (e) CAP-046 criteria 16 and 22: the two largest position versions with no row
+//   in common, and one finished `status` manifest of 16777216 bytes naming the
+//   first: `render changes` with and with no `--since`.
+// On (a), with `unknowns.yaml` at its bound, and on (b), `render stale --json` and
+// `render inbox --json` run too (CAP-046 criterion 16).
 // Each bound is asserted before the run: within it, and one more entry over it.
-// After (a), (b) and (c) the same book is rendered once more in text mode (no
+// After (a), (b), (c) and (e) the same book is rendered once more in text mode (no
 // `--json`): the whole block goes through the document escape (NFR-15).
 import { execFileSync, spawnSync } from "node:child_process";
 import { statSync, writeFileSync } from "node:fs";
@@ -36,7 +41,15 @@ import {
   serializeVersion,
   type PositionVersion,
 } from "../../src/core/positions/version.js";
-import { makeBook, NOW, recordHandEdit } from "../helpers/book.js";
+import { startRun } from "../../src/core/run/commands.js";
+import {
+  checkManifestWrite,
+  MANIFEST_FULL,
+  manifestFile,
+  manifestText,
+  readManifest,
+} from "../../src/core/run/manifest.js";
+import { HOST, makeBook, NOW, recordHandEdit } from "../helpers/book.js";
 
 const DIST = (rel: string) =>
   pathToFileURL(path.resolve(import.meta.dirname, "../../dist", rel)).href;
@@ -148,6 +161,71 @@ ledger.appendEntry(root, ledger.makeEntry(ledger.readLedger(root).at(-1), {
   at: "2026-11-28T12:00:00.000Z", command: "test record", profile: "interactive",
   run: null, files }));
 process.stdout.write(JSON.stringify({ positions, policy, instruments, prices }));
+`;
+
+/** (e): the two versions of positions-diff-heap.test.ts (copied), V2 the head. */
+const BUILDER_E = `
+const [{ serializeVersion }, { parseWork, PARSE_WORK_MAX }, ledger, fs, path] = await Promise.all([
+  import(${JSON.stringify(DIST("core/positions/version.js"))}),
+  import(${JSON.stringify(DIST("core/model/yaml.js"))}),
+  import(${JSON.stringify(DIST("core/book/ledger.js"))}),
+  import("node:fs"), import("node:path")]);
+const { root } = JSON.parse(process.argv[1]);
+const L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const CURRENCIES = [];
+for (const a of L) for (const b of L) for (const c of L) CURRENCIES.push(a + b + c);
+const FILE = "sha256:" + "1".repeat(64);
+const version = (accounts, nRows, parent, source) => {
+  const cash = [];
+  for (let i = 0; i < nRows; i++) {
+    cash.push({ account: accounts[Math.floor(i / CURRENCIES.length)],
+      currency: CURRENCIES[i % CURRENCIES.length], amount: "1" });
+  }
+  const used = accounts.slice(0, Math.ceil(nRows / CURRENCIES.length));
+  return { schema: 1, parent, as_of: "2026-11-02",
+    origin: { kind: "import", account: used[0], file: FILE, format: "csv", source },
+    accounts: used.map((a) => ({ account: a, as_of: "2026-11-02" })),
+    positions: [], cash };
+};
+const count = (accounts, n, parent) => parseWork(new TextDecoder().decode(
+  serializeVersion(version(accounts, n, parent, "x")).bytes), Number.POSITIVE_INFINITY);
+// The largest version the writer accepts (CAP-094): the most rows whose parse work
+// is at most PARSE_WORK_MAX. count(A, N) = c11 + (A-1)*acct + (N-1)*row, measured
+// on small versions, then checked on the full text (N fits, N + 1 does not).
+function largest(accounts, parent) {
+  const per = CURRENCIES.length;
+  const c11 = count(accounts, 1, parent);
+  const row = count(accounts, 2, parent) - c11;
+  const acct = count(accounts, per + 1, parent) - count(accounts, per, parent) - row;
+  const model = (n) => c11 + (Math.ceil(n / per) - 1) * acct + (n - 1) * row;
+  let n = Math.floor((PARSE_WORK_MAX - c11) / row) + 1;
+  while (model(n) > PARSE_WORK_MAX) n--;
+  while (count(accounts, n, parent) > PARSE_WORK_MAX) n--;
+  while (count(accounts, n + 1, parent) <= PARSE_WORK_MAX) n++;
+  if (Math.ceil(n / per) > accounts.length) throw new Error("too few accounts");
+  const out = serializeVersion(version(accounts, n, parent, "x"));
+  const work = parseWork(new TextDecoder().decode(out.bytes));
+  const workNext = count(accounts, n + 1, parent);
+  return { ...out, rows: n, accounts: Math.ceil(n / per), work, workNext };
+}
+const lower = [..."abcdefghijklmnopqrstuvwxyz"];
+const upper = [...L];
+const v1 = largest(lower, null);
+const v2 = largest(upper, v1.id);
+const put = (rel, bytes) => fs.writeFileSync(path.join(root, rel), bytes);
+fs.mkdirSync(path.join(root, "positions"), { recursive: true });
+const f1 = "positions/0001-" + v1.id.slice(7, 23) + ".yaml";
+const f2 = "positions/0002-" + v2.id.slice(7, 23) + ".yaml";
+put(f1, v1.bytes);
+put(f2, v2.bytes);
+put(".capdesk/state.yaml", 'policy: null\\npositions: "' + v2.id + '"\\n');
+const files = [f1, f2, ".capdesk/state.yaml"].map((rel) =>
+  ({ op: "write", path: rel, sha256: ledger.bareSha256(fs.readFileSync(path.join(root, rel))) }));
+ledger.appendEntry(root, ledger.makeEntry(ledger.readLedger(root).at(-1), {
+  at: "2026-11-28T12:00:00.000Z", command: "test record", profile: "interactive",
+  run: null, files }));
+const shown = (v, file) => ({ id: v.id, file, rows: v.rows, work: v.work, workNext: v.workNext });
+process.stdout.write(JSON.stringify({ v1: shown(v1, f1), v2: shown(v2, f2) }));
 `;
 
 /** Runs run(argv) from dist; reports the exit, a summary of data, maxRSS and wall. */
@@ -305,6 +383,53 @@ const POLICY: Policy = {
   monitoring: { stale_price_days: 7, stale_positions_days: 45 },
 };
 
+/** `unknowns.yaml` with the most entries the writer accepts within the byte bound. */
+function fullUnknowns(): { text: string; entries: number } {
+  const minimal = (i: number) => ({
+    id: id("G", i),
+    name: "n",
+    type: "etf",
+    currency: "EUR",
+  });
+  const unknownsOf = (k: number) =>
+    bookList(
+      syncUnknowns(
+        [],
+        Array.from({ length: k }, (_, i) => minimal(i)),
+        2,
+      ).unknowns,
+      storedUnknown,
+    );
+  const uPer = (bytes(unknownsOf(2000)) - bytes(unknownsOf(1000))) / 1000;
+  const g = Math.floor(LIMIT / uPer);
+  const text = unknownsOf(g);
+  expect(bytes(text)).toBeLessThanOrEqual(LIMIT);
+  expect(bytes(unknownsOf(g + 1))).toBeGreaterThan(LIMIT);
+  expect(count(text)).toBeLessThanOrEqual(PARSE_WORK_MAX);
+  return { text, entries: g * 4 };
+}
+
+/** CAP-046 criterion 16: `render stale` and `render inbox` on the book of (a) or (b). */
+function staleAndInbox(
+  label: string,
+  root: string,
+  annotate: (m: string) => unknown,
+): void {
+  for (const [kind, refs] of [
+    ["stale", ["policy", "positions", "prices"]],
+    ["inbox", ["policy", "positions", "prices", "unknowns"]],
+  ] as const) {
+    const got = renderChild(
+      `${label} render ${kind} --json (CAP-046 criterion 16)`,
+      ["render", kind, "--book", root, "--as-of", DATE, "--json"],
+      annotate,
+    );
+    expect(got.stderr).toBe("");
+    expect(got.code).toBe(0);
+    expect(got.summary).toMatchObject({ kind, refs, warnings: [] });
+  }
+}
+
 /** One account, one row per instrument of `ids`. */
 const versionOf = (ids: readonly string[]): PositionVersion => ({
   schema: 1,
@@ -381,6 +506,10 @@ describe("criterion 15: NFR-15, render under 1536 MiB", () => {
       "",
       annotate,
     );
+    // `inbox` reads unknowns.yaml too, so it is put at its bound first.
+    writeFileSync(path.join(root, "unknowns.yaml"), fullUnknowns().text);
+    recordHandEdit(root, "unknowns.yaml");
+    staleAndInbox("(a)", root, annotate);
   }, 900_000);
 
   it("(b) the most held master entries in instruments=: render weights --json exits 0", ({
@@ -454,37 +583,16 @@ describe("criterion 15: NFR-15, render under 1536 MiB", () => {
       /^capdesk: WEIGHTS_UNAVAILABLE: /,
       annotate,
     );
+    staleAndInbox("(b)", root, annotate);
   }, 900_000);
 
   it("(c) unknowns.yaml at the writer's bound: render unknowns --json exits 0", ({
     annotate,
   }) => {
-    const minimal = (i: number) => ({
-      id: id("G", i),
-      name: "n",
-      type: "etf",
-      currency: "EUR",
-    });
-    const unknownsOf = (k: number) =>
-      bookList(
-        syncUnknowns(
-          [],
-          Array.from({ length: k }, (_, i) => minimal(i)),
-          2,
-        ).unknowns,
-        storedUnknown,
-      );
-    const uPer = (bytes(unknownsOf(2000)) - bytes(unknownsOf(1000))) / 1000;
-    const g = Math.floor(LIMIT / uPer);
-    const text = unknownsOf(g);
-    expect(bytes(text)).toBeLessThanOrEqual(LIMIT);
-    expect(bytes(unknownsOf(g + 1))).toBeGreaterThan(LIMIT);
-    expect(count(text)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-
+    const { text, entries } = fullUnknowns();
     const root = makeBook();
     writeFileSync(path.join(root, "unknowns.yaml"), text);
     recordHandEdit(root, "unknowns.yaml");
-    const entries = g * 4;
     const got = renderChild(
       `(c) render unknowns --json, ${entries} unknowns (${bytes(text)} bytes, count ${count(text)})`,
       ["render", "unknowns", "--book", root, "--as-of", DATE, "--json"],
@@ -585,5 +693,103 @@ describe("criterion 15: NFR-15, render under 1536 MiB", () => {
     expect(got.code).toBe(0);
     // Each name is doubled by the markdown escape and written twice, in breach.
     expect(got.stdoutBytes).toBeGreaterThanOrEqual(4 * HELD * PIPES);
+  }, 900_000);
+
+  it("(e) CAP-046 criteria 16 and 22: two versions and a status manifest at their bounds: render changes exits 0", ({
+    annotate,
+  }) => {
+    const root = makeBook();
+    const started = startRun(
+      root,
+      {
+        command: "run start",
+        profile: "interactive",
+        now: NOW,
+        pid: process.pid,
+        host: HOST,
+      },
+      {
+        asOf: DATE,
+        workflow: "status",
+        dispatch: "role-load",
+        harness: null,
+        coreVersion: "0.0.0",
+      },
+    );
+    expect(started.ok).toBe(true);
+    const read = readManifest(root, "0001-status");
+    if (!read.ok) throw new Error("(e): the started manifest");
+    const { v1, v2 } = JSON.parse(builder(4096, BUILDER_E, { root })) as Record<
+      "v1" | "v2",
+      { id: string; file: string; rows: number; work: number; workNext: number }
+    >;
+    for (const v of [v1, v2]) {
+      expect(v.work).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(v.workNext).toBeGreaterThan(PARSE_WORK_MAX);
+      expect(statSync(path.join(root, v.file)).size).toBeLessThanOrEqual(LIMIT);
+    }
+
+    // The finished run names V1; its `omitted[]` fills it to the byte limit exactly,
+    // with 4-letter items: near the parse-work limit too.
+    const finished = (items: number, last: number) =>
+      manifestText({
+        ...read.manifest,
+        status: "finished",
+        finished_at: NOW,
+        positions: v1.id,
+        roles: [
+          {
+            role: "pad",
+            pack: "p",
+            pack_bytes: 0,
+            omitted: [...Array<string>(items).fill("aaaa"), "a".repeat(last)],
+          },
+        ],
+      });
+    const base = bytes(finished(0, 0));
+    const per = bytes(finished(1, 0)) - base;
+    const items = Math.floor((LIMIT - base) / per);
+    const last = LIMIT - base - items * per;
+    const text = finished(items, last);
+    const check = (t: string) =>
+      checkManifestWrite(t, new TextEncoder().encode(t), MANIFEST_FULL);
+    expect(bytes(text)).toBe(LIMIT);
+    expect(check(text)).toBeNull();
+    expect(check(finished(items, last + 1))?.code).toBe("VERSION_TOO_LARGE");
+    const file = manifestFile("0001-status");
+    writeFileSync(path.join(root, file), text);
+    recordHandEdit(root, file);
+
+    const argv = ["render", "changes", "--book", root, "--as-of", DATE];
+    const rows = `${v1.rows} and ${v2.rows} cash rows, none in common`;
+    const since = renderChild(
+      `(e) render changes --since <base> --json, ${rows} (CAP-046 criterion 16)`,
+      [...argv, "--since", v1.id, "--json"],
+      annotate,
+    );
+    const walked = renderChild(
+      `(e) render changes --json, ${rows}, a manifest of ${LIMIT} bytes (count ${count(text)}) (CAP-046 criterion 22)`,
+      [...argv, "--json"],
+      annotate,
+    );
+    for (const got of [since, walked]) {
+      expect(got.stderr).toBe("");
+      expect(got.code).toBe(0);
+      expect(got.summary).toMatchObject({
+        kind: "changes",
+        refs: ["base", "positions"],
+        warnings: [],
+      });
+      // Begin, title, empty line, header, separator, one row per change, end.
+      expect(got.summary?.blockLines).toBe(v1.rows + v2.rows + 6);
+    }
+    expect(walked.summary?.blockBytes).toBe(since.summary?.blockBytes);
+    renderText(
+      `(e) render changes`,
+      argv,
+      walked.summary?.blockBytes,
+      "",
+      annotate,
+    );
   }, 900_000);
 });

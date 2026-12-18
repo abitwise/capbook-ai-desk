@@ -71,6 +71,7 @@ const io: Io = {
 };
 
 const KEYS = [
+  "accounts",
   "base_currency",
   "breaches",
   "cash_buckets",

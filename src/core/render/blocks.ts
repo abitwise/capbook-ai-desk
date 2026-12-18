@@ -3,16 +3,18 @@
 // no clock. Every figure is `compute`'s `data` string, written as it is. Every
 // book string goes through mdInline, and every line starts with text this file
 // writes (ADR-0002 rule 4, the line rule). Layout and fixed texts: the Tech Lead
-// plan (note effb19b4); the golden files pin them.
+// plans (notes effb19b4 and, for changes, stale and inbox, 56dab4a4); the golden
+// files pin them.
 import type { Unknown } from "../book/unknowns.js";
 import type { WarningCode } from "../codes.js";
 import type { ComputeData } from "../compute/figures.js";
 import { sha256 } from "../model/hash.js";
 import { mdInline } from "../model/escape.js";
 import { byCodeUnit } from "../model/order.js";
+import type { ListDiff, VersionDiff } from "../positions/diff.js";
 import type { Problem } from "../result.js";
 
-/** The M0 block kinds, in ADR-0003 order. */
+/** The M0 block kinds, in ADR-0003 order, then the ADR-0010 ones (CAP-046). */
 export const BLOCK_KINDS = [
   "weights",
   "drift",
@@ -21,9 +23,15 @@ export const BLOCK_KINDS = [
   "concentration",
   "coverage",
   "unknowns",
+  "changes",
+  "stale",
+  "inbox",
 ] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
-export type ValuationKind = Exclude<BlockKind, "unknowns">;
+export type ValuationKind = Exclude<
+  BlockKind,
+  "unknowns" | "changes" | "stale" | "inbox"
+>;
 
 /** The kinds whose figures are weight-based (ADR-0017 decision 9). */
 const WEIGHT_BASED: readonly BlockKind[] = [
@@ -271,6 +279,121 @@ export function unknownsBody(list: readonly Unknown[]): string {
         m(u.raised_in),
         String(u.first_seen),
       ]),
+    ),
+  ]);
+}
+
+const id16 = (id: string) => id.slice(7, 23);
+
+/**
+ * The body of `changes`: the position and cash rows that differ from `base` to the
+ * head, in the diff's order. `diff` is null when there is no base or it is the head.
+ */
+export function changesBody(
+  base: string | null,
+  diff: VersionDiff | null,
+): string {
+  if (base === null) return "No earlier status pack; nothing to compare.\n";
+  if (diff === null) return `No change since ${id16(base)}.\n`;
+  const rows = <R extends object, K extends object>(
+    list: ListDiff<R, K>,
+    fields: readonly (keyof R)[],
+  ): string[][] => {
+    const cells = (r: R) => fields.map((f) => m(String(r[f])));
+    return [
+      ...list.added.map((r) => ["added", ...cells(r)]),
+      ...list.removed.map((r) => ["removed", ...cells(r)]),
+      ...list.changed.map(({ from, to }) => {
+        const was = cells(from);
+        return [
+          "changed",
+          ...cells(to).map((c, i) =>
+            c === was[i] ? c : `${String(was[i])} -> ${c}`,
+          ),
+        ];
+      }),
+    ];
+  };
+  const positions = rows(diff.positions, [
+    "account",
+    "instrument",
+    "quantity",
+    "cost_basis",
+    "currency",
+  ]);
+  const cash = rows(diff.cash, ["account", "currency", "amount"]);
+  if (positions.length + cash.length === 0) {
+    return `No position or cash change since ${id16(base)}.\n`;
+  }
+  return join([
+    [`Changes since ${id16(base)}:`],
+    table(
+      ["Change", "Account", "Instrument", "Quantity", "Cost basis", "Currency"],
+      positions,
+    ),
+    table(["Change", "Account", "Currency", "Amount"], cash),
+  ]);
+}
+
+/**
+ * The body of `stale`, from `compute`'s data alone (ADR-0036 decision 2): the dates
+ * and ages of the closes, the rates and the accounts, and what has no price or rate.
+ */
+export function staleBody(d: ComputeData): string {
+  const aged = (date: string, e: { age: number; stale: boolean }) => [
+    date,
+    String(e.age),
+    e.stale ? "stale" : "ok",
+  ];
+  const missing = ["none", "none", "missing"];
+  // One row per instrument, then one per currency, each sorted by its key.
+  const closes = new Map(
+    d.prices.closes.map((c) => [c.instrument, aged(c.date, c)]),
+  );
+  const closeCurrency = new Map(
+    d.prices.closes.map((c) => [c.instrument, c.currency]),
+  );
+  const rates = new Map(d.prices.fx.map((r) => [r.base, aged(r.date, r)]));
+  for (const p of d.unvalued.positions) {
+    if (p.reason === "PRICE_NEVER") closes.set(p.instrument, missing);
+    if (p.reason === "FX_NEVER") {
+      rates.set(closeCurrency.get(p.instrument) as string, missing);
+    }
+  }
+  for (const c of d.unvalued.cash) {
+    if (c.reason === "FX_NEVER") rates.set(c.currency, missing);
+  }
+  const sorted = (rows: ReadonlyMap<string, string[]>) =>
+    [...rows].sort(([a], [b]) => byCodeUnit(a, b));
+  const body = join([
+    table(
+      ["Instrument", "Close date", "Age (days)", "Status"],
+      sorted(closes).map(([id, cells]) => [m(id), ...cells]),
+    ),
+    table(
+      ["Rate", "Rate date", "Age (days)", "Status"],
+      sorted(rates).map(([currency, cells]) => [
+        `${m(currency)}/${m(d.base_currency)}`,
+        ...cells,
+      ]),
+    ),
+    table(
+      ["Account", "Positions as of", "Age (days)", "Status"],
+      d.accounts.map((a) => [m(a.account), ...aged(a.as_of, a)]),
+    ),
+  ]);
+  return body === "" ? "No holding, rate or account to check.\n" : body;
+}
+
+/** The body of `inbox`: one count per M0 inbox source (ADR-0010). */
+export function inboxBody(openUnknowns: number, unvalued: number): string {
+  return join([
+    table(
+      ["Inbox", "Count"],
+      [
+        ["Open unknowns", String(openUnknowns)],
+        ["Unvalued holdings", String(unvalued)],
+      ],
     ),
   ]);
 }

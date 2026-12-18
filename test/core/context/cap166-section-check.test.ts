@@ -169,8 +169,8 @@ describe("criterion 3: bodies built as rule 4 asks are accepted, bytes unchanged
     });
   });
 
-  it("the 7 CAP-030 golden blocks' bodies are accepted", () => {
-    expect(goldens).toHaveLength(7);
+  it("the 12 CAP-030 and CAP-046 golden blocks' bodies are accepted", () => {
+    expect(goldens).toHaveLength(12);
     for (const file of goldens) {
       const body = bodyOfGolden(golden(file));
       expect(body).not.toContain("capdesk:");
