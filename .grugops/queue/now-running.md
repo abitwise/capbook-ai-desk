@@ -5,3 +5,4 @@
 | --- | --- | --- | --- | --- |
 | cap046-dev | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-18T23:06:02.385Z |
 | cap041-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-18T23:20:40.422Z |
+| cap170-tl | grugops-tech-lead | grugops-tech-lead |  | 2026-12-18T23:38:51.282Z |

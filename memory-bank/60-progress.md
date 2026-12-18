@@ -68,7 +68,7 @@ _Updated: <date>_
 
 **Pace.** The owner asked at 2026-12-18T23:05Z for extra effort and speed for 3 h 40 min (until 2026-12-19T02:45Z). Keep every slot filled within `queue.wip_limit`; no gate, review or approval changes. `cap046-dev` runs in /tmp/capdesk-cap046.
 
-**Asked of the owner, not answered yet.** (1) The new ADR-0035 §2.4 text (note 4c8340c4). (2) D-171-1, CAP-171: A, the narrow refusal (recommended), or B, accept the risk (note 8d470eb9, which holds the ADR text for both).
+**Asked of the owner, not answered yet.** (1) The new ADR-0035 §2.4 text (note 4c8340c4). (2) D-171-1, CAP-171: A, the narrow refusal (recommended), or B, accept the risk (note 8d470eb9, which holds the ADR text for both). (3) CAP-031 criterion 10 and its scope sentence: "7 M0 kinds" becomes "10 M0 kinds" (exact text in note cc17c802; BA/PM applies it after a yes).
 
 **Uncommitted on purpose.** `AGENTS.md` and ADR-0035 in the main checkout hold the approved CAP-160 text (note 6d2ffaf8). Commit them with batch 54, never before. Stage files by name until then.
 
@@ -80,7 +80,7 @@ _Updated: <date>_
 **CAP-041** (c3ef3039; In Review). S-1 and S-2 are fixed; Security passed (note 640749b3, risks A-1 to A-4 for the acceptance list). In order: cap041-qe (runs; QE (also rules on E-041-1 to E-041-4)), a code review of the final head. The ADR text (009c60a7) and the scope lines are in. Accepted risks A-1 to A-4 (57f0604c) go on the acceptance list.
 
 **Then**
-- Owner answers are in the tickets (approved-ba, note 6ace6f1e). Left: CAP-031 criterion 10 says 7 block kinds and needs 10 when it is planned; CAP-170 needs a Definition of Ready check and its ADR-0026 clause; `BLOCK_STALE` still stands in FEAT-004, FEAT-006 and ADR-0002, 0003, 0010, 0015, 0017, 0036.
+- Owner answers are in the tickets (approved-ba, note 6ace6f1e). Left: CAP-031 criterion 10 says 7 block kinds and needs 10 when it is planned; CAP-170 is Ready and cap170-tl plans it; `BLOCK_STALE` still stands in FEAT-004, FEAT-006 and ADR-0002, 0003, 0010, 0015, 0017, 0036.
 - **Architect, before CAP-031 is planned:** option A into ADR-0033 decision 4, ADR-0003 step 4 and ADR-0010. The System Analyst fixes the same name in FEAT-006.
 - **CAP-046:** planned (note 56dab4a4), senior, size L, ready to dispatch to In Development when a slot frees; before it merges, the Architect marks ADR-0036 decision 3 accepted and fixes the ADR-0010 `inbox` sentence. It lands before CAP-031. Q-046-4 stays on the owner list. **CAP-031:** Ready, needs a plan. **CAP-168:** after CAP-041 merges.
 - S166-3 before the first of CAP-027, 028 or 029 merges.
