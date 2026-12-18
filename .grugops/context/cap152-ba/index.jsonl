@@ -1,1 +1,2 @@
 {"id":"20261218T214102Z-orchestrator-decision-465f445d","kind":"decision","by":"orchestrator","at":"2026-12-18T21:41:02.750Z","verified_by":"","confidence":"high","refs":["CAP-152","60144f04","a640c041"],"supersedes":null}
+{"id":"20261218T214312Z-ba-pm-observation-92e7def0","kind":"observation","by":"ba-pm","at":"2026-12-18T21:43:12.384Z","verified_by":"","confidence":"high","refs":["CAP-152","CAP-150","NFR-15","465f445d","60144f04","a640c041","d4c6fd9f","a1eb1fcd"],"supersedes":null}
