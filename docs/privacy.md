@@ -18,8 +18,11 @@ capdesk stores some files once and never changes or deletes them. They are conte
 - `positions/`: every positions version.
 - `imports/`: every raw import file.
 - `runs/<run>/proposals/`: every proposal a run made.
+- `runs/<run>/packs/`: every context pack a run stored.
 
 The ledger (`.capdesk/ledger.jsonl`) is append-only. Each approved write adds one entry, and that entry holds the approval text exactly as you gave it (`--approval` or `--approval-file`). That text is permanent too.
+
+The reason given to `capdesk run abandon --reason`, by you or your agent, is stored exactly as given in `runs/<run>/manifest.yaml`. No capdesk command changes or removes it afterwards. `capdesk run status --json` prints it, so it reaches your model provider when your agent runs that command. Keep account numbers and other personal details out of it.
 
 A raw import file holds one account's rows in the nine allow-listed columns, byte for byte. That includes the account id as you typed it, which can be a real account number, and any `isin` or `symbol` cell text. A column outside the allow-list is refused, so it is never stored.
 

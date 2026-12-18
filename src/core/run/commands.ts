@@ -1,13 +1,22 @@
-// `run start`, `run finish`, `run status` and the library additions in the core
-// (CAP-024 T3 and T8; ADR-0020 decision 4, ADR-0026 groups, ADR-0030 decisions 1
-// to 9). Each writer goes through applyChanges, so a refusal is the sole error and
-// writes nothing (NFR-10); its last step is the manifest write check (decision 7).
+// `run start`, `run finish`, `run abandon`, `run status` and the library additions
+// in the core (CAP-024 T3 and T8, CAP-025; ADR-0020 decision 4, ADR-0026 groups,
+// ADR-0030 decisions 1 to 14). Each writer goes through applyChanges, so a refusal
+// is the sole error and writes nothing (NFR-10); its last step is the manifest
+// write check (decision 7).
 import { bookKitVersion } from "../book/install.js";
+import { readBookFile } from "../book/read.js";
 import { readHeads } from "../book/versions.js";
-import { applyChanges, type WriteContext } from "../book/writer.js";
+import {
+  applyChanges,
+  applyChangesOrUnchanged,
+  NO_CHANGE,
+  type WriteContext,
+} from "../book/writer.js";
 import type { Dispatch } from "../book/config.js";
 import type { ErrorCode, WarningCode } from "../codes.js";
 import { readSelectionId } from "../compute/inputs.js";
+import type { Built } from "../context/builders.js";
+import type { Pack } from "../context/pack.js";
 import {
   fail,
   succeed,
@@ -17,18 +26,23 @@ import {
 } from "../result.js";
 import {
   checkManifestWrite,
+  findOpenRun,
   listRuns,
   manifestFile,
   manifestText,
   MANIFEST_FULL,
   MANIFEST_RESERVE,
   nextRunNumber,
+  packFile,
   readerAccepts,
   readManifest,
+  readOpenRun,
   runIds,
   type ArtifactEntry,
   type Manifest,
   type ManifestLimits,
+  type ManifestResult,
+  type OutcomeReason,
   type ProposalEntry,
   type RoleEntry,
   type VerdictEntry,
@@ -86,6 +100,7 @@ export interface RunOptions {
 }
 
 type Ctx = Omit<WriteContext, "approval" | "run">;
+export type { Ctx as RunContext };
 
 const toBytes = (text: string) => new TextEncoder().encode(text);
 
@@ -127,8 +142,8 @@ export interface StartInput {
 
 /**
  * `run start`: creates `runs/<NNNN>-<workflow>/manifest.yaml`, status open. Under
- * the lock, after the scan and the config check: group 2 (empty until CAP-025),
- * group 4 (the dispatch table), group 5 (the `runs/` listing and number, the
+ * the lock, after the scan and the config check: group 2 (the one `runs/` listing
+ * and the open-run check), group 4 (the dispatch table), group 5 (the number, the
  * heads, the selection read only when both heads are present, the build, the
  * write check at the reserve tier). The first fault is the only error.
  */
@@ -145,12 +160,27 @@ export function startRun(
   const runCtx: WriteContext = { ...ctx, run: null };
   let resolved: (Resolved & { ok: true }) | undefined;
   let id = "";
+  let data: Record<string, unknown> = {};
   const result = applyChanges(root, runCtx, (config) => {
+    const runs = listRuns(root);
+    if (!runs.ok) return { errors: runs.errors };
+    const found = findOpenRun(root, runs.names);
+    if (!found.ok) return { errors: found.errors };
+    if (found.open !== null) {
+      data = { ...found.open };
+      return {
+        errors: [
+          {
+            code: "RUN_OPEN",
+            message: "a run is already open in this book",
+            hint: "capdesk run abandon <id>",
+          },
+        ],
+      };
+    }
     const r = resolveDispatch(config.dispatch, input.dispatch);
     if (!r.ok) return { errors: [r.error] };
     resolved = r;
-    const runs = listRuns(root);
-    if (!runs.ok) return { errors: runs.errors };
     id = `${nextRunNumber(runs.names)}-${input.workflow}`;
     const heads = readHeads(root);
     if (!heads.ok) return { errors: heads.errors };
@@ -173,6 +203,8 @@ export function startRun(
         status: "open",
         started_at: ctx.now,
         finished_at: null,
+        outcome_reasons: [],
+        reason: null,
         as_of: input.asOf,
         profile: ctx.profile,
         dispatch_mode: r.mode,
@@ -194,7 +226,7 @@ export function startRun(
   });
   if (!result.ok) {
     return {
-      ...fail(command, input.asOf, result.errors),
+      ...fail(command, input.asOf, result.errors, data),
       warnings: result.warnings,
     };
   }
@@ -210,8 +242,9 @@ export function startRun(
 }
 
 /**
- * The common shape of a write to an existing run: group 2 is the manifest read
- * (RUN_NOT_FOUND or the reader's fault), then `change`, then the write check.
+ * The common shape of a write to an existing run: group 2 is `read` under the
+ * lock (by default the manifest read: RUN_NOT_FOUND or the reader's fault), then
+ * `change`, then the write check.
  */
 function changeRun(
   root: string,
@@ -220,11 +253,12 @@ function changeRun(
   id: string,
   limits: ManifestLimits,
   change: (m: Manifest) => Manifest,
+  readRun: () => ManifestResult = () => readManifest(root, id),
 ): { result: CliResult; manifest?: Manifest } {
   let data: Record<string, unknown> = {};
   let written: Manifest | undefined;
   const result = applyChanges(root, { ...ctx, run: id }, () => {
-    const read = readManifest(root, id);
+    const read = readRun();
     if (!read.ok) {
       data = read.data ?? {};
       return { errors: read.errors };
@@ -246,13 +280,56 @@ function changeRun(
   };
 }
 
-/** `run finish <id>`: status finished, `finished_at` now; the full tier. */
-export function finishRun(
+/**
+ * ADR-0030 decision 11 (ADR-0021 decision 6): the latest verdict of a stored
+ * artifact, the last one that names its path, or that holds an `artifact` item
+ * with its content hash (`<path>@sha256:<hex>`).
+ */
+export function latestVerdict(
+  m: Pick<Manifest, "verdicts">,
+  a: Pick<ArtifactEntry, "path" | "hash">,
+): VerdictEntry | undefined {
+  return m.verdicts.findLast(
+    (v) =>
+      v.artifact === a.path ||
+      v.items.some((i) => i.kind === "artifact" && i.id.endsWith(`@${a.hash}`)),
+  );
+}
+
+/**
+ * The finish outcome (ADR-0013, ADR-0030 decision 10): one entry for each head
+ * artifact whose latest verdict is not a PASS, in `artifacts[]` order. A run holds
+ * one chain per kind (ADR-0023), so a head is the last entry of its kind.
+ */
+export function outcomeReasons(
+  m: Pick<Manifest, "artifacts" | "verdicts">,
+): OutcomeReason[] {
+  const heads = new Map(m.artifacts.map((a) => [a.kind, a]));
+  heads.delete("compliance-verdict");
+  return m.artifacts
+    .filter((a) => heads.get(a.kind) === a)
+    .flatMap((a): OutcomeReason[] => {
+      const v = latestVerdict(m, a);
+      if (v === undefined) {
+        return [{ artifact: a.path, verdict: null, reasons: [] }];
+      }
+      return v.verdict === "PASS"
+        ? []
+        : [{ artifact: a.path, verdict: v.verdict, reasons: v.reasons }];
+    });
+}
+
+/**
+ * A write that closes an open run: `close` at the full tier. The open-run check
+ * runs inside the locked build (S24-2, SN145-3), so a closed run is never rewritten.
+ */
+function closeRun(
   root: string,
   asOf: string,
   ctx: Ctx,
   id: string,
-  opts: RunOptions = {},
+  opts: RunOptions,
+  close: (m: Manifest) => Manifest,
 ): CliResult {
   const { result, manifest } = changeRun(
     root,
@@ -260,7 +337,8 @@ export function finishRun(
     ctx,
     id,
     opts.limits ?? MANIFEST_FULL,
-    (m) => ({ ...m, status: "finished", finished_at: ctx.now }),
+    close,
+    () => readOpenRun(root, id, "id"),
   );
   if (manifest === undefined) return result;
   return {
@@ -271,6 +349,42 @@ export function finishRun(
       finished_at: manifest.finished_at,
     },
   };
+}
+
+/** `run finish <id>`: finished, or failed with its reasons; `finished_at` now. */
+export function finishRun(
+  root: string,
+  asOf: string,
+  ctx: Ctx,
+  id: string,
+  opts: RunOptions = {},
+): CliResult {
+  return closeRun(root, asOf, ctx, id, opts, (m) => {
+    const reasons = outcomeReasons(m);
+    return {
+      ...m,
+      status: reasons.length === 0 ? "finished" : "failed",
+      finished_at: ctx.now,
+      outcome_reasons: reasons,
+    };
+  });
+}
+
+/** `run abandon <id>`: abandoned, with the given reason; `finished_at` now. */
+export function abandonRun(
+  root: string,
+  asOf: string,
+  ctx: Ctx,
+  id: string,
+  reason: string | null,
+  opts: RunOptions = {},
+): CliResult {
+  return closeRun(root, asOf, ctx, id, opts, (m) => ({
+    ...m,
+    status: "abandoned",
+    finished_at: ctx.now,
+    reason,
+  }));
 }
 
 /** The entry type of each manifest list a library addition appends to. */
@@ -304,12 +418,58 @@ export function addToRun<F extends keyof Additions>(
   ).result;
 }
 
-/** ADR-0021 decision 6, path half: an artifact whose latest naming verdict is PASS. */
-function verifiedArtifact(m: Manifest): boolean {
-  return m.artifacts.some(
-    (a) =>
-      m.verdicts.findLast((v) => v.artifact === a.path)?.verdict === "PASS",
-  );
+/**
+ * `context --run` (CAP-026; ADR-0032 decision 4): stores the pack `build` gives as
+ * `runs/<id>/packs/<role>-<id16>.md` and appends its `roles[]` entry, one ledger
+ * entry, the reserve tier. Group 2 is the open-run check, group 5 the build. The
+ * pack the role's latest entry already names is a no-op with NO_CHANGE. A pack
+ * stored earlier in the run is named again and its file left as it is; a file
+ * with other bytes at the path goes to the writer, which refuses it.
+ */
+export function storePack(
+  root: string,
+  asOf: string,
+  ctx: Ctx,
+  id: string,
+  build: () => Built<Pack>,
+  opts: RunOptions = {},
+): CliResult {
+  let refusal: Record<string, unknown> = {};
+  let stored: Record<string, unknown> = {};
+  const result = applyChangesOrUnchanged(root, { ...ctx, run: id }, () => {
+    const read = readOpenRun(root, id, "run");
+    if (!read.ok) {
+      refusal = read.data ?? {};
+      return { errors: read.errors };
+    }
+    const built = build();
+    if (!built.ok) {
+      refusal = built.data ?? {};
+      return { errors: built.errors };
+    }
+    const m = read.manifest;
+    const { role, text, id: pack, bytes: pack_bytes, omitted } = built.value;
+    const path = packFile(id, role, pack);
+    stored = { pack: text, id: pack, bytes: pack_bytes, omitted, path };
+    if (m.roles.findLast((r) => r.role === role)?.pack === pack) {
+      return { unchanged: NO_CHANGE };
+    }
+    const changes = checkedWrite(
+      { ...m, roles: [...m.roles, { role, pack, pack_bytes, omitted }] },
+      opts.limits ?? MANIFEST_RESERVE,
+    );
+    if (!(changes instanceof Map)) return changes;
+    const bytes = toBytes(text);
+    const there = readBookFile(root, path, bytes.length);
+    if (!there.ok || there.sha256 !== pack) changes.set(path, bytes);
+    return changes;
+  });
+  return result.ok
+    ? succeed(ctx.command, asOf, stored, result.warnings)
+    : {
+        ...fail(ctx.command, asOf, result.errors, refusal),
+        warnings: result.warnings,
+      };
 }
 
 /** `run status [<id>]`: a read, no lock. With no id, the run ids of `runs/`. */
@@ -333,6 +493,10 @@ export function runStatus(
     status: m.status,
     started_at: m.started_at,
     finished_at: m.finished_at,
-    verified_artifact: verifiedArtifact(m),
+    outcome_reasons: m.outcome_reasons,
+    reason: m.reason,
+    verified_artifact: m.artifacts.some(
+      (a) => latestVerdict(m, a)?.verdict === "PASS",
+    ),
   });
 }

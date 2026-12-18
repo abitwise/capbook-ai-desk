@@ -372,3 +372,100 @@ describe("criterion 20: the reserve leaves room for run finish, at the real cons
     expect(read.body?.data.status).toBe("finished");
   }, 780_000);
 });
+
+// CAP-025 criterion 19 (ADR-0030 decision 7 limit (b), decision 14): the reserve
+// holds `run abandon` with the reason that writes the most bytes, at the real
+// constants. The stored manifest is padded as criterion 20's is, to exactly 15728640
+// bytes, and written with its ledger entry. Then `run abandon` and the read-back,
+// each in a child under 1536 MiB.
+describe("CAP-025 criterion 19: the reserve leaves room for run abandon with the longest reason", () => {
+  const REASON = "\u007F".repeat(4096);
+  let root = "";
+
+  beforeAll(() => {
+    root = makeBook();
+    const started = startRun(
+      root,
+      {
+        command: "run start",
+        profile: "interactive",
+        now: NOW,
+        pid: process.pid,
+        host: HOST,
+      },
+      {
+        asOf: DATE,
+        workflow: "status",
+        dispatch: "role-load",
+        harness: null,
+        coreVersion: "0.0.0",
+      },
+    );
+    expect(started.ok).toBe(true);
+    const read = readManifest(root, "0001-status");
+    if (!read.ok) throw new Error("criterion 19: the started manifest");
+    const padded = (k: number): string =>
+      manifestText({
+        ...read.manifest,
+        roles: [
+          {
+            role: "pad",
+            pack: "p",
+            pack_bytes: 0,
+            omitted: [
+              ...Array<string>(14).fill("a".repeat(1 << 20)),
+              "a".repeat(k),
+            ],
+          },
+        ],
+      });
+    const text = padded(RESERVE - Buffer.byteLength(padded(0)));
+    expect(Buffer.byteLength(text)).toBe(15728640);
+    expect(parseWork(text, Number.MAX_SAFE_INTEGER)).toBeLessThanOrEqual(
+      MANIFEST_RESERVE.parseWorkBudget,
+    );
+    testWrite(root, { [MANIFEST]: text });
+  }, 10_000);
+
+  it("run abandon --reason with 4096 x U+007F exits 0 from a manifest of 15728640 bytes, and run status reads back exactly that reason", ({
+    annotate,
+  }) => {
+    const entries = ledger(root).length;
+    const got = JSON.parse(
+      spawn(1536, RUN_CHILD, {
+        argv: [
+          "run",
+          "abandon",
+          "0001-status",
+          "--reason",
+          REASON,
+          "--book",
+          root,
+          "--json",
+        ],
+      }),
+    ) as RunOut;
+    record(annotate, "CAP-025 criterion 19 run abandon at 15728640", got);
+    expect(got.stderr).toBe("");
+    expect(got.code).toBe(0);
+    expect(got.body?.data.status).toBe("abandoned");
+    // Six bytes a character: the longest escape.
+    expect(statSync(path.join(root, MANIFEST)).size).toBeGreaterThan(
+      RESERVE + 6 * 4096,
+    );
+    expect(ledger(root).length).toBe(entries + 1);
+
+    const read = JSON.parse(
+      spawn(1536, RUN_CHILD, {
+        argv: ["run", "status", "0001-status", "--book", root, "--json"],
+      }),
+    ) as RunOut;
+    record(annotate, "CAP-025 criterion 19 run status after it", read);
+    expect(read.code).toBe(0);
+    expect(read.body?.data).toMatchObject({
+      status: "abandoned",
+      reason: REASON,
+      outcome_reasons: [],
+    });
+  }, 540_000);
+});

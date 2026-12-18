@@ -27,6 +27,7 @@ describe("addToRun (criterion 6)", () => {
       kind: "status-pack",
       role: "analyst",
       supersedes: null,
+      hash: `sha256:${"a".repeat(64)}`,
     };
     const proposal = { kind: "policy", id: "abc", path: "runs/x/proposals/p" };
     const mapping = {

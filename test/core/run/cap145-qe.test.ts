@@ -170,7 +170,12 @@ describe("cap145-qe: the open-run check, RUN_NOT_FOUND edges (criterion 2)", () 
 describe("cap145-qe: the open-run check, RUN_NOT_OPEN and the reader (criterion 3)", () => {
   it("a manifest with status failed, ledgered: 1 RUN_NOT_OPEN for each field", async () => {
     const root = await openRunBook();
-    rewrite(root, status("failed"));
+    rewrite(root, (t) =>
+      status("failed")(t).replace(
+        '"outcome_reasons":\n  []\n',
+        '"outcome_reasons":\n  - "artifact": "a.md"\n    "verdict": null\n    "reasons":\n      []\n',
+      ),
+    );
     expect(readManifest(root, ID).ok).toBe(true);
     expect(checked(root, ID, "run")).toEqual(notOpen("run"));
     expect(checked(root, ID, "id")).toEqual(notOpen("id"));
@@ -236,6 +241,8 @@ function expectRefusedUnchanged(
   expect(existsSync(path.join(root, ".capdesk/lock"))).toBe(false);
 }
 
+/** A valid artifact hash, so each artifact row tests only the fault it names. */
+const HASH = `sha256:${"a".repeat(64)}`;
 const role = { role: "r", pack: "p", pack_bytes: 0, omitted: [] as string[] };
 
 describe("cap145-qe: the S24-1 self-check on every writer (criterion 4, scope)", () => {
@@ -253,12 +260,12 @@ describe("cap145-qe: the S24-1 self-check on every writer (criterion 4, scope)",
     [
       "artifacts",
       "a missing supersedes",
-      { path: "a.md", kind: "k", role: "r" },
+      { path: "a.md", kind: "k", role: "r", hash: HASH },
     ],
     [
       "artifacts",
       "a lone surrogate path",
-      { path: "\uD800", kind: "k", role: "r", supersedes: null },
+      { path: "\uD800", kind: "k", role: "r", supersedes: null, hash: HASH },
     ],
     [
       "proposals",

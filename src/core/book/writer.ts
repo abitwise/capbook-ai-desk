@@ -109,6 +109,7 @@ const IMMUTABLE = [
   /^positions\/[0-9]{4,}-[0-9a-f]{16}\.yaml$/,
   /^imports\/[0-9a-f]{16}\.[^/]+$/,
   /^runs\/[^/]+\/proposals\/[^/]+$/,
+  /^runs\/[^/]+\/packs\/[^/]+$/,
 ];
 
 function readIfExists(file: string): Uint8Array | undefined {

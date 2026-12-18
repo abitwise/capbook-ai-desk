@@ -114,6 +114,10 @@ export const CODES = {
   // the shared open-run check (CAP-145): a run that is not open (ADR-0013,
   // ADR-0030 decision 13).
   RUN_NOT_OPEN: usage,
+  // context packs (CAP-026): ADR-0008 fill step 2, ADR-0032 decision 3.
+  PACK_REQUIRED_OVER_BUDGET: usage,
+  // run start while a run is open (CAP-025): ADR-0013, ADR-0030 decision 12.
+  RUN_OPEN: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

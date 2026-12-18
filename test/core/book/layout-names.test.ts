@@ -53,6 +53,7 @@ const LISTED = [
   "policy/0001-0123456789abcdef.yaml", // src/core/policy/commands.ts:235, VERSION_NAME in src/core/book/versions.ts:50
   "positions/0001-0123456789abcdef.yaml", // src/core/positions/store.ts:124
   "imports/0123456789abcdef.csv", // src/core/positions/import.ts:499
+  "runs/0001-status/packs/portfolio-analyst-0123456789abcdef.md", // src/core/run/manifest.ts:41
 ];
 
 /** The writer's temp name (src/core/book/writer.ts:262) takes a decimal pid; this is the sample. */

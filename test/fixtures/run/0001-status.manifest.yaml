@@ -3,6 +3,9 @@
 "status": "open"
 "started_at": "2026-11-28T12:00:00.000Z"
 "finished_at": null
+"outcome_reasons":
+  []
+"reason": null
 "as_of": "2026-11-27"
 "profile": "interactive"
 "dispatch_mode": "role-load"
