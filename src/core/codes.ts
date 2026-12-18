@@ -118,6 +118,9 @@ export const CODES = {
   PACK_REQUIRED_OVER_BUDGET: usage,
   // run start while a run is open (CAP-025): ADR-0013, ADR-0030 decision 12.
   RUN_OPEN: usage,
+  // context --run at another as-of than its run's (CAP-166): ADR-0010 "One
+  // as-of", ADR-0032 decision 7.
+  AS_OF_MISMATCH: usage,
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

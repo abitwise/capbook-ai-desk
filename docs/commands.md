@@ -398,11 +398,11 @@ An `<id>` is `^[0-9]{4,}-(setup|update|status)$`, checked before any file is tou
 
 ### `context <role> --workflow <w> [--subject <id>]... [--run <id>]`
 
-Builds the context pack of one role for one workflow (FR-05, NFR-07; ADR-0008, ADR-0032): front matter, sections, then `## Omitted`. The same book, as-of and arguments give the same bytes. No pack is registered yet, so every role is `PACK_UNDEFINED`. It takes `--as-of` (default: today, local) and one argument, the role. Usage checks: `--workflow` is required (`FLAG_MISSING`, `field: workflow`); each `--subject` must be well-formed Unicode text (`FLAG_VALUE_INVALID`, `field: subject`, `--subject must be well-formed Unicode text`). `--subject` may be repeated; the front matter's `subject` is the sorted list with repeats removed, `[]` with none.
+Builds the context pack of one role for one workflow (FR-05, NFR-07; ADR-0008, ADR-0032): front matter, sections, then `## Omitted`. The same book, as-of and arguments give the same bytes. No pack is registered yet, so every role is `PACK_UNDEFINED`. It takes `--as-of` (default: today, local) and one argument, the role. Usage checks: `--workflow` is required (`FLAG_MISSING`, `field: workflow`); each `--subject` must be well-formed Unicode text (`FLAG_VALUE_INVALID`, `field: subject`, `--subject must be well-formed Unicode text`); when `--run` is in the run id form, `--workflow` must be the workflow the id ends in (`FLAG_VALUE_INVALID`, `field: workflow`, `--workflow must be the workflow of the run that --run names`; ADR-0032 decision 7), and a malformed id still goes on to `RUN_NOT_FOUND`. `--subject` may be repeated; the front matter's `subject` is the sorted list with repeats removed, `[]` with none.
 
 Without `--run` it is a read: no lock, nothing is written, `--profile readonly` is allowed, and text mode prints the pack. With `--run` it is a write, not gated: the pack is stored at `runs/<id>/packs/<role>-<id16>.md`, where `<id16>` is the first 16 hex digits of the pack id, and text mode prints that path alone.
 
-With `--run`, the run is checked first: an id not in the run id form, or with no manifest, is `RUN_NOT_FOUND` (`field: run`, `data.run`); a manifest fault is the `FILE_MODIFIED` of `run status`; a run that is not open is `RUN_NOT_OPEN` (`field: run`, `data.run`). Then both forms check, in this order; the first fault is the only one reported and nothing is written:
+With `--run`, the run is checked first: an id not in the run id form, or with no manifest, is `RUN_NOT_FOUND` (`field: run`, `data.run`); a manifest fault is the `FILE_MODIFIED` of `run status`; a run that is not open is `RUN_NOT_OPEN` (`field: run`, `data.run`). Then the as-of, given or the default, must be the run's own: another one is `AS_OF_MISMATCH` (`field: as-of`, `data` `{run, as_of}` with the run's id and as-of, `the as-of is not the run's as-of`, hint `pass --as-of <the run's as_of>` with the date), and no pack is built (ADR-0010 "One as-of", ADR-0032 decision 7). Without `--run` nothing is compared. Then both forms check, in this order; the first fault is the only one reported and nothing is written:
 
 1. No builder for the role and workflow: `PACK_UNDEFINED`, `data` `{role, workflow, workflows}`, where `workflows` lists what the role serves (`[]` for an unknown role).
 2. `.capdesk/state.yaml` (`FILE_MISSING` or `FILE_MODIFIED`).
@@ -415,7 +415,7 @@ The other sections are then added in order while they fit whole. Each one left o
 - <section-id> (<bytes> bytes): `capdesk show '<record>' --as-of <as_of>`
 ```
 
-A pack that breaks the engine's own rules (a repeated section id, a list over 1024 bytes) is `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`.
+A pack that breaks the engine's own rules (a repeated section id, a list over 1024 bytes) is `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`. Each section is checked against the same rules before it is placed (ADR-0032 decision 6, ADR-0002 rule 4), with the same error: a heading of a letter and then at most 79 letters, digits, spaces and `,()'-`; a body with no member of the output escape set (U+202E, for example) and no control character other than LF and tab (so no U+001B and no CR); every code fence closed; and, outside a fence, each line empty, a table row starting with `| `, or starting, after at most one `- `, with a character that is not ASCII white space or punctuation and does not begin a numbered-list marker such as `1. `. So a value after a list marker needs a label: `- Subject: <value>`.
 
 A stored pack adds one entry `{role, pack, pack_bytes, omitted}` at the end of the manifest's `roles` and one ledger entry whose `run` is the id. The manifest has the write check of `run start` at the reserve tier. Every stored pack is kept and never rewritten: another pack for the role is a second file and a second entry, and other bytes at a stored pack's path are `FILE_IMMUTABLE`. A pack stored earlier in the run, but not the role's latest, adds an entry and no file. The role's latest pack again writes nothing: exit 0 with the warning `NO_CHANGE`.
 
@@ -433,7 +433,7 @@ After the book checks, in this order; the first is the only error, exit 2:
 4. A fault in a file the section is built from, with the code `context` gives for it.
 5. `REF_NOT_FOUND`, `the book gives no section for this record`: the book has none, or it now builds other bytes.
 
-Each `REF_*` error has `field: record`, `data.record` (the argument as given) and the hint `build the pack again with capdesk context and use a record from its Omitted list`. `data` on exit 0: `{record, id, bytes, section}`; text mode prints `section` alone.
+Each `REF_*` error has `field: record`, `data.record` (the argument as given) and the hint `build the pack again with capdesk context and use a record from its Omitted list`. A section that fails the section check of `context` is `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`, and nothing is printed. `data` on exit 0: `{record, id, bytes, section}`; text mode prints `section` alone.
 
 ## Recovery
 
@@ -455,6 +455,7 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `ARTIFACT_DUPLICATE`        | error   | 2    | `artifact submit`                                                                                                                      | ADR-0026, ADR-0023                                   |
 | `AS_OF_BEFORE_HEAD`         | error   | 2    | `positions import`, `positions add`                                                                                                    | ADR-0014                                             |
 | `AS_OF_INVALID`             | error   | 2    | commands that take `--as-of`                                                                                                           | ADR-0007 (gf-arch8)                                  |
+| `AS_OF_MISMATCH`            | error   | 2    | `context --run`                                                                                                                        | ADR-0010, ADR-0032 (decision 7)                      |
 | `BOOK_EXISTS`               | error   | 2    | `init`                                                                                                                                 | ADR-0026                                             |
 | `BOOK_LOCKED`               | error   | 1    | every writing command                                                                                                                  | ADR-0004 step 2                                      |
 | `CASH_NEGATIVE`             | warning | none | `positions import`, `positions add`                                                                                                    | ADR-0018, ADR-0026 (gf-arch13)                       |

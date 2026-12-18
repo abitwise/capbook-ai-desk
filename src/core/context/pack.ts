@@ -3,6 +3,7 @@
 // `## Omitted` list and the guard on the builders. Pure of clock and paths: the
 // same book, request and builders give the same bytes (NFR-01).
 import type { ErrorCode } from "../codes.js";
+import { ESCAPE_SET } from "../model/escape.js";
 import { sha256 } from "../model/hash.js";
 import { byCodeUnit } from "../model/order.js";
 import { stringifyBook } from "../model/yaml.js";
@@ -110,6 +111,46 @@ const HEAD_NONE: Record<keyof Heads, Problem<ErrorCode>> = {
   },
 };
 
+// ADR-0032 decision 6 (CAP-166): each section is checked before it is placed or
+// shown, so a builder's missed escape cannot forge the pack's structure. Only
+// the builder's heading and body are checked; the marker and `## ` are engine text.
+const HEADING = /^[A-Za-z][A-Za-z0-9 ,()'-]{0,79}$/;
+const cp = (n: number) => `\\u{${n.toString(16)}}`;
+// One class, built once from the one escape set, plus C0 but tab and LF.
+const RAW = new RegExp(
+  `[${cp(0)}-${cp(8)}${cp(0xb)}-${cp(0x1f)}${ESCAPE_SET.map(([a, b]) => `${cp(a)}-${cp(b)}`).join("")}]`,
+  "u",
+);
+const FENCE_OPEN = /^(`{3,})[a-z]+$/;
+// `| `, or at most one `- ` and then a character that is no ASCII white space or
+// punctuation and does not start an ordered-list marker. The other C0 controls
+// and DEL never reach it: RAW refuses them first.
+const LINE =
+  /^(?:\| |(?:- )?(?!\d{1,9}[.)](?:\s|$))[^\t\n\v\f\r !-/:-@[-`{-~])/;
+
+/** The body's lines in the rule 4 form; scanned with indexOf, not split (NFR-15). */
+function bodyFits(body: string): boolean {
+  if (RAW.test(body)) return false;
+  let close: RegExp | null = null;
+  for (let at = 0; at < body.length;) {
+    const lf = body.indexOf("\n", at);
+    const end = lf === -1 ? body.length : lf;
+    const line = body.slice(at, end);
+    at = end + 1;
+    if (close !== null) {
+      if (close.test(line)) close = null;
+      continue;
+    }
+    const open = FENCE_OPEN.exec(line);
+    if (open !== null) {
+      close = new RegExp(`^ {0,3}\`{${(open[1] ?? "").length},}[ \\t]*$`);
+    } else if (line !== "" && !LINE.test(line)) {
+      return false;
+    }
+  }
+  return close === null;
+}
+
 /**
  * A section's bytes: exactly what it adds to a pack, from its marker line to the
  * empty line after it (ADR-0032 decision 1). `show` builds the same text.
@@ -128,6 +169,7 @@ export function sectionText(section: Section, heads: Heads): Built<string> {
     if (!built.ok) return built;
     body += built.value.endsWith("\n") ? built.value : `${built.value}\n`;
   }
+  if (!HEADING.test(section.heading) || !bodyFits(body)) return brokenRules();
   return {
     ok: true,
     value: `<!-- capdesk:section id=${section.id} layer=${section.layer} -->\n## ${section.heading}\n\n${body}\n`,
