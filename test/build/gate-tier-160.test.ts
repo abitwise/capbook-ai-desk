@@ -573,3 +573,66 @@ describe("QE re-check: a regex after default, extends or a spread yield, and a n
       expectJoins(scan(`${lead}${hidden}const t = "\`"; // "\n`), M, lead);
   });
 });
+
+// ---- CAP-160 note 6d2ffaf8: a `/` is read only where the code before it proves what it
+// is; any other `/` that could change how later text is read fails closed. Appended.
+
+describe("a slash the reader cannot prove never hides an import on a later line", () => {
+  const hidden = `import {\n  a, // first; then b\n} from "${M_SPEC}";\n// a \` b\n`;
+  const template =
+    "cannot read comments and strings: template after a division";
+  const string = "cannot read comments and strings: string after a division";
+  const division = '/ 2; const s = "/`";\n';
+
+  it.each([
+    ["let x", "let x\n/`/.test(s);\n", `${template} at line 2`],
+    ["type A = B", "type A = B\n/`/.test(s);\n", `${template} at line 2`],
+    ["string[]", "let x: string[]\n/`/.test(s);\n", `${template} at line 2`],
+    ["import", 'import "node:fs"\n/`/.test(s);\n', `${template} at line 2`],
+    [
+      "x as Foo<number>",
+      `const h = x as Foo<number> ${division}`,
+      `${string} at line 1`,
+    ],
+    ["({a:1}!", 'const h = ({a:1}! / 2) + "/`";\n', `${string} at line 1`],
+    ["x as void", `const h = x as void ${division}`, "string after a regex"],
+    ["x as yield", `const h = x as yield ${division}`, "string after a regex"],
+    ["a line end in a comment", "let x /*\n*/ /`/.test(s);\n", template],
+    ["if (x) !", "if (x) !/`/.test(s);\n", `${template} at line 1`],
+    ["a brace in ${", "const t = `${x > /}/.y}`;\n", "brace after a division"],
+  ])("%s fails closed", (label, lead, reason) => {
+    expectFailsClosed(scan(lead + hidden), reason, label);
+  });
+
+  it.each([
+    ["++ before a regex", "++/`/.lastIndex;\n"],
+    ["1.", `const h = 1. ${division}`],
+    ["this.#in", `class C { #in = 1; m() { return this.#in ${division}}}\n`],
+    ["o . in", `const h = o . in ${division}`],
+    ["1.1.in", `const h = 1.1.in ${division}`],
+    ["a name outside ASCII", `const h = \u00e9 ${division}`],
+    ["an escape in a name", `const h = \\u{61}in ${division}`],
+  ])("%s is read as its JS form, so the import joins", (label, lead) => {
+    expectJoins(scan(lead + hidden), M, label);
+  });
+
+  it("yield can name a variable in a .cjs file, so a division there fails closed", () => {
+    const lead = `const h = [...yield / 2]; const s = "/\`";\n`;
+    const c = scan('import "./y.cjs";\n', {
+      "test/core/model/y.cjs": `${lead}const m = require("./m.cjs");\n// a \` b\n`,
+      "test/core/model/m.cjs": "",
+    });
+    expectFailsClosed(c, "string after a regex literal at line 1", "yield");
+  });
+
+  it("a slash with no proof stays clean when its line holds nothing it could hide", () => {
+    for (const source of [
+      "const h = (a + b) / 2 + (c + d) / 3;\nconst s = `x`;\n",
+      'const h = (a + b) / 2 + "x";\n',
+      "let x\n/a[b]/.test(s);\nconst u = 'y';\n",
+      "const h = a\n  / b;\n// note\n",
+    ])
+      expect(scan(source), source).toEqual([P4B2]);
+    expectJoins(scan(`if (x) /{=/\n${hidden}`), M, "regex ends the line");
+  });
+});

@@ -108,28 +108,39 @@ function scan(text, isDist = constIsDist) {
   return { specs, dist };
 }
 
-/** Words that may also name a variable, so a `/` after them may be a division. */
-const UNSURE_AFTER = new Set(["of", "yield", "await"]);
-
-/** Words after which a `/` starts a regex literal, not a division. */
+/**
+ * Keywords an operand must follow, so a `/` after one starts a regex literal. Those of
+ * UNSURE_AFTER are not here: they can also name a variable or a type, or end a type.
+ */
 const REGEX_AFTER = new Set([
   "return",
   "typeof",
   "instanceof",
   "in",
-  "of",
   "new",
   "delete",
-  "void",
   "throw",
   "case",
   "do",
   "else",
-  "yield",
-  "await",
   "default",
   "extends",
 ]);
+const UNSURE_AFTER = new Set(["of", "yield", "await", "void"]);
+
+// Sticky: an identifier or keyword with its escapes, and a number.
+const WORD =
+  /(?:[\p{ID_Continue}$\u200c\u200d]|\\u\{[\da-f]+\}|\\u[\da-f]{4})+/iuy;
+const NUMBER =
+  /0[xob]\w+|0[0-7]+(?!\d)|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:e[+-]?[\d_]+)?n?/iy;
+
+/**
+ * @typedef {"start" | "operand" | "member" | "division?" | "regex literal?"} Before what
+ *   the code before a point proves about a `/` there. "start": an operand must come, so it
+ *   opens a regex literal. "operand": one ended on this line, so it divides. "member": a
+ *   name must come, after `.` or `#`. The other two prove nothing; the word names the
+ *   usual reading, for the reason.
+ */
 
 /**
  * @typedef {{ at: number, body: string, more: boolean }} Literal a string (at its opening
@@ -143,12 +154,14 @@ const REGEX_AFTER = new Set([
 
 /**
  * One pass over a JS or TS source. Fails closed, with a reason, where it can be wrong: a
- * `'` or `"` string that reaches a newline, a regex literal that does, or a string,
- * template, `${`, block comment or regex literal still open at the end of the text.
+ * `'` or `"` string that reaches a newline, a regex literal that does, a string,
+ * template, `${`, block comment or regex literal still open at the end of the text, or a
+ * `/` that may be a division or a regex literal where the choice changes what is read.
  * @param {string} text
+ * @param {boolean} script whether the file is CommonJS, so not a module
  * @returns {Lexed | string}
  */
-function lex(text) {
+function lex(text, script) {
   const n = text.length;
   const code = text.split("");
   const mask = text.split("");
@@ -161,61 +174,41 @@ function lex(text) {
   /** @param {string} what @param {number} at */
   const open = (what, at) =>
     `cannot read comments and strings: ${what} at line ${text.slice(0, at).split("\n").length}`;
-  /**
-   * Whether a `/` at `i` starts a regex literal (the previous-token rule): true, or
-   * "unsure" after `of`, `yield` or `await`, which can also name a variable; false for a
-   * division, or "unsure division" after `)` or `}`, where JS may read a regex instead.
-   * @param {number} i
-   */
-  const regexAt = (i) => {
-    let k = i - 1;
-    while (k >= 0 && /\s/.test(mask[k] ?? "")) k--;
-    const c = mask[k] ?? "";
-    const before = mask[k - 1] ?? "";
-    if (k < 0) return true;
-    if (/[\w$]/.test(c)) {
-      let s = k;
-      while (s > 0 && /[\w$]/.test(mask[s - 1] ?? "")) s--;
-      const word = mask.slice(s, k + 1).join("");
-      // A property, such as `o.in`; not a spread, such as `...yield`.
-      if (mask[s - 1] === "." && mask[s - 2] !== ".") return false;
-      if (UNSURE_AFTER.has(word)) return "unsure";
-      return REGEX_AFTER.has(word);
-    }
-    if (c === "!" && /[\w$)\]"'`]/.test(before)) return false; // TS non-null `n!`
-    if ((c === "+" || c === "-") && before === c) return false; // postfix `x++`
-    if (c === ")" || c === "}") return "unsure division";
-    return !/[\]"'`]/.test(c);
+  /** @type {Before} */
+  let before = "start";
+  let spread = -1; // the end of the last `...`
+  /** @param {number} at */
+  const afterSpread = (at) =>
+    spread >= 0 && mask.slice(spread, at).join("").trim() === "";
+  // A `/` is read only where `before` proves what it is, or where no other `/` is left on
+  // its line to close a regex literal. Any other `/` may be either, and a regex literal
+  // ends on its line, so the two readings can differ only up to the line's end: the file
+  // fails closed if the rest of the line could open a string, template or comment, or move
+  // the end of a `${`; if not, that rest is kept as code and proves nothing.
+  /** @param {number} at the `/` @param {string} rest its line after it */
+  const unproven = (at, rest) => {
+    const risk = (exprs.length > 0 ? /["'`{}]|\/[/*]/ : /["'`]|\/[/*]/).exec(
+      rest,
+    );
+    if (risk === null) return null;
+    /** @type {Record<string, string>} */
+    const names = {
+      "`": "template",
+      "//": "line comment",
+      "/*": "block comment",
+      "{": "brace",
+      "}": "brace",
+    };
+    const slash = before === "regex literal?" ? "regex literal" : "division";
+    return open(`${names[risk[0]] ?? "string"} after a ${slash}`, at);
   };
   /** @type {{ depth: number, at: number }[]} the brace depth and template of each `${` */
   const exprs = [];
   let depth = 0;
   let inTemplate = false;
   let template = 0;
-  // The last `/` read as a division after `)` or `}`, and the end of the last regex
-  // literal read after an unsure word. Either may be a misread: a regex read as a
-  // division can hold `/*`, `//` or a backtick, and a division read as a regex can end
-  // inside a string. So a comment or template that opens later on the same line fails
-  // closed, rather than blank code it should read; a block comment does so after any
-  // division (ed709780). A misread string stays on its line, but can hide the rest of
-  // it, so the file fails closed at the end of that line (after any reason the line
-  // itself gives).
-  let anyDivision = -1;
+  // A block comment later on the line of any division fails closed too (ed709780).
   let division = -1;
-  let regexEnd = -1;
-  /** @type {{ at: number, slash: string } | null} a string opened after such a slash */
-  let suspect = null;
-  /**
-   * The misread that a comment or template opening at `at` may follow.
-   * @param {number} at
-   * @param {number} [from] the division to check, by default one after `)` or `}`
-   */
-  const afterSlash = (at, from = division) =>
-    from >= 0 && !text.slice(from, at).includes("\n")
-      ? "division"
-      : regexEnd >= 0 && !text.slice(regexEnd, at).includes("\n")
-        ? "regex literal"
-        : null;
   // JS ends a line at a lone CR, U+2028 and U+2029 too; this reader counts only LF.
   const terminator = /\r(?!\n)|[\u2028\u2029]/.exec(text);
   if (terminator) return open("a line end other than LF", terminator.index);
@@ -237,20 +230,24 @@ function lex(text) {
       });
       if (text[i] === "`") {
         inTemplate = false;
+        before = "operand";
         i += 1;
       } else {
         exprs.push({ depth, at: template });
         inTemplate = false;
+        before = "start";
         i += 2;
       }
       continue;
     }
-    const c = text[i];
-    if (c === "\n" && suspect !== null)
-      return open(`string after a ${suspect.slash}`, suspect.at);
-    if (c === "/" && text[i + 1] === "/") {
-      const slash = afterSlash(i);
-      if (slash !== null) return open(`line comment after a ${slash}`, i);
+    const c = text[i] ?? "";
+    if (c === "\n") {
+      // A statement may have ended here with no semicolon, so a regex literal may follow.
+      if (before === "operand") before = "division?";
+      i += 1;
+    } else if (/\s/.test(c)) {
+      i += 1;
+    } else if (c === "/" && text[i + 1] === "/") {
       const nl = text.indexOf("\n", i);
       const end = nl < 0 ? n : nl;
       blank(code, i, end);
@@ -259,19 +256,20 @@ function lex(text) {
     } else if (c === "/" && text[i + 1] === "*") {
       const close = text.indexOf("*/", i + 2);
       if (close < 0) return open("block comment", i);
-      const slash = afterSlash(i, anyDivision);
-      if (slash !== null) return open(`block comment after a ${slash}`, i);
+      if (division >= 0 && !text.slice(division, i).includes("\n"))
+        return open("block comment after a division", i);
       blank(code, i, close + 2);
       blank(mask, i, close + 2);
+      if (before === "operand" && text.slice(i, close).includes("\n"))
+        before = "division?";
       i = close + 2;
-    } else if (c === "/" && (regexAt(i) === true || regexAt(i) === "unsure")) {
-      const unsure = regexAt(i) === "unsure";
+    } else if (c === "/" && before === "start") {
       let k = i + 1;
       let inClass = false;
       for (;;) {
         const ch = text[k];
         if (ch === undefined || ch === "\n") return open("regex literal", i);
-        if (ch === "\\") k += 2;
+        if (ch === "\\") k += text[k + 1] === "\n" ? 1 : 2;
         else if (ch === "/" && !inClass) break;
         else {
           if (ch === "[") inClass = true;
@@ -282,14 +280,22 @@ function lex(text) {
       blank(mask, i + 1, k);
       i = k + 1;
       while (i < n && /[a-z]/i.test(text[i] ?? "")) i++;
-      if (unsure) regexEnd = i;
+      before = "operand";
     } else if (c === "/") {
-      if (regexAt(i) === "unsure division") division = i;
-      anyDivision = i;
-      i += 1;
+      const nl = text.indexOf("\n", i);
+      const end = nl < 0 ? n : nl;
+      const rest = text.slice(i + 1, end);
+      if (before === "operand" || !rest.includes("/")) {
+        division = i;
+        before = "start";
+        i += 1;
+      } else {
+        const reason = unproven(i, rest);
+        if (reason !== null) return reason;
+        before = "division?";
+        i = end;
+      }
     } else if (c === "'" || c === '"') {
-      const slash = afterSlash(i);
-      if (slash !== null && suspect === null) suspect = { at: i, slash };
       let k = i + 1;
       for (;;) {
         const ch = text[k];
@@ -300,15 +306,15 @@ function lex(text) {
       }
       blank(mask, i + 1, k);
       literals.push({ at: i, body: text.slice(i + 1, k), more: false });
+      before = "operand";
       i = k + 1;
     } else if (c === "`") {
-      const slash = afterSlash(i);
-      if (slash !== null) return open(`template after a ${slash}`, i);
       inTemplate = true;
       template = i;
       i += 1;
     } else if (c === "{") {
       depth += 1;
+      before = "start";
       i += 1;
     } else if (c === "}") {
       const top = exprs.at(-1);
@@ -317,12 +323,42 @@ function lex(text) {
         inTemplate = true;
         template = top.at;
       } else depth -= 1;
+      before = "division?"; // the end of a block or of an object
       i += 1;
-    } else i += 1;
+    } else if (/^\.?\d/.test(text.slice(i, i + 2))) {
+      NUMBER.lastIndex = i;
+      i += NUMBER.exec(text)?.[0].length ?? 1;
+      before = "operand";
+    } else {
+      WORD.lastIndex = i;
+      const word = WORD.exec(text)?.[0];
+      if (word !== undefined) {
+        if (before === "member") before = "operand";
+        else if (REGEX_AFTER.has(word)) before = "start";
+        // In a module, `yield` right after a spread is the keyword: a type there ends.
+        else if (word === "yield" && !script && afterSpread(i))
+          before = "start";
+        else before = UNSURE_AFTER.has(word) ? "regex literal?" : "operand";
+        i += word.length;
+      } else if (text.startsWith("...", i)) {
+        before = "start";
+        i += 3;
+        spread = i;
+      } else if (text.startsWith("++", i) || text.startsWith("--", i)) {
+        i += 2; // postfix after an operand, prefix at a start: `before` holds
+      } else {
+        if (c === "." || c === "#") before = "member";
+        else if (c === "]") before = "operand";
+        else if (text.startsWith("=>", i - 1) || "([,;:?&|^~=<*%+-".includes(c))
+          before = "start";
+        // `)` may end a condition, `>` a type; a `!` is non-null after an operand and
+        // a negation at a start, so `before` holds.
+        else if (c !== "!") before = "division?";
+        i += 1;
+      }
+    }
   }
   if (inTemplate) return open("template", template);
-  if (suspect !== null)
-    return open(`string after a ${suspect.slash}`, suspect.at);
   const top = exprs.at(-1);
   if (top !== undefined) return open("${", top.at);
   return { code: code.join(""), mask: mask.join(""), literals };
@@ -451,12 +487,13 @@ function codeReferences(lx) {
  * The module references in one file: the union of the CAP-154 scan on the raw text and
  * the CAP-160 rules on the copy with comments blanked. A reason from either fails closed.
  * @param {string} text
+ * @param {boolean} script
  * @returns {{ specs: string[], dist: string[] } | string}
  */
-function references(text) {
+function references(text, script) {
   const raw = scan(text);
   if (typeof raw === "string") return raw;
-  const lx = lex(text);
+  const lx = lex(text, script);
   if (typeof lx === "string") return lx;
   const more = codeReferences(lx);
   if (typeof more === "string") return more;
@@ -482,7 +519,7 @@ export function closure(entry, tree) {
     // L-2: a committed <stem>.js beside a closure <stem>.ts joins the closure.
     const sibling = file.replace(/\.ts$/, ".js");
     if (sibling !== file && tree.has(sibling)) queue.push(sibling);
-    const refs = references(tree.read(file));
+    const refs = references(tree.read(file), /\.c[jt]s$/.test(file));
     if (typeof refs === "string") return `${file}: ${refs}`;
     for (const rel of refs.dist) {
       const src = srcOf(rel);
