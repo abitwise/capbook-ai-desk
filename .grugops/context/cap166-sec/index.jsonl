@@ -1,0 +1,1 @@
+{"id":"20261218T131150Z-security-nfr-decision-b8ed66c1","kind":"decision","by":"security-nfr","at":"2026-12-18T13:11:50.697Z","verified_by":"","confidence":"high","refs":["CAP-166","S26-1","ADR-0032","NFR-01","NFR-03","NFR-10","NFR-14","NFR-15","20261218T130354Z-software-engineer-senior-observation-f0a89c0d"],"supersedes":null}
