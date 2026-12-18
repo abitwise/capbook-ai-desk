@@ -3,6 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap041-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-18T23:20:40.422Z |
 | cap031-arch | grugops-architect-design | grugops-architect-design |  | 2026-12-18T23:46:10.956Z |
 | packs-ba | grugops-ba-pm | grugops-ba-pm |  | 2026-12-18T23:49:08.114Z |
+| cap041-review2 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-18T23:52:26.020Z |
