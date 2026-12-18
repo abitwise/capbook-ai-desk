@@ -5,4 +5,4 @@
 | --- | --- | --- | --- | --- |
 | cap046-dev | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-18T23:06:02.385Z |
 | cap041-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-18T23:20:40.422Z |
-| o1-ba | grugops-ba-pm | grugops-ba-pm |  | 2026-12-18T23:22:18.708Z |
+| cap171-arch | grugops-architect-design | grugops-architect-design |  | 2026-12-18T23:25:16.804Z |

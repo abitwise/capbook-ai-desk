@@ -88,7 +88,7 @@ Outputs: weights per position and per sleeve, with valued cash rows in the sleev
 | neither head yet (a book fresh from `init`) | exit `2` with both codes listed, `POLICY_HEAD_NONE` first, then `POSITIONS_HEAD_NONE` (ADR-0026 gf-arch12) |
 | a price `--currency` other than the instrument's master currency, on `prices set` or `prices set --correct` | exit `2` `CURRENCY_MISMATCH`, `field: currency`, book unchanged (ADR-0026) |
 | setup or update finishes its prices step with a holding still unpriced | the Bookkeeper names each unvalued holding from `compute`; the run may still finish; the M0 exit run (CAP-043) requires 100% valuation coverage on the example inputs (BA/PM rule SA-Q30, context `gf-plan3`) |
-| owner mistyped a manual price | `prices set … --correct --reason`; later verify of artifacts rendered with the old value gives a `BLOCK_STALE` warning naming `prices`, never a failure (ADR-0010, ADR-0015) |
+| owner mistyped a manual price | `prices set … --correct --reason`; later verify of artifacts rendered with the old value gives a `BLOCK_OUTDATED` warning naming `prices`, never a failure (ADR-0010, ADR-0015) |
 | `prices set` while a run is open, after its blocks were rendered | the derived `prices=` ref moves; that run's `artifact submit` is refused `BLOCK_STALE` and the agent re-renders (ADR-0010) |
 | a blocking out-of-band edit pending | `compute` still answers, with warning `OUT_OF_BAND_PENDING` (ADR-0011) |
 | the pending edit makes `.capdesk/config.yaml` invalid (or the config is invalid with nothing pending) | `compute` is refused, exit `2` `CONFIG_INVALID` or the field code, no figures; the scan's `OUT_OF_BAND_PENDING` stays in `warnings[]` (ADR-0026 gf-arch10; SA-Q44 resolved) |

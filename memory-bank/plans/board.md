@@ -146,6 +146,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-168] A ledger line or lock file that is only partly written is never taken as written (CAP-041 F1 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-169] An upgrade works when a kit path changes between a file and a folder (CAP-041 F6 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-170] init refuses a repository whose only history is a detached worktree or a broken-name ref (CAP-148 G1 and G2)  (owner: BA/PM, since: 2026-12-18)
+- [CAP-171] A write never commits a ledger that capdesk could not compare with git HEAD (CAP-041 Security O-1, design first)  (owner: BA/PM, since: 2026-12-18)
 
 ## Ready (WIP 5/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
