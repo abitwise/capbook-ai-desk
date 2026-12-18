@@ -11,16 +11,9 @@
 // The child's exit is asserted; maxRSS and wall time are recorded, never asserted.
 // A heap abort is an NFR-15 finding for the Architect, never a test edit.
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { storedUnknown, syncUnknowns } from "../../src/core/book/unknowns.js";
-import {
-  PARSE_WORK_MAX,
-  parseWork,
-  stringifyBook,
-} from "../../src/core/model/yaml.js";
+import { PARSE_WORK_MAX } from "../../src/core/model/yaml.js";
 import {
   git,
   makeBook,
@@ -29,7 +22,6 @@ import {
   snapshot,
   tempDir,
 } from "../helpers/book.js";
-import { mostEntriesWithin } from "../helpers/policy.js";
 
 const MAIN = fileURLToPath(new URL("../../dist/cli/main.js", import.meta.url));
 const LIMIT = 16777216;
@@ -38,6 +30,8 @@ const INPUT_MAX = 1048576;
 const KILL_MS = 120_000;
 /** A test's timeout: its children's timers plus 60 s, plus the parent's fixture work. */
 const timeout = (children: number) => children * KILL_MS + 60_000 + 120_000;
+/** The builder child's SIGKILL timer: inside the 120 s "parent's fixture work" slot of timeout(). */
+const BUILDER_KILL_MS = 100_000;
 
 const BYTES_MSG =
   "the new instrument master would be larger than 16777216 bytes";
@@ -50,56 +44,195 @@ const UNKNOWNS_MSG =
 const UNKNOWNS_HINT =
   "each instrument with no sleeve or no exposure map adds unknowns; give those fields, or set fewer such instruments; the limit is 16777216 bytes (16 MiB)";
 
-const count = (text: string) => parseWork(text, Number.MAX_SAFE_INTEGER);
-const bytes = (text: string) => Buffer.byteLength(text);
-
 /** Fixed-width ids under a prefix, so entries of one shape add the same bytes. */
 const id = (prefix: string, i: number) =>
   `${prefix}${i.toString(36).toUpperCase().padStart(5, "0")}`;
 
-type Entry = Record<string, unknown>;
-/** The stored forms, keys in ADR-0006 order. */
-const minimal = (i: string, name = "n"): Entry => ({
-  id: i,
-  name,
-  type: "etf",
-  currency: "EUR",
-});
-const withSleeve = (i: string, name: string): Entry => ({
-  ...minimal(i, name),
-  sleeve: "growth",
-});
-const gapFree = (i: string, name = "n"): Entry => ({
-  ...withSleeve(i, name),
-  exposures: { sector: { a: 1 }, country: { a: 1 }, currency: { a: 1 } },
-});
+const DIST = (rel: string) =>
+  new URL(`../../dist/${rel}`, import.meta.url).href;
 
-/** stringifyBook of the whole list, written 1024 entries at a time (the writer's form). */
-function bookList<T>(items: readonly T[], map: (t: T) => unknown): string {
+// The fixture builder runs in its own plain child (heap 4096 MiB, no coverage),
+// so the test worker never builds, counts or holds a fixture. It builds every
+// file through the core writer (stringifyBook, 1024 entries at a time as the
+// writer writes), counts with the exported parseWork, writes the files the
+// command reads into the directories it is given, and returns the lengths and
+// counts the parent asserts before it runs the command.
+const BUILDER = `
+const [{ PARSE_WORK_MAX, parseWork, stringifyBook }, { storedUnknown, syncUnknowns }, fs, path] = await Promise.all([
+  import(${JSON.stringify(DIST("core/model/yaml.js"))}),
+  import(${JSON.stringify(DIST("core/book/unknowns.js"))}),
+  import("node:fs"), import("node:path")]);
+const { which, root, root2, cwd } = JSON.parse(process.argv[1]);
+const LIMIT = 16777216;
+const INPUT_MAX = 1048576;
+const count = (text) => parseWork(text, Number.MAX_SAFE_INTEGER);
+const bytes = (text) => Buffer.byteLength(text);
+const put = (dir, rel, text) => fs.writeFileSync(path.join(dir, rel), text);
+// Fixed-width ids under a prefix, so entries of one shape add the same bytes.
+const id = (prefix, i) => prefix + i.toString(36).toUpperCase().padStart(5, "0");
+// The stored forms, keys in ADR-0006 order.
+const minimal = (i, name = "n") => ({ id: i, name, type: "etf", currency: "EUR" });
+const withSleeve = (i, name) => ({ ...minimal(i, name), sleeve: "growth" });
+const gapFree = (i, name = "n") => ({ ...withSleeve(i, name),
+  exposures: { sector: { a: 1 }, country: { a: 1 }, currency: { a: 1 } } });
+// stringifyBook of the whole list, written 1024 entries at a time (the writer's form).
+const bookList = (items, map) => {
   if (items.length === 0) return stringifyBook([]);
-  const parts: string[] = [];
+  const parts = [];
   for (let i = 0; i < items.length; i += 1024) {
     parts.push(stringifyBook(items.slice(i, i + 1024).map(map)));
   }
   return parts.join("");
+};
+const master = (entries) => bookList(entries, (e) => e);
+// unknowns.yaml for entries as the writer builds it, first_seen 2.
+const unknownsOf = (entries) =>
+  bookList(syncUnknowns([], entries, 2).unknowns, storedUnknown);
+// The formula of test/helpers/policy.ts mostEntriesWithin (a .ts helper a child cannot import).
+const mostEntriesWithin = (make, counter, budget) => {
+  const w1 = counter(make(1000));
+  const per = (counter(make(2000)) - w1) / 1000;
+  return 1000 + Math.floor((budget - w1) / per);
+};
+let out;
+if (which === 15) {
+  // Long-string entries with no exposure maps: bytes bind long before the count.
+  const NAME = 8000;
+  const one = bytes(master([withSleeve(id("B", 0), "x".repeat(NAME))]));
+  const n = Math.floor(16_500_000 / one);
+  const book = Array.from({ length: n }, (_, i) => withSleeve(id("B", i), "x".repeat(NAME)));
+  const text = master(book);
+  const extra = withSleeve("ZZMARK-NEW", "ZZMARK".repeat(50_000));
+  const merged = text + master([extra]);
+  const input = JSON.stringify([extra]) + "\\n";
+  put(root, "instruments.yaml", text);
+  put(root, "unknowns.yaml", unknownsOf(book));
+  put(cwd, "big.yaml", input);
+  // Exactly 16777216 bytes, gap-free (check 3 passes), within the budget.
+  const exactBook = master(book.map((e) => gapFree(String(e.id), String(e.name))));
+  const base = bytes(master([gapFree("ZZMARK-NEW", "x")]));
+  const fill = LIMIT - bytes(exactBook) - base + 1;
+  const last = gapFree("ZZMARK-NEW", "x".repeat(fill));
+  const exact = exactBook + master([last]);
+  const unknowns = "[]\\n";
+  const exactInput = JSON.stringify([last]) + "\\n";
+  put(root2, "instruments.yaml", exactBook);
+  put(root2, "unknowns.yaml", unknowns);
+  put(cwd, "exact.yaml", exactInput);
+  out = { n, textBytes: bytes(text), textCount: count(text), mergedBytes: bytes(merged),
+    mergedCount: count(merged), inputBytes: bytes(input), exactBytes: bytes(exact),
+    exactCount: count(exact), unknownsBytes: bytes(unknowns), exactInputBytes: bytes(exactInput) };
+} else if (which === 16) {
+  // The canonical minimal master with the most entries within the budget (B5).
+  const minimals = (k) => Array.from({ length: k }, (_, i) => minimal(id("M", i)));
+  const n = mostEntriesWithin((k) => master(minimals(k)), count, PARSE_WORK_MAX);
+  const book = minimals(n);
+  const text = master(book);
+  const extra = minimal("ZZMARK-NEW");
+  const merged = text + master([extra]);
+  // unknowns.yaml is [] here: check 2 refuses before the unknowns are built.
+  put(root, "instruments.yaml", text);
+  put(root, "unknowns.yaml", "[]\\n");
+  put(cwd, "one.yaml", JSON.stringify([extra]) + "\\n");
+  // Over both: a name of U+0085, escaped to 6 bytes a character when written.
+  const nel = String.fromCodePoint(0x85);
+  const wide = minimal("ZZMARK-NEW", nel.repeat(520_000));
+  const wideInput = JSON.stringify([wide]) + "\\n";
+  const both = text + master([wide]);
+  put(cwd, "both.yaml", wideInput);
+  // The largest gap-free master within the budget (U1: a minimal one gets check 3).
+  const frees = (k) => Array.from({ length: k }, (_, i) => gapFree(id("F", i)));
+  const gn = mostEntriesWithin((k) => master(frees(k)), count, PARSE_WORK_MAX);
+  const all = frees(gn);
+  const largest = master(all);
+  put(root2, "instruments.yaml", master(all.slice(0, -1)));
+  put(root2, "unknowns.yaml", "[]\\n");
+  put(cwd, "last.yaml", JSON.stringify(all.slice(-1)) + "\\n");
+  out = { n, textBytes: bytes(text), textCount: count(text), mergedBytes: bytes(merged),
+    mergedCount: count(merged), wideInputBytes: bytes(wideInput), bothBytes: bytes(both),
+    bothCount: count(both), gn, largestBytes: bytes(largest), largestCount: count(largest),
+    largestNextCount: count(largest + master([gapFree(id("F", gn))])) };
+} else if (which === 18) {
+  // G entries with all four gaps, the most whose unknowns.yaml fits the bound.
+  const gaps = (k) => Array.from({ length: k }, (_, i) => minimal(id("G", i)));
+  // Fixed-width ids: each instrument adds the same unknowns bytes.
+  const uPer = (bytes(unknownsOf(gaps(2000))) - bytes(unknownsOf(gaps(1000)))) / 1000;
+  const G = Math.floor(LIMIT / uPer);
+  const unknowns = unknownsOf(gaps(G));
+  // Then gap-free entries up to the budget or the byte bound, whichever binds
+  // first; ids G... sort before H..., so the master is in the writer's order.
+  const free = (k) => Array.from({ length: k }, (_, i) => gapFree(id("H", i)));
+  const base = gaps(G);
+  const full = (k) => master([...base, ...free(k)]);
+  const full1000 = full(1000);
+  const full2000 = full(2000);
+  const count1000 = count(full1000);
+  const bytes1000 = bytes(full1000);
+  const fPer = (count(full2000) - count1000) / 1000;
+  const bPer = (bytes(full2000) - bytes1000) / 1000;
+  const F = Math.min(
+    1000 + Math.floor((PARSE_WORK_MAX - count1000) / fPer),
+    1000 + Math.floor((LIMIT - bytes1000) / bPer));
+  const text = full(F);
+  const entries = [...base, ...free(F)];
+  put(root, "instruments.yaml", text);
+  put(root, "unknowns.yaml", unknowns);
+  // Replaces one gap-free entry with a same-length name: same bytes, same count.
+  put(cwd, "one.yaml", JSON.stringify([gapFree(id("H", 0), "m")]) + "\\n");
+  out = { G, F, uPer, fPer, bPer, unknownsBytes: bytes(unknowns), textBytes: bytes(text),
+    textCount: count(text), unknownsMatch: unknownsOf(entries) === unknowns };
+} else {
+  const row = (i) => "{id: Q" + i.toString(36).toUpperCase().padStart(3, "0") + ",name: n,type: etf,currency: EUR}";
+  const input = (k) => "[" + Array.from({ length: k }, (_, i) => row(i)).join(",") + "]\\n";
+  const k = Math.floor((INPUT_MAX - 3) / (row(0).length + 1));
+  const entries = (m) => Array.from({ length: m }, (_, i) =>
+    minimal("Q" + i.toString(36).toUpperCase().padStart(3, "0")));
+  const text = master(entries(k));
+  const unknowns = unknownsOf(entries(k));
+  const flow = input(k);
+  put(cwd, "flow.yaml", flow);
+  // Fixed-width ids: each instrument adds the same unknowns bytes.
+  const uPer = (bytes(unknownsOf(entries(2000))) - bytes(unknownsOf(entries(1000)))) / 1000;
+  const cut = Math.floor(LIMIT / uPer);
+  const under = bytes(unknownsOf(entries(cut)));
+  put(cwd, "cut.yaml", input(cut));
+  out = { k, inputBytes: bytes(flow), textBytes: bytes(text), textCount: count(text),
+    unknownsBytes: bytes(unknowns), uPer, cut, under };
 }
+process.stdout.write(JSON.stringify(out));
+`;
 
-const master = (entries: readonly Entry[]) => bookList(entries, (e) => e);
-
-/** unknowns.yaml for `entries` as the writer builds it, first_seen 2. */
-const unknownsOf = (entries: readonly Entry[]) =>
-  bookList(
-    syncUnknowns([], entries as { id: string }[], 2).unknowns,
-    storedUnknown,
+/** Builds a case's fixture files in the builder child, SIGKILL at BUILDER_KILL_MS. */
+function build<T>(
+  which: 15 | 16 | 18 | 23,
+  dirs: { root: string; root2?: string; cwd: string },
+): T {
+  const t0 = Date.now();
+  const out = spawnSync(
+    process.execPath,
+    [
+      "--max-old-space-size=4096",
+      "--input-type=module",
+      "-e",
+      BUILDER,
+      JSON.stringify({ which, ...dirs }),
+    ],
+    {
+      encoding: "utf8",
+      maxBuffer: 1 << 20,
+      timeout: BUILDER_KILL_MS,
+      killSignal: "SIGKILL",
+    },
   );
-
-/** A book holding these files, recorded in the ledger so the write scan passes. */
-function bookWith(files: { master: string; unknowns: string }): string {
-  const root = makeBook();
-  writeFileSync(path.join(root, "instruments.yaml"), files.master);
-  writeFileSync(path.join(root, "unknowns.yaml"), files.unknowns);
-  recordHandEdit(root, "instruments.yaml", "unknowns.yaml");
-  return root;
+  console.log(
+    `CAP-152 builder child criterion ${which}: exit ${String(out.status)}, ${Date.now() - t0} ms wall`,
+  );
+  if (out.status !== 0) {
+    throw new Error(
+      `builder child exit ${String(out.status)}, signal ${String(out.signal)}: ${out.stderr.slice(0, 400)}`,
+    );
+  }
+  return JSON.parse(out.stdout) as T;
 }
 
 /** The NFR-10 compare: every file hash, HEAD, the commit count and git status. */
@@ -193,25 +326,29 @@ describe("criterion 15: VERSION_TOO_LARGE check 1, and exactly 16777216 bytes", 
     "a merged master over 16777216 bytes refuses on the dry run and the apply, book byte-identical; exactly 16777216 bytes passes",
     ({ annotate }) => {
       // Long-string entries with no exposure maps: bytes bind long before the count.
-      const NAME = 8000;
-      const one = bytes(master([withSleeve(id("B", 0), "x".repeat(NAME))]));
-      const n = Math.floor(16_500_000 / one);
-      const book = Array.from({ length: n }, (_, i) =>
-        withSleeve(id("B", i), "x".repeat(NAME)),
-      );
-      const text = master(book);
-      const extra = withSleeve("ZZMARK-NEW", "ZZMARK".repeat(50_000));
-      const merged = text + master([extra]);
-      expect(bytes(text)).toBeLessThanOrEqual(LIMIT);
-      expect(count(text)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      expect(bytes(merged)).toBeGreaterThan(LIMIT);
-      expect(count(merged)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      const root = bookWith({ master: text, unknowns: unknownsOf(book) });
+      const root = makeBook();
+      const root2 = makeBook();
       const cwd = tempDir();
-      const input = `${JSON.stringify([extra])}\n`;
-      expect(bytes(input)).toBeLessThanOrEqual(INPUT_MAX);
-      writeFileSync(path.join(cwd, "big.yaml"), input);
-      const fixture = `fixture: instruments.yaml ${bytes(text)} bytes (${n} entries), input ${bytes(input)} bytes, merged ${bytes(merged)} bytes`;
+      const f = build<{
+        n: number;
+        textBytes: number;
+        textCount: number;
+        mergedBytes: number;
+        mergedCount: number;
+        inputBytes: number;
+        exactBytes: number;
+        exactCount: number;
+        unknownsBytes: number;
+        exactInputBytes: number;
+      }>(15, { root, root2, cwd });
+      const n = f.n;
+      expect(f.textBytes).toBeLessThanOrEqual(LIMIT);
+      expect(f.textCount).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(f.mergedBytes).toBeGreaterThan(LIMIT);
+      expect(f.mergedCount).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      recordHandEdit(root, "instruments.yaml", "unknowns.yaml");
+      expect(f.inputBytes).toBeLessThanOrEqual(INPUT_MAX);
+      const fixture = `fixture: instruments.yaml ${f.textBytes} bytes (${n} entries), input ${f.inputBytes} bytes, merged ${f.mergedBytes} bytes`;
       console.log(`CAP-011 criterion 15: ${fixture}`);
       void annotate(fixture);
       const before = state(root);
@@ -237,21 +374,11 @@ describe("criterion 15: VERSION_TOO_LARGE check 1, and exactly 16777216 bytes", 
       expect(state(root)).toEqual(before);
 
       // Exactly 16777216 bytes, gap-free (check 3 passes), within the budget.
-      const exactBook = master(
-        book.map((e) => gapFree(String(e.id), String(e.name))),
-      );
-      const root2 = bookWith({ master: exactBook, unknowns: "[]\n" });
-      const base = bytes(master([gapFree("ZZMARK-NEW", "x")]));
-      const fill = LIMIT - bytes(exactBook) - base + 1;
-      const last = gapFree("ZZMARK-NEW", "x".repeat(fill));
-      const exact = exactBook + master([last]);
-      const unknowns = "[]\n";
-      expect(bytes(exact)).toBe(LIMIT);
-      expect(count(exact)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      expect(bytes(unknowns)).toBeLessThanOrEqual(LIMIT);
-      const exactInput = `${JSON.stringify([last])}\n`;
-      expect(bytes(exactInput)).toBeLessThanOrEqual(INPUT_MAX);
-      writeFileSync(path.join(cwd, "exact.yaml"), exactInput);
+      recordHandEdit(root2, "instruments.yaml", "unknowns.yaml");
+      expect(f.exactBytes).toBe(LIMIT);
+      expect(f.exactCount).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(f.unknownsBytes).toBeLessThanOrEqual(LIMIT);
+      expect(f.exactInputBytes).toBeLessThanOrEqual(INPUT_MAX);
       const got = record(
         "criterion 15 exact-bound dry run",
         child(dryRun("exact.yaml", root2), cwd),
@@ -269,25 +396,30 @@ describe("criterion 16: VERSION_TOO_LARGE check 2 (P4), over both limits, the la
     ({ annotate }) => {
       const cwd = tempDir();
       // The canonical minimal master with the most entries within the budget (B5).
-      const minimals = (k: number) =>
-        Array.from({ length: k }, (_, i) => minimal(id("M", i)));
-      const n = mostEntriesWithin(
-        (k) => master(minimals(k)),
-        count,
-        PARSE_WORK_MAX,
-      );
-      const book = minimals(n);
-      const text = master(book);
-      expect(count(text)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      expect(bytes(text)).toBeLessThanOrEqual(LIMIT);
-      const extra = minimal("ZZMARK-NEW");
-      const merged = text + master([extra]);
-      expect(bytes(merged)).toBeLessThanOrEqual(LIMIT);
-      expect(count(merged)).toBeGreaterThan(PARSE_WORK_MAX);
+      const root = makeBook();
+      const root2 = makeBook();
+      const f = build<{
+        n: number;
+        textBytes: number;
+        textCount: number;
+        mergedBytes: number;
+        mergedCount: number;
+        wideInputBytes: number;
+        bothBytes: number;
+        bothCount: number;
+        gn: number;
+        largestBytes: number;
+        largestCount: number;
+        largestNextCount: number;
+      }>(16, { root, root2, cwd });
+      const n = f.n;
+      expect(f.textCount).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(f.textBytes).toBeLessThanOrEqual(LIMIT);
+      expect(f.mergedBytes).toBeLessThanOrEqual(LIMIT);
+      expect(f.mergedCount).toBeGreaterThan(PARSE_WORK_MAX);
       // unknowns.yaml is [] here: check 2 refuses before the unknowns are built.
-      const root = bookWith({ master: text, unknowns: "[]\n" });
-      writeFileSync(path.join(cwd, "one.yaml"), `${JSON.stringify([extra])}\n`);
-      const fixture = `fixture: instruments.yaml ${bytes(text)} bytes (${n} minimal entries, count ${count(text)}), merged count ${count(merged)}`;
+      recordHandEdit(root, "instruments.yaml", "unknowns.yaml");
+      const fixture = `fixture: instruments.yaml ${f.textBytes} bytes (${n} minimal entries, count ${f.textCount}), merged count ${f.mergedCount}`;
       console.log(`CAP-011 criterion 16: ${fixture}`);
       void annotate(fixture);
       const before = state(root);
@@ -309,14 +441,9 @@ describe("criterion 16: VERSION_TOO_LARGE check 2 (P4), over both limits, the la
       expect(state(root)).toEqual(before);
 
       // Over both: a name of U+0085, escaped to 6 bytes a character when written.
-      const nel = String.fromCodePoint(0x85);
-      const wide = minimal("ZZMARK-NEW", nel.repeat(520_000));
-      const wideInput = `${JSON.stringify([wide])}\n`;
-      const both = text + master([wide]);
-      expect(bytes(wideInput)).toBeLessThanOrEqual(INPUT_MAX);
-      expect(bytes(both)).toBeGreaterThan(LIMIT);
-      expect(count(both)).toBeGreaterThan(PARSE_WORK_MAX);
-      writeFileSync(path.join(cwd, "both.yaml"), wideInput);
+      expect(f.wideInputBytes).toBeLessThanOrEqual(INPUT_MAX);
+      expect(f.bothBytes).toBeGreaterThan(LIMIT);
+      expect(f.bothCount).toBeGreaterThan(PARSE_WORK_MAX);
       const got = record(
         "criterion 16 over both, dry run",
         child(dryRun("both.yaml", root), cwd),
@@ -332,29 +459,12 @@ describe("criterion 16: VERSION_TOO_LARGE check 2 (P4), over both limits, the la
       expect(state(root)).toEqual(before);
 
       // The largest gap-free master within the budget (U1: a minimal one gets check 3).
-      const frees = (k: number) =>
-        Array.from({ length: k }, (_, i) => gapFree(id("F", i)));
-      const gn = mostEntriesWithin(
-        (k) => master(frees(k)),
-        count,
-        PARSE_WORK_MAX,
-      );
-      const all = frees(gn);
-      const largest = master(all);
-      expect(count(largest)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      expect(count(largest + master([gapFree(id("F", gn))]))).toBeGreaterThan(
-        PARSE_WORK_MAX,
-      );
-      expect(bytes(largest)).toBeLessThanOrEqual(LIMIT);
-      const root2 = bookWith({
-        master: master(all.slice(0, -1)),
-        unknowns: "[]\n",
-      });
-      writeFileSync(
-        path.join(cwd, "last.yaml"),
-        `${JSON.stringify(all.slice(-1))}\n`,
-      );
-      const passFixture = `largest within the budget: ${gn} gap-free entries, ${bytes(largest)} bytes, count ${count(largest)}`;
+      const gn = f.gn;
+      expect(f.largestCount).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(f.largestNextCount).toBeGreaterThan(PARSE_WORK_MAX);
+      expect(f.largestBytes).toBeLessThanOrEqual(LIMIT);
+      recordHandEdit(root2, "instruments.yaml", "unknowns.yaml");
+      const passFixture = `largest within the budget: ${gn} gap-free entries, ${f.largestBytes} bytes, count ${f.largestCount}`;
       console.log(`CAP-011 criterion 16: ${passFixture}`);
       void annotate(passFixture);
       const pass = record(
@@ -372,45 +482,33 @@ describe("criterion 18: NFR-15 instruments evidence of record", () => {
   it(
     "the largest master and the largest unknowns list the writer accepts, one-entry dry run under 1536 MiB, exits 0",
     ({ annotate }) => {
-      // G entries with all four gaps, the most whose unknowns.yaml fits the bound.
-      const gaps = (k: number) =>
-        Array.from({ length: k }, (_, i) => minimal(id("G", i)));
-      // Fixed-width ids: each instrument adds the same unknowns bytes.
-      const uPer =
-        (bytes(unknownsOf(gaps(2000))) - bytes(unknownsOf(gaps(1000)))) / 1000;
-      const G = Math.floor(LIMIT / uPer);
-      const unknowns = unknownsOf(gaps(G));
-      expect(bytes(unknowns)).toBeLessThanOrEqual(LIMIT);
-      expect(bytes(unknowns) + uPer).toBeGreaterThan(LIMIT);
-      // Then gap-free entries up to the budget or the byte bound, whichever binds
-      // first; ids G... sort before H..., so the master is in the writer's order.
-      const free = (k: number) =>
-        Array.from({ length: k }, (_, i) => gapFree(id("H", i)));
-      const base = gaps(G);
-      const full = (k: number) => master([...base, ...free(k)]);
-      const fPer = (count(full(2000)) - count(full(1000))) / 1000;
-      const bPer = (bytes(full(2000)) - bytes(full(1000))) / 1000;
-      const F = Math.min(
-        1000 + Math.floor((PARSE_WORK_MAX - count(full(1000))) / fPer),
-        1000 + Math.floor((LIMIT - bytes(full(1000))) / bPer),
-      );
-      const text = full(F);
-      expect(
-        count(text) + fPer > PARSE_WORK_MAX || bytes(text) + bPer > LIMIT,
-      ).toBe(true);
-      const entries = [...base, ...free(F)];
-      expect(unknownsOf(entries)).toBe(unknowns);
-      expect(bytes(unknowns)).toBeLessThanOrEqual(LIMIT);
-      expect(bytes(text)).toBeLessThanOrEqual(LIMIT);
-      expect(count(text)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      const root = bookWith({ master: text, unknowns });
+      // G entries with all four gaps, the most whose unknowns.yaml fits the bound;
+      // then gap-free entries up to the budget or the byte bound, whichever binds first.
+      const root = makeBook();
       const cwd = tempDir();
-      // Replaces one gap-free entry with a same-length name: same bytes, same count.
-      writeFileSync(
-        path.join(cwd, "one.yaml"),
-        `${JSON.stringify([gapFree(id("H", 0), "m")])}\n`,
-      );
-      const fixture = `fixture: instruments.yaml ${bytes(text)} bytes (${G} four-gap + ${F} gap-free entries, count ${count(text)} of ${PARSE_WORK_MAX}), unknowns.yaml ${bytes(unknowns)} bytes (${4 * G} entries)`;
+      const f = build<{
+        G: number;
+        F: number;
+        uPer: number;
+        fPer: number;
+        bPer: number;
+        unknownsBytes: number;
+        textBytes: number;
+        textCount: number;
+        unknownsMatch: boolean;
+      }>(18, { root, cwd });
+      const { G, F } = f;
+      expect(f.unknownsBytes).toBeLessThanOrEqual(LIMIT);
+      expect(f.unknownsBytes + f.uPer).toBeGreaterThan(LIMIT);
+      expect(
+        f.textCount + f.fPer > PARSE_WORK_MAX || f.textBytes + f.bPer > LIMIT,
+      ).toBe(true);
+      expect(f.unknownsMatch).toBe(true);
+      expect(f.unknownsBytes).toBeLessThanOrEqual(LIMIT);
+      expect(f.textBytes).toBeLessThanOrEqual(LIMIT);
+      expect(f.textCount).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      recordHandEdit(root, "instruments.yaml", "unknowns.yaml");
+      const fixture = `fixture: instruments.yaml ${f.textBytes} bytes (${G} four-gap + ${F} gap-free entries, count ${f.textCount} of ${PARSE_WORK_MAX}), unknowns.yaml ${f.unknownsBytes} bytes (${4 * G} entries)`;
       console.log(`CAP-011 criterion 18: ${fixture}`);
       void annotate(fixture);
       const got = record(
@@ -428,25 +526,24 @@ describe("criterion 23: VERSION_TOO_LARGE check 3", () => {
   it(
     "a 1 MiB flow input of minimal entries on a fresh book builds an unknowns list over the bound: refused on the dry run and the apply, book byte-identical; cut under the bound it passes",
     ({ annotate }) => {
-      const row = (i: number) =>
-        `{id: Q${i.toString(36).toUpperCase().padStart(3, "0")},name: n,type: etf,currency: EUR}`;
-      const input = (k: number) =>
-        `[${Array.from({ length: k }, (_, i) => row(i)).join(",")}]\n`;
-      const k = Math.floor((INPUT_MAX - 3) / (row(0).length + 1));
-      const entries = (m: number) =>
-        Array.from({ length: m }, (_, i) =>
-          minimal(`Q${i.toString(36).toUpperCase().padStart(3, "0")}`),
-        );
-      const text = master(entries(k));
-      const unknowns = unknownsOf(entries(k));
-      expect(bytes(input(k))).toBeLessThanOrEqual(INPUT_MAX);
-      expect(bytes(text)).toBeLessThanOrEqual(LIMIT);
-      expect(count(text)).toBeLessThanOrEqual(PARSE_WORK_MAX);
-      expect(bytes(unknowns)).toBeGreaterThan(LIMIT);
       const root = makeBook();
       const cwd = tempDir();
-      writeFileSync(path.join(cwd, "flow.yaml"), input(k));
-      const fixture = `fixture: input ${bytes(input(k))} bytes (${k} entries), built master ${bytes(text)} bytes, built unknowns.yaml ${bytes(unknowns)} bytes`;
+      const f = build<{
+        k: number;
+        inputBytes: number;
+        textBytes: number;
+        textCount: number;
+        unknownsBytes: number;
+        uPer: number;
+        cut: number;
+        under: number;
+      }>(23, { root, cwd });
+      const k = f.k;
+      expect(f.inputBytes).toBeLessThanOrEqual(INPUT_MAX);
+      expect(f.textBytes).toBeLessThanOrEqual(LIMIT);
+      expect(f.textCount).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      expect(f.unknownsBytes).toBeGreaterThan(LIMIT);
+      const fixture = `fixture: input ${f.inputBytes} bytes (${k} entries), built master ${f.textBytes} bytes, built unknowns.yaml ${f.unknownsBytes} bytes`;
       console.log(`CAP-011 criterion 23: ${fixture}`);
       void annotate(fixture);
       const before = state(root);
@@ -471,14 +568,9 @@ describe("criterion 23: VERSION_TOO_LARGE check 3", () => {
       expect(state(root)).toEqual(before);
 
       // Fixed-width ids: each instrument adds the same unknowns bytes.
-      const uPer =
-        (bytes(unknownsOf(entries(2000))) - bytes(unknownsOf(entries(1000)))) /
-        1000;
-      const cut = Math.floor(LIMIT / uPer);
-      const under = bytes(unknownsOf(entries(cut)));
+      const { cut, under, uPer } = f;
       expect(under).toBeLessThanOrEqual(LIMIT);
       expect(under + uPer).toBeGreaterThan(LIMIT);
-      writeFileSync(path.join(cwd, "cut.yaml"), input(cut));
       const got = record(
         `criterion 23 under the bound (${cut} entries), dry run`,
         child(dryRun("cut.yaml", root), cwd),
