@@ -7,4 +7,3 @@
 | cap152-dev | claude-code | claude-code |  | 2026-12-18T12:49:58.262Z |
 | cap160-dev | claude-code | claude-code |  | 2026-12-18T12:49:58.301Z |
 | cap166-dev | claude-code | claude-code |  | 2026-12-18T12:52:28.697Z |
-| cap166-arch | claude-code | claude-code |  | 2026-12-18T12:52:28.737Z |

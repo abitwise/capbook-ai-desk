@@ -12,6 +12,8 @@ Pointer (Architect/Design, subtask arch-030-031, 2026-12-14). ADR-0033 decision 
 
 Pointer (Architect/Design, subtask cap030-arch, 2026-12-14). ADR-0034 decision 1a: in the `instruments=` canonical JSON, each exposure share, integer or not, is a JSON string from one function, and every other field of the entry is unchanged. The share's text is owner item D-030-1 (ADR-0034 decision 1b, proposed). The text below is not edited.
 
+Pointer (Architect/Design, subtask cap166-arch, 2026-12-18; CAP-166 criterion 9). ADR-0032 decision 7 reuses `AS_OF_MISMATCH`, the code of "One as-of" below, for `context --run`: when the effective as-of, given or default, is not the run's manifest `as_of`, the command exits 2 with exactly one `AS_OF_MISMATCH`, `field: as-of` and `data: {run, as_of}`, and no pack is built or stored. The message, hint and place in the order are in decision 7. CAP-166 registers the code, and CAP-047 reuses it for this ADR's `verify` check. The text below is not edited.
+
 ## Context
 
 Design 8.1 says the status pack holds: what changed, weights against targets, breaches, cash buckets, concentration with coverage, the inbox, and stale data. ADR-0003 has block kinds only for weights, drift, cash-buckets, caps, concentration, coverage and unknowns. Any figure under "what changed", "inbox" or "stale data" would therefore be an unchecked prose number, which is the case anti-goal 1 forbids.
