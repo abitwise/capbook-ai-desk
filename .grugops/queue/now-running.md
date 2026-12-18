@@ -8,5 +8,4 @@
 | cap166-qe | claude-code | claude-code |  | 2026-12-18T13:04:29.284Z |
 | cap160-qe | claude-code | claude-code |  | 2026-12-18T13:05:48.828Z |
 | next-ready-ba | claude-code | claude-code |  | 2026-12-18T13:06:28.951Z |
-| cap160-fix | claude-code | claude-code |  | 2026-12-18T13:10:42.928Z |
 | cap166-arch2 | claude-code | claude-code |  | 2026-12-18T13:12:26.658Z |
