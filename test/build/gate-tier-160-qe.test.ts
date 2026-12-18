@@ -164,3 +164,64 @@ describe("QE: a rule word inside a comment does not fire", () => {
     expect(scan(source)).toEqual([G]);
   });
 });
+
+// ---- CAP-160 QE round 5 (cap160-qe5): the proven-slash rule of 40f99712. Appended.
+
+describe("QE round 5: a slash the reader takes as proven is read as JS reads it", () => {
+  const hidden = `import {\n  a, // first; then b\n} from "${S}";\n// a ${bt} b\n`;
+  const re = `/${bt}/`;
+
+  it.each([
+    ["typeof", `const h = typeof ${re}.source;\n`],
+    ["instanceof", `const h = x instanceof ${re}.constructor;\n`],
+    ["in", `const h = "source" in ${re};\n`],
+    ["new", `const h = new ${re}.constructor("a");\n`],
+    ["delete", `delete ${re}.lastIndex;\n`],
+    ["throw", `function f() { throw ${re}.source; }\n`],
+    ["case", `switch (s) { case ${re}.source: break; }\n`],
+    ["do", `do ${re}.test(s); while (x);\n`],
+    ["else", `if (x) f(); else ${re}.test(s);\n`],
+    ["=>", `const f = () => ${re}.test(s);\n`],
+    ["a spread", `const h = [...${re}.source];\n`],
+    ["a division", `const h = 1 / ${re}.lastIndex;\n`],
+    ["{", `if (x) {${re}.test(s); }\n`],
+  ])("a regex after %s joins", (_, lead) => {
+    expect(scan(lead + hidden)).toEqual([M, G]);
+  });
+
+  it.each([
+    ["]", "a[0]"],
+    ["a template", `f${bt}a${bt}`],
+    ["a regex", "/a/g"],
+  ])("a division after %s joins", (_, operand) => {
+    const lead = `const h = ${operand} / 2 + "/${bt}";\n`;
+    expect(scan(lead + hidden)).toEqual([M, G]);
+  });
+
+  it.each([
+    ["a regex after await", `const h = await ${re}.exec(s);\n`],
+    [
+      "a division that goes on after a line the reader kept as code",
+      `const h = (a) / b / c\n  / 2 + "/${bt}";\n`,
+    ],
+    [
+      "a dist path in single quotes after a slash with no proof",
+      `const h = (a) / 2 / f('../../../dist/core/model/m.js?v=1');\n`,
+    ],
+  ])("%s fails closed", (_, lead) => {
+    expect(scan(lead + hidden)).toContain("cannot read comments and strings");
+  });
+
+  it("yield can name a variable in a .cts file too, so a division there fails closed", () => {
+    const y = "test/core/model/y.cts";
+    const files: Record<string, string> = {
+      [G]: 'import "./y.cts";\n',
+      [y]: `const h = [...yield / 2]; const s = "/${bt}";\n`,
+    };
+    const c = closure(G, {
+      has: (p: string) => p in files,
+      read: (p: string) => files[p] ?? "",
+    });
+    expect(c).toContain("string after a regex literal at line 1");
+  });
+});
