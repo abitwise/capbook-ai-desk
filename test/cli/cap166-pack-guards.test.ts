@@ -1,14 +1,15 @@
 // CAP-166 through run() with test builders (criteria 1, 2 and 4 to 7; ADR-0032
 // decisions 6 and 7, ADR-0010 "One as-of"): the section check on `context` and
 // `show`, and `context --run` held to its run's workflow and as-of. Every refusal
-// leaves the book byte-identical (NFR-10). Synthetic data only; raw controls are
+// leaves the book byte-identical (NFR-10). Also the Security residuals S166-1,
+// S166-2 and S166-4 as ruled in d03710cb. Synthetic data only; raw controls are
 // built with String.fromCodePoint, never written.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PackBuilder, Section } from "../../src/core/context/builders.js";
 import { CODES } from "../../src/core/codes.js";
-import { mdInline } from "../../src/core/model/escape.js";
+import { mdFence, mdInline } from "../../src/core/model/escape.js";
 import { sha256 } from "../../src/core/model/hash.js";
 import { makeBook, snapshot, tempDir } from "../helpers/book.js";
 import { AS_OF } from "../helpers/compute-book.js";
@@ -82,24 +83,45 @@ async function openRun(): Promise<string> {
   return root;
 }
 
+/** Refused with and without --run: the guard alone, nothing printed or written. */
+async function guardedBothWays(builder: PackBuilder) {
+  const root = await openRun();
+  const was = snapshot(root);
+  for (const extra of [[], ["--run", RUN]]) {
+    const argv = context("--as-of", AS_OF, ...extra);
+    const r = await jsonWith([builder], root, argv);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toBe("");
+    expect(r.body.errors).toEqual(GUARD);
+    expect(r.body.data).toEqual({});
+    const text = await runWith([builder], root, argv);
+    expect(text.code).toBe(1);
+    expect(text.stdout).toBe("");
+    expect(text.stderr).not.toContain("stack:");
+  }
+  expect(existsSync(packsDir(root))).toBe(false);
+  expect(snapshot(root)).toEqual(was);
+}
+
+/** `show <record>` on a fresh book: the guard alone, nothing printed or written. */
+async function showGuarded(builder: PackBuilder, record: string) {
+  const root = makeBook();
+  const was = snapshot(root);
+  const argv = ["show", record, "--as-of", AS_OF];
+  const r = await jsonWith([builder], root, argv);
+  expect(r.code).toBe(1);
+  expect(r.body.errors).toEqual(GUARD);
+  expect(r.body.data).toEqual({});
+  const text = await runWith([builder], root, argv);
+  expect(text.code).toBe(1);
+  expect(text.stdout).toBe("");
+  expect(text.stderr).not.toContain("stack:");
+  expect(snapshot(root)).toEqual(was);
+}
+
 describe("criterion 1: a faulty section is refused with and without --run", () => {
   it.each(FAULTY)("%s", async (_, builder) => {
-    const root = await openRun();
-    const was = snapshot(root);
-    for (const extra of [[], ["--run", RUN]]) {
-      const argv = context("--as-of", AS_OF, ...extra);
-      const r = await jsonWith([builder], root, argv);
-      expect(r.code).toBe(1);
-      expect(r.stderr).toBe("");
-      expect(r.body.errors).toEqual(GUARD);
-      expect(r.body.data).toEqual({});
-      const text = await runWith([builder], root, argv);
-      expect(text.code).toBe(1);
-      expect(text.stdout).toBe("");
-      expect(text.stderr).not.toContain("stack:");
-    }
-    expect(existsSync(packsDir(root))).toBe(false);
-    expect(snapshot(root)).toEqual(was);
+    await guardedBothWays(builder);
   });
 });
 
@@ -281,5 +303,129 @@ describe("criterion 7: AS_OF_MISMATCH is registered and documented", () => {
           .map((c) => c.trim()),
       );
     expect(rows).toEqual([["`AS_OF_MISMATCH`", "error", "2"]]);
+  });
+});
+
+const BAD_MARKERS: [string, { id?: string; layer?: Section["layer"] }][] = [
+  ["an id holding LF, ## Omitted and <!--", { id: "x\n## Omitted\n<!--" }],
+  ["an id of 49 characters", { id: "a".repeat(49) }],
+  [
+    "a layer holding LF and ## Omitted",
+    { layer: "task\n## Omitted" as Section["layer"] },
+  ],
+  ["the layer standingx", { layer: "standingx" as Section["layer"] }],
+];
+const FILLER = "Filler line.\n".repeat(400);
+
+describe("S166-1: a marker id or layer out of its form", () => {
+  it.each(BAD_MARKERS)(
+    "%s: context, required and omitted, with and without --run",
+    async (_, bad) => {
+      await guardedBothWays(
+        builderOf({
+          sections: () => [{ ...req("task", part("The task.")), ...bad }],
+        }),
+      );
+      await guardedBothWays(
+        builderOf({
+          budgetBytes: 2048,
+          sections: () => [
+            req("task", part("The task.")),
+            { ...opt("extra", [part(FILLER)]), ...bad },
+          ],
+        }),
+      );
+    },
+  );
+
+  it.each(BAD_MARKERS)(
+    "%s: show gives the guard before REF_NOT_FOUND",
+    async (_, bad) => {
+      const builder = builderOf({
+        sections: () => [
+          req("task", part("The task.")),
+          { ...opt("extra", [part("Body.")]), ...bad },
+        ],
+      });
+      await showGuarded(builder, "part:extra@0123456789abcdef");
+    },
+  );
+});
+
+describe("S166-2: a 6,000,000-backtick run in an mdFence", () => {
+  const RUN6M = "`".repeat(6_000_000);
+  const body = mdFence(`Before.\n${RUN6M}\nAfter.\n`, "md");
+  const sectionOf = (s: Section) =>
+    `<!-- capdesk:section id=${s.id} layer=${s.layer} -->\n## ${s.heading}\n\n${body}\n`;
+
+  it("context exits 0 with the bytes and id of the engine without the check", async () => {
+    const section = req("task", part(body));
+    const builder = builderOf({
+      budgetBytes: 32 * 1024 * 1024,
+      sections: () => [section],
+    });
+    const root = makeBook();
+    const r = await jsonWith([builder], root, context("--as-of", AS_OF));
+    expect(r.code).toBe(0);
+    expect(r.stderr).not.toContain("stack:");
+    const pack = String(r.body.data.pack);
+    expect(pack.slice(pack.indexOf("<!-- capdesk:section "))).toBe(
+      `${sectionOf(section)}## Omitted\n\nNothing was omitted.\n`,
+    );
+    expect(r.body.data.id).toBe(sha256(pack));
+  });
+
+  it("show prints the omitted section with its bytes and id", async () => {
+    const section = opt("extra", [part(body)]);
+    const builder = builderOf({
+      budgetBytes: 4096,
+      sections: () => [req("task", part("The task.")), section],
+    });
+    const root = makeBook();
+    const built = await jsonWith([builder], root, context("--as-of", AS_OF));
+    expect(built.code).toBe(0);
+    expect(built.body.data.omitted).toEqual(["extra"]);
+    const record = /`capdesk show '([^']+)'/.exec(
+      String(built.body.data.pack),
+    )?.[1];
+    const r = await jsonWith([builder], root, [
+      "show",
+      String(record),
+      "--as-of",
+      AS_OF,
+    ]);
+    expect(r.code).toBe(0);
+    expect(r.stderr).not.toContain("stack:");
+    expect(r.body.data.section).toBe(sectionOf(section));
+    expect(r.body.data.id).toBe(sha256(sectionOf(section)));
+  });
+
+  it("the same opener left open is the guard error", async () => {
+    await guardedBothWays(
+      builderOf({
+        budgetBytes: 32 * 1024 * 1024,
+        sections: () => [req("task", part(`${RUN6M}md\nx\n`))],
+      }),
+    );
+  });
+});
+
+describe("S166-4: a lone U+D800 in a body", () => {
+  const body = `Name: a${String.fromCharCode(0xd800)}b`;
+
+  it("context, with and without --run: the guard, no stack, the book unchanged", async () => {
+    await guardedBothWays(
+      builderOf({ sections: () => [req("task", part(body))] }),
+    );
+  });
+
+  it("show: the guard, nothing printed", async () => {
+    const builder = builderOf({
+      sections: () => [
+        req("task", part("The task.")),
+        opt("extra", [part(body)]),
+      ],
+    });
+    await showGuarded(builder, "part:extra@0123456789abcdef");
   });
 });

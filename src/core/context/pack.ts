@@ -121,6 +121,7 @@ const RAW = new RegExp(
   `[${cp(0)}-${cp(8)}${cp(0xb)}-${cp(0x1f)}${ESCAPE_SET.map(([a, b]) => `${cp(a)}-${cp(b)}`).join("")}]`,
   "u",
 );
+const LAYERS: readonly string[] = ["standing", "situation", "memory", "task"];
 const FENCE_OPEN = /^(`{3,})[a-z]+$/;
 // `| `, or at most one `- ` and then a character that is no ASCII white space or
 // punctuation and does not start an ordered-list marker. The other C0 controls
@@ -128,27 +129,46 @@ const FENCE_OPEN = /^(`{3,})[a-z]+$/;
 const LINE =
   /^(?:\| |(?:- )?(?!\d{1,9}[.)](?:\s|$))[^\t\n\v\f\r !-/:-@[-`{-~])/;
 
+/**
+ * Whether `line` closes a fence of `n` backticks: 0 to 3 spaces, at least `n`
+ * backticks, then only spaces or tabs. A plain scan: a RegExp built from `n`
+ * throws once `n` passes a few million (S166-2).
+ */
+function closesFence(line: string, n: number): boolean {
+  let at = 0;
+  while (at < 3 && line.charCodeAt(at) === 0x20) at++;
+  const ticks = at;
+  while (line.charCodeAt(at) === 0x60) at++;
+  if (at - ticks < n) return false;
+  for (; at < line.length; at++) {
+    const c = line.charCodeAt(at);
+    if (c !== 0x20 && c !== 0x09) return false;
+  }
+  return true;
+}
+
 /** The body's lines in the rule 4 form; scanned with indexOf, not split (NFR-15). */
 function bodyFits(body: string): boolean {
-  if (RAW.test(body)) return false;
-  let close: RegExp | null = null;
+  // A lone surrogate has no UTF-8 form (ADR-0002 rule 4; S166-4).
+  if (!body.isWellFormed() || RAW.test(body)) return false;
+  let fence = 0; // the open fence's backtick count; 0 outside a fence
   for (let at = 0; at < body.length;) {
     const lf = body.indexOf("\n", at);
     const end = lf === -1 ? body.length : lf;
     const line = body.slice(at, end);
     at = end + 1;
-    if (close !== null) {
-      if (close.test(line)) close = null;
+    if (fence > 0) {
+      if (closesFence(line, fence)) fence = 0;
       continue;
     }
     const open = FENCE_OPEN.exec(line);
     if (open !== null) {
-      close = new RegExp(`^ {0,3}\`{${(open[1] ?? "").length},}[ \\t]*$`);
+      fence = (open[1] ?? "").length;
     } else if (line !== "" && !LINE.test(line)) {
       return false;
     }
   }
-  return close === null;
+  return fence === 0;
 }
 
 /**
@@ -156,6 +176,10 @@ function bodyFits(body: string): boolean {
  * empty line after it (ADR-0032 decision 1). `show` builds the same text.
  */
 export function sectionText(section: Section, heads: Heads): Built<string> {
+  // The marker's id and layer first, before any part renders (S166-1).
+  if (!SECTION_ID.test(section.id) || !LAYERS.includes(section.layer)) {
+    return brokenRules();
+  }
   let body = "";
   for (const part of section.parts) {
     const missing = HEADS.filter(
