@@ -116,8 +116,10 @@ Amends by pointer, with no accepted text edited: ADR-0007 (the `show <record>` c
 
 **6. (cap026-arch3, S26-1) The engine checks each section before it is placed or shown.** Built by the follow-up ticket "Pack engine guards before the first builder" (CAP-166), not by CAP-026. This enforces ADR-0002 rule 4 for packs. A section that fails is the decision 3 guard: the same single `INTERNAL_ERROR`, nothing printed or written.
 
+- (cap166-arch2) **Marker.** The section's id matches `[a-z][a-z0-9-]{0,47}` (decision 2) and its layer is one of `standing`, `situation`, `memory`, `task` (ADR-0008 "Pack shape"). They are checked first, before any part renders.
 - **Heading.** It matches `^[A-Za-z][A-Za-z0-9 ,()'-]{0,79}$`.
 - **Characters.** The body holds no member of the output escape set and no C0 control other than LF and tab.
+  - (cap166-arch2) The body is well-formed Unicode text, with no lone surrogate, so it has the UTF-8 form ADR-0002 rule 4 requires.
 - **Fences.** A line of 3 or more backticks and one lower-case word opens a fence. It closes at a line of at least as many backticks, with at most 3 spaces before and only spaces or tabs after. A fence still open at the end of the body fails.
 - **Lines.** Outside a fence, each line is empty, or starts with `| `, or starts, after at most one `- `, with a character that is not ASCII white space or punctuation and does not begin an ordered-list marker (1 to 9 digits, then `.` or `)`, then white space or the end of the line).
 - So a value after a list marker needs a label written by the code: `- Subject: <value>`.
