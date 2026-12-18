@@ -13,6 +13,7 @@ import {
   id16,
   OMITTED_RESERVE,
 } from "../../../src/core/context/pack.js";
+import { mdInline } from "../../../src/core/model/escape.js";
 import { sha256 } from "../../../src/core/model/hash.js";
 import { parseBook } from "../../../src/core/model/yaml.js";
 import { AS_OF } from "../../helpers/compute-book.js";
@@ -243,7 +244,20 @@ describe("cap026-qe: hostile subjects in the front matter (criteria 12 and 22)",
       "'\"\\",
       "__proto__",
     ];
-    const { text } = packOf(subjectBuilder, [...subject, ...subject]);
+    // E-166-2 (CAP-166, QE-approved under 2e23f8ee): ADR-0032 decision 6 refuses
+    // a list value with no label, so the same subjects go through mdInline after
+    // a label. The front matter and every assertion below are unchanged.
+    const labelled = builderOf({
+      sections: ({ subject: given }) => [
+        req(
+          "subjects",
+          part(
+            `Subjects:\n${given.map((s) => `- Subject: ${mdInline(s)}\n`).join("")}`,
+          ),
+        ),
+      ],
+    });
+    const { text } = packOf(labelled, [...subject, ...subject]);
     const yaml = text.slice(4, text.indexOf("\n---\n") + 1);
     const parsed = parseBook(yaml);
     if (!parsed.ok) throw new Error(parsed.reason);

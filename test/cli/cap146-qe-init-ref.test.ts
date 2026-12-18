@@ -1,10 +1,10 @@
 // CAP-146 QE edges (task cap146-qe). The engineer's cap146-init-ref file damages
 // a ref by writing an id by hand. Here the object is really lost: a commit is
 // written, a ref is pointed at it with update-ref, and its loose object file is
-// deleted, as object loss leaves a repository. Then a pin on the plan's
-// out-of-scope case (Tech Lead a92510d2): an unborn HEAD with a damaged sibling
-// ref still gets a whole book, so a fix that reads every failed for-each-ref as
-// history fails here.
+// deleted, as object loss leaves a repository. Then the plan's former
+// out-of-scope case (Tech Lead a92510d2), refused since CAP-148: an unborn HEAD
+// with a damaged sibling ref is history, and init gets a whole book only after
+// that ref is deleted.
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -115,24 +115,36 @@ describe("CAP-146 QE: init on a repository whose ref names a lost object", () =>
   );
 });
 
-describe("CAP-146 QE: the out-of-scope unborn case is unchanged (plan a92510d2)", () => {
-  it("an unborn main with refs/heads/a naming a lost object still gets a whole book and 1 commit", async () => {
+describe("CAP-146 QE: the former out-of-scope unborn case is refused since CAP-148 (plan a92510d2)", () => {
+  it("an unborn main with refs/heads/a naming a lost object is refused; after the ref is deleted init makes a whole book and 1 commit", async () => {
     const dir = repo(false);
-    loseObjectAt(dir, "refs/heads/a");
-    const sibling = readFileSync(path.join(dir, ".git", "refs", "heads", "a"));
+    const lost = loseObjectAt(dir, "refs/heads/a");
+    const before = refStore(dir);
 
     const r = await run(["init", "--book", dir, "--json"], io);
 
-    expect(r.code).toBe(0);
-    expect((JSON.parse(r.stdout) as Envelope).errors).toEqual([]);
+    expect(r.code).toBe(2);
+    const refused = JSON.parse(r.stdout) as Envelope;
+    expect(refused.errors.map((e) => e.code)).toEqual([
+      "INIT_TARGET_NOT_EMPTY",
+    ]);
+    expect(refused.errors[0]?.message).toBe(
+      `${dir} is not empty: the git repository already has commits`,
+    );
+    expect(refused.data.entries).toEqual([]);
+    expect(r.stdout + r.stderr).not.toContain(lost);
+    for (const p of BOOK_PATHS)
+      expect(existsSync(path.join(dir, p))).toBe(false);
+    expect(refStore(dir)).toBe(before);
+
+    git(dir, "update-ref", "-d", "refs/heads/a");
+    const again = await run(["init", "--book", dir, "--json"], io);
+
+    expect(again.code).toBe(0);
+    expect((JSON.parse(again.stdout) as Envelope).errors).toEqual([]);
     for (const p of BOOK_PATHS)
       expect(existsSync(path.join(dir, p))).toBe(true);
     expect(commitCount(dir)).toBe(1);
     expect(git(dir, "status", "--porcelain")).toBe("");
-    expect(
-      readFileSync(path.join(dir, ".git", "refs", "heads", "a")).equals(
-        sibling,
-      ),
-    ).toBe(true);
   });
 });

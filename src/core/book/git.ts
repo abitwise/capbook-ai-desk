@@ -95,15 +95,19 @@ export function gitInit(
 /**
  * Whether the book's .git is a repository with history (ADR-0026 gf-arch21,
  * QE gap 7): any ref, or a HEAD that resolves. Read-only; a .git that is not a
- * repository has no history. A repository whose refs cannot be listed is judged
- * by HEAD alone.
+ * repository has no history. A ref counts when git can name it, even if its
+ * object is missing: the listing reads names only, no object (CAP-148).
  */
 export function hasHistory(root: string): boolean {
   try {
-    if (git(root, ["for-each-ref", "--count=1"]).trim() !== "") return true;
+    if (
+      git(root, ["for-each-ref", "--count=1", "--format=%(refname)"]).trim() !==
+      ""
+    )
+      return true;
   } catch {
-    // CAP-146: for-each-ref also fails on a repository when a ref names a
-    // missing object, so only a .git that git rejects has no history.
+    // CAP-146: for-each-ref fails when the repository cannot be read, so only
+    // a .git that git rejects has no history; any other falls to HEAD.
     if (!succeeds(root, ["rev-parse", "--git-dir"])) return false;
   }
   return succeeds(root, ["rev-parse", "--verify", "-q", "HEAD"]);

@@ -421,10 +421,11 @@ export function addToRun<F extends keyof Additions>(
 /**
  * `context --run` (CAP-026; ADR-0032 decision 4): stores the pack `build` gives as
  * `runs/<id>/packs/<role>-<id16>.md` and appends its `roles[]` entry, one ledger
- * entry, the reserve tier. Group 2 is the open-run check, group 5 the build. The
- * pack the role's latest entry already names is a no-op with NO_CHANGE. A pack
- * stored earlier in the run is named again and its file left as it is; a file
- * with other bytes at the path goes to the writer, which refuses it.
+ * entry, the reserve tier. Group 2 is the open-run check and the as-of check
+ * (ADR-0032 decision 7), group 5 the build. The pack the role's latest entry
+ * already names is a no-op with NO_CHANGE. A pack stored earlier in the run is
+ * named again and its file left as it is; a file with other bytes at the path
+ * goes to the writer, which refuses it.
  */
 export function storePack(
   root: string,
@@ -441,6 +442,22 @@ export function storePack(
     if (!read.ok) {
       refusal = read.data ?? {};
       return { errors: read.errors };
+    }
+    // ADR-0032 decision 7 (CAP-166): the pack takes its run's as-of; asOf is
+    // the effective one, given or the clock's default. No pack is built.
+    const runAsOf = read.manifest.as_of;
+    if (asOf !== runAsOf) {
+      refusal = { run: id, as_of: runAsOf };
+      return {
+        errors: [
+          {
+            code: "AS_OF_MISMATCH",
+            message: "the as-of is not the run's as-of",
+            field: "as-of",
+            hint: `pass --as-of ${runAsOf}`,
+          },
+        ],
+      };
     }
     const built = build();
     if (!built.ok) {
