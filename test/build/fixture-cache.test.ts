@@ -2320,3 +2320,40 @@ describe("CAP-160 F4: the determinism grep rejects the clock, random and host fo
     }
   });
 });
+
+// ---- CAP-160 F5 (criterion 6, ADR-0035 section 1.4). Appended; no line above is edited.
+
+describe("CAP-160 F5: .git/objects/info/alternates is scanned for leaks", () => {
+  const ALTERNATES = "repo/.git/objects/info/alternates";
+
+  it.each<[string, (s: Scratch, alias: string) => string, string]>([
+    ["destination path", (_s, alias) => alias, "destination"],
+    ["destination realpath", (_s, alias) => realpathSync(alias), "destination"],
+    ["checkout path", (s) => s.root, "checkout"],
+  ])("the %s in alternates throws and stores nothing", (_l, held, named) => {
+    const s = scratch();
+    const alias = join(tempDir(), "alias");
+    symlinkSync(tempDir(), alias);
+    const build = fakeBuild({
+      ...FILES,
+      [ALTERNATES]: () => `${held(s, alias)}/src/.git/objects\n`,
+    });
+    expect(() => run(s, build, alias)).toThrow(
+      `${ALTERNATES} holds the ${named} path`,
+    );
+    expectNothingStored(s);
+  });
+
+  it("control: the path in other .git/objects/ files and .git/index, with no alternates, is stored", () => {
+    const s = scratch();
+    const build = fakeBuild({
+      ...FILES,
+      "repo/.git/objects/ab/cd": (out) => out,
+      "repo/.git/objects/info/packs": (out) => out,
+      "repo/.git/index": (out) => out,
+    });
+    expect(run(s, build).hit).toBe(false);
+    expect(list(join(s.opts.cacheDir, "entries"))).toHaveLength(1);
+    expect(run(s, build).hit).toBe(true);
+  });
+});
