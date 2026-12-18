@@ -2243,3 +2243,80 @@ describe("CI fix: a damaged entry that could not be cleared is not stored over",
     ]);
   });
 });
+
+// ---- CAP-160 F4 (QE affa83b4). Appended; no line above is edited.
+
+// More forms a builder source may not hold, inside ADR-0035 section 1.4's "reads no
+// clock, randomness or environment": each is named in the violations it causes.
+const NONDETERMINISTIC_F4: readonly (readonly [string, RegExp])[] = [
+  ["new Date without arguments", /\bnew\s+Date\b(?!\s*\()/],
+  ["Date() without new", /(?<!\bnew\s+)(?<![\w$.])Date\s*\(/],
+  ["process.hrtime", /\bprocess\.hrtime\b/],
+  ["crypto.getRandomValues", /\bgetRandomValues\b/],
+  ["process.pid", /\bprocess\.pid\b/],
+  ["os.hostname()", /\bhostname\s*\(/],
+];
+
+/** The section 1.4 violations, then each F4 form the source holds, by name. */
+function contractViolations160(source: string): string[] {
+  return [
+    ...contractViolations(source),
+    ...NONDETERMINISTIC_F4.filter(([, form]) => form.test(source)).map(
+      ([name]) => name,
+    ),
+  ];
+}
+
+describe("CAP-160 F4: the determinism grep rejects the clock, random and host forms", () => {
+  it.each([
+    ["const d = new Date;", "new Date without arguments"],
+    ["const d = new Date\n;", "new Date without arguments"],
+    ["const s = Date();", "Date() without new"],
+    ["const t = process.hrtime();", "process.hrtime"],
+    ["const t = process.hrtime.bigint();", "process.hrtime"],
+    [
+      "const b = crypto.getRandomValues(new Uint8Array(4));",
+      "crypto.getRandomValues",
+    ],
+    ["const p = process.pid;", "process.pid"],
+    ['import os from "node:os";\nconst h = os.hostname();', "os.hostname()"],
+  ])("rejects %j and names %s", (source, name) => {
+    expect(contractViolations160(source)).toContain(name);
+  });
+
+  it("the section 1.4 forms are still rejected", () => {
+    for (const source of [
+      "const t = Date.now();",
+      "const d = new Date();",
+      "const r = Math.random();",
+      'import { randomUUID } from "node:crypto";',
+      'import { randomBytes } from "node:crypto";',
+      "const p = performance.now();",
+      "const e = process.env.HOME;",
+    ])
+      expect(contractViolations160(source), source).not.toEqual([]);
+  });
+
+  it("allowed forms pass", () => {
+    const source = [
+      'import { writeFileSync } from "node:fs";',
+      "const d = new Date(0);",
+      'const e = new Date("2020-01-01");',
+      "const u = Date.UTC(2020, 0, 1);",
+      "const url = import.meta.url;",
+      "const updated = toDate(x);",
+    ].join("\n");
+    expect(contractViolations160(source)).toEqual([]);
+  });
+
+  it("every heavy builder on the real tree passes the F4 forms too", () => {
+    const dir = join(repo, "test/helpers/heavy-builders");
+    const builders = list(dir).filter((f) => f.endsWith(".mjs"));
+    for (const f of builders) {
+      expect([
+        f,
+        contractViolations160(readFileSync(join(dir, f), "utf8")),
+      ]).toEqual([f, []]);
+    }
+  });
+});
