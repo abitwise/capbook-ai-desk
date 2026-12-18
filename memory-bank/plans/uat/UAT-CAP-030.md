@@ -412,15 +412,15 @@ The ticket closes to Done when you have accepted it and hosted CI is green on a 
 
 ## Sign-off checklist (for the owner, Olger Oeselg)
 
-- [ ] Setup: `build ok`, 16 times `ok`, commits 10, 5 and 1
-- [ ] U1 the fund with no price is named, and `weights` says it is left out
-- [ ] U2 the weights block is clear and adds up
-- [ ] U3 the breach and its limit are shown
-- [ ] U4 seven times the same bytes, and the book is unchanged
-- [ ] U5 the figures match `compute`
-- [ ] U6 no policy: a clear refusal, no block, nothing written
-- [ ] U7 hostile names stay in their cells
-- [ ] Limits L1 to L9 read and accepted
+- [x] Setup: `build ok`, 16 times `ok`, commits 10, 5 and 1
+- [x] U1 the fund with no price is named, and `weights` says it is left out
+- [x] U2 the weights block is clear and adds up
+- [x] U3 the breach and its limit are shown
+- [x] U4 seven times the same bytes, and the book is unchanged
+- [x] U5 the figures match `compute`
+- [x] U6 no policy: a clear refusal, no block, nothing written
+- [x] U7 hostile names stay in their cells
+- [x] Limits L1 to L9 read and accepted
 
 Acceptance question:
 
@@ -428,11 +428,11 @@ Acceptance question:
 
 | Field | Value |
 |---|---|
-| Answer (accept / accept with notes / hold) | |
-| Name | |
-| Date | |
-| Shell | |
-| Notes | |
+| Answer (accept / accept with notes / hold) | accept |
+| Name | Olger Oeselg |
+| Date | 2026-12-18 |
+| Shell | bash |
+| Notes | Run with `run-UAT-CAP-030.sh`: Setup and U1 to U7 match, 8 of 8. Limits L1 to L9 accepted with the ticket. Recorded by the Orchestrator from the owner's message. |
 
 ## Rehearsal record (UAT Planner, 2026-12-16)
 
