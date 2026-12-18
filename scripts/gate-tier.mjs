@@ -127,8 +127,9 @@ const REGEX_AFTER = new Set([
 ]);
 
 /**
- * @typedef {{ at: number, body: string }} Literal a string (at its opening quote) or a
- *   template text chunk (at its first character), with its raw body
+ * @typedef {{ at: number, body: string, more: boolean }} Literal a string (at its opening
+ *   quote) or a template text chunk (at its first character), with its raw body; `more`
+ *   is true for a chunk that ends at `${`, so more text follows it in the same template
  * @typedef {{ code: string, mask: string, literals: Literal[] }} Lexed `code` is the text
  *   with every comment replaced by spaces; `mask` also blanks the bodies of strings,
  *   template text and regex literals (delimiters and `${…}` code kept). Newlines are kept,
@@ -173,6 +174,10 @@ function lex(text) {
   let depth = 0;
   let inTemplate = false;
   let template = 0;
+  // The last `/` read as a division. A regex literal misread as one can hold `/*`, which
+  // would open a comment that blanks code, so a block comment that opens later on the
+  // same line fails closed.
+  let division = -1;
   let i = text.startsWith("#!") ? text.indexOf("\n") : 0;
   if (i < 0) i = n;
   blank(code, 0, i);
@@ -184,7 +189,11 @@ function lex(text) {
         i += text[i] === "\\" ? 2 : 1;
       if (i >= n) return open("template", template);
       blank(mask, start, i);
-      literals.push({ at: start, body: text.slice(start, i) });
+      literals.push({
+        at: start,
+        body: text.slice(start, i),
+        more: text[i] !== "`",
+      });
       if (text[i] === "`") {
         inTemplate = false;
         i += 1;
@@ -205,6 +214,8 @@ function lex(text) {
     } else if (c === "/" && text[i + 1] === "*") {
       const close = text.indexOf("*/", i + 2);
       if (close < 0) return open("block comment", i);
+      if (division >= 0 && !text.slice(division, i).includes("\n"))
+        return open("block comment after a division", i);
       blank(code, i, close + 2);
       blank(mask, i, close + 2);
       i = close + 2;
@@ -225,6 +236,9 @@ function lex(text) {
       blank(mask, i + 1, k);
       i = k + 1;
       while (i < n && /[a-z]/i.test(text[i] ?? "")) i++;
+    } else if (c === "/") {
+      division = i;
+      i += 1;
     } else if (c === "'" || c === '"') {
       let k = i + 1;
       for (;;) {
@@ -235,7 +249,7 @@ function lex(text) {
         else k += 1;
       }
       blank(mask, i + 1, k);
-      literals.push({ at: i, body: text.slice(i + 1, k) });
+      literals.push({ at: i, body: text.slice(i + 1, k), more: false });
       i = k + 1;
     } else if (c === "`") {
       inTemplate = true;
@@ -329,7 +343,7 @@ function codeReferences(lx) {
   }
   for (const l of lx.literals) {
     for (const m of l.body.matchAll(DIST_IN_TEXT)) {
-      if ((m.index ?? 0) + m[0].length !== l.body.length)
+      if (l.more || (m.index ?? 0) + m[0].length !== l.body.length)
         return `a dist path with more text in its string at line ${lineOf(code, l.at)}: ${m[0]}`;
     }
   }
