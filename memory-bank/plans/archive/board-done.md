@@ -1,5 +1,7 @@
 ## Done (WIP unlimited)
 
+- [CAP-023] compute concentration and coverage gaps  (owner: Human owner, since: 2026-12-15)
+- [CAP-060] Writer and init recovery hardening  (owner: Human owner, since: 2026-12-15)
 - [CAP-086] ledger adopt for prices files - the prices class and PRICE_CONFLICT (B1)  (owner: Human owner, since: 2026-12-15)
 - [CAP-128] One no-pick rule for a repeated instrument id across every master reader  (owner: Human owner, since: 2026-12-15)
 - [CAP-133] Structural test: positions import's parsed master is unreachable when planScoped reads the head (R-123-1)  (owner: Human owner, since: 2026-12-15)

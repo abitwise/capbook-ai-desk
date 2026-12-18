@@ -18,3 +18,46 @@ _Updated: <date>_
 
   The file ships with no entry.
 -->
+
+## 2026-12-18 — Orchestrator handoff for a fresh session
+
+**State**
+- `main` = `origin/main` = 0fe69908 (batch 53).
+- `grugops/planning` is ahead with planning commits only. Push them with: ff `main`, fetch, ancestor check, then `git push origin main:main`; never force.
+- Hosted run 50344829077 is green on both legs. Its timeout survey (`scripts/survey-timeouts.mjs`) has not been run; do it before the next landing.
+- Done today: CAP-153, 025, 026, 030, 148 and 166.
+- The owner's decisions of 2026-12-18 are in note d264533f (context owner-decisions):
+  - D-31-1 option A;
+  - OI-160-1, 2 and 3 approved;
+  - S166-3 approved;
+  - D-046-1 option A;
+  - agy approved (the sign-in is still to do);
+  - CAP-152 B-E1 to B-E4 signed.
+- The grugops kit folder `~/.grugops` is missing; the owner reinstalls 3.1.0. Dispatch no agent until `.grugops/install.json` kitRoot resolves.
+
+**Gate**
+- `.orchestrator-local/gate5.sh <worktree> <label>` (gitignored) runs T2 on one core under the suite lock and exits 3 if the lock is held. It reads `calib.txt` from the same folder. Output goes to `$GATE_OUT` (default `/tmp/capdesk-gate`).
+
+**Next, in order**
+1. **CAP-160** (QE head 65cdfabf in /tmp/capdesk-cap160-qe): the Architect lands the ADR-0035 §2.4 text (ec3783c7 plus residuals) and the AGENTS.md CI-mode wording (OI-160-3). Then it goes in batch 54.
+2. **CAP-152** (engineer head ea8050cf in /tmp/capdesk-cap152, note 60144f04):
+   - code review, then QE with the product mutant;
+   - BA/PM rewords criteria 1, 3, 5, 6 and 7 and A1/A2 (the base is 0bf5db89; criterion 5 should use +10000000; criterion 7's reference is batch 52's T2, 2172 s);
+   - then batch 54 with CAP-160 and one T2.
+3. **CAP-041:** the senior engineer, per TL plan 6e742316 (held for the kit).
+4. **CAP-031:** BA/PM writes in BLOCK_OUTDATED (D-31-1 A), then re-plan.
+5. **CAP-046:** Tech Lead plan (D-046-1 A unblocks criterion 13 and the goldens).
+6. **S166-3:** implement before the first of CAP-027, 028 or 029 merges.
+7. **BA/PM follow-up** for CAP-148 gaps G1 and G2.
+8. **state-check finding:** `memory-bank/plans/tickets/CAP-026.md` is over its 64 KiB budget; trim or archive its board notes.
+
+**Worktrees to clean up**
+- After their merges: /tmp/capdesk-cap148, cap148-qe, cap166, cap166-qe and batch53 (CAP-148 and CAP-166 are Done), plus the old base-aadbce40, cap144, cap144-qe and cap158.
+- Keep /tmp/capdesk-cap152, cap152-base, cap160 and cap160-qe.
+- Old open claim: cap146-tl.
+- The `.claude/skills/*/SKILL.md.grugops-edited-*` files are installer backups for the owner.
+
+**Owner items still open**
+- The agy interactive sign-in (CAP-110).
+- Q-046-4.
+- CAP-165 option 3 and the spaces risk; CAP-167; D-26-6; OI-033-1; CAP-162 OI-162-1; the ADR-0034 swap; the legal question.

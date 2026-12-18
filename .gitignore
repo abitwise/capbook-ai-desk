@@ -11,3 +11,6 @@ test-total.json
 # editor lock and swap files
 *.swp
 *.swo
+
+# orchestrator-local helpers (gate script, calibration reference); machine paths, not committed
+.orchestrator-local/

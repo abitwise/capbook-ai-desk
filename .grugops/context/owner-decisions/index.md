@@ -73,6 +73,7 @@
 | 2026-12-16T22:19:53.871Z | decision | orchestrator | high | human:Olger Oeselg | The owner accepts the four tickets of batch 50: CAP-149, CAP-151, CAP-154 and CAP-159. |
 | 2026-12-18T08:26:35.582Z | decision | orchestrator | high | human:Olger Oeselg | The owner accepts CAP-153, CAP-025 and CAP-026. |
 | 2026-12-18T12:38:35.100Z | decision | orchestrator | high | human:Olger Oeselg | The owner accepts CAP-030 (`capdesk render <block>`, seven computed blocks) at candidate a6c897bae0acf54e09ddeccf5654d26d69a251fc. |
+| 2026-12-18T20:26:03.327Z | decision | orchestrator | high | human:Olger Oeselg | Owner decisions, 2026-12-18 (Olger Oeselg, in the Claude Code session): |
 
 ## Superseded (history)
 

@@ -168,15 +168,15 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 2/15)
-- [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: Human owner, since: 2026-12-18)
-- [CAP-166] Pack engine guards before the first builder  (owner: Human owner, since: 2026-12-18)
+## Ready for UAT (WIP 0/15)
 
 ## In UAT (WIP 0/4)
 
 ## Ready to Release (WIP 0/4)
 
 ## Done (WIP unlimited)
+- [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: Human owner, since: 2026-12-18)
+- [CAP-166] Pack engine guards before the first builder  (owner: Human owner, since: 2026-12-18)
 - [CAP-030] render computed blocks for the M0 kinds  (owner: Human owner, since: 2026-12-18)
 - [CAP-025] Run lifecycle with one open run, abandon and finish outcome  (owner: Human owner, since: 2026-12-18)
 - [CAP-026] Context pack engine with budget fill, omitted list and show  (owner: Human owner, since: 2026-12-18)
@@ -195,8 +195,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-090] A write that cannot list the book root or .capdesk leaves no lock behind (CAP-087 R1)  (owner: Human owner, since: 2026-12-15)
 - [CAP-112] Hosted-log timeout survey as a committed tool with a describe-path join (rule kept, load survey retired)  (owner: Human owner, since: 2026-12-15)
 - [CAP-083] positions diff keeps the second reference's count problem - 402 errors, not 401 (R62-2)  (owner: Human owner, since: 2026-12-15)
-- [CAP-023] compute concentration and coverage gaps  (owner: Human owner, since: 2026-12-15)
-- [CAP-060] Writer and init recovery hardening  (owner: Human owner, since: 2026-12-15)
 
 ## Blocked (visible, time-tracked)
 
