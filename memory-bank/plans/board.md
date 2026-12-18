@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-18 by Orchestrator
+_Updated: 2026-12-18 by BA/PM
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -144,6 +144,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-163] The hosted-log survey never hides an unplaced line or shortens a title (CAP-159 follow-up)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-164] NFR-15 for render: full-size heap test of the heaviest known combined book (CAP-030 follow-up, test only)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-167] An approval or a reason made only of blank or invisible characters is refused (CAP-165 Security follow-up)  (owner: BA/PM, since: 2026-12-17)
+- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (CAP-041 F1 follow-up)  (owner: BA/PM, since: 2026-12-18)
+- [CAP-169] An upgrade works when a kit path changes between a file and a folder (CAP-041 F6 follow-up)  (owner: BA/PM, since: 2026-12-18)
+- [CAP-170] init refuses a repository whose only history is a detached worktree or a broken-name ref (CAP-148 G1 and G2)  (owner: BA/PM, since: 2026-12-18)
 
 ## Ready (WIP 5/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
