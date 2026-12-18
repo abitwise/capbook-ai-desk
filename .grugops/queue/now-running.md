@@ -3,6 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap041-fix3 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-18T23:03:24.362Z |
 | cap046-dev | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-18T23:06:02.385Z |
 | arch-batch54 | grugops-architect-design | grugops-architect-design |  | 2026-12-18T23:16:11.840Z |
+| cap041-sec2 | grugops-security-nfr | grugops-security-nfr |  | 2026-12-18T23:18:33.145Z |
