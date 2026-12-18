@@ -543,15 +543,18 @@ export interface Install {
   record: Uint8Array;
   /** The adapter files, not ledgered; null removes one. Already checked. */
   files: ChangeSet;
+  /** The present paths of `files` to remove before the record is written. */
+  clear: string[];
 }
 
 /**
  * `adapter generate` (ADR-0036 decision 5): onLocked in install mode, then the
  * build, which makes every check (pathProblems included) against the ledger's
  * recorded hashes. `install: null` means nothing differs, so nothing is written.
- * The record goes first, with its ledger entry: after a crash the listed files
- * that are absent are restored by the next run, while files present and unlisted
- * would be refused. Then the adapter files, the removals, and the commit.
+ * The order: the clear (each file to be removed or rewritten, but never a marker
+ * file), the record with its ledger entry, the adapter files, the commit. So after
+ * a crash at any point each path but a marker file is absent or holds the bytes
+ * the record lists, and the next run finishes the work.
  */
 export function applyInstall(
   root: string,
@@ -568,14 +571,16 @@ export function applyInstall(
     if ("errors" in built) return { ok: false, errors: built.errors, warnings };
     const { install } = built;
     if (install === null) return { ok: true, warnings };
+    for (const p of [...install.clear].sort(byCodeUnit)) {
+      writeFile(root, p, null, ctx.pid);
+    }
     const record = new Map([[INSTALL_FILE, install.record]]);
     const written = writeChangeSet(root, ctx, record, false);
     if (!written.ok) return { ...written, warnings };
-    const order = [...install.files].sort(
-      ([a, x], [b, y]) =>
-        Number(x === null) - Number(y === null) || byCodeUnit(a, b),
-    );
-    for (const [p, bytes] of order) writeFile(root, p, bytes, ctx.pid);
+    for (const p of [...install.files.keys()].sort(byCodeUnit)) {
+      const bytes = install.files.get(p) ?? null;
+      if (bytes !== null) writeFile(root, p, bytes, ctx.pid);
+    }
     if (locked.config.git.autocommit) {
       const committed = commitBook(root, ctx.command, readLedger(root));
       if (!committed.ok) return { ...committed, warnings };

@@ -21,7 +21,12 @@ import {
   type HashBookFileResult,
   type ReadBookFileResult,
 } from "./read.js";
-import { applyInstall, type ChangeSet, type WriteContext } from "./writer.js";
+import {
+  applyInstall,
+  type ChangeSet,
+  type Install,
+  type WriteContext,
+} from "./writer.js";
 
 const BEGIN = "<!-- capdesk:begin adapter -->";
 const END = "<!-- capdesk:end adapter -->";
@@ -29,6 +34,8 @@ const END = "<!-- capdesk:end adapter -->";
 const MARKER_FILES: ReadonlySet<string> = new Set(["AGENTS.md", "CLAUDE.md"]);
 
 const MOVE_HINT = "move the file out of the book and run the command again";
+const RECORD_HINT =
+  "move the file out of the book, or restore it from git if it was changed, and run the command again";
 
 function conflict(
   file: string,
@@ -180,8 +187,9 @@ function inspect(root: string, p: string): Found {
 }
 
 /**
- * The install record the core may trust, or its one conflict. `adapter generate`
- * runs no out-of-band scan, so the record counts only when its bytes are the ones
+ * The install record the core may trust, or its one conflict. An absent record
+ * lists nothing, whether or not the ledger holds it. `adapter generate` runs no
+ * out-of-band scan, so a present record counts only when its bytes are the ones
  * the ledger holds: a hand-added entry could otherwise make the core delete a file.
  */
 function trustedRecord(
@@ -189,19 +197,16 @@ function trustedRecord(
   recorded: ReadonlyMap<string, string>,
 ): { files: InstalledFile[]; sha256: string | undefined } | { errors: Errors } {
   const record = readInstallRecord(root);
-  const ledgered = recorded.get(INSTALL_FILE);
-  if (!record.ok && record.reason === "missing" && ledgered === undefined) {
+  if (!record.ok && record.reason === "missing") {
     return { files: [], sha256: undefined };
   }
-  if (record.ok && record.sha256 === ledgered) return record;
+  if (record.ok && record.sha256 === recorded.get(INSTALL_FILE)) return record;
   return {
     errors: [
       conflict(
         INSTALL_FILE,
         "the install record is not a valid record written by capdesk",
-        ledgered === undefined
-          ? MOVE_HINT
-          : "restore .capdesk/install.json from git and run the command again",
+        RECORD_HINT,
       ),
     ],
   };
@@ -235,9 +240,7 @@ function plan(
   root: string,
   input: InstallInput,
   recorded: ReadonlyMap<string, string>,
-):
-  | { errors: Errors }
-  | { install: { record: Uint8Array; files: ChangeSet } | null } {
+): { errors: Errors } | { install: Install | null } {
   const generated = input.generate();
   if ("errors" in generated) return generated;
   const refused = nonEmpty(
@@ -253,6 +256,7 @@ function plan(
 
   const conflicts: Problem<ErrorCode>[] = [];
   const files: ChangeSet = new Map();
+  const clear: string[] = [];
   const list: InstalledFile[] = [];
   for (const p of [...generated.keys(), ...stale]) {
     if (recorded.has(p)) {
@@ -283,6 +287,15 @@ function plan(
           );
           continue;
         }
+        if (merged.length > BOOK_FILE_MAX_BYTES) {
+          conflicts.push(
+            conflict(
+              p,
+              `the file with the adapter section would be larger than ${BOOK_FILE_MAX_BYTES} bytes`,
+            ),
+          );
+          continue;
+        }
         bytes = merged;
       }
     } else if (sha256 !== undefined && !ours) {
@@ -290,12 +303,18 @@ function plan(
       continue;
     }
     if (bytes === null) {
-      if (sha256 !== undefined) files.set(p, null);
+      if (sha256 !== undefined) {
+        files.set(p, null);
+        clear.push(p);
+      }
       continue;
     }
     const next = bareSha256(bytes);
     list.push({ path: p, sha256: next });
-    if (next !== sha256) files.set(p, bytes);
+    if (next === sha256) continue;
+    files.set(p, bytes);
+    // A marker file is never cleared: it can hold the owner's text.
+    if (sha256 !== undefined && !MARKER_FILES.has(p)) clear.push(p);
   }
   const errors = nonEmpty(
     conflicts.sort((a, b) => byCodeUnit(a.file ?? "", b.file ?? "")),
@@ -310,7 +329,7 @@ function plan(
   if (!built.ok) return built;
   return files.size === 0 && bareSha256(built.bytes) === record.sha256
     ? { install: null }
-    : { install: { record: built.bytes, files } };
+    : { install: { record: built.bytes, files, clear } };
 }
 
 /**

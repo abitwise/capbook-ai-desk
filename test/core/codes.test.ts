@@ -419,9 +419,15 @@ describe("code registry (criterion 5)", () => {
       "SLEEVES_UNCHECKED",
       "CASH_NEGATIVE",
       "WEIGHTS_UNAVAILABLE",
+      "ADAPTER_ANCESTOR_FILE",
     ]);
     const exit1 = keys.filter((k) => CODES[k as keyof typeof CODES].exit === 1);
-    expect(exit1).toEqual(["INTERNAL_ERROR", "BOOK_LOCKED", "GIT_FAILED"]);
+    expect(exit1).toEqual([
+      "INTERNAL_ERROR",
+      "BOOK_LOCKED",
+      "GIT_FAILED",
+      "KIT_INVALID",
+    ]);
   });
 
   it("equals the docs/commands.md codes table, 0 differences either way", () => {

@@ -247,6 +247,33 @@ describe("the marker rule", () => {
       "ADAPTER_FILE_CONFLICT AGENTS.md: the file is larger than 65536 bytes",
     ]);
   });
+
+  it.each(["AGENTS.md", "CLAUDE.md"])(
+    "%s: the result may be 65536 bytes, and not one more",
+    (file) => {
+      const probe = makeBook();
+      put(probe, file, "x\n");
+      expect(generate(probe).errors).toEqual([]);
+      const section = readFileSync(path.join(probe, file)).length - 2;
+
+      const root = makeBook();
+      put(root, file, `${"x".repeat(65536 - section - 1)}\n`);
+      expect(generate(root).errors).toEqual([]);
+      expect(readFileSync(path.join(root, file))).toHaveLength(65536);
+      const was = snapshot(root);
+      expect(generate(root).data).toMatchObject({ written: [], removed: [] });
+      expect(snapshot(root)).toEqual(was);
+
+      const over = makeBook();
+      put(over, file, `${"x".repeat(65536 - section)}\n`);
+      expect(refused(over)).toEqual([
+        `ADAPTER_FILE_CONFLICT ${file}: the file with the adapter section would be larger than 65536 bytes`,
+      ]);
+      expect(generate(over).errors[0]?.hint).toBe(
+        "move the file out of the book and run the command again",
+      );
+    },
+  );
 });
 
 describe("other present paths", () => {
@@ -280,6 +307,12 @@ describe("other present paths", () => {
 
 describe("the install record is trusted only as the ledger holds it", () => {
   const RECORD = `ADAPTER_FILE_CONFLICT ${INSTALL_FILE}: the install record is not a valid record written by capdesk`;
+  function recordRefused(root: string): void {
+    expect(refused(root)).toEqual([RECORD]);
+    expect(generate(root).errors[0]?.hint).toBe(
+      "move the file out of the book, or restore it from git if it was changed, and run the command again",
+    );
+  }
   /** The record with strategy.md added to the list, with its current hash. */
   function withStrategy(root: string): string {
     const record = JSON.parse(text(root, INSTALL_FILE)) as {
@@ -297,7 +330,7 @@ describe("the install record is trusted only as the ledger holds it", () => {
     const root = generated();
     testWrite(root, { "strategy.md": "# mine\n" });
     put(root, INSTALL_FILE, withStrategy(root));
-    expect(refused(root)).toEqual([RECORD]);
+    recordRefused(root);
     expect(text(root, "strategy.md")).toBe("# mine\n");
   });
 
@@ -323,35 +356,35 @@ describe("the install record is trusted only as the ledger holds it", () => {
     ]);
   });
 
-  it("an unledgered record is refused, with the move hint", () => {
+  it("an unledgered record is refused", () => {
     const root = makeBook();
     put(root, INSTALL_FILE, '{"files":[]}');
-    expect(refused(root)).toEqual([RECORD]);
-    expect(generate(root).errors[0]?.hint).toBe(
-      "move the file out of the book and run the command again",
-    );
+    recordRefused(root);
   });
 
-  it.each([
-    ["deleted", null],
-    ["misshapen", '{"files":[],"kit_version":5}'],
-  ])(
-    "a ledgered record that is %s is refused, with git as the remedy",
-    (_, to) => {
-      const root = generated();
-      if (to === null) rmSync(path.join(root, INSTALL_FILE));
-      else put(root, INSTALL_FILE, to);
-      expect(refused(root)).toEqual([RECORD]);
-      expect(generate(root).errors[0]?.hint).toBe(
-        "restore .capdesk/install.json from git and run the command again",
-      );
-    },
-  );
+  it("a deleted record lists nothing: each file still there is a conflict, and moving them out is the way on", () => {
+    const root = generated();
+    const paths = listed(root)
+      .map((f) => f.path)
+      .filter((p) => p !== "AGENTS.md" && p !== "CLAUDE.md");
+    rmSync(path.join(root, INSTALL_FILE));
+    expect(refused(root)).toEqual(
+      paths.map((p) => `ADAPTER_FILE_CONFLICT ${p}: ${NOT_OURS}`),
+    );
+    for (const p of paths) rmSync(path.join(root, p));
+    const entries = ledger(root).length;
+    expect(generate(root).errors).toEqual([]);
+    expect(ledger(root)).toHaveLength(entries + 1);
+    expect(doctor(root).errors).toEqual([]);
+  });
 
-  it("a record the reader refuses is refused even when the ledger holds it", () => {
+  it("a record the reader refuses is refused even when the ledger holds it; deleting it is the way on", () => {
     const root = makeBook();
     testWrite(root, { [INSTALL_FILE]: '{"files":[],"kit_version":5}' });
-    expect(refused(root)).toEqual([RECORD]);
+    recordRefused(root);
+    rmSync(path.join(root, INSTALL_FILE));
+    expect(generate(root).errors).toEqual([]);
+    expect(doctor(root).errors).toEqual([]);
   });
 });
 
