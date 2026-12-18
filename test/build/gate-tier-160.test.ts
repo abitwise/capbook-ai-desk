@@ -1,0 +1,442 @@
+// CAP-160 (ADR-0035 §2.4): the T1 selector fails closed, or joins the closure, on the
+// forms the Architect (H1 to H3), QE (G-b to G-f, S21, S22) and the CAP-154 code review
+// (L-1, L-2) found. Synthetic sources run through closure() and select(); the git-level
+// forms run main() in temporary repositories, which are removed. The real tree is only
+// read. No case runs a heavy file or a child vitest.
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { closure, GATED, main, select } from "../../scripts/gate-tier.mjs";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const CASE_TIMEOUT_MS = 60_000;
+
+const P4B2 = "test/core/model/parse-work-calibration-p4b-2.test.ts";
+const PINNED = [...GATED].sort();
+const OTHERS = PINNED.filter((g) => g !== P4B2);
+const YAML = "src/core/model/yaml.ts";
+const YAML_JS = "src/core/model/yaml.js";
+const M = "src/core/model/m.ts";
+const M_JS = "src/core/model/m.js";
+const M_CJS = "src/core/model/m.cjs";
+const M_SPEC = "../../../src/core/model/m.js";
+
+type Tree = { has(p: string): boolean; read(p: string): string };
+type Closure = string[] | string;
+
+function treeOf(files: Readonly<Record<string, string>>): Tree {
+  return {
+    has: (p) => Object.hasOwn(files, p),
+    read: (p) => files[p] ?? "",
+  };
+}
+
+const realTree: Tree = {
+  has: (p) => existsSync(join(root, p)),
+  read: (p) => readFileSync(join(root, p), "utf8"),
+};
+const realClosures: Record<string, Closure> = Object.fromEntries(
+  GATED.map((g) => [g, closure(g, realTree)]),
+);
+
+/** The closure of P4B2 over a synthetic tree that holds `source` and m.ts. */
+const scan = (source: string, more: Record<string, string> = {}) =>
+  closure(P4B2, treeOf({ [P4B2]: source, [M]: "", [YAML]: "", ...more }));
+
+/** P4B2's closure holds `target`, and a diff that edits only `target` runs P4B2. */
+function expectJoins(c: Closure, target: string, label: string): void {
+  expect(Array.isArray(c), `${label}: ${String(c)}`).toBe(true);
+  expect(c, label).toContain(target);
+  const out = select([target], { ...realClosures, [P4B2]: c });
+  expect(out.run, label).toEqual([P4B2]);
+  expect(out.exclude, label).toEqual(OTHERS);
+  expect(out.reasons[P4B2], label).toEqual([target]);
+}
+
+/** P4B2 fails closed with `reason` and runs on any diff. */
+function expectFailsClosed(c: Closure, reason: string, label: string): void {
+  expect(typeof c, label).toBe("string");
+  expect(c, label).toContain(reason);
+  const out = select([], { ...realClosures, [P4B2]: c });
+  expect(out.run, label).toEqual([P4B2]);
+  expect(out.exclude, label).toEqual(OTHERS);
+  expect(out.reasons[P4B2], label).toBe(c);
+}
+
+// Recorded from the real gated files (as in gate-tier.test.ts c12).
+const DIST_FN =
+  'const DIST = (rel: string) =>\n  pathToFileURL(path.resolve(import.meta.dirname, "../../../dist", rel)).href;\n';
+const DIST_CONST =
+  'const DIST = pathToFileURL(\n  path.resolve(import.meta.dirname, "../../../dist/core/model/yaml.js"),\n);\n';
+
+describe("criterion 1: each named form runs the gated file (ADR-0035 §2.4)", () => {
+  it("H1 a DIST( call with a non-literal argument outside import( fails closed", () => {
+    expectFailsClosed(
+      scan(`${DIST_FN}const r = spawnSync(process.execPath, [DIST(name)]);\n`),
+      "DIST( with a non-literal argument at line 3",
+      "H1",
+    );
+  });
+
+  it("H2 a second const of the name, or an initializer with another literal, fails closed", () => {
+    expectFailsClosed(
+      scan(
+        `${DIST_CONST}const C = \`\nconst DIST = "../../../dist/core/model/m.js";\nconst { a } = await import(\${JSON.stringify(DIST)});\n\`;\n`,
+      ),
+      "unrecognised import( form",
+      "H2a",
+    );
+    expectFailsClosed(
+      scan(
+        'const DIST = "../../../dist/core/model/yaml.js".replace("yaml", "m");\nconst C = `await import(${JSON.stringify(DIST)})`;\n',
+      ),
+      "unrecognised import( form",
+      "H2b",
+    );
+  });
+
+  it("H3 a quoted dist/…js path with more text in its string fails closed", () => {
+    for (const source of [
+      'const u = "../../../dist/core/model/m.js?v=1";\n',
+      'const c = "node dist/cli/index.js --x";\n',
+    ])
+      expectFailsClosed(
+        scan(source),
+        "a dist path with more text in its string at line 1",
+        source,
+      );
+  });
+
+  it("G-c the compact static form and the spaced import ( with a literal join the closure", () => {
+    for (const source of [
+      `import{z}from"${M_SPEC}";\n`,
+      `export*from"${M_SPEC}";\n`,
+      `const m = await import ("${M_SPEC}");\n`,
+    ])
+      expectJoins(scan(source), M, source);
+  });
+
+  it("G-c a spaced import ( with a non-literal argument in code fails closed", () => {
+    expectFailsClosed(
+      scan("const m = await import (name);\n"),
+      "spaced import ( with a non-literal argument at line 1",
+      "spaced",
+    );
+  });
+
+  it("G-d require and createRequire(…)( with a literal join; any other form fails closed", () => {
+    const spec = "../../../src/core/model/m.cjs";
+    for (const source of [
+      `const m = require("${spec}");\n`,
+      `import { createRequire } from "node:module";\nconst m = createRequire(import.meta.url)("${spec}");\n`,
+    ])
+      expectJoins(scan(source, { [M_CJS]: "" }), M_CJS, source);
+    expectFailsClosed(
+      scan("const m = require(name);\n"),
+      "require( with a non-literal argument at line 1",
+      "require(name)",
+    );
+    expectFailsClosed(
+      scan(
+        'import { createRequire } from "node:module";\nconst req = createRequire(import.meta.url);\n',
+      ),
+      "createRequire in an unrecognised form at line 2",
+      "createRequire",
+    );
+  });
+});
+
+describe("criterion 12: a comment cannot hide an import (L-1)", () => {
+  it("a ; in a comment inside an import's braces does not hide it", () => {
+    expectJoins(
+      scan(`import {\n  a, // first; then b\n  b,\n} from "${M_SPEC}";\n`),
+      M,
+      "L-1 form 1",
+    );
+  });
+
+  it("an unclosed quote in a comment above an import does not hide it", () => {
+    expectJoins(
+      scan(`// we import rows from 'x\nimport { a } from "${M_SPEC}";\n`),
+      M,
+      "L-1 form 2",
+    );
+  });
+
+  it("a ; inside a quoted import name is read to its from, so the import joins", () => {
+    expectJoins(
+      scan(`import { "a;b" as c } from "${M_SPEC}";\n`),
+      M,
+      "quoted name",
+    );
+  });
+
+  it("an import or export the reader cannot finish fails closed and names the line", () => {
+    expectFailsClosed(
+      scan("const a = 1;\nimport fs = foo.bar;\n"),
+      "an import this reader cannot finish at line 2",
+      "import alias",
+    );
+    expectFailsClosed(
+      scan("export = foo;\n"),
+      "an export this reader cannot finish at line 1",
+      "export =",
+    );
+  });
+
+  it("a string, template, ${, block comment or regex literal left open fails closed", () => {
+    const open: [string, string][] = [
+      ['const a = 1;\nconst s = "abc\n";\n', "string at line 2"],
+      ["const t = `abc\n", "template at line 1"],
+      ["const t = `a${b\n", "${ at line 1"],
+      ["const a = 1;\n/* never closed\n", "block comment at line 2"],
+      ["const r = /abc\n", "regex literal at line 1"],
+    ];
+    for (const [source, where] of open)
+      expectFailsClosed(
+        scan(source),
+        `cannot read comments and strings: ${where}`,
+        source,
+      );
+  });
+
+  it("negative controls stay clean: strings, regex literals, templates and prose", () => {
+    const clean = [
+      'const u = "http://x";\n',
+      'const r = /["\']/;\nconst s = x.replace(/\'/g, "");\n',
+      'const t = `a${"}"}b`;\n',
+      "const n = a / b / c;\n",
+      "// positions import (CAP-017)\n",
+      'const o = { kind: "import", file: "x" };\n',
+      "const e = { import: { message: 1 }, export: 2 };\n",
+      '// see "../../dist/x.js?y"\n',
+      "export type { A };\nexport { b as c };\nexport const d = 1;\n",
+      "const url = import.meta.url;\n",
+    ];
+    for (const source of clean) expect(scan(source), source).toEqual([P4B2]);
+    expect(
+      scan(
+        `${DIST_FN}const C = \`\nconst { parseWork } = await import(\${JSON.stringify(DIST("core/model/yaml.js"))});\n\`;\n`,
+      ),
+    ).toEqual([YAML, P4B2].sort());
+    expect(
+      scan(
+        `${DIST_CONST}const C = \`\nconst { parseBook } = await import(\${JSON.stringify(DIST)});\n\`;\n`,
+      ),
+    ).toEqual([YAML, P4B2].sort());
+  });
+});
+
+describe("criterion 13: a committed .js beside a closure .ts (L-2), synthetic", () => {
+  it("a tracked m.js beside closure member m.ts joins the closure", () => {
+    expectJoins(
+      scan(`import { a } from "${M_SPEC}";\n`, { [M_JS]: "" }),
+      M_JS,
+      "L-2",
+    );
+  });
+});
+
+describe("criterion 4: no selection change on today's tree", () => {
+  it("each real closure is a list, stable, and holds no symlink, sibling .js or reason", () => {
+    for (const g of GATED) {
+      const c = realClosures[g];
+      expect(Array.isArray(c), `${g}: ${String(c)}`).toBe(true);
+      expect(closure(g, realTree), g).toEqual(c);
+      expect(
+        (c as string[]).filter((p) => p.endsWith(".js")),
+        g,
+      ).toEqual([]);
+    }
+    const docs = select(["docs/x.md"], realClosures);
+    expect(docs.run).toEqual([]);
+    expect(docs.exclude).toEqual(PINNED);
+  });
+});
+
+describe("criteria 2, 3 and 13 in a temporary git repository", () => {
+  const env = {
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+    ),
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+  };
+  const git = (dir: string, ...args: string[]) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args],
+      { cwd: dir, env, encoding: "utf8", timeout: 10_000 },
+    );
+  const write = (dir: string, p: string, text: string) => {
+    mkdirSync(join(dir, dirname(p)), { recursive: true });
+    writeFileSync(join(dir, p), text);
+  };
+
+  /** A repo whose main holds the 5 gated files (closure: yaml.ts) and docs/a.md. */
+  function withRepo(
+    body: (dir: string) => void,
+    setup: (dir: string) => void = (dir) => write(dir, YAML, ""),
+  ): void {
+    const dir = mkdtempSync(join(tmpdir(), "capdesk-gate-tier-160-"));
+    try {
+      git(dir, "init", "-q", "-b", "main");
+      for (const g of GATED)
+        write(dir, g, 'import "../../../src/core/model/yaml.js";\n');
+      setup(dir);
+      write(dir, "docs/a.md", "a\n");
+      git(dir, "add", "-A");
+      git(dir, "commit", "-q", "-m", "base");
+      git(dir, "checkout", "-q", "-b", "ticket");
+      body(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  /** main on the repo; every gated file must run, and each reason is `reason`. */
+  const decide = (dir: string) => {
+    const r = main(["--base", "main"], dir);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toBe("");
+    return JSON.parse(r.stdout) as {
+      run: string[];
+      exclude: string[];
+      reasons: Record<string, string[] | string>;
+    };
+  };
+  const expectAllRun = (dir: string, reason: string) => {
+    const out = decide(dir);
+    expect(out.run).toEqual(PINNED);
+    expect(out.exclude).toEqual([]);
+    for (const g of PINNED) expect(out.reasons[g], g).toBe(reason);
+    return out;
+  };
+  const docsCommit = (dir: string) => {
+    write(dir, "docs/a.md", "b\n");
+    git(dir, "commit", "-q", "-am", "docs");
+  };
+
+  it(
+    "G-b a symlinked closure member whose target is edited runs the gated files",
+    { timeout: CASE_TIMEOUT_MS },
+    () => {
+      withRepo(
+        (dir) => {
+          write(dir, "src/core/model/real.ts", "export const x = 2;\n");
+          git(dir, "commit", "-q", "-am", "edit the target");
+          expectAllRun(dir, `${YAML}: closure member is a symlink at HEAD`);
+        },
+        (dir) => {
+          write(dir, "src/core/model/real.ts", "export const x = 1;\n");
+          symlinkSync("real.ts", join(dir, YAML));
+        },
+      );
+    },
+  );
+
+  it(
+    "S21 an assume-unchanged or skip-worktree tracked file runs all 5 and names it",
+    { timeout: CASE_TIMEOUT_MS },
+    () => {
+      for (const [flag, name] of [
+        ["--assume-unchanged", "assume-unchanged"],
+        ["--skip-worktree", "skip-worktree"],
+      ] as const) {
+        withRepo((dir) => {
+          docsCommit(dir);
+          git(dir, "update-index", flag, YAML);
+          expect(
+            git(dir, "status", "--porcelain", "--untracked-files=no"),
+          ).toBe("");
+          expectAllRun(dir, `tracked file is marked ${name}: ${YAML}`);
+        });
+      }
+    },
+  );
+
+  it(
+    "S22 an untracked or ignored .js beside a closure .ts runs all 5 and names it",
+    { timeout: CASE_TIMEOUT_MS },
+    () => {
+      const reason = `untracked or ignored .js beside a closure .ts: ${YAML_JS}`;
+      withRepo((dir) => {
+        docsCommit(dir);
+        write(dir, YAML_JS, "export const x = 1;\n");
+        expectAllRun(dir, reason);
+      });
+      withRepo((dir) => {
+        write(dir, ".gitignore", "*.js\n");
+        git(dir, "add", ".gitignore");
+        git(dir, "commit", "-q", "-m", "ignore js");
+        write(dir, YAML_JS, "export const x = 1;\n");
+        expect(git(dir, "status", "--porcelain")).toBe("");
+        expectAllRun(dir, reason);
+      });
+    },
+  );
+
+  it(
+    "G-f git missing from PATH says git could not be run, exit 0, all 5 run",
+    { timeout: CASE_TIMEOUT_MS },
+    () => {
+      withRepo((dir) => {
+        docsCommit(dir);
+        const saved = process.env["PATH"];
+        process.env["PATH"] = join(dir, "no-such-bin");
+        let out;
+        try {
+          out = decide(dir);
+        } finally {
+          process.env["PATH"] = saved;
+        }
+        expect(out.run).toEqual(PINNED);
+        expect(out.exclude).toEqual([]);
+        for (const g of PINNED) {
+          expect(out.reasons[g], g).toMatch(/^git could not be run: /);
+          expect(out.reasons[g], g).not.toContain("base does not resolve");
+        }
+      });
+    },
+  );
+
+  it(
+    "L-2 a ticket that adds, or edits, a tracked .js beside a closure .ts runs the gated files",
+    { timeout: CASE_TIMEOUT_MS },
+    () => {
+      withRepo((dir) => {
+        write(dir, YAML_JS, "export const x = 1;\n");
+        git(dir, "add", YAML_JS);
+        git(dir, "commit", "-q", "-m", "add yaml.js");
+        const out = decide(dir);
+        expect(out.run).toEqual(PINNED);
+        expect(out.exclude).toEqual([]);
+        for (const g of PINNED) expect(out.reasons[g], g).toEqual([YAML_JS]);
+      });
+      withRepo(
+        (dir) => {
+          write(dir, YAML_JS, "export const x = 2;\n");
+          git(dir, "commit", "-q", "-am", "edit yaml.js");
+          const out = decide(dir);
+          expect(out.run).toEqual(PINNED);
+          expect(out.exclude).toEqual([]);
+          for (const g of PINNED) expect(out.reasons[g], g).toEqual([YAML_JS]);
+        },
+        (dir) => {
+          write(dir, YAML, "");
+          write(dir, YAML_JS, "export const x = 1;\n");
+        },
+      );
+    },
+  );
+});
