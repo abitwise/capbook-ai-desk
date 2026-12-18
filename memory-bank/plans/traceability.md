@@ -203,6 +203,10 @@ Each line links one ticket's trace file. tools/grugops/trace-render.js renders t
 | OI-2 | [OI-2](traceability/OI-2.md) |
 | R62-2 | [R62-2](traceability/R62-2.md) |
 | S-1 | [S-1](traceability/S-1.md) |
+| S166-1 | [S166-1](traceability/S166-1.md) |
+| S166-2 | [S166-2](traceability/S166-2.md) |
+| S166-3 | [S166-3](traceability/S166-3.md) |
+| S166-4 | [S166-4](traceability/S166-4.md) |
 | S24-1 | [S24-1](traceability/S24-1.md) |
 | S24-2 | [S24-2](traceability/S24-2.md) |
 | S25-1 | [S25-1](traceability/S25-1.md) |

@@ -145,14 +145,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-164] NFR-15 for render: full-size heap test of the heaviest known combined book (CAP-030 follow-up, test only)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-167] An approval or a reason made only of blank or invisible characters is refused (CAP-165 Security follow-up)  (owner: BA/PM, since: 2026-12-17)
 
-## Ready (WIP 7/8)
+## Ready (WIP 6/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
 - [CAP-046] render the changes, stale and inbox blocks  (owner: BA/PM, since: 2026-12-18)
 - [CAP-041] Adapter writer and adapter generate command  (owner: BA/PM, since: 2026-12-18)
-- [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: BA/PM, since: 2026-12-18)
 
 ## In Analysis (WIP 0/2)
 
@@ -161,7 +160,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
+- [CAP-148] init refuses a repository whose refs git can name but not read (CAP-146 S-1 follow-up, M0 exit path)  (owner: Engineer (mid), since: 2026-12-18)
 - [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: Engineer (mid), since: 2026-12-18)
 
 ## In Review (WIP 2/3)
