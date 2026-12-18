@@ -7,3 +7,7 @@ test-total.json
 # grugops: begin — local context threads stay out of git
 **/.grugops/context/*/threads/
 # grugops: end
+
+# editor lock and swap files
+*.swp
+*.swo

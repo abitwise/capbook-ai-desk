@@ -205,6 +205,10 @@ Each line links one ticket's trace file. tools/grugops/trace-render.js renders t
 | S-1 | [S-1](traceability/S-1.md) |
 | S24-1 | [S24-1](traceability/S24-1.md) |
 | S24-2 | [S24-2](traceability/S24-2.md) |
+| S25-1 | [S25-1](traceability/S25-1.md) |
+| S25-2 | [S25-2](traceability/S25-2.md) |
+| S26-1 | [S26-1](traceability/S26-1.md) |
+| S26-3 | [S26-3](traceability/S26-3.md) |
 | S83-1 | [S83-1](traceability/S83-1.md) |
 | S83-2 | [S83-2](traceability/S83-2.md) |
 | S83-3 | [S83-3](traceability/S83-3.md) |
