@@ -78,6 +78,6 @@ _Updated: <date>_
 **Then**
 - **BA/PM:** CAP-168 on the M0 exit list in CAP-043; CAP-170 drops criterion 2; CAP-169 drops criteria 2 and 4 and gains a kit naming rule; CAP-045 criterion 4 says `BLOCK_OUTDATED`.
 - **Architect, before CAP-031 is planned:** option A into ADR-0033 decision 4, ADR-0003 step 4 and ADR-0010. The System Analyst fixes the same name in FEAT-006.
-- **CAP-046:** plan by cap046-tl. **CAP-031:** Ready, needs a plan. **CAP-168:** after CAP-041 merges.
+- **CAP-046:** planned (note 56dab4a4), senior, size L, ready to dispatch to In Development when a slot frees; before it merges, the Architect marks ADR-0036 decision 3 accepted and fixes the ADR-0010 `inbox` sentence. It lands before CAP-031. Q-046-4 stays on the owner list. **CAP-031:** Ready, needs a plan. **CAP-168:** after CAP-041 merges.
 - S166-3 before the first of CAP-027, 028 or 029 merges.
 - `cap146-tl` in `pending/` is a leftover of a Done ticket; do not dispatch it.
