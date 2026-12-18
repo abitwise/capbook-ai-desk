@@ -5,7 +5,6 @@
 | --- | --- | --- | --- | --- |
 | cap146-tl | claude-code | claude-code |  | 2026-12-14T09:01:35.311Z |
 | cap152-dev | claude-code | claude-code |  | 2026-12-18T12:49:58.262Z |
-| cap166-review | claude-code | claude-code |  | 2026-12-18T13:04:29.194Z |
 | cap166-sec | claude-code | claude-code |  | 2026-12-18T13:04:29.243Z |
 | cap166-qe | claude-code | claude-code |  | 2026-12-18T13:04:29.284Z |
 | cap160-review | claude-code | claude-code |  | 2026-12-18T13:05:48.798Z |
