@@ -1,0 +1,2 @@
+{"id":"20261218T124410Z-ba-pm-decision-4249d7c5","kind":"decision","by":"ba-pm","at":"2026-12-18T12:44:10.300Z","verified_by":"","confidence":"high","refs":["CAP-166","EPIC-001","FEAT-005","FR-05","NFR-01","NFR-03","NFR-10","NFR-14","ADR-0032"],"supersedes":null}
+{"id":"20261218T124410Z-ba-pm-decision-bd470a3d","kind":"decision","by":"ba-pm","at":"2026-12-18T12:44:10.332Z","verified_by":"","confidence":"high","refs":["CAP-031","EPIC-001","FEAT-006","FR-06","NFR-03","NFR-10","NFR-14","NFR-15","ADR-0033","ADR-0034","D-31-1"],"supersedes":null}
