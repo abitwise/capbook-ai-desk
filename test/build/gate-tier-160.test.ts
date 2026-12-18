@@ -642,3 +642,43 @@ describe("a slash the reader cannot prove never hides an import on a later line"
     expectJoins(scan(`if (x) /{=/\n${hidden}`), M, "regex ends the line");
   });
 });
+
+// ---- CAP-160 QE ddc9ff41: the last dot of a spread is not a member access. Appended.
+
+describe("a spread before an import form does not hide it", () => {
+  it("...createRequire(…)(…) joins", () => {
+    expectJoins(
+      scan(
+        'const o = { ...createRequire(import.meta.url)("../../../src/core/model/m.cjs") };\n',
+        { [M_CJS]: "" },
+      ),
+      M_CJS,
+      "createRequire",
+    );
+  });
+
+  it("...require(…) in a .cjs file joins", () => {
+    const target = "test/core/model/m.cjs";
+    const c = scan('import "./y.cjs";\n', {
+      "test/core/model/y.cjs": 'const o = { ...require("./m.cjs") };\n',
+      [target]: "",
+    });
+    expectJoins(c, target, "require");
+  });
+
+  it("...import(…) joins", () => {
+    expectJoins(scan(`f(...import("${M_SPEC}"));\n`), M, "import(");
+  });
+
+  it("...import (…) with a space joins", () => {
+    expectJoins(scan(`f(...import ("${M_SPEC}"));\n`), M, "import (");
+  });
+
+  it("...DIST(…) with a non-literal argument fails closed", () => {
+    expectFailsClosed(
+      scan(`${DIST_FN}const r = [...DIST(name)];\n`),
+      "DIST( with a non-literal argument at line 3",
+      "DIST(",
+    );
+  });
+});

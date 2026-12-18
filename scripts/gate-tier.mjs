@@ -48,9 +48,11 @@ export const FIXED_TRIGGERS = [
  * @typedef {{ run: string[], exclude: string[], reasons: Record<string, string[] | string> }} Selection
  */
 
-const STATIC = /(?<![\w$.])(?:import|export)\s[^;]*?\sfrom\s*["']([^"']+)["']/g;
+// `(?<![\w$]|(?<!\.\.)\.)`: not inside a name or after a member dot; a spread `...` may come before.
+const STATIC =
+  /(?<![\w$]|(?<!\.\.)\.)(?:import|export)\s[^;]*?\sfrom\s*["']([^"']+)["']/g;
 const BARE_IMPORT = /(?<!["'\w$.])import\s*["']([^"']+)["']/g;
-const DYNAMIC = /(?<![\w$.])import\(/g;
+const DYNAMIC = /(?<![\w$]|(?<!\.\.)\.)import\(/g;
 const LITERAL_ARG = /^\s*["']([^"']+)["']\s*\)/;
 const DIST_ARG =
   /^\s*`?\s*\$\{JSON\.stringify\(DIST\(\s*["'][^"']+["']\s*\)\)\}\s*`?\s*\)/;
@@ -400,13 +402,13 @@ function constIsDistStrict(lx, name) {
 }
 
 const QUOTED = /^\s*["']([^"']+)["']\s*\)/;
-const DIST_ANY = /(?<![\w$.])DIST\(/g;
+const DIST_ANY = /(?<![\w$]|(?<!\.\.)\.)DIST\(/g;
 const DIST_IN_TEXT = /\bdist\/[\w./-]+?\.js/g;
-const SPACED_IMPORT = /(?<![\w$.])import\s+\(/g;
-const REQUIRE = /(?<![\w$.])require\s*\(/g;
-const CREATE_REQUIRE = /(?<![\w$.])createRequire\s*\(/g;
+const SPACED_IMPORT = /(?<![\w$]|(?<!\.\.)\.)import\s+\(/g;
+const REQUIRE = /(?<![\w$]|(?<!\.\.)\.)require\s*\(/g;
+const CREATE_REQUIRE = /(?<![\w$]|(?<!\.\.)\.)createRequire\s*\(/g;
 const CREATE_REQUIRE_CALL = /^[^()]*\)\s*\(\s*["']([^"']+)["']\s*\)/;
-const MODULE_WORD = /(?<![\w$.])(?:import|export)(?![\w$])/g;
+const MODULE_WORD = /(?<![\w$]|(?<!\.\.)\.)(?:import|export)(?![\w$])/g;
 // Sticky forms, tried at each import or export word of the mask.
 // import.meta, import( and a property key (`import:` or `export?:`), which is no statement.
 const AT_NOT_STATIC = /(?:import\s*[.(]|(?:import|export)\s*\??:)/y;
