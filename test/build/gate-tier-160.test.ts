@@ -200,6 +200,7 @@ describe("criterion 12: a comment cannot hide an import (L-1)", () => {
       ['const a = 1;\nconst s = "abc\n";\n', "string at line 2"],
       ["const t = `abc\n", "template at line 1"],
       ["const t = `a${b\n", "${ at line 1"],
+      ["const t = `a${b}", "template at line 1"],
       ["const a = 1;\n/* never closed\n", "block comment at line 2"],
       ["const r = /abc\n", "regex literal at line 1"],
     ];

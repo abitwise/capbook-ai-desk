@@ -288,8 +288,6 @@ const QUOTED = /^\s*["']([^"']+)["']\s*\)/;
 const DIST_ANY = /(?<![\w$.])DIST\(/g;
 const DIST_IN_TEXT = /\bdist\/[\w./-]+?\.js/g;
 const SPACED_IMPORT = /(?<![\w$.])import\s+\(/g;
-const STATIC_ANY =
-  /(?<![\w$.])(?:import|export)(?=[\s{*])[^;]*?(?<![\w$])from\s*["']([^"']+)["']/g;
 const REQUIRE = /(?<![\w$.])require\s*\(/g;
 const CREATE_REQUIRE = /(?<![\w$.])createRequire\s*\(/g;
 const CREATE_REQUIRE_CALL = /^[^()]*\)\s*\(\s*["']([^"']+)["']\s*\)/;
@@ -311,9 +309,9 @@ const lineOf = (text, at) => text.slice(0, at).split("\n").length;
 
 /**
  * The CAP-160 rules, read on the blanked copy so a comment can neither hide nor fire
- * them: the CAP-154 scan with the strict const check (H2), H1, H3, the compact and spaced
- * import forms (G-c), require and createRequire (G-d), and every import or export word in
- * code read to its end (L-1).
+ * them: the CAP-154 scan with the strict const check (H2), H1, H3, the spaced import form
+ * (G-c), require and createRequire (G-d), and every import or export word in code read
+ * to its end (L-1), which also reads the compact static form (G-c).
  * @param {Lexed} lx
  * @returns {{ specs: string[], dist: string[] } | string}
  */
@@ -342,7 +340,6 @@ function codeReferences(lx) {
     else
       return `spaced import ( with a non-literal argument at line ${lineOf(code, at)}: ${snippet(m.index ?? 0)}`;
   }
-  for (const m of code.matchAll(STATIC_ANY)) specs.push(m[1] ?? "");
   for (const m of code.matchAll(REQUIRE)) {
     const at = (m.index ?? 0) + m[0].length;
     const literal = QUOTED.exec(code.slice(at));
