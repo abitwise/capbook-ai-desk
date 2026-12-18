@@ -72,7 +72,7 @@ _Updated: <date>_
 
 **Batch 54 = CAP-160 and CAP-152, one T2**
 - **CAP-152** (ea8050cf): review c139be65 and QE 5dc44bc3 passed. The approved wording edits 1 to 6 are in the ticket. Criterion 7 takes its figure from the batch T2.
-- **CAP-160:** QE round 5 passed at a6b21f8a. In order: cap160-fix5 (spread gap), a short QE re-check that merges it, the Architect updates ADR-0035 §2.4 (passages named in 533d7588 and ddc9ff41) and adds the §1.4 sentence, a code review of the final head (the last pass was at ed709780).
+- **CAP-160:** engineer head 3ba7be4c. Routed, in `claimed/` or `pending/`: cap160-qe6 (its head lands), then cap160-review2 and arch-batch54 in parallel. Then cut batch 54 from `main`: merge the CAP-160 QE head and CAP-152 ea8050cf, add the ADR-0035 and AGENTS.md text, run `.orchestrator-local/gate5.sh`, land, push, watch hosted CI.
 - The gate runs on Node 26.15.1, new since the last T2.
 
 **CAP-041** (433c2282; In Review). In order: cap041-fix3 (S-1 option A and S-2), a Security re-check of those two, QE (also rules on E-041-1 to E-041-4), a code review of the final head. The Architect applies the ADR-0011, ADR-0026 and ADR-0036 text drafted in 816fef2f, 20e4e3d3 and 650d0a12; BA/PM updates the scope lines in CAP-041, FEAT-001 and FEAT-008. Accepted risks A-1 to A-4 (57f0604c) go on the acceptance list.
