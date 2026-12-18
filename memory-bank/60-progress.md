@@ -66,6 +66,8 @@ _Updated: <date>_
 
 **State.** The kit is back at 3.1.0. Planning commits are on `grugops/planning` and local `main`; nothing has been pushed since 13b3a034. The timeout survey of run 50344829077 is done (note 9383e4ba). The owner answered all six open questions (note 923afe36, context owner-decisions).
 
+**Pace.** The owner asked at 2026-12-18T23:05Z for extra effort and speed for 3 h 40 min (until 2026-12-19T02:45Z). Keep every slot filled within `queue.wip_limit`; no gate, review or approval changes. `cap046-dev` is routed and waits in `pending/` (worktree /tmp/capdesk-cap046 is ready).
+
 **Uncommitted on purpose.** `AGENTS.md` and ADR-0035 in the main checkout hold the approved CAP-160 text (note 6d2ffaf8). Commit them with batch 54, never before. Stage files by name until then.
 
 **Batch 54 = CAP-160 and CAP-152, one T2**
