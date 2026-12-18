@@ -415,7 +415,7 @@ The other sections are then added in order while they fit whole. Each one left o
 - <section-id> (<bytes> bytes): `capdesk show '<record>' --as-of <as_of>`
 ```
 
-A pack that breaks the engine's own rules (a repeated section id, a list over 1024 bytes) is `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`. Each section is checked against the same rules before it is placed (ADR-0032 decision 6, ADR-0002 rule 4), with the same error: a heading of a letter and then at most 79 letters, digits, spaces and `,()'-`; a body with no member of the output escape set (U+202E, for example) and no control character other than LF and tab (so no U+001B and no CR); every code fence closed; and, outside a fence, each line empty, a table row starting with `| `, or starting, after at most one `- `, with a character that is not ASCII white space or punctuation and does not begin a numbered-list marker such as `1. `. So a value after a list marker needs a label: `- Subject: <value>`.
+A pack that breaks the engine's own rules (a repeated section id, a list over 1024 bytes) is `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`. Each section is checked against the same rules before it is placed (ADR-0032 decision 6, ADR-0002 rule 4), with the same error: a section id in its form and a layer that is `standing`, `situation`, `memory` or `task`, checked first; a heading of an ASCII letter and then at most 79 ASCII letters, digits, spaces and `,()'-`; a body that is well-formed Unicode text, with no member of the output escape set (U+202E, for example) and no control character other than LF and tab (so no U+001B and no CR); every code fence closed; and, outside a fence, each line empty, a table row starting with `| `, or starting, after at most one `- `, with a character that is not ASCII white space or punctuation and does not begin a numbered-list marker such as `1. `. So a value after a list marker needs a label: `- Subject: <value>`.
 
 A stored pack adds one entry `{role, pack, pack_bytes, omitted}` at the end of the manifest's `roles` and one ledger entry whose `run` is the id. The manifest has the write check of `run start` at the reserve tier. Every stored pack is kept and never rewritten: another pack for the role is a second file and a second entry, and other bytes at a stored pack's path are `FILE_IMMUTABLE`. A pack stored earlier in the run, but not the role's latest, adds an entry and no file. The role's latest pack again writes nothing: exit 0 with the warning `NO_CHANGE`.
 
@@ -425,15 +425,16 @@ A stored pack adds one entry `{role, pack, pack_bytes, omitted}` at the end of t
 
 Prints one section a pack left out, by the record on its `## Omitted` line (ADR-0032 decision 1). A read: no lock, nothing is written, `--profile readonly` is allowed. It takes `--as-of` (default: today, local; pass the one the line gives) and one argument. A record is `<kind>:<arg>@<hash16>`, where `<hash16>` is the first 16 hex digits of the SHA-256 of the section's bytes. The section is built again and printed only when its hash matches, so it is always the text the pack left out.
 
-After the book checks, in this order; the first is the only error, exit 2:
+After the book checks, in this order; the first is the only error, exit 2 unless the step says otherwise:
 
 1. `REF_MALFORMED`, `the record is not in the form <kind>:<arg>@<16 hex digits>`.
 2. `REF_KIND_UNKNOWN`, `no pack section has this record kind`. No kind is registered yet, so every well-formed record gives it.
 3. `REF_MALFORMED`, `the record's argument is not in the form its kind takes`.
 4. A fault in a file the section is built from, with the code `context` gives for it.
-5. `REF_NOT_FOUND`, `the book gives no section for this record`: the book has none, or it now builds other bytes.
+5. A section that fails the section check of `context`: `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`, and nothing is printed. The section's id and layer are checked before its parts are rendered.
+6. `REF_NOT_FOUND`, `the book gives no section for this record`: the book has none, or it now builds other bytes.
 
-Each `REF_*` error has `field: record`, `data.record` (the argument as given) and the hint `build the pack again with capdesk context and use a record from its Omitted list`. A section that fails the section check of `context` is `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`, and nothing is printed. `data` on exit 0: `{record, id, bytes, section}`; text mode prints `section` alone.
+Each `REF_*` error has `field: record`, `data.record` (the argument as given) and the hint `build the pack again with capdesk context and use a record from its Omitted list`. `data` on exit 0: `{record, id, bytes, section}`; text mode prints `section` alone.
 
 ## Recovery
 

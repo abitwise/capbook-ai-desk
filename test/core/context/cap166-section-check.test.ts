@@ -1,8 +1,10 @@
 // CAP-166 criteria 1 and 3 at engine level (ADR-0032 decision 6, ADR-0002 rule
 // 4): each section is checked before it is placed or shown. A fault is the one
-// guard error; a body built as rule 4 asks keeps its bytes and id. Synthetic
+// guard error; a body built as rule 4 asks keeps its bytes and id. Also the
+// Security residuals S166-1, S166-2 and S166-4 as ruled in d03710cb. Synthetic
 // data only; raw controls are built with String.fromCodePoint, never written.
 import { readdirSync, readFileSync } from "node:fs";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type {
   Built,
@@ -188,5 +190,113 @@ describe("criterion 3: bodies built as rule 4 asks are accepted, bytes unchanged
   it("a fence closed by a longer, indented line is accepted", () => {
     const body = "```md\n# x\n   `````  \nAfter: yes\n";
     expect(sectionText(req("task", part(body)), HEADS).ok).toBe(true);
+  });
+});
+
+/** Sections whose marker id or layer is out of its form (S166-1). */
+const BAD_MARKERS: [string, Partial<Section>][] = [
+  ["an id holding LF, ## Omitted and <!--", { id: "x\n## Omitted\n<!--" }],
+  ["an id of 49 characters", { id: "a".repeat(49) }],
+  [
+    "a layer holding LF and ## Omitted",
+    { layer: "task\n## Omitted" as Section["layer"] },
+  ],
+  ["the layer standingx", { layer: "standingx" as Section["layer"] }],
+];
+
+describe("S166-1: the marker's id and layer are checked first", () => {
+  it.each(BAD_MARKERS)("%s, required and omitted", (_, bad) => {
+    const required = { ...req("task", part("The task.")), ...bad };
+    expect(build(builderOf({ sections: () => [required] }))).toEqual(BROKEN);
+    const omitted = {
+      ...opt("extra", [part("Filler line.\n".repeat(400))]),
+      ...bad,
+    };
+    const sections = () => [req("task", part("The task.")), omitted];
+    expect(build(builderOf({ budgetBytes: 2048, sections }))).toEqual(BROKEN);
+    expect(sectionText(omitted, HEADS)).toEqual(BROKEN);
+  });
+
+  it("a bad layer with a part whose render fails gives the guard, not the read fault", () => {
+    let rendered = 0;
+    const section: Section = {
+      ...req("task", {
+        heads: [],
+        render: () => {
+          rendered += 1;
+          return {
+            ok: false,
+            errors: [{ code: "FILE_MISSING", message: "gone" }],
+          };
+        },
+      }),
+      layer: "standingx" as Section["layer"],
+    };
+    expect(sectionText(section, HEADS)).toEqual(BROKEN);
+    expect(build(builderOf({ sections: () => [section] }))).toEqual(BROKEN);
+    expect(rendered).toBe(0);
+  });
+
+  it("each of the four layers is accepted", () => {
+    for (const layer of ["standing", "situation", "memory", "task"] as const) {
+      expect(sectionText({ ...req("a", part("A.")), layer }, HEADS).ok).toBe(
+        true,
+      );
+    }
+  });
+});
+
+/** Whether `line` closes a fence of `n` backticks, seen through the check. */
+const closes = (line: string, n: number) =>
+  sectionText(req("task", part(`${"`".repeat(n)}md\nx\n${line}\n`)), HEADS).ok;
+/** The 8adb701f close RegExp, the reference for the scan (S166-2). */
+const oldClose = (line: string, n: number) =>
+  new RegExp(`^ {0,3}\`{${n},}[ \\t]*$`).test(line);
+
+describe("S166-2: the fence close is a plain scan with the same accepted set", () => {
+  const T = "`";
+  it.each([
+    ["0 leading spaces", T.repeat(3), 3, true],
+    ["3 leading spaces", `   ${T.repeat(3)}`, 3, true],
+    ["4 leading spaces", `    ${T.repeat(3)}`, 3, false],
+    ["a tab before the backticks", `\t${T.repeat(3)}`, 3, false],
+    ["n-1 backticks", T.repeat(3), 4, false],
+    ["n backticks", T.repeat(4), 4, true],
+    ["n+1 backticks", T.repeat(5), 4, true],
+    ["trailing spaces and tabs", `${T.repeat(3)}  \t \t`, 3, true],
+    ["a trailing letter", `${T.repeat(3)}a`, 3, false],
+    ["a trailing U+00A0", `${T.repeat(3)}${raw(0xa0)}`, 3, false],
+    ["backtick, space, backtick", `${T} ${T}`, 3, false],
+    ["the empty line", "", 3, false],
+  ] as [string, string, number, boolean][])("%s", (_, line, n, want) => {
+    expect(closes(line, n)).toBe(want);
+    expect(oldClose(line, n)).toBe(want);
+  });
+
+  it("matches the old RegExp on random short lines, n from 3 to 8 (seeded)", () => {
+    const unit = fc.constantFrom(" ", "`", "\t", "a", raw(0xa0), "~");
+    fc.assert(
+      fc.property(
+        fc.string({ unit, maxLength: 12 }),
+        fc.integer({ min: 3, max: 8 }),
+        (line, n) => closes(line, n) === oldClose(line, n),
+      ),
+      { seed: 166, numRuns: 5000 },
+    );
+  });
+
+  it("an unclosed 6,000,000-backtick opener is the guard error, not a throw", () => {
+    const body = `${"`".repeat(6_000_000)}md\nx\n`;
+    expect(sectionText(req("task", part(body)), HEADS)).toEqual(BROKEN);
+  });
+});
+
+describe("S166-4: a lone surrogate is the guard error", () => {
+  it("in a required and in an omitted section", () => {
+    const body = `Name: a${String.fromCharCode(0xd800)}b`;
+    expect(
+      build(builderOf({ sections: () => [req("task", part(body))] })),
+    ).toEqual(BROKEN);
+    expect(sectionText(opt("extra", [part(body)]), HEADS)).toEqual(BROKEN);
   });
 });
