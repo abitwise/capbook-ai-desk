@@ -8,4 +8,3 @@
 | cap166-qe | claude-code | claude-code |  | 2026-12-18T13:04:29.284Z |
 | cap160-qe | claude-code | claude-code |  | 2026-12-18T13:05:48.828Z |
 | cap148-qe | claude-code | claude-code |  | 2026-12-18T13:21:46.710Z |
-| ba-fold-046-041 | claude-code | claude-code |  | 2026-12-18T13:22:41.598Z |
