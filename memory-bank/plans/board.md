@@ -110,7 +110,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-019] Generic JSON import through the same mapper  (owner: BA/PM, since: 2026-11-27)
 - [CAP-020] positions add for a change described in conversation  (owner: BA/PM, since: 2026-11-27)
 - [CAP-027] Pack builders for Portfolio Analyst and Compliance Checker  (owner: BA/PM, since: 2026-11-27)
-- [CAP-028] Pack builders for Desk Lead and Strategist  (owner: BA/PM, since: 2026-11-27)
 - [CAP-029] Pack builder for Bookkeeper  (owner: BA/PM, since: 2026-11-27)
 - [CAP-032] verify referenced record ids  (owner: BA/PM, since: 2026-11-27)
 - [CAP-033] artifact submit stores verified artifacts and verdicts  (owner: BA/PM, since: 2026-11-27)
@@ -147,12 +146,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-169] An upgrade works when a kit path changes between a file and a folder (CAP-041 F6 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-171] A write never commits a ledger that capdesk could not compare with git HEAD (CAP-041 Security O-1, design first)  (owner: BA/PM, since: 2026-12-18)
 
-## Ready (WIP 5/8)
+## Ready (WIP 6/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
 - [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-12-18)
+- [CAP-028] Pack builders for Desk Lead and Strategist  (owner: BA/PM, since: 2026-12-18)
 
 ## In Analysis (WIP 0/2)
 
