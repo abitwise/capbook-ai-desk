@@ -121,6 +121,13 @@ export const CODES = {
   // context --run at another as-of than its run's (CAP-166): ADR-0010 "One
   // as-of", ADR-0032 decision 7.
   AS_OF_MISMATCH: usage,
+  // adapter generate (CAP-041): ADR-0005 rule 2 (the target and its ancestors),
+  // ADR-0036 decisions 5 and 6. KIT_INVALID is the kit shipped in the package.
+  ADAPTER_TARGET_REFUSED: usage,
+  ADAPTER_FILE_CONFLICT: usage,
+  HARNESS_UNAVAILABLE: usage,
+  KIT_INVALID: { kind: "error", exit: 1 },
+  ADAPTER_ANCESTOR_FILE: { kind: "warning", exit: null },
 } as const satisfies Record<string, Entry>;
 
 export type Code = keyof typeof CODES;

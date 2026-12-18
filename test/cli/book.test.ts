@@ -117,6 +117,7 @@ const FLAG_VALUE: Record<string, string> = {
   date: "2026-11-27",
   currency: "EUR",
   workflow: "status",
+  harness: "claude-code",
 };
 
 /** Flags a command requires on some forms only (CAP-017: --expect-head on the positions import apply). */
@@ -201,6 +202,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       ["run status", true, false],
       ["context", true, [false, false]],
       ["show", true, false],
+      ["adapter generate", true, true],
     ]);
     expect((await run(["--help"], io)).stdout).toContain("init");
   });
@@ -254,6 +256,7 @@ describe("book gate (ADR-0026 refusal order)", () => {
       "run finish",
       "run abandon",
       "context",
+      "adapter generate",
       "test write",
     ]);
     for (const spec of mutates) {

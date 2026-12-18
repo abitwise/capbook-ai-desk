@@ -144,6 +144,15 @@ const CAP025 = ["RUN_OPEN"];
 // context --run at another as-of than its run's (CAP-166): AS_OF_MISMATCH
 // (ADR-0010 "One as-of", ADR-0032 decision 7).
 const CAP166 = ["AS_OF_MISMATCH"];
+// adapter generate (CAP-041): ADR-0005 rule 2, ADR-0036 decisions 5 and 6. Three
+// exit-2 errors, one exit-1 error (KIT_INVALID) and one warning.
+const CAP041 = [
+  "ADAPTER_TARGET_REFUSED",
+  "ADAPTER_FILE_CONFLICT",
+  "HARNESS_UNAVAILABLE",
+  "KIT_INVALID",
+  "ADAPTER_ANCESTOR_FILE",
+];
 
 interface Row {
   code: string;
@@ -177,7 +186,7 @@ function docRows(): Row[] {
 const keys = Object.keys(CODES);
 
 describe("code registry (criterion 5)", () => {
-  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes, the 9 CAP-017 codes, the WEIGHTS_UNAVAILABLE code, the RUN_NOT_FOUND code, the RUN_NOT_OPEN code, the PACK_REQUIRED_OVER_BUDGET code, the RUN_OPEN code and the AS_OF_MISMATCH code", () => {
+  it("holds exactly the 33 seeded codes, the 6 CAP-007 codes, the 3 input-file codes, the 4 CAP-015 codes, the 3 approval codes, the 5 CAP-008 codes, the write-cap code, the CAP-062 code, the 2 CAP-009 codes, the 6 CAP-010 codes, the 2 CAP-011 codes, the 2 CAP-021 codes, the 9 CAP-017 codes, the WEIGHTS_UNAVAILABLE code, the RUN_NOT_FOUND code, the RUN_NOT_OPEN code, the PACK_REQUIRED_OVER_BUDGET code, the RUN_OPEN code, the AS_OF_MISMATCH code and the 5 CAP-041 codes", () => {
     expect(SEED).toHaveLength(33);
     expect(CAP007).toHaveLength(6);
     expect(INPUT_FILE).toHaveLength(3);
@@ -187,7 +196,7 @@ describe("code registry (criterion 5)", () => {
     expect(WRITE_CAP).toHaveLength(1);
     expect(CAP062).toHaveLength(1);
     expect(CAP009).toHaveLength(2);
-    expect(keys).toHaveLength(83);
+    expect(keys).toHaveLength(88);
     expect([...keys].sort()).toEqual(
       [
         ...SEED,
@@ -209,6 +218,7 @@ describe("code registry (criterion 5)", () => {
         ...CAP026,
         ...CAP025,
         ...CAP166,
+        ...CAP041,
       ].sort(),
     );
   });
