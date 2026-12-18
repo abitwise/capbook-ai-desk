@@ -2,3 +2,4 @@
 {"id":"20261218T133212Z-qe-e2e-observation-c712c802","kind":"observation","by":"qe-e2e","at":"2026-12-18T13:32:12.817Z","verified_by":"","confidence":"high","refs":["CAP-160","ADR-0035","ed709780","7c1ccfca"],"supersedes":null}
 {"id":"20261218T133215Z-qe-e2e-claim-b09de099","kind":"claim","by":"qe-e2e","at":"2026-12-18T13:32:15.345Z","verified_by":"","confidence":"high","refs":["CAP-160","ADR-0035","ed709780","7c1ccfca","b42376a0","b530e14f","07ccb272","c712c802"],"supersedes":null}
 {"id":"20261218T134535Z-qe-e2e-claim-0536a9c1","kind":"claim","by":"qe-e2e","at":"2026-12-18T13:45:35.002Z","verified_by":"","confidence":"high","refs":["CAP-160","ADR-0035","9a885ffa","3e3f762f","02ad1ef8","b09de099"],"supersedes":null}
+{"id":"20261218T134932Z-qe-e2e-claim-b55a63ad","kind":"claim","by":"qe-e2e","at":"2026-12-18T13:49:32.996Z","verified_by":"","confidence":"high","refs":["CAP-160","ADR-0035","391061a7","65cdfabf","6e295aed","0536a9c1"],"supersedes":null}
