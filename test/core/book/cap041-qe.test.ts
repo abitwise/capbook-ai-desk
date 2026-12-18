@@ -126,3 +126,32 @@ describe("a kit folder that cannot be listed", () => {
     expect(existsSync(path.join(root, ".capdesk/lock"))).toBe(false);
   });
 });
+
+describe("the marker rule, with one marker line too many", () => {
+  const BEGIN = "<!-- capdesk:begin adapter -->";
+  const END = "<!-- capdesk:end adapter -->";
+  it.each([
+    ["two begin lines and one end line", `${BEGIN}\nmine\n${BEGIN}\n${END}\n`],
+    ["one begin line and two end lines", `${BEGIN}\n${END}\nmine\n${END}\n`],
+  ])("%s is a conflict, and the owner's line stays", (_, text) => {
+    const root = makeBook();
+    writeFileSync(path.join(root, "AGENTS.md"), text);
+    const was = snapshot(root);
+    expect(generate(root).errors).toMatchObject([
+      { code: "ADAPTER_FILE_CONFLICT", file: "AGENTS.md" },
+    ]);
+    expect(snapshot(root)).toEqual(was);
+  });
+});
+
+describe("the order of conflicts", () => {
+  it("a listed path no longer generated is sorted among the generated ones", () => {
+    if (!shipped.ok) throw new Error("the shipped kit is not readable");
+    const root = makeBook();
+    const extra = new Map([...shipped.kit, ["extra.md", "extra\n"]]);
+    expect(generate(root, { ok: true, kit: extra }).errors).toEqual([]);
+    const changed = [".capdesk/kit/extra.md", ".claude/settings.json"];
+    for (const p of changed) writeFileSync(path.join(root, p), "mine\n");
+    expect(generate(root).errors.map((e) => e.file)).toEqual(changed);
+  });
+});
