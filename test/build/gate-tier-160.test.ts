@@ -539,6 +539,10 @@ describe("QE fixes: a misread slash or another line end cannot hide an import", 
         "line comment after a division at line 1",
       ],
     ];
+    forms.push([
+      `const n = a / b; /* note */ ${tail}`,
+      "block comment after a division at line 1",
+    ]);
     for (const [source, where] of forms)
       expectFailsClosed(scan(source), cannot + where, source);
   });
