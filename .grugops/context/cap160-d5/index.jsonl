@@ -1,1 +1,2 @@
 {"id":"20261218T214102Z-orchestrator-decision-4d6a591b","kind":"decision","by":"orchestrator","at":"2026-12-18T21:41:02.671Z","verified_by":"","confidence":"high","refs":["CAP-160","OI-160-2","d264533f","7edb241c"],"supersedes":null}
+{"id":"20261218T214233Z-software-engineer-observation-35be414e","kind":"observation","by":"software-engineer","at":"2026-12-18T21:42:33.280Z","verified_by":"","confidence":"high","refs":["CAP-160","OI-160-2","ADR-0035","7f2b606b","4d6a591b","7edb241c"],"supersedes":null}

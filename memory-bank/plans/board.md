@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-18 by BA/PM
+_Updated: 2026-12-18 by Orchestrator
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -160,10 +160,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
-- [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: Engineer (mid), since: 2026-12-18)
+## In Development (WIP 0/3)
 
-## In Review (WIP 1/3)
+## In Review (WIP 2/3)
+- [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: QE, since: 2026-12-18)
 - [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms; CI-mode check to owner  (owner: QE, since: 2026-12-18)
 
 ## In Security/NFR (WIP 0/2)
