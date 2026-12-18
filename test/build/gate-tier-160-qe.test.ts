@@ -80,6 +80,14 @@ describe("QE: a real import beside a confusing form joins the closure", () => {
     ["a default import, compact", `import d from"${S}";\n`],
     ["import attributes", `import j from"${S}"with{type:"json"};\n`],
     ["typeof import() in a type", `type T = typeof import("${S}");\n`],
+    [
+      "an object literal inside ${} before a dist literal",
+      `const t = ${bt}\${ {a: 1}.a + "../../../dist/core/model/m.js" }${bt};\n`,
+    ],
+    [
+      "a dist template chunk that ends at its backtick (H3 control)",
+      `const u = ${bt}\${root}/dist/core/model/m.js${bt};\n`,
+    ],
   ];
   it.each(joins)("%s", (_, source) => {
     const c = scan(source);
@@ -120,6 +128,21 @@ describe("QE: a form the reader cannot read fails closed", () => {
       "import() of a template literal",
       `const m = await import(${bt}${S}${bt});\n`,
       "unrecognised import( form",
+    ],
+    [
+      "H3: a dist chunk at ${ with no ${ before it",
+      `const u = ${bt}../../../dist/core/model/m.js\${q}${bt};\n`,
+      "a dist path with more text in its string at line 1",
+    ],
+    [
+      "H3: a dist chunk at ${ in a nested template",
+      `const u = ${bt}a\${${bt}\${r}/dist/core/model/m.js\${q}${bt}}b${bt};\n`,
+      "a dist path with more text in its string at line 1",
+    ],
+    [
+      "a block comment after a division on the same line",
+      `const n = a / b; /* note */ ${imp}\n`,
+      "block comment after a division at line 1",
     ],
   ];
   it.each(closed)("%s", (_, source, reason) => {
