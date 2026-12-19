@@ -267,6 +267,28 @@ export function findOpenRun(
   return { ok: true, open: null };
 }
 
+/**
+ * The default base of `render changes` (ADR-0036 decision 4), from the names of one
+ * `runs/` listing: the `positions` of the latest finished `status` run, or null when
+ * there is none. From the highest run id down, one manifest at a time, and only ids
+ * ending in `-status` are opened. A folder with no manifest and a run that is not
+ * finished are passed over; a damaged manifest is returned, never skipped.
+ */
+export function findStatusBase(
+  root: string,
+  names: readonly string[],
+): { ok: true; base: string | null } | Refusal {
+  for (const id of runIds(names).reverse()) {
+    if (!id.endsWith("-status")) continue;
+    const read = readManifest(root, id);
+    if (read.ok) {
+      const { status, positions } = read.manifest;
+      if (status === "finished") return { ok: true, base: positions };
+    } else if (read.errors[0].code !== "RUN_NOT_FOUND") return read;
+  }
+  return { ok: true, base: null };
+}
+
 /** Every string reachable in `v`, each key and each value, is well-formed. */
 function wellFormed(v: unknown): boolean {
   if (typeof v === "string") return v.isWellFormed();

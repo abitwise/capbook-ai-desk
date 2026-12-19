@@ -18,7 +18,11 @@ import {
 import { byCodeUnit } from "../model/order.js";
 import { excessWarnings } from "../policy/check.js";
 import type { Policy } from "../policy/schema.js";
-import type { CashRow, PositionRow } from "../positions/version.js";
+import type {
+  AccountEntry,
+  CashRow,
+  PositionRow,
+} from "../positions/version.js";
 import {
   buildSelection,
   type SelectedClose,
@@ -46,6 +50,8 @@ export interface FiguresInput {
   policyFile: string;
   positions: readonly PositionRow[];
   cash: readonly CashRow[];
+  /** The version's accounts with their `as_of` (CAP-046); absent means none. */
+  accounts?: readonly AccountEntry[];
   /** The master sleeve of each held instrument that has one. */
   sleeveOf: ReadonlyMap<string, string>;
   /**
@@ -97,6 +103,8 @@ export type ComputeData = {
     closes: (SelectedClose & { age: number; stale: boolean })[];
     fx: (SelectedRate & { age: number; stale: boolean })[];
   };
+  /** One entry per account of the position version (ADR-0036 decision 1). */
+  accounts: { account: string; as_of: string; age: number; stale: boolean }[];
   value: string;
   coverage: { valued: number; holdings: number; share_pct: string | null };
   unvalued: {
@@ -285,6 +293,14 @@ export function computeFigures(input: FiguresInput): {
       closes: selection.closes.map(aged),
       fx: selection.fx.map(aged),
     },
+    // ADR-0036 decision 1: an as_of after the as-of gives a negative age, not clamped.
+    accounts: [...(input.accounts ?? [])]
+      .sort((a, b) => byCodeUnit(a.account, b.account))
+      .map(({ account, as_of }) => {
+        const age = civilDays(as_of, asOf);
+        const stale = age > policy.monitoring.stale_positions_days;
+        return { account, as_of, age, stale };
+      }),
     value: formatAmount(v),
     coverage: {
       valued,

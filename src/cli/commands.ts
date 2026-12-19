@@ -736,6 +736,10 @@ function computeText(result: CliResult): string {
       (r) =>
         `rate: ${e(r.base)}/${e(r.quote)}, date: ${e(r.date)}, rate: ${e(r.rate)}, age: ${r.age}, stale: ${r.stale ? "yes" : "no"}`,
     ),
+    ...d.accounts.map(
+      (a) =>
+        `account: ${quoteValue(a.account)}, as of: ${e(a.as_of)}, age: ${a.age}, stale: ${a.stale ? "yes" : "no"}`,
+    ),
     `value: ${d.value} ${e(d.base_currency)}`,
     d.coverage.share_pct === null
       ? `coverage: valued ${d.coverage.valued} of ${d.coverage.holdings} holdings`
@@ -865,6 +869,7 @@ export const computeCommand: CommandSpec = {
  * `capdesk render <kind> [--as-of <d>]` (CAP-030): one spec per M0 block kind
  * (ADR-0034 decision 2). Text mode prints the block alone, `data.block`; an
  * unknown kind is COMMAND_UNKNOWN from resolve. A read: no lock, not gated.
+ * Only `render changes` takes `--since <id>|none` (CAP-046, ADR-0010).
  */
 export const renderCommands: readonly CommandSpec[] = BLOCK_KINDS.map(
   (kind): CommandSpec => ({
@@ -873,9 +878,15 @@ export const renderCommands: readonly CommandSpec[] = BLOCK_KINDS.map(
     takesAsOf: true,
     opensBook: true,
     mutates: false,
-    options: {},
+    options: kind === "changes" ? { since: { type: "string" } } : {},
     positionals: { min: 0, max: 0 },
-    run: (args) => render(args.book, args.asOf, kind),
+    run: (args) =>
+      render(
+        args.book,
+        args.asOf,
+        kind,
+        args.flags.since as string | undefined,
+      ),
     text: (result) => String(result.data.block),
   }),
 );

@@ -36,7 +36,9 @@ const io: Io = {
   host: HOST,
   pid: process.pid,
 };
-const VALUATION = BLOCK_KINDS.filter((k) => k !== "unknowns");
+const VALUATION = BLOCK_KINDS.filter(
+  (k) => !["unknowns", "changes", "stale", "inbox"].includes(k),
+);
 const BS = String.fromCharCode(92);
 
 interface Envelope {
@@ -424,7 +426,7 @@ function stats(root: string): string[] {
 }
 
 describe("render is a pure read", () => {
-  it("all 7 kinds, text, --json and --profile readonly: no path in the book or .git changes", async () => {
+  it("every kind, text, --json and --profile readonly: no path in the book or .git changes", async () => {
     const root = exampleBook();
     const was = stats(root);
     const files = snapshot(root);
