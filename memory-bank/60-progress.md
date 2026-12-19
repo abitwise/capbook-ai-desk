@@ -68,7 +68,7 @@ _Updated: <date>_
 
 **Batch 54 has landed** (CAP-160, CAP-152, CAP-041): T2 PASS at a68f202e (run 3, 10958/10958), local `main` fast-forwarded and pushed 2026-12-19T09:18Z (the gate ended 01:25Z; the session stood idle until 09:18Z, cause not known). Hosted CI run 50469913598. Next for it: hosted CI on both legs, then the timeout survey, then ask the owner to accept the three by name (CAP-041 with E-041-1 to E-041-4 and risks A-1 to A-4). ADR-0035 stays uncommitted until the owner approves §2.4. The /tmp user quota (about 12 GB) failed run 2: check `df -m /tmp` before a gate and remove landed worktrees.
 
-**Now:** CAP-046 and CAP-172 are In Review (CAP-046: review, Security and QE passed, QE head ecff5dc7, cap046-review2 checks the QE tests; cap046-review, cap046-qe, cap050-dev; the CAP-172 code review passed). cap172-qe runs. As slots free, all routed in `pending/`: cap172-sec, cap170-review and cap170-qe, then CAP-170 to In Review, CAP-168 (plan ad053cdd, mid), the core half of CAP-051. Batch 55 = CAP-046, CAP-172 and CAP-170.
+**Now:** CAP-046 and CAP-172 are In Review (CAP-046: review, Security and QE passed, **ready for batch 55 at ecff5dc7** (note 79dcc522); cap046-review, cap046-qe, cap050-dev; the CAP-172 code review passed). cap172-qe and cap172-sec run. Cut batch 55 when both pass. As slots free, routed in `pending/` (move CAP-170 to In Review first): cap170-review and cap170-qe, then CAP-170 to In Review, CAP-168 (plan ad053cdd, mid), the core half of CAP-051. Batch 55 = CAP-046, CAP-172 and CAP-170.
 
 **Pace.** The window the owner asked for (2026-12-18T23:05Z to 2026-12-19T02:45Z) is over. Normal pace: the started work goes on within `queue.wip_limit`.
 
