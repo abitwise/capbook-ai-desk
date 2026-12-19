@@ -1,1 +1,2 @@
 {"id":"20261219T102039Z-orchestrator-decision-9e367ace","kind":"decision","by":"orchestrator","at":"2026-12-19T10:20:39.121Z","verified_by":"","confidence":"high","refs":["CAP-170","06044252"],"supersedes":null}
+{"id":"20261219T102119Z-ba-pm-observation-0559e115","kind":"observation","by":"ba-pm","at":"2026-12-19T10:21:19.931Z","verified_by":"","confidence":"high","refs":["CAP-170","ADR-0026","06044252","9e367ace"],"supersedes":null}

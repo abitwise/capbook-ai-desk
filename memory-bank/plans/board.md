@@ -124,7 +124,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-047] verify required status-pack blocks and one as-of  (owner: BA/PM, since: 2026-11-27)
 - [CAP-048] Artifact revisions after a Compliance FAIL  (owner: BA/PM, since: 2026-11-27)
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
-- [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-079] INTERNAL_ERROR gives fixed text for a Node system error - no absolute path from errno messages (R-076-1)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-084] Text-mode output cannot be spoofed by a free-text value such as an account id (R62-3)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-089] ledger adopt for saved mapping files - the mappings class (B1, after CAP-018)  (owner: BA/PM, since: 2026-11-30)
@@ -161,7 +160,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
+## In Development (WIP 3/3)
+- [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: Software Engineer (senior), since: 2026-12-19)
 - [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: Software Engineer (mid), since: 2026-12-19)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
 
