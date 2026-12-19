@@ -169,13 +169,13 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: Software Engineer (senior), since: 2026-12-19)
 - [CAP-173] Pack builder for Portfolio Analyst (owner: Software Engineer (senior), since: 2026-12-19)
 
-## In Review (WIP 2/3)
-- [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: QE/E2E, since: 2026-12-19)
-- [CAP-028] Pack builders for Desk Lead and Strategist (owner: QE/E2E, since: 2026-12-19)
+## In Review (WIP 0/3)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 7/15)
+## Ready for UAT (WIP 9/15)
+- [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: Human owner, since: 2026-12-19)
+- [CAP-028] Pack builders for Desk Lead and Strategist (owner: Human owner, since: 2026-12-19)
 - [CAP-050] Gated dry runs record proposals in the open run (owner: Human owner, since: 2026-12-19)
 - [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1) (owner: Human owner, since: 2026-12-19)
 - [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3) (owner: Human owner, since: 2026-12-19)
