@@ -507,7 +507,7 @@ describe("QE fixes: a misread slash or another line end cannot hide an import", 
   });
 
   it("A3 and B3 a lone CR, U+2028 or U+2029 fails closed", () => {
-    for (const end of ["\r", " ", " "]) {
+    for (const end of ["\r", "\u2028", "\u2029"]) {
       for (const source of [
         `// note${end}${hidden}`,
         `// note${end}import{z}from"${M_SPEC}";\n`,
