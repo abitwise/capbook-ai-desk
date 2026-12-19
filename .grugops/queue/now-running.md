@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| render-heap-tl | grugops-tech-lead | grugops-tech-lead |  | 2026-12-19T12:19:53.868Z |
+| render-heap-ba | grugops-ba-pm | grugops-ba-pm |  | 2026-12-19T12:27:15.462Z |
