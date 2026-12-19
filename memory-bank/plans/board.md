@@ -1,5 +1,5 @@
 # Board
-_Updated: 2026-12-18 by BA/PM
+_Updated: 2026-12-19 by BA/PM
 
 <!--
   FORMAT — read before you move a ticket. Clear voice: this is a technical file, not a role prompt.
@@ -124,7 +124,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-047] verify required status-pack blocks and one as-of  (owner: BA/PM, since: 2026-11-27)
 - [CAP-048] Artifact revisions after a Compliance FAIL  (owner: BA/PM, since: 2026-11-27)
 - [CAP-049] M0 agent-evaluation cases for figures from the core  (owner: BA/PM, since: 2026-11-27)
-- [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run  (owner: BA/PM, since: 2026-11-27)
 - [CAP-079] INTERNAL_ERROR gives fixed text for a Node system error - no absolute path from errno messages (R-076-1)  (owner: BA/PM, since: 2026-11-29)
 - [CAP-084] Text-mode output cannot be spoofed by a free-text value such as an account id (R62-3)  (owner: BA/PM, since: 2026-11-29)
@@ -146,7 +145,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-169] An upgrade works when a kit path changes between a file and a folder (CAP-041 F6 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-171] A write never commits a ledger that capdesk could not compare with git HEAD (CAP-041 Security O-1, design first)  (owner: BA/PM, since: 2026-12-18)
 
-## Ready (WIP 7/8)
+## Ready (WIP 8/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
@@ -154,6 +153,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-12-18)
 - [CAP-028] Pack builders for Desk Lead and Strategist  (owner: BA/PM, since: 2026-12-18)
 - [CAP-173] Pack builder for Portfolio Analyst  (owner: BA/PM, since: 2026-12-18)
+- [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-12-19)
 
 ## In Analysis (WIP 0/2)
 

@@ -4,5 +4,5 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap172-dev | grugops-software-engineer-mid | grugops-software-engineer-mid | mid | 2026-12-19T00:07:54.681Z |
-| split50-ba | grugops-ba-pm | grugops-ba-pm |  | 2026-12-19T00:16:36.225Z |
-| arch-artid | grugops-architect-design | grugops-architect-design |  | 2026-12-19T00:17:40.927Z |
+| cap050-tl | grugops-tech-lead | grugops-tech-lead |  | 2026-12-19T00:20:25.228Z |
+| cap028-tl2 | grugops-tech-lead | grugops-tech-lead |  | 2026-12-19T00:20:45.201Z |

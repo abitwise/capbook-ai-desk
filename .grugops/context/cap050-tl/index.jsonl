@@ -1,0 +1,2 @@
+{"id":"20261219T002025Z-orchestrator-decision-0f008624","kind":"decision","by":"orchestrator","at":"2026-12-19T00:20:25.186Z","verified_by":"","confidence":"high","refs":["CAP-050","cd8534e8","4684d8d4"],"supersedes":null}
+{"id":"20261219T002045Z-orchestrator-decision-1730a133","kind":"decision","by":"orchestrator","at":"2026-12-19T00:20:45.119Z","verified_by":"","confidence":"high","refs":["CAP-050","0277a432"],"supersedes":null}

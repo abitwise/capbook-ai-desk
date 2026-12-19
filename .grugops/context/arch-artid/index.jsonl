@@ -1,1 +1,2 @@
 {"id":"20261219T001740Z-orchestrator-decision-29524ed0","kind":"decision","by":"orchestrator","at":"2026-12-19T00:17:40.899Z","verified_by":"","confidence":"high","refs":["CAP-033","CAP-027","CAP-028","4684d8d4"],"supersedes":null}
+{"id":"20261219T002012Z-architect-design-decision-0277a432","kind":"decision","by":"architect-design","at":"2026-12-19T00:20:12.411Z","verified_by":"","confidence":"high","refs":["CAP-033","CAP-027","CAP-028","CAP-050","CAP-051","ADR-0012","ADR-0021","ADR-0030","ADR-0036","NFR-03","29524ed0","4684d8d4","7d9f059c","6b6c2aa7"],"supersedes":null}
