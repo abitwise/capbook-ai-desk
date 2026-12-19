@@ -162,11 +162,11 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
+## In Development (WIP 1/3)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
-- [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1)  (owner: Engineer (mid), since: 2026-12-18)
 
-## In Review (WIP 2/3)
+## In Review (WIP 3/3)
+- [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1)  (owner: Engineer (mid), since: 2026-12-18)
 - [CAP-046] render the changes, stale and inbox blocks  (owner: QE/E2E, since: 2026-12-19)
 - [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3)  (owner: QE/E2E, since: 2026-12-19)
 
