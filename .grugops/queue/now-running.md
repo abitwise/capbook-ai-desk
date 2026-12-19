@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap027-arch | grugops-architect-design | grugops-architect-design |  | 2026-12-19T00:26:31.168Z |
+| cap160-fix6 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T00:31:11.313Z |
