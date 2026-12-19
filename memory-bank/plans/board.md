@@ -145,13 +145,12 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-174] A kill while the book lock is being made does not block later writes (CAP-041 QE gap 3)  (owner: BA/PM, since: 2026-12-19)
 - [CAP-175] The package file list test passes with npm 11 and npm 12  (owner: BA/PM, since: 2026-12-19)
 
-## Ready (WIP 6/8)
+## Ready (WIP 5/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
 - [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-12-18)
-- [CAP-173] Pack builder for Portfolio Analyst  (owner: BA/PM, since: 2026-12-18)
 
 ## In Analysis (WIP 0/2)
 
@@ -160,7 +159,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
+## In Development (WIP 3/3)
+- [CAP-173] Pack builder for Portfolio Analyst (owner: Software Engineer (senior), since: 2026-12-19)
 - [CAP-028] Pack builders for Desk Lead and Strategist (owner: Software Engineer (senior), since: 2026-12-19)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: Software Engineer (senior), since: 2026-12-19)
 
