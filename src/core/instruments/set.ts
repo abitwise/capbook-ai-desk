@@ -793,7 +793,8 @@ export function setInstruments(
     },
   );
   if (!result.ok) {
-    const data = last?.kind === "refused" ? last.data : {};
+    // The plan's own data, or the writer's: the run and items of a run check.
+    const data = last?.kind === "refused" ? last.data : result.data;
     return {
       ...fail(COMMAND, asOf, result.errors, data),
       warnings: result.warnings,
