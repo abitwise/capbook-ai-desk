@@ -3,4 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap181-dev | grugops-software-engineer-mid | grugops-software-engineer-mid | mid | 2026-12-19T14:11:22.268Z |
+| cap179-dev | grugops-software-engineer-mid | grugops-software-engineer-mid | mid | 2026-12-19T14:58:20.872Z |
+| cap173-review | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T14:58:20.906Z |
