@@ -57,7 +57,7 @@ and sub-agents:
 - Cost per original-plan point, follow-ups included: about 470k output tokens, 52M cache reads,
   1.4M cache writes, about 0.9 active hours.
 
-At the historical pace of 12 original-plan points per delivery day, 96 points represent about 8 active working days. The serial path from CAP-022 through CAP-023, CAP-030, CAP-031, CAP-033, CAP-050, CAP-051, CAP-048, CAP-036 and CAP-043 has 10 tickets. CAP-021 has landed. At roughly one active day per serial step, the roadmap retains 10–12 active working days as a low-confidence planning range. Acceptance, integration, and Antigravity access affect the calendar date.
+At the historical pace of 12 original-plan points per delivery day, 96 points represent about 8 active working days. (Path corrected 2026-12-19, notes 4684d8d4 and cd8534e8.) The serial path is now 6 tickets: CAP-046, CAP-031, CAP-033, CAP-048, CAP-037 and CAP-043. CAP-050 and CAP-051 are no longer steps on it: CAP-050 needs no unmerged ticket and merges before CAP-033, and CAP-051 follows CAP-050 and CAP-041 and merges before CAP-048. The range of 10–12 active working days was set on the old 10-ticket path and has not been recalculated; it stays a low-confidence planning range. Acceptance, integration, and Antigravity access affect the calendar date.
 
 M1 to M7: no forecast until BA/PM splits and sizes each epic (Workflow 03). Feature counts are
 shown for shape only; they are not a size.
