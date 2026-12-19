@@ -1,1 +1,2 @@
 {"id":"20261219T141854Z-orchestrator-decision-2aa1440e","kind":"decision","by":"orchestrator","at":"2026-12-19T14:18:54.242Z","verified_by":"","confidence":"high","refs":["CAP-173","c51793fd"],"supersedes":null}
+{"id":"20261219T142034Z-tech-lead-decision-6f9449d7","kind":"decision","by":"tech-lead","at":"2026-12-19T14:20:34.267Z","verified_by":"","confidence":"high","refs":["CAP-173","CAP-047","ADR-0010","ADR-0032","FR-05","2aa1440e","c51793fd","310f52e4","498cf99f"],"supersedes":null}
