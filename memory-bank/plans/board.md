@@ -141,7 +141,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-163] The hosted-log survey never hides an unplaced line or shortens a title (CAP-159 follow-up)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-164] NFR-15 for render: full-size heap test of the heaviest known combined book (CAP-030 follow-up, test only)  (owner: BA/PM, since: 2026-12-16)
 - [CAP-167] An approval or a reason made only of blank or invisible characters is refused (CAP-165 Security follow-up)  (owner: BA/PM, since: 2026-12-17)
-- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (CAP-041 F1 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-169] An upgrade works when a kit path changes between a file and a folder (CAP-041 F6 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-171] A write never commits a ledger that capdesk could not compare with git HEAD (CAP-041 Security O-1, design first)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-174] A kill while the book lock is being made does not block later writes (CAP-041 QE gap 3)  (owner: BA/PM, since: 2026-12-19)
@@ -162,7 +161,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
+- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (CAP-041 F1 follow-up)  (owner: Software Engineer (mid), since: 2026-12-19)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
 
 ## In Review (WIP 3/3)
