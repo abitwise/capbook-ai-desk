@@ -18,16 +18,37 @@
 // - (e) CAP-046 criteria 16 and 22: the two largest position versions with no row
 //   in common, and one finished `status` manifest of 16777216 bytes naming the
 //   first: `render changes` with and with no `--since`.
+// - (f) CAP-028 criterion 10: the book of (a) with `unknowns.yaml`, `strategy.md`, a
+//   digest and a profile at their bounds, 11000 more ledger entries and an open run
+//   whose manifest is near its reserve: `context`, `context --run` and `show` for
+//   each record kind of the Desk Lead and the Strategist.
+// The book of (a) is built once, for (a) and (f).
 // On (a), with `unknowns.yaml` at its bound, and on (b), `render stale --json` and
 // `render inbox --json` run too (CAP-046 criterion 16).
 // Each bound is asserted before the run: within it, and one more entry over it.
 // After (a), (b), (c) and (e) the same book is rendered once more in text mode (no
 // `--json`): the whole block goes through the document escape (NFR-15).
 import { execFileSync, spawnSync } from "node:child_process";
-import { statSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import {
+  bareSha256,
+  entryLine,
+  makeEntry,
+  readLedger,
+} from "../../src/core/book/ledger.js";
 import { VERSION_FILE_MAX_BYTES } from "../../src/core/book/read.js";
 import { storedUnknown, syncUnknowns } from "../../src/core/book/unknowns.js";
 import {
@@ -45,6 +66,7 @@ import { startRun } from "../../src/core/run/commands.js";
 import {
   checkManifestWrite,
   MANIFEST_FULL,
+  MANIFEST_RESERVE,
   manifestFile,
   manifestText,
   readManifest,
@@ -409,6 +431,96 @@ function fullUnknowns(): { text: string; entries: number } {
   return { text, entries: g * 4 };
 }
 
+interface BuiltA {
+  positions: { file: string; rows: number; work: number; workNext: number };
+  policy: { file: string; sleeves: number; bytes: number; bytesNext: number };
+  instruments: { rows: number; work: number; workNext: number };
+  prices: { bytes: number; work: number };
+}
+let bookOfA: { root: string; built: BuiltA } | undefined;
+afterAll(() => {
+  if (bookOfA !== undefined) {
+    rmSync(bookOfA.root, { recursive: true, force: true });
+  }
+});
+
+/** The CAP-022 criterion 18 book, built once; moved out of the per-test clean-up. */
+function buildA(): { root: string; built: BuiltA } {
+  if (bookOfA === undefined) {
+    const root = mkdtempSync(path.join(tmpdir(), "capdesk-heap-a-"));
+    renameSync(makeBook(), root);
+    const built = JSON.parse(
+      builder(4096, BUILDER_A, {
+        root,
+        headMax: HEAD_MAX_BYTES,
+        rates: RATES,
+        date: DATE,
+      }),
+    ) as BuiltA;
+    bookOfA = { root, built };
+  }
+  return bookOfA;
+}
+
+/** Runs run(argv) from dist with --json; what (f) needs of the envelope. */
+const PACK_CHILD = `
+const { run } = await import(${JSON.stringify(DIST("cli/main.js"))});
+const { argv } = JSON.parse(process.argv[1]);
+const t0 = performance.now();
+const r = await run([...argv, "--json"], { now: new Date(${JSON.stringify(NOW)}), env: {},
+  cwd: "/", host: "test-host", pid: process.pid });
+const wallMs = Math.round(performance.now() - t0);
+const maxRssMiB = Math.round(process.resourceUsage().maxRSS / 1024);
+const { data, errors, warnings } = JSON.parse(r.stdout);
+process.stdout.write(JSON.stringify({ code: r.code, stdoutBytes: r.stdout.length,
+  errors: errors.map((e) => e.code), warnings: warnings.map((w) => w.code),
+  pack: data.pack ?? null, path: data.path ?? null, bytes: data.bytes ?? null,
+  wallMs, maxRssMiB }));
+`;
+
+interface PackGot {
+  code: number;
+  stdoutBytes: number;
+  errors: string[];
+  warnings: string[];
+  pack: string | null;
+  path: string | null;
+  bytes: number | null;
+  wallMs: number;
+  maxRssMiB: number;
+}
+
+/** One child of (f) under 1536 MiB; a heap abort fails the status assert, never skips. */
+function packChild(
+  label: string,
+  argv: string[],
+  annotate: (m: string) => unknown,
+): PackGot {
+  const out = spawnSync(
+    process.execPath,
+    [
+      "--max-old-space-size=1536",
+      "--input-type=module",
+      "-e",
+      PACK_CHILD,
+      JSON.stringify({ argv }),
+    ],
+    {
+      encoding: "utf8",
+      timeout: KILL_MS,
+      killSignal: "SIGKILL",
+      maxBuffer: 1 << 20,
+    },
+  );
+  const head = `(f) ${label}: child exit ${String(out.status)}, signal ${String(out.signal)}`;
+  expect(out.status, `${head}\n${out.stderr.slice(0, 2000)}`).toBe(0);
+  const got = JSON.parse(out.stdout) as PackGot;
+  const line = `${head}; exit ${got.code}, maxRSS ${got.maxRssMiB} MiB, wall ${got.wallMs} ms, stdout ${got.stdoutBytes} bytes (heap limit 1536 MiB)`;
+  console.log(`CAP-028 criterion 10 ${line}`);
+  void annotate(line);
+  return got;
+}
+
 /** CAP-046 criterion 16: `render stale` and `render inbox` on the book of (a) or (b). */
 function staleAndInbox(
   label: string,
@@ -460,20 +572,7 @@ describe("criterion 15: NFR-15, render under 1536 MiB", () => {
   it("(a) the CAP-022 criterion 18 book: render weights --json exits 0", ({
     annotate,
   }) => {
-    const root = makeBook();
-    const built = JSON.parse(
-      builder(4096, BUILDER_A, {
-        root,
-        headMax: HEAD_MAX_BYTES,
-        rates: RATES,
-        date: DATE,
-      }),
-    ) as {
-      positions: { file: string; rows: number; work: number; workNext: number };
-      policy: { sleeves: number; bytes: number; bytesNext: number };
-      instruments: { rows: number; work: number; workNext: number };
-      prices: { bytes: number; work: number };
-    };
+    const { root, built } = buildA();
     const { positions, policy, instruments, prices } = built;
     expect(positions.work).toBeLessThanOrEqual(PARSE_WORK_MAX);
     expect(positions.workNext).toBeGreaterThan(PARSE_WORK_MAX);
@@ -792,4 +891,139 @@ describe("criterion 15: NFR-15, render under 1536 MiB", () => {
       annotate,
     );
   }, 900_000);
+
+  it("(f) CAP-028 criterion 10: every file the two packs read at its bound: context and show keep within the heap", ({
+    annotate,
+  }) => {
+    const { root, built } = buildA();
+    const put = (rel: string, text: string) => {
+      mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      writeFileSync(path.join(root, rel), text);
+      return rel;
+    };
+    // U+0001 is the densest escape: one byte becomes four.
+    const dense = String.fromCodePoint(1).repeat(1_048_576);
+    recordHandEdit(
+      root,
+      put("unknowns.yaml", fullUnknowns().text),
+      put("strategy.md", dense),
+      put(`reports/strategy-digest/${DATE}-0001.md`, dense),
+      put(`reports/profile/${DATE}-0001.md`, dense),
+    );
+
+    const run = "0001-setup";
+    const opened = packChild(
+      "run start (set-up)",
+      [
+        ...["run", "start", "--workflow", "setup", "--dispatch", "role-load"],
+        ...["--as-of", DATE, "--book", root],
+      ],
+      annotate,
+    );
+    expect(opened.errors).toEqual([]);
+    const read = readManifest(root, run);
+    if (!read.ok) throw new Error("(f): the started manifest");
+    // Many short items, so it is near the parse-work reserve too; 4096 bytes are
+    // left for the entries of the two packs stored below.
+    const padded = (items: number) =>
+      manifestText({
+        ...read.manifest,
+        roles: [
+          {
+            role: "pad",
+            pack: "p",
+            pack_bytes: 0,
+            omitted: Array<string>(items).fill("aaaa"),
+          },
+        ],
+      });
+    const base = bytes(padded(0));
+    const per = bytes(padded(1001)) - bytes(padded(1000));
+    const room = MANIFEST_RESERVE.maxBytes - 4096;
+    const text = padded(Math.floor((room - base) / per));
+    expect(bytes(text)).toBeLessThanOrEqual(room + per);
+    expect(bytes(text)).toBeGreaterThan(room - 1024);
+    expect(
+      checkManifestWrite(
+        text,
+        new TextEncoder().encode(text),
+        MANIFEST_RESERVE,
+      ),
+    ).toBeNull();
+    recordHandEdit(root, put(manifestFile(run), text));
+
+    // Three years at ten entries a day: the ledger has no bound.
+    let last = readLedger(root).at(-1);
+    const files = [
+      "unknowns.yaml",
+      built.policy.file,
+      built.positions.file,
+    ].map((rel) => ({
+      op: "write" as const,
+      path: rel,
+      sha256: bareSha256(readFileSync(path.join(root, rel))),
+    }));
+    const lines: string[] = [];
+    for (let i = 0; i < 11_000; i++) {
+      last = makeEntry(last, {
+        at: NOW,
+        command: "test record",
+        profile: "interactive",
+        run: null,
+        files,
+      });
+      lines.push(entryLine(last));
+    }
+    appendFileSync(path.join(root, ".capdesk/ledger.jsonl"), lines.join(""));
+
+    const at = ["--as-of", DATE, "--book", root];
+    const records = new Map<string, string>();
+    for (const role of ["desk-lead", "strategist"]) {
+      const argv = ["context", role, "--workflow", "setup", ...at];
+      const stored = packChild(
+        `context ${role} --run`,
+        [...argv, "--run", run],
+        annotate,
+      );
+      const printed = packChild(`context ${role}`, argv, annotate);
+      for (const got of [stored, printed]) {
+        expect(got.errors).toEqual([]);
+        expect(got.warnings).toEqual([]);
+        expect(got.code).toBe(0);
+      }
+      expect(stored.path).toMatch(new RegExp(`^runs/${run}/packs/${role}-`));
+      expect(printed.pack).toBe(stored.pack);
+      const listed = (printed.pack ?? "").matchAll(
+        /`capdesk show '(([^:]+):[^']+)'/g,
+      );
+      for (const [, record = "", kind = ""] of listed)
+        records.set(kind, record);
+    }
+    expect([...records.keys()]).toEqual([
+      "desk-lead-digest",
+      "desk-lead-profile",
+      "desk-lead-unknowns",
+      "strategist-strategy",
+      "strategist-policy",
+      "strategist-profile",
+    ]);
+    for (const [kind, record] of records) {
+      const got = packChild(`show ${kind}`, ["show", record, ...at], annotate);
+      expect(got.errors).toEqual([]);
+      expect(got.code).toBe(0);
+      expect(got.bytes).toBeGreaterThan(1_048_576);
+    }
+    // The inbox was placed, so it has no record: with a wrong hash it is built in
+    // full and then refused.
+    const inbox = packChild(
+      "show desk-lead-inbox, a wrong hash",
+      [
+        "show",
+        "desk-lead-inbox:desk-lead-inbox/current@0000000000000000",
+        ...at,
+      ],
+      annotate,
+    );
+    expect([inbox.code, inbox.errors]).toEqual([2, ["REF_NOT_FOUND"]]);
+  }, 2_940_000);
 });

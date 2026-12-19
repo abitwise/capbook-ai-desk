@@ -21,6 +21,11 @@ import type { ErrorCode, WarningCode } from "../codes.js";
 import { byCodeUnit } from "../model/order.js";
 import type { Errors, Problem } from "../result.js";
 import {
+  checkRunState,
+  checkVerdicts,
+  type ItemVerdicts,
+} from "../run/gate.js";
+import {
   buildApproval,
   readInstruction,
   type Approval,
@@ -60,7 +65,9 @@ export interface WriteContext {
   profile: Profile;
   /**
    * The run id on a write made in a run's name, otherwise null (ADR-0030
-   * decision 9). Only the core sets it, from an id that passed the run id form.
+   * decision 9). The core sets it from an id that passed the run id form, except
+   * on a gated apply: there it is the id from `--run` as given, and group 2
+   * (checkRunState) checks it before anything uses it.
    */
   run: string | null;
   /** ISO-8601 UTC from the CLI, for the entry's `at`. */
@@ -89,9 +96,17 @@ export interface WriteContext {
   headCheck?(): Errors | undefined;
 }
 
+/** A refused write; `data` is set by the run checks only (run/gate.ts). */
+export interface WriteRefusal {
+  ok: false;
+  errors: Errors;
+  data?: Record<string, unknown>;
+  warnings: Problem<WarningCode>[];
+}
+
 export type WriteResult =
   | { ok: true; entry: LedgerEntry; warnings: Problem<WarningCode>[] }
-  | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] };
+  | WriteRefusal;
 
 /** Builds the change set from the loaded config, or refuses with its own errors. */
 export type Build = (config: Config) => ChangeSet | { errors: Errors };
@@ -352,31 +367,27 @@ export const NO_CHANGE: Problem<WarningCode> = {
 
 /**
  * The book check (NOT_A_BOOK, ADR-0026 gf-arch8) and the profile check, then
- * steps 1 and 2, the config and the approval check, then `step` on the locked
- * book with the checked instruction (undefined when `ctx.approval` is absent);
- * the lock is always released. The book check is first, so a root that is not
- * a book (a linked `.capdesk` or ledger) is refused before the profile check
- * and before any lock, ledger or config is touched (NFR-14).
+ * steps 1 and 2, the config, the run state and the approval check, then `step` on
+ * the locked book; the lock is always released. The book check is first, so a root
+ * that is not a book (a linked `.capdesk` or ledger) is refused before the profile
+ * check and before any lock, ledger or config is touched (NFR-14).
  */
 function onLockedBook<R>(
   root: string,
   ctx: WriteContext,
-  step: (
-    config: Config,
-    warnings: Problem<WarningCode>[],
-    instruction: string | undefined,
-  ) => R,
-): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
-  return onLocked(root, ctx, "write", (locked) =>
-    step(locked.config, locked.warnings, locked.instruction),
-  );
+  step: (locked: Locked) => R,
+): R | WriteRefusal {
+  return onLocked(root, ctx, "write", step);
 }
 
 /** What a locked step gets: the checked config and approval, and the scan. */
 interface Locked {
   config: Config;
   warnings: Problem<WarningCode>[];
+  /** The checked instruction; undefined when `ctx.approval` is absent. */
   instruction: string | undefined;
+  /** A gated write in a run: the run's item verdicts, for group 6. Otherwise null. */
+  verdicts: ItemVerdicts | null;
   /** The step 2a scan's findings (adopt and install modes: every finding, chain intact). */
   findings: Finding[];
   /** The bytes the config check read and validated. */
@@ -399,7 +410,7 @@ function onLocked<R>(
   ctx: WriteContext,
   mode: "write" | "adopt" | "install",
   step: (locked: Locked) => R,
-): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
+): R | WriteRefusal {
   const notBook = notABook(root);
   if (notBook) return { ok: false, errors: notBook, warnings: [] };
   const denied = profileDenied(ctx.profile);
@@ -429,6 +440,14 @@ function onLocked<R>(
     if (!read.result.ok) {
       return { ok: false, errors: read.result.errors, warnings };
     }
+    // Group 2 (ADR-0021 decision 5): the run state of a gated write. Adopt mode is
+    // gated too, and the mode test is what exempts it (ADR-0024 decision 4).
+    let verdicts: ItemVerdicts | null = null;
+    if (mode === "write" && ctx.approval !== undefined) {
+      const state = checkRunState(root, ctx.run);
+      if (!state.ok) return { ...state, warnings };
+      ({ verdicts } = state);
+    }
     // Group 3: the head check, before the approval (HEAD_MOVED beats APPROVAL_REQUIRED).
     const moved = ctx.headCheck?.();
     if (moved !== undefined) return { ok: false, errors: moved, warnings };
@@ -444,6 +463,7 @@ function onLocked<R>(
       config: read.result.config,
       warnings,
       instruction,
+      verdicts,
       findings,
       configBytes: read.bytes ?? new Uint8Array(),
       recorded:
@@ -465,13 +485,14 @@ function recordedHashes(
   return hashes;
 }
 
-/** Steps 3 to 5 for a built change set, or the build's own refusal. */
+/**
+ * Steps 3 to 5 for a built change set, or the build's own refusal. Group 6, the
+ * verdict check, sits here because it needs the items the change set gives.
+ */
 function writeBuilt(
   root: string,
   ctx: WriteContext,
-  config: Config,
-  warnings: Problem<WarningCode>[],
-  instruction: string | undefined,
+  { config, warnings, instruction, verdicts }: Locked,
   changes: ChangeSet | { errors: Errors },
 ): WriteResult {
   if (!(changes instanceof Map)) {
@@ -485,6 +506,16 @@ function writeBuilt(
           ctx.approval.items(changes),
           config.approval_mode,
         );
+  if (approval !== undefined && verdicts !== null) {
+    const refused = checkVerdicts(ctx.run, verdicts, approval.items);
+    if (refused !== undefined) {
+      // The change set's own faults are group 5, so they come first.
+      const [fault, ...faults] = checkChanges(root, changes);
+      return fault === undefined
+        ? { ok: false, ...refused, warnings }
+        : { ok: false, errors: [fault, ...faults], warnings };
+    }
+  }
   const written = writeChangeSet(
     root,
     ctx,
@@ -501,8 +532,8 @@ export function applyChanges(
   ctx: WriteContext,
   build: Build,
 ): WriteResult {
-  return onLockedBook(root, ctx, (config, warnings, instruction) =>
-    writeBuilt(root, ctx, config, warnings, instruction, build(config)),
+  return onLockedBook(root, ctx, (locked) =>
+    writeBuilt(root, ctx, locked, build(locked.config)),
   );
 }
 
@@ -516,16 +547,16 @@ export function applyChangesOrUnchanged(
   ctx: WriteContext,
   build: BuildOrUnchanged,
 ): WriteResult | { ok: true; entry: null; warnings: Problem<WarningCode>[] } {
-  return onLockedBook(root, ctx, (config, warnings, instruction) => {
-    const built = build(config);
+  return onLockedBook(root, ctx, (locked) => {
+    const built = build(locked.config);
     if (!(built instanceof Map) && "unchanged" in built) {
       return {
         ok: true as const,
         entry: null,
-        warnings: [...warnings, built.unchanged],
+        warnings: [...locked.warnings, built.unchanged],
       };
     }
-    return writeBuilt(root, ctx, config, warnings, instruction, built);
+    return writeBuilt(root, ctx, locked, built);
   });
 }
 
@@ -562,9 +593,7 @@ export function adoptPaths(
         ...ctx,
         approval: { input: ctx.approval?.input, items: () => checked.items },
       },
-      locked.config,
-      locked.warnings,
-      locked.instruction,
+      locked,
       checked.changes,
     );
   });

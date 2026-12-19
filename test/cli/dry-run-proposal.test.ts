@@ -479,24 +479,6 @@ describe("usage", () => {
     },
   );
 
-  // Until CAP-051, which gives --run on the apply its meaning.
-  it.each(FORMS)(
-    "%s: --run without --dry-run is 1 FLAG_NOT_APPLICABLE",
-    async (_name, f) => {
-      const root = await openHeads();
-      const argv = [...f.argv(put(f.fresh)), ...f.apply(root), ...APPROVAL];
-      const body = await refused(root, ...argv, "--run", RUN);
-      expect(body.errors).toEqual([
-        {
-          code: "FLAG_NOT_APPLICABLE",
-          message: `--run applies only to ${f.name} --dry-run`,
-          field: "run",
-          hint: "add --dry-run to record a proposal, or leave out --run",
-        },
-      ]);
-    },
-  );
-
   it.each(FORMS)("%s: --run= is 1 FLAG_VALUE_INVALID", async (_name, f) => {
     const root = await openHeads();
     for (const argv of [

@@ -592,7 +592,8 @@ export function importPositions(
         command,
         asOf,
         result.errors,
-        last?.kind === "refused" ? last.data : {},
+        // The plan's own data, or the writer's: the run and items of a run check.
+        last?.kind === "refused" ? last.data : result.data,
       ),
       warnings: result.warnings,
     };
