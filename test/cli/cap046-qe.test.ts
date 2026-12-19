@@ -9,6 +9,8 @@ import { createHash } from "node:crypto";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ComputeData } from "../../src/core/compute/figures.js";
+import { staleBody } from "../../src/core/render/blocks.js";
 import { makeBook } from "../helpers/book.js";
 import {
   AS_OF,
@@ -19,6 +21,7 @@ import {
   versionOf,
 } from "../helpers/compute-book.js";
 import { bookV1V2, storeLedgered } from "../helpers/positions-book.js";
+import { assertSafeBody } from "../helpers/render-body.js";
 import { refused, runJson } from "../helpers/run-book.js";
 import { put } from "../helpers/versions.js";
 
@@ -230,4 +233,24 @@ describe("the account threshold is the policy's", () => {
       );
     },
   );
+});
+
+// The id and currency forms hold no character mdInline changes today, so this is
+// the plan's floor (every book string through mdInline) and not a reachable book.
+it("stale: instrument ids and currencies go through mdInline too", () => {
+  const bad = "a|b";
+  const body = staleBody({
+    base_currency: bad,
+    prices: { closes: [], fx: [] },
+    accounts: [],
+    unvalued: {
+      positions: [{ ...pos(bad, "1"), reason: "PRICE_NEVER" }],
+      cash: [{ ...cashRow("1", bad), reason: "FX_NEVER" }],
+    },
+  } as unknown as ComputeData);
+  assertSafeBody(body);
+  const BS = String.fromCharCode(92);
+  const safe = `a${BS}|b`;
+  expect(body).toContain(`| ${safe} | none | none | missing |\n`);
+  expect(body).toContain(`| ${safe}/${safe} | none | none | missing |\n`);
 });
