@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| arch-m0gaps | grugops-architect-design | grugops-architect-design |  | 2026-12-19T00:36:59.486Z |
+| m0gaps-ba | grugops-ba-pm | grugops-ba-pm |  | 2026-12-19T00:40:58.451Z |
