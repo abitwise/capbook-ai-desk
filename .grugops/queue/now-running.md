@@ -3,6 +3,6 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap051-review | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T13:05:44.363Z |
 | cap051-sec | grugops-security-nfr | grugops-security-nfr |  | 2026-12-19T13:05:44.394Z |
 | cap028-merge | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T13:06:06.471Z |
+| cap051-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-19T13:11:02.030Z |
