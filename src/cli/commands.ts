@@ -398,19 +398,55 @@ export const policyShowCommand: CommandSpec = {
 
 const applies = (flags: FlagValues) => flags["dry-run"] !== true;
 
+// CAP-050, ADR-0021 decision 2: `--run <id>` on the dry run of a gated command.
+
+/** The apply writes the book, and so does a dry run that records its proposal. */
+const writes = (flags: FlagValues) => applies(flags) || flags.run !== undefined;
+
+/** `--run` on the apply is refused, never ignored, until CAP-051 gives it a meaning. */
+const runWithoutDryRun = (
+  command: string,
+  flags: FlagValues,
+): Problem<ErrorCode>[] =>
+  given(flags.run) && applies(flags)
+    ? [
+        {
+          code: "FLAG_NOT_APPLICABLE",
+          message: `--run applies only to ${command} --dry-run`,
+          field: "run",
+          hint: "add --dry-run to record a proposal, or leave out --run",
+        },
+      ]
+    : [];
+
+const runFlag = ({ flags }: CommandArgs) =>
+  given(flags.run) ? flags.run : undefined;
+
+/** One line on a dry run with `--run`: the proposal's path, or none for null. */
+function proposalLine({ proposal }: Record<string, unknown>): string {
+  if (proposal === undefined) return "";
+  const file = (proposal as { path: string } | null)?.path ?? "none";
+  return `proposal: ${escapeValue(file)}\n`;
+}
+
 /**
- * `capdesk policy set <file> [--dry-run [--instruments <draft>]]`; gated when
- * applying (CAP-010, ADR-0012; `--instruments` CAP-011, ADR-0021).
+ * `capdesk policy set <file> [--dry-run [--instruments <draft>] [--run <id>]]`;
+ * gated when applying (CAP-010, ADR-0012; `--instruments` CAP-011, ADR-0021).
  */
 export const policySetCommand: CommandSpec = {
   name: "policy set",
   summary: "Store a policy file as the book's new policy version",
   takesAsOf: false,
   opensBook: true,
-  mutates: applies,
+  mutates: writes,
   gated: applies,
-  options: { "dry-run": { type: "boolean" }, instruments: { type: "string" } },
+  options: {
+    "dry-run": { type: "boolean" },
+    instruments: { type: "string" },
+    run: { type: "string" },
+  },
   positionals: { min: 1, max: 1 },
+  checkFlags: (flags) => runWithoutDryRun("policy set", flags),
   run: (args) => {
     const { given, absPath } = inputFile(args);
     return setPolicy(
@@ -428,12 +464,16 @@ export const policySetCommand: CommandSpec = {
       args.approval,
       given,
       absPath,
-      { dryRun: !applies(args.flags), instruments: instrumentsFlag(args) },
+      {
+        dryRun: !applies(args.flags),
+        instruments: instrumentsFlag(args),
+        run: runFlag(args),
+      },
     );
   },
   text: (result) =>
     typeof result.data.version === "string"
-      ? `${headLines(result.data, result.data.id)}\n${result.data.version}`
+      ? `${headLines(result.data, result.data.id)}${proposalLine(result.data)}\n${result.data.version}`
       : headLines(result.data, result.data.id),
   refusalText: policyRefusalText,
 };
@@ -472,18 +512,19 @@ function instrumentsText(result: CliResult): string {
 }
 
 /**
- * `capdesk instruments set <file> [--dry-run]` (CAP-011, ADR-0009): a partial
- * upsert of the instrument master; gated when applying (ADR-0012).
+ * `capdesk instruments set <file> [--dry-run [--run <id>]]` (CAP-011, ADR-0009): a
+ * partial upsert of the instrument master; gated when applying (ADR-0012).
  */
 export const instrumentsSetCommand: CommandSpec = {
   name: "instruments set",
   summary: "Add or replace entries in the book's instrument master",
   takesAsOf: false,
   opensBook: true,
-  mutates: applies,
+  mutates: writes,
   gated: applies,
-  options: { "dry-run": { type: "boolean" } },
+  options: { "dry-run": { type: "boolean" }, run: { type: "string" } },
   positionals: { min: 1, max: 1 },
+  checkFlags: (flags) => runWithoutDryRun("instruments set", flags),
   run: (args) => {
     const { given, absPath } = inputFile(args);
     return setInstruments(
@@ -501,10 +542,10 @@ export const instrumentsSetCommand: CommandSpec = {
       args.approval,
       given,
       absPath,
-      { dryRun: !applies(args.flags) },
+      { dryRun: !applies(args.flags), run: runFlag(args) },
     );
   },
-  text: instrumentsText,
+  text: (result) => `${proposalLine(result.data)}${instrumentsText(result)}`,
   // The cut line only: this check has no SLEEVE_IN_USE pairs.
   refusalText: policyRefusalText,
 };
@@ -603,27 +644,29 @@ function importRefusalText(result: CliResult): string {
 }
 
 /**
- * `capdesk positions import <file> --account <id> [--source <name>] [--dry-run]
- * [--expect-head <id|none>]` (CAP-017; ADR-0007, ADR-0014, ADR-0026): replaces
- * one account's rows from a broker CSV export; gated when applying (ADR-0012).
+ * `capdesk positions import <file> --account <id> [--source <name>]
+ * [--dry-run [--run <id>]] [--expect-head <id|none>]` (CAP-017; ADR-0007,
+ * ADR-0014, ADR-0026): replaces one account's rows from a broker CSV export;
+ * gated when applying (ADR-0012).
  */
 export const positionsImportCommand: CommandSpec = {
   name: "positions import",
   summary: "Replace one account's positions from a broker CSV export",
   takesAsOf: true,
   opensBook: true,
-  mutates: applies,
+  mutates: writes,
   gated: applies,
   options: {
     account: { type: "string" },
     source: { type: "string" },
     "dry-run": { type: "boolean" },
     "expect-head": { type: "string" },
+    run: { type: "string" },
   },
   positionals: { min: 1, max: 1 },
   requiredFlags: ["account"],
-  // From argv, after the required flags: --expect-head, then --source. An empty
-  // value is FLAG_VALUE_INVALID already, so it is skipped here (SA E3).
+  // From argv, after the required flags: --expect-head, --source, then --run. An
+  // empty value is FLAG_VALUE_INVALID already, so it is skipped here (SA E3).
   checkFlags: (flags) => {
     const faults: Problem<ErrorCode>[] = [];
     const head = flags["expect-head"];
@@ -660,7 +703,7 @@ export const positionsImportCommand: CommandSpec = {
         field: "source",
       });
     }
-    return faults;
+    return [...faults, ...runWithoutDryRun("positions import", flags)];
   },
   run: (args) => {
     const { given: file, absPath } = inputFile(args);
@@ -687,11 +730,12 @@ export const positionsImportCommand: CommandSpec = {
       },
       applies(args.flags)
         ? { dryRun: false, expectHead: String(head) }
-        : { dryRun: true },
+        : { dryRun: true, run: runFlag(args) },
     );
   },
-  // The dry run: the head, the built id (none on NO_CHANGE) and the diff lines;
-  // the apply: the stored id and file, or `no changes` on NO_CHANGE.
+  // The dry run: the head, the built id (none on NO_CHANGE), the proposal (with
+  // --run only) and the diff lines; the apply: the stored id and file, or `no
+  // changes` on NO_CHANGE.
   text: (result) => {
     const d = result.data;
     if (!("head" in d)) {
@@ -704,7 +748,7 @@ export const positionsImportCommand: CommandSpec = {
       d.diff === null
         ? "no changes\n"
         : diffText(d.diff as Record<string, unknown>);
-    return `head: ${escapeValue(String(d.head))}\nid: ${escapeValue(id)}\n${diff}`;
+    return `head: ${escapeValue(String(d.head))}\nid: ${escapeValue(id)}\n${proposalLine(d)}${diff}`;
   },
   refusalText: importRefusalText,
 };

@@ -32,6 +32,7 @@ import {
   type Errors,
   type Problem,
 } from "../result.js";
+import { builtBytes, dryRun } from "../run/proposals.js";
 import {
   checkPolicyFile,
   checkRules,
@@ -252,7 +253,8 @@ function plan(
 }
 
 /**
- * `policy set <file>`. The dry run builds and checks with no lock and no writer.
+ * `policy set <file>`. The dry run builds and checks with no lock and no writer;
+ * with `run` it records its proposal in that run, a write (CAP-050).
  * The apply passes the approval to the writer on every call, also when none was
  * given, so the writer refuses with APPROVAL_REQUIRED (Security/NFR R-a).
  */
@@ -266,13 +268,15 @@ export function setPolicy(
   /**
    * `maxVersionBytes` and `parseWorkBudget` are for tests only; their defaults are
    * the read bound (criterion 23) and PARSE_WORK_MAX (P4), both imported.
-   * `instruments` is the `--instruments <draft>` of the dry run (ADR-0021).
+   * `instruments` is the `--instruments <draft>` of the dry run (ADR-0021), and
+   * `run` its `--run <id>` as given.
    */
   opts: {
     dryRun: boolean;
     maxVersionBytes?: number;
     parseWorkBudget?: number;
     instruments?: InputPath;
+    run?: string;
   },
 ): CliResult {
   const command = "policy set";
@@ -290,14 +294,31 @@ export function setPolicy(
     ]);
   }
   if (opts.dryRun) {
-    const p = plan(root, given, absPath, max, budget, opts.instruments);
-    if (p.kind === "refused") return fail(command, asOf, p.errors, p.data);
+    const r = dryRun(
+      root,
+      ctx,
+      opts.run,
+      () => plan(root, given, absPath, max, budget, opts.instruments),
+      // Not p.file: a version already stored moves the head back and has no such key.
+      (p) =>
+        p.kind === "write"
+          ? [{ kind: "policy", bytes: builtBytes(p.changes, "policy.yaml") }]
+          : [],
+    );
+    if (!r.ok) {
+      return { ...fail(command, asOf, r.errors, r.data), warnings: r.warnings };
+    }
+    const p = r.plan;
     return succeed(
       command,
       asOf,
-      { id: p.id, file: p.file, version: p.text },
-      // The check's warnings, then NO_CHANGE last (as on the apply).
-      p.kind === "unchanged" ? [...p.warnings, { ...NO_CHANGE }] : p.warnings,
+      { id: p.id, file: p.file, version: p.text, ...r.data },
+      // The writer's, the check's, then NO_CHANGE last (as on the apply).
+      [
+        ...r.warnings,
+        ...p.warnings,
+        ...(p.kind === "unchanged" ? [{ ...NO_CHANGE }] : []),
+      ],
     );
   }
   let last: Plan | undefined;
