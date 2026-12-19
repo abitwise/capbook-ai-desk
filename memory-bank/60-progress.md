@@ -66,11 +66,11 @@ _Updated: <date>_
 
 **State.** The kit is back at 3.1.0. Planning commits are on `grugops/planning` and local `main`; nothing has been pushed since 13b3a034. The timeout survey of run 50344829077 is done (note 9383e4ba). The owner answered all six open questions (note 923afe36, context owner-decisions).
 
-**Batch 54 has landed** (CAP-160, CAP-152, CAP-041): T2 PASS at a68f202e (run 3, 10958/10958), local `main` fast-forwarded and pushed 2026-12-19T01:26Z. Next for it: hosted CI on both legs, then the timeout survey, then ask the owner to accept the three by name (CAP-041 with E-041-1 to E-041-4 and risks A-1 to A-4). ADR-0035 stays uncommitted until the owner approves §2.4. The /tmp user quota (about 12 GB) failed run 2: check `df -m /tmp` before a gate and remove landed worktrees.
+**Batch 54 has landed** (CAP-160, CAP-152, CAP-041): T2 PASS at a68f202e (run 3, 10958/10958), local `main` fast-forwarded and pushed 2026-12-19T09:18Z (the gate ended 01:25Z; the session stood idle until 09:18Z, cause not known). Hosted CI run 50469913598. Next for it: hosted CI on both legs, then the timeout survey, then ask the owner to accept the three by name (CAP-041 with E-041-1 to E-041-4 and risks A-1 to A-4). ADR-0035 stays uncommitted until the owner approves §2.4. The /tmp user quota (about 12 GB) failed run 2: check `df -m /tmp` before a gate and remove landed worktrees.
 
 **Now:** CAP-046 and CAP-172 are In Review (cap046-review, cap046-qe, cap050-dev; the CAP-172 code review passed). As slots free: cap172-qe, cap172-sec, CAP-170 to In Review, CAP-168 (plan ad053cdd, mid), the core half of CAP-051. Batch 55 = CAP-046, CAP-172 and CAP-170.
 
-**Pace.** The owner asked at 2026-12-18T23:05Z for extra effort and speed for 3 h 40 min (until 2026-12-19T02:45Z). Keep every slot filled within `queue.wip_limit`; no gate, review or approval changes. CAP-046 is built (below).
+**Pace.** The window the owner asked for (2026-12-18T23:05Z to 2026-12-19T02:45Z) is over. Normal pace: the started work goes on within `queue.wip_limit`.
 
 **Asked of the owner, not answered yet** (the numbers are the ones used in chat; yes recommended to all; a yes is valid only from the owner)
 1. OI-033-1: no verdict by path on `strategy.md` (ADR-0021, a CAP-033 criterion).
