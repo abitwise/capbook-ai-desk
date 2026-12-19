@@ -119,14 +119,20 @@ describe("cap166-qe: the line rule, character by character", () => {
   );
 
   it.each([
-    ["an NBSP (not ASCII white space)", `${raw(0xa0)}x`],
-    ["an ideographic space", `${raw(0x3000)}x`],
-    ["a non-ASCII letter", "Équipe: x"],
-    ["an astral character", `${raw(0x1f916)} robot`],
     ["a table row", "| a | b |"],
     ["a tab inside the line", "Name:\tvalue"],
   ])("a line led by %s is accepted", (_, line) => {
     acceptedLine(line);
+  });
+
+  // CAP-172 (S166-3): accepted until a line had to start with an ASCII letter or digit.
+  it.each([
+    ["an NBSP (not ASCII white space)", `${raw(0xa0)}x`],
+    ["an ideographic space", `${raw(0x3000)}x`],
+    ["a non-ASCII letter", "Équipe: x"],
+    ["an astral character", `${raw(0x1f916)} robot`],
+  ])("a line led by %s is refused", (_, line) => {
+    refusedLine(line);
   });
 });
 

@@ -78,7 +78,7 @@ export function computeRead(
   const pos = loadPositions(root, positionsId);
   if (!pos.ok) return refuse(pos.errors, pos.data);
   const { policy, file: policyFile } = pol;
-  const { positions, cash } = pos.version;
+  const { positions, cash, accounts } = pos.version;
 
   const held = new Set(positions.map((r) => r.instrument));
   const refIds = withInstrumentsRef
@@ -113,6 +113,7 @@ export function computeRead(
     policyFile,
     positions,
     cash,
+    accounts,
     sleeveOf,
     exposuresOf,
     latestCloses: latest.closes,

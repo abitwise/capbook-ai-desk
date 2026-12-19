@@ -10,7 +10,10 @@ import {
   BLOCK_KINDS,
   blockOf,
   bodyOf,
+  changesBody,
+  inboxBody,
   kindWarnings,
+  staleBody,
   unknownsBody,
   type BlockKind,
   type ValuationKind,
@@ -43,6 +46,7 @@ function data(over: Partial<ComputeData> = {}): ComputeData {
     inputs: { policy: H("1"), positions: H("2"), prices: H("3") },
     base_currency: "EUR",
     prices: { closes: [], fx: [] },
+    accounts: [],
     value: "100.00",
     coverage: { valued: 2, holdings: 2, share_pct: "100.00" },
     unvalued: { positions: [], cash: [] },
@@ -163,15 +167,27 @@ const UNKNOWNS: Unknown[] = [
   },
 ];
 
-const bodyFor = (kind: BlockKind, d: ComputeData) =>
-  kind === "unknowns" ? unknownsBody(UNKNOWNS) : bodyOf(kind, d);
+const bodyFor = (kind: BlockKind, d: ComputeData) => {
+  switch (kind) {
+    case "unknowns":
+      return unknownsBody(UNKNOWNS);
+    case "changes":
+      return changesBody(null, null);
+    case "stale":
+      return staleBody(d);
+    case "inbox":
+      return inboxBody(1, 0);
+    default:
+      return bodyOf(kind, d);
+  }
+};
 
 const NO_FIGURE = "No weight-based figure is computed (see warnings).";
 const exclusion = (n: number) =>
   `Excludes ${n} unvalued holdings (see coverage).`;
 
 describe("BLOCK_KINDS", () => {
-  it("are the 7 M0 kinds in ADR-0003 order", () => {
+  it("are the 10 M0 kinds in ADR-0003, then ADR-0010 order", () => {
     expect(BLOCK_KINDS).toEqual([
       "weights",
       "drift",
@@ -180,6 +196,9 @@ describe("BLOCK_KINDS", () => {
       "concentration",
       "coverage",
       "unknowns",
+      "changes",
+      "stale",
+      "inbox",
     ]);
   });
 });
@@ -191,15 +210,37 @@ describe("criterion 2: the marker grammar (ADR-0003)", () => {
     positions: H("2"),
     policy: H("1"),
   };
+  const refsOf = (kind: BlockKind): Record<string, string> => {
+    const { policy, positions, prices } = VAL_REFS;
+    switch (kind) {
+      case "unknowns":
+        return { unknowns: H("5") };
+      case "changes":
+        return { positions, base: "none" };
+      case "stale":
+        return { prices, positions, policy };
+      case "inbox":
+        return { unknowns: H("5"), prices, positions, policy };
+      default:
+        return VAL_REFS;
+    }
+  };
+  const ID = "sha256:[0-9a-f]{64}";
+  const HEADS = `policy=${ID} positions=${ID} prices=${ID}`;
+  const REFS: Partial<Record<BlockKind, string>> = {
+    unknowns: `unknowns=${ID}`,
+    changes: `base=none positions=${ID}`,
+    stale: HEADS,
+    inbox: `${HEADS} unknowns=${ID}`,
+  };
   it.each(BLOCK_KINDS)(
     "%s: begin line attributes in order, body hash of the body bytes",
     (kind) => {
       const body = bodyFor(kind, data());
-      const refs = kind === "unknowns" ? { unknowns: H("5") } : VAL_REFS;
-      const got = blockOf(kind, "2026-11-27", refs, body);
+      const got = blockOf(kind, "2026-11-27", refsOf(kind), body);
       const lines = got.block.split("\n");
       const begin = new RegExp(
-        `^<!-- capdesk:begin v=1 block=${kind} as-of=2026-11-27 (instruments=sha256:[0-9a-f]{64} policy=sha256:[0-9a-f]{64} positions=sha256:[0-9a-f]{64} prices=sha256:[0-9a-f]{64}|unknowns=sha256:[0-9a-f]{64}) body=(sha256:[0-9a-f]{64}) -->$`,
+        `^<!-- capdesk:begin v=1 block=${kind} as-of=2026-11-27 (${REFS[kind] ?? `instruments=${ID} ${HEADS}`}) body=(sha256:[0-9a-f]{64}) -->$`,
       );
       const m = begin.exec(lines[0] ?? "");
       expect(m).not.toBeNull();
