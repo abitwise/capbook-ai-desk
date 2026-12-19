@@ -151,7 +151,7 @@ describe("cap026-qe: a stored pack changed outside the core", () => {
 
   it("the stored pack is committed, with exactly its bytes", async () => {
     const root = await openRun();
-    const { data } = (await store(root, "é")).body;
+    const { data } = (await store(root, "xé")).body;
     expect(git(root, "show", `HEAD:${String(data.path)}`)).toBe(data.pack);
     expect(git(root, "status", "--porcelain")).toBe("");
   });

@@ -95,7 +95,7 @@ describe("cap026-qe: the fill", () => {
     const bodies = { a: 300, b: 700, c: 90, d: 400, e: 1 };
     const sections = () =>
       Object.entries(bodies).map(([id, n]) =>
-        opt(id, [part(`${id === "c" ? "漢" : id}`.repeat(n))]),
+        opt(id, [part(`${id === "c" ? "x漢" : id}`.repeat(n))]),
       );
     const all = packOf(builderOf({ budgetBytes: 9999, sections }));
     const outcomes = new Set<string>();
