@@ -1,1 +1,2 @@
 {"id":"20261219T092121Z-orchestrator-decision-1ccc9ea7","kind":"decision","by":"orchestrator","at":"2026-12-19T09:21:21.113Z","verified_by":"","confidence":"high","refs":["CAP-172","d03710cb","b57885e9"],"supersedes":null}
+{"id":"20261219T100026Z-security-nfr-observation-8811b278","kind":"observation","by":"security-nfr","at":"2026-12-19T10:00:26.729Z","verified_by":"","confidence":"high","refs":["CAP-172","S166-3","ADR-0032","NFR-01","d03710cb","b57885e9","1ccc9ea7"],"supersedes":null}

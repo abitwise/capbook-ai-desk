@@ -4,5 +4,4 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap050-dev | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T09:21:21.144Z |
-| cap172-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-19T09:37:26.375Z |
-| cap172-sec | grugops-security-nfr | grugops-security-nfr |  | 2026-12-19T09:59:21.397Z |
+| cap172-review2 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T10:00:40.095Z |

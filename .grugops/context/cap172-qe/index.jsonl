@@ -1,1 +1,2 @@
 {"id":"20261219T002400Z-orchestrator-decision-55286b17","kind":"decision","by":"orchestrator","at":"2026-12-19T00:24:00.162Z","verified_by":"","confidence":"high","refs":["CAP-172","c3154e7d"],"supersedes":null}
+{"id":"20261219T100018Z-qe-e2e-observation-d97f8894","kind":"observation","by":"qe-e2e","at":"2026-12-19T10:00:18.451Z","verified_by":"","confidence":"high","refs":["CAP-172","S166-3","ADR-0032","FR-05","NFR-01","NFR-14","c3154e7d","b57885e9","55286b17"],"supersedes":null}
