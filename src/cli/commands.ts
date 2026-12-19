@@ -13,7 +13,7 @@ import type { ApprovalInput } from "../core/book/approval.js";
 import { CHECK_ERRORS_MAX } from "../core/book/config.js";
 import { doctor } from "../core/book/doctor.js";
 import { context } from "../core/packs/command.js";
-import { BUILDERS, type BookBuilder } from "../core/packs/registry.js";
+import { packBuilders, type BookBuilder } from "../core/packs/registry.js";
 import { show } from "../core/packs/show.js";
 import { initBook } from "../core/book/init.js";
 import { COMPUTE_COMMAND, compute } from "../core/compute/command.js";
@@ -1129,6 +1129,9 @@ export const showCommand = (builders: readonly BookBuilder[]): CommandSpec => ({
 
 /** The kit shipped in the package: the same relative path from src/cli and dist/cli. */
 const KIT_DIR = fileURLToPath(new URL("../../kit/", import.meta.url));
+
+/** The shipped pack builders, for `context` and `show`. */
+const BUILDERS = packBuilders(() => readKit(KIT_DIR));
 
 /**
  * `capdesk adapter generate --harness claude-code|antigravity` (CAP-041, ADR-0005,

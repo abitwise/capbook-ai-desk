@@ -38,7 +38,7 @@ export function readKit(kitDir: string): KitRead {
 }
 
 /** The refusal's reason is dropped: it can hold YAML parser text. */
-function kitInvalid(file: string | null, field: string | null): Errors {
+export function kitInvalid(file: string | null, field: string | null): Errors {
   return [
     {
       code: "KIT_INVALID",

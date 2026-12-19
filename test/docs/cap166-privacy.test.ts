@@ -27,7 +27,7 @@ it("the packs paragraph comes directly after the list in Book history is permane
   );
   const after = body.slice(last + 1).find((l) => l !== "");
   expect(after).toBe(
-    "A stored context pack is a copy of the parts of the book a role needed. It can hold positions, account ids, policy, strategy, profile and report text. Removing a version or an import file does not remove the copies in packs.",
+    "A stored context pack is a copy of the parts of the book a role needed. It can hold positions, account ids, policy, strategy, strategy digest, profile, open unknowns and report text. Removing a version or an import file does not remove the copies in packs.",
   );
 });
 

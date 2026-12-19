@@ -24,8 +24,11 @@ import { renderChanges } from "./changes.js";
 /** The envelope's command name for a kind (ADR-0034 decision 2). */
 export const renderCommandName = (kind: BlockKind) => `render ${kind}`;
 
-/** What `inbox` keeps of `compute`'s read: the figures are unreachable on return (NFR-15). */
-function unvaluedRead(root: string, asOf: string) {
+/**
+ * What `inbox` and the Desk Lead's pack keep of `compute`'s read: the figures are
+ * unreachable on return (NFR-15).
+ */
+export function unvaluedRead(root: string, asOf: string) {
   const r = computeRead(root, asOf, false);
   if (!r.ok) return r;
   const { inputs, unvalued } = r.data;

@@ -407,7 +407,7 @@ An `<id>` is `^[0-9]{4,}-(setup|update|status)$`, checked before any file is tou
 
 ### `context <role> --workflow <w> [--subject <id>]... [--run <id>]`
 
-Builds the context pack of one role for one workflow (FR-05, NFR-07; ADR-0008, ADR-0032): front matter, sections, then `## Omitted`. The same book, as-of and arguments give the same bytes. No pack is registered yet, so every role is `PACK_UNDEFINED`. It takes `--as-of` (default: today, local) and one argument, the role. Usage checks: `--workflow` is required (`FLAG_MISSING`, `field: workflow`); each `--subject` must be well-formed Unicode text (`FLAG_VALUE_INVALID`, `field: subject`, `--subject must be well-formed Unicode text`); when `--run` is in the run id form, `--workflow` must be the workflow the id ends in (`FLAG_VALUE_INVALID`, `field: workflow`, `--workflow must be the workflow of the run that --run names`; ADR-0032 decision 7), and a malformed id still goes on to `RUN_NOT_FOUND`. `--subject` may be repeated; the front matter's `subject` is the sorted list with repeats removed, `[]` with none.
+Builds the context pack of one role for one workflow (FR-05, NFR-07; ADR-0008, ADR-0032): front matter, sections, then `## Omitted`. The same book, as-of and arguments give the same bytes. The roles with a pack are `desk-lead` and `strategist`, see "Packs by role" below. It takes `--as-of` (default: today, local) and one argument, the role. Usage checks: `--workflow` is required (`FLAG_MISSING`, `field: workflow`); each `--subject` must be well-formed Unicode text (`FLAG_VALUE_INVALID`, `field: subject`, `--subject must be well-formed Unicode text`); when `--run` is in the run id form, `--workflow` must be the workflow the id ends in (`FLAG_VALUE_INVALID`, `field: workflow`, `--workflow must be the workflow of the run that --run names`; ADR-0032 decision 7), and a malformed id still goes on to `RUN_NOT_FOUND`. `--subject` may be repeated; the front matter's `subject` is the sorted list with repeats removed, `[]` with none.
 
 Without `--run` it is a read: no lock, nothing is written, `--profile readonly` is allowed, and text mode prints the pack. With `--run` it is a write, not gated: the pack is stored at `runs/<id>/packs/<role>-<id16>.md`, where `<id16>` is the first 16 hex digits of the pack id, and text mode prints that path alone.
 
@@ -415,8 +415,10 @@ With `--run`, the run is checked first: an id not in the run id form, or with no
 
 1. No builder for the role and workflow: `PACK_UNDEFINED`, `data` `{role, workflow, workflows}`, where `workflows` lists what the role serves (`[]` for an unknown role).
 2. `.capdesk/state.yaml` (`FILE_MISSING` or `FILE_MODIFIED`).
-3. A head that a required section needs and the book lacks: `POLICY_HEAD_NONE`, then `POSITIONS_HEAD_NONE`; both are listed when both are missing. A section that is not required shows `Not available: no policy version yet.` or `Not available: no position version yet.` instead.
-4. The front matter, a fixed 1024 bytes for `## Omitted` and the required sections over the role's budget: `PACK_REQUIRED_OVER_BUDGET`, `data` `{budget_bytes, required_bytes}`. A required section is never dropped or cut.
+3. The role's own checks, see "Packs by role" below.
+4. A head that a required section needs and the book lacks: `POLICY_HEAD_NONE`, then `POSITIONS_HEAD_NONE`; both are listed when both are missing. A section that is not required shows `Not available: no policy version yet.` or `Not available: no position version yet.` instead.
+5. The front matter, a fixed 1024 bytes for `## Omitted` and the required sections over the role's budget: `PACK_REQUIRED_OVER_BUDGET`, `data` `{budget_bytes, required_bytes}`. A required section is never dropped or cut.
+6. A fault in the stored policy version a `strategist` pack shows, as `policy show` gives it.
 
 The other sections are then added in order while they fit whole. Each one left out is a line under `## Omitted`, with its size and the call that prints it; with none left out the line is `Nothing was omitted.`:
 
@@ -430,6 +432,42 @@ A stored pack adds one entry `{role, pack, pack_bytes, omitted}` at the end of t
 
 `data` on exit 0: `{pack, id, bytes, omitted, path}`: the pack text, `sha256:<64hex>` of its bytes, their count, the ids of the sections left out in order, and the stored path (`null` without `--run`).
 
+#### Packs by role
+
+| Role | Workflows | Required sections | Other sections, in order |
+| --- | --- | --- | --- |
+| `desk-lead` | `setup`, `status`, `update` (the same sections for each) | `charter`, `workflow-index` | `strategy-digest`, `owner-profile`, `inbox`, `open-unknowns` |
+| `strategist` | `setup` | `charter`, `preset` (the two files of `passive-core`) | `strategy`, `policy`, `owner-profile` |
+
+Neither needs a head, so both work on a fresh book. The front matter's `prices` is the prices selection id on a `desk-lead` pack when the book has both heads, else `null`.
+
+- **Digest and profile:** the one stored last, by the ledger. The date in its name, the pack's as-of, how its run ended and a later verdict do not change that. Its bytes must be the ones the ledger records: otherwise the pack is refused with one `FILE_MODIFIED` or `FILE_MISSING` naming the file, and an older one is never used in its place.
+- **Strategy text:** `strategy.md` as it is on disk. An edit not yet adopted is shown, with the `OUT_OF_BAND_PENDING` warning; with `--run` it refuses the write. A file over 1048576 bytes, not regular or not UTF-8 is `FILE_MODIFIED`; one that is gone but in the ledger is `FILE_MISSING`.
+- **Inbox:** `Open unknowns: <n>`, then `Unvalued holdings: <n>` (every position and cash row `compute` reports as unvalued at the as-of, as in `render inbox`), or the fixed line of each missing head, then the unknowns table. With more than 10 open unknowns the table is the section `open-unknowns` instead.
+- **Nothing there yet:** the section holds `Not available: no <text> yet.` With a broken ledger and no `--run` it holds `Not available: the ledger is broken, so the current <text> is not known.`, where the text is `strategy digest`, `owner profile` or `strategy text`.
+
+The role's own checks, in this order; the first fault is the only one:
+
+1. Any `--subject`: `FLAG_NOT_APPLICABLE`, `field: subject`, `this role's pack takes no --subject`, hint `run the command again without --subject`. The value is not repeated in the error.
+2. The kit files: the role file (for `pack_budget_bytes`), `charter.md`, then for the Strategist the preset's `strategy.md` and `policy.yaml`.
+3. The files of the other sections. Desk Lead: the digest, the profile, `unknowns.yaml`, then, with both heads, what `compute` reads, with its errors. Strategist: `strategy.md`, then the profile.
+
+The kit files come from the kit the pack's `kit_version` names, never from a mix: the book's copy under `.capdesk/kit/` when `.capdesk/install.json` names a version, else the kit shipped with capdesk (`kit_version: null`), where a fault is the `KIT_INVALID` of `adapter generate`. So after an upgrade a pack keeps the old charter, preset and budget until `adapter generate` runs again, and a clone without the copied files has no pack until it runs. A fault in the book's copy, with `file` the path in the book:
+
+| Case | Code, exit | Message | Hint |
+| --- | --- | --- | --- |
+| Other bytes than the install record's, or over 65536 bytes | `FILE_MODIFIED`, 2 | `the book's kit file differs from the install record` | A |
+| Not a regular file | `FILE_MODIFIED`, 2 | `the book's kit file is not a regular file` | A |
+| Cannot be read | `FILE_MODIFIED`, 2 | `the book's kit file cannot be read (<ERRNO>)` | A |
+| Missing | `FILE_MISSING`, 2 | `the book's kit file is missing` | B |
+| Not in the install record | `FILE_MISSING`, 2 | `the install record does not list this kit file` | A |
+| As recorded, but not UTF-8 or a role file that breaks a rule | `KIT_INVALID`, 1 | `the book's copy of the kit is not valid` | B |
+
+- Hint A: `move the file out of the book if it is there, then run capdesk adapter generate --harness <h>`
+- Hint B: `run capdesk adapter generate --harness <h>; it writes the kit files again`
+
+With `--run`, a changed copy is one `FILE_UNTRACKED` from the out-of-band scan instead (see `doctor`), before the pack is built.
+
 ### `show <record>`
 
 Prints one section a pack left out, by the record on its `## Omitted` line (ADR-0032 decision 1). A read: no lock, nothing is written, `--profile readonly` is allowed. It takes `--as-of` (default: today, local; pass the one the line gives) and one argument. A record is `<kind>:<arg>@<hash16>`, where `<hash16>` is the first 16 hex digits of the SHA-256 of the section's bytes. The section is built again and printed only when its hash matches, so it is always the text the pack left out.
@@ -437,8 +475,8 @@ Prints one section a pack left out, by the record on its `## Omitted` line (ADR-
 After the book checks, in this order; the first is the only error, exit 2 unless the step says otherwise:
 
 1. `REF_MALFORMED`, `the record is not in the form <kind>:<arg>@<16 hex digits>`.
-2. `REF_KIND_UNKNOWN`, `no pack section has this record kind`. No kind is registered yet, so every well-formed record gives it.
-3. `REF_MALFORMED`, `the record's argument is not in the form its kind takes`.
+2. `REF_KIND_UNKNOWN`, `no pack section has this record kind`. The kinds are `desk-lead-digest`, `desk-lead-profile`, `desk-lead-inbox`, `desk-lead-unknowns`, `strategist-strategy`, `strategist-policy` and `strategist-profile`.
+3. `REF_MALFORMED`, `the record's argument is not in the form its kind takes`. Every argument starts with its own kind and `/`: then the file's name without `.md`, or `none`, for a digest or profile, and `current` for the others. A digest or profile record still works after a newer one is stored.
 4. A fault in a file the section is built from, with the code `context` gives for it.
 5. A section that fails the section check of `context`: `INTERNAL_ERROR`, exit 1, `the core built a context pack that breaks its own rules`, and nothing is printed. The section's id and layer are checked before its parts are rendered.
 6. `REF_NOT_FOUND`, `the book gives no section for this record`: the book has none, or it now builds other bytes.
@@ -508,11 +546,11 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `DISPATCH_SETTING_INVALID`  | error   | 2    | `init`, `ledger adopt`, commands that read the config                                                                                  | ADR-0020                                             |
 | `EXCESS_LABELS_UNAVAILABLE` | warning | none | `policy validate`, `policy set`, `compute`, `render cash-buckets`                                                                      | ADR-0017, ADR-0026 (gf-arch25)                       |
 | `FILE_IMMUTABLE`            | error   | 2    | every writing command                                                                                                                  | ADR-0004 step 3 (name proposed, CAP-007)             |
-| `FILE_MISSING`              | error   | 2    | `doctor`; every command that reads a head or a stored version; `policy validate`, `policy set`, `instruments set` and `positions import` (`instruments.yaml`); `instruments set`, `render unknowns` and `render inbox` (`unknowns.yaml`); `compute` and `render` (`instruments.yaml`, `prices/<date>.yaml`); `run start` (a head whose version file is gone) | ADR-0026 (gf-arch22), ADR-0006                       |
-| `FILE_MODIFIED`             | error   | 2    | `doctor`; every command that reads a head or a stored version; `policy validate`, `policy set`, `instruments set` and `positions import` (`instruments.yaml`); `instruments set`, `render unknowns` and `render inbox` (`unknowns.yaml`); `compute` and `render` (`instruments.yaml`, `prices`, `prices/<date>.yaml`); `prices set` (`prices/<date>.yaml`); `run start` (the selection read, `runs`), `run finish`, `run status` and `render changes` (`runs`, `runs/<id>/manifest.yaml`) | ADR-0026 (gf-arch22), ADR-0004, ADR-0030 |
+| `FILE_MISSING`              | error   | 2    | `doctor`; every command that reads a head or a stored version; `policy validate`, `policy set`, `instruments set` and `positions import` (`instruments.yaml`); `instruments set`, `render unknowns` and `render inbox` (`unknowns.yaml`); `compute` and `render` (`instruments.yaml`, `prices/<date>.yaml`); `run start` (a head whose version file is gone); `context` (the files its sections are built from, `.capdesk/kit/*`) | ADR-0026 (gf-arch22), ADR-0006                       |
+| `FILE_MODIFIED`             | error   | 2    | `doctor`; every command that reads a head or a stored version; `policy validate`, `policy set`, `instruments set` and `positions import` (`instruments.yaml`); `instruments set`, `render unknowns` and `render inbox` (`unknowns.yaml`); `compute` and `render` (`instruments.yaml`, `prices`, `prices/<date>.yaml`); `prices set` (`prices/<date>.yaml`); `run start` (the selection read, `runs`), `run finish`, `run status` and `render changes` (`runs`, `runs/<id>/manifest.yaml`); `context` (the files its sections are built from, `.capdesk/kit/*`) | ADR-0026 (gf-arch22), ADR-0004, ADR-0030 |
 | `FILE_UNTRACKED`            | error   | 2    | `doctor`                                                                                                                               | ADR-0004 (gf-arch24 item 7)                          |
 | `FLAG_MISSING`              | error   | 2    | every command that declares required flags                                                                                             | ADR-0007 (gf-arch10)                                 |
-| `FLAG_NOT_APPLICABLE`       | error   | 2    | every command (`--as-of` where not taken); `policy set`, `positions import`, `artifact submit`                                         | ADR-0021, ADR-0007 (gf-arch8)                        |
+| `FLAG_NOT_APPLICABLE`       | error   | 2    | every command (`--as-of` where not taken); `policy set`, `positions import`, `artifact submit`, `context` (`--subject`)                                         | ADR-0021, ADR-0007 (gf-arch8)                        |
 | `FLAG_UNKNOWN`              | error   | 2    | every command                                                                                                                          | ADR-0007 (gf-arch8)                                  |
 | `FLAG_VALUE_INVALID`        | error   | 2    | every command                                                                                                                          | ADR-0007 (gf-arch8, gf-arch10)                       |
 | `GIT_FAILED`                | error   | 1    | every writing command, when `git.autocommit` is true; `doctor`                                                                         | ADR-0004 step 5 (name proposed, CAP-007)             |
@@ -525,7 +563,7 @@ One row per registered code, in code-unit order. Exit `none` is a warning.
 | `INSTALL_DRIFT`             | error   | 2    | `doctor`                                                                                                                               | ADR-0004 (gf-arch24 item 7), ADR-0005                |
 | `INSTRUMENT_UNKNOWN`        | error   | 2    | `policy validate`, `policy set`, `prices set`, `ledger adopt`                                                                          | ADR-0014, ADR-0026 (gf-arch25)                       |
 | `INTERNAL_ERROR`            | error   | 1    | every command                                                                                                                          | ADR-0007 (gf-arch8)                                  |
-| `KIT_INVALID`               | error   | 1    | `adapter generate`                                                                                                                     | ADR-0036, CAP-041                                    |
+| `KIT_INVALID`               | error   | 1    | `adapter generate`, `context`                                                                                                                     | ADR-0036, CAP-041                                    |
 | `LOCK_BROKEN`               | warning | none | every writing command                                                                                                                  | ADR-0004 step 2 (name proposed, CAP-007)             |
 | `NOTHING_TO_ADOPT`          | error   | 2    | `ledger adopt`                                                                                                                         | ADR-0026                                             |
 | `NOT_ADOPTABLE`             | error   | 2    | `ledger adopt`                                                                                                                         | ADR-0011 (gf-arch52)                                 |
