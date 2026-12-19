@@ -110,7 +110,7 @@ const toBytes = (text: string) => new TextEncoder().encode(text);
  * the manifest's text and bytes and runs the write check, which stays last: the
  * change set of the one manifest file, or the check's single error.
  */
-function checkedWrite(
+export function checkedWrite(
   m: Manifest,
   limits: ManifestLimits,
 ): Map<string, Uint8Array> | { errors: Errors } {

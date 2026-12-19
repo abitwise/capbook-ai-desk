@@ -37,6 +37,7 @@ import {
   type Errors,
   type Problem,
 } from "../result.js";
+import { builtBytes, dryRun } from "../run/proposals.js";
 import { readCsv, type CsvProblem } from "./csv.js";
 import { diffVersions } from "./diff.js";
 import { validateRows, type CsvRow } from "./rows.js";
@@ -516,23 +517,37 @@ export function expectHead(root: string, expected: string): Errors | undefined {
 }
 
 /**
- * `positions import`. The dry run builds with no lock and no writer. The apply
- * passes the approval to the writer on every call, also when none was given, so
- * the writer refuses with APPROVAL_REQUIRED (Security/NFR R-a); `expectHead` is
- * the apply's `--expect-head`, already checked for form by the CLI.
+ * `positions import`. The dry run builds with no lock and no writer; with `run`,
+ * its `--run <id>` as given, it records its proposal in that run, a write
+ * (CAP-050). The apply passes the approval to the writer on every call, also when
+ * none was given, so the writer refuses with APPROVAL_REQUIRED (Security/NFR R-a);
+ * `expectHead` is the apply's `--expect-head`, already checked for form by the CLI.
  */
 export function importPositions(
   root: string,
   ctx: Omit<WriteContext, "approval" | "headCheck">,
   approval: ApprovalInput | undefined,
   input: ImportInput,
-  opts: { dryRun: true } | { dryRun: false; expectHead: string },
+  opts: { dryRun: true; run?: string } | { dryRun: false; expectHead: string },
 ): CliResult {
   const command = IMPORT_COMMAND;
   const { asOf } = input;
   if (opts.dryRun) {
-    const p = planImport(root, input);
-    if (p.kind === "refused") return fail(command, asOf, p.errors, p.data);
+    const r = dryRun(
+      root,
+      ctx,
+      opts.run,
+      () => planImport(root, input),
+      // The version, never the raw file (ADR-0012).
+      (p) =>
+        p.kind === "write"
+          ? [{ kind: "positions", bytes: builtBytes(p.changes, p.file) }]
+          : [],
+    );
+    if (!r.ok) {
+      return { ...fail(command, asOf, r.errors, r.data), warnings: r.warnings };
+    }
+    const p = r.plan;
     const data = {
       head: p.headId ?? "none",
       id: p.kind === "write" ? p.id : null,
@@ -542,13 +557,13 @@ export function importPositions(
         p.kind === "write"
           ? diffVersions(p.head, p.version, { base: p.headId, other: p.id })
           : null,
+      ...r.data,
     };
-    return succeed(
-      command,
-      asOf,
-      data,
-      p.kind === "unchanged" ? [...p.warnings, { ...NO_CHANGE }] : p.warnings,
-    );
+    return succeed(command, asOf, data, [
+      ...r.warnings,
+      ...p.warnings,
+      ...(p.kind === "unchanged" ? [{ ...NO_CHANGE }] : []),
+    ]);
   }
   let last: ImportPlan | undefined;
   const result = applyChangesOrUnchanged(
