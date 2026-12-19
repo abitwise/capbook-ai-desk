@@ -15,14 +15,13 @@ import {
   headLedger,
   headState,
 } from "./git.js";
+import { INSTALL_FILE, readInstallRecord } from "./install.js";
 import { bareSha256, type LedgerEntry } from "./ledger.js";
 import { LEDGER_FILE, spellingFault } from "./paths.js";
 import { hashBookFile, readBookFile } from "./read.js";
 import { orderFindings, scanBook, stripFinding, type Finding } from "./scan.js";
 
 type HeadState = ReturnType<typeof headState>["state"];
-
-export const INSTALL_FILE = ".capdesk/install.json";
 
 const GIT_FAILED: Problem<ErrorCode> = {
   code: "GIT_FAILED",
@@ -33,8 +32,6 @@ const DRIFT_HINT =
   "restore the file from git, or generate the harness adapter again";
 const UNCOMMITTED_HINT =
   "the next write that commits includes it, or commit it with git";
-const HEX64 = /^[0-9a-f]{64}$/;
-const STRICT = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export interface DoctorResult {
   errors: Problem<ErrorCode>[];
@@ -52,49 +49,6 @@ function drift(file: string, message: string): Finding {
   };
 }
 
-/** The install list's `files`, or undefined when the file is misshapen (ADR-0005 gf-arch26). */
-function installList(
-  bytes: Uint8Array,
-): { path: string; sha256: string }[] | undefined {
-  let value: unknown;
-  try {
-    let wellFormed = true;
-    value = JSON.parse(STRICT.decode(bytes), (key, v: unknown) => {
-      if (!key.isWellFormed() || (typeof v === "string" && !v.isWellFormed())) {
-        wellFormed = false;
-      }
-      return v;
-    });
-    if (!wellFormed) return undefined;
-  } catch {
-    return undefined;
-  }
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return undefined;
-  const files = (value as { files?: unknown }).files;
-  if (!Array.isArray(files)) return undefined;
-  const list: { path: string; sha256: string }[] = [];
-  for (const item of files as unknown[]) {
-    if (typeof item !== "object" || item === null || Array.isArray(item))
-      return undefined;
-    const keys = Object.keys(item);
-    const { path, sha256 } = item as { path?: unknown; sha256?: unknown };
-    if (
-      keys.length !== 2 ||
-      typeof path !== "string" ||
-      typeof sha256 !== "string"
-    ) {
-      return undefined;
-    }
-    if (!HEX64.test(sha256)) return undefined;
-    const last = list.at(-1);
-    if (last !== undefined && byCodeUnit(last.path, path) >= 0)
-      return undefined;
-    list.push({ path, sha256 });
-  }
-  return list;
-}
-
 /**
  * The install check (ADR-0004 gf-arch24 item 2, gf-arch35; ADR-0005 gf-arch26):
  * INSTALL_DRIFT findings, and the listed paths whose bytes are unchanged.
@@ -104,7 +58,7 @@ function checkInstall(root: string): {
   ignored: Set<string>;
 } {
   const ignored = new Set<string>();
-  const read = readBookFile(root, INSTALL_FILE, BOOK_FILE_MAX_BYTES);
+  const read = readInstallRecord(root);
   if (!read.ok) {
     if (read.reason === "missing") return { findings: [], ignored };
     const message =
@@ -112,21 +66,14 @@ function checkInstall(root: string): {
         ? `the install file is larger than ${BOOK_FILE_MAX_BYTES} bytes`
         : read.reason === "not-regular"
           ? "the install file is not a regular file"
-          : `the install file cannot be read (${read.errno ?? "UNKNOWN"})`;
+          : read.reason === "invalid"
+            ? "the install file is not a valid install list"
+            : `the install file cannot be read (${read.errno ?? "UNKNOWN"})`;
     return { findings: [drift(INSTALL_FILE, message)], ignored };
-  }
-  const list = installList(read.bytes);
-  if (list === undefined) {
-    return {
-      findings: [
-        drift(INSTALL_FILE, "the install file is not a valid install list"),
-      ],
-      ignored,
-    };
   }
   const findings: Finding[] = [];
   let refused = false;
-  for (const { path, sha256 } of list) {
+  for (const { path, sha256 } of read.files) {
     // A path failing the writer's spelling rules is never read (item 2).
     if (spellingFault(path) !== undefined) {
       refused = true;

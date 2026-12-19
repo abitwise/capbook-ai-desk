@@ -553,6 +553,7 @@ const FLAG_VALUE: Record<string, string> = {
   date: "2026-11-27",
   currency: "EUR",
   workflow: "status",
+  harness: "claude-code",
 };
 
 /** Flags a command requires on some forms only (CAP-017: --expect-head on the positions import apply). */
@@ -563,7 +564,11 @@ const FORM_FLAGS: Record<string, string[]> = {
 
 describe("every registered writer runs step 2a", () => {
   const writers = REGISTRY.filter(
-    (s) => s.mutates && s.opensBook && s.name !== "ledger adopt",
+    (s) =>
+      s.mutates &&
+      s.opensBook &&
+      s.name !== "ledger adopt" &&
+      s.name !== "adapter generate", // exempt too (ADR-0011); test/cli/adapter-generate.test.ts pins it
   );
   it("the set is not empty", () => {
     expect(writers.length).toBeGreaterThan(0);

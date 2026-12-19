@@ -2,11 +2,13 @@
 // registers a thin spec here; src/cli only parses, injects and prints.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ParseArgsOptionsConfig } from "node:util";
 import type { ErrorCode } from "../core/codes.js";
 import { fail, succeed, type CliResult, type Problem } from "../core/result.js";
 import { byCodeUnit } from "../core/model/order.js";
 import { escapeValue, quoteValue } from "../core/model/escape.js";
+import { adapterGenerate, readKit } from "../core/adapters/command.js";
 import type { ApprovalInput } from "../core/book/approval.js";
 import { CHECK_ERRORS_MAX } from "../core/book/config.js";
 import { doctor } from "../core/book/doctor.js";
@@ -1114,6 +1116,52 @@ export const showCommand = (builders: readonly BookBuilder[]): CommandSpec => ({
   text: (result) => String(result.data.section),
 });
 
+/** The kit shipped in the package: the same relative path from src/cli and dist/cli. */
+const KIT_DIR = fileURLToPath(new URL("../../kit/", import.meta.url));
+
+/**
+ * `capdesk adapter generate --harness claude-code|antigravity` (CAP-041, ADR-0005,
+ * ADR-0036): writes the harness files into the book. Not gated; exempt from the
+ * out-of-band scan (ADR-0011). CAP-040 removes the antigravity refusal.
+ */
+export const adapterGenerateCommand: CommandSpec = {
+  name: "adapter generate",
+  summary: "Write the agent harness files into the book",
+  takesAsOf: false,
+  opensBook: true,
+  mutates: true,
+  options: { harness: { type: "string" } },
+  positionals: { min: 0, max: 0 },
+  requiredFlags: ["harness"],
+  checkFlags: ({ harness }) => {
+    if (!given(harness) || harness === "claude-code") return [];
+    return harness === "antigravity"
+      ? [
+          {
+            code: "HARNESS_UNAVAILABLE",
+            message: "this harness is not available in this version of capdesk",
+            field: "harness",
+            hint: "use --harness claude-code",
+          },
+        ]
+      : [
+          {
+            code: "FLAG_VALUE_INVALID",
+            message: "--harness must be claude-code or antigravity",
+            field: "harness",
+          },
+        ];
+  },
+  run: (args) =>
+    adapterGenerate(args.book, args.asOf, writeCtx(args, "adapter generate"), {
+      harness: String(args.flags.harness),
+      coreVersion: readVersion(),
+      kit: () => readKit(KIT_DIR),
+    }),
+  text: ({ data }) =>
+    `adapter generated: ${String((data.written as string[]).length)} files written, ${String((data.removed as string[]).length)} removed\n`,
+};
+
 /** Commands reached by positionals. Later tickets add theirs here. */
 export const DEFAULT_COMMANDS: Registry = [
   initCommand,
@@ -1134,6 +1182,7 @@ export const DEFAULT_COMMANDS: Registry = [
   runStatusCommand,
   contextCommand(BUILDERS),
   showCommand(BUILDERS),
+  adapterGenerateCommand,
 ];
 
 function readVersion(): string {
