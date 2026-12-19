@@ -1,1 +1,3 @@
 {"id":"20261219T095636Z-orchestrator-decision-09543520","kind":"decision","by":"orchestrator","at":"2026-12-19T09:56:36.996Z","verified_by":"","confidence":"high","refs":["CAP-170","edfdfd29"],"supersedes":null}
+{"id":"20261219T101745Z-qe-e2e-observation-3e69d042","kind":"observation","by":"qe-e2e","at":"2026-12-19T10:17:45.614Z","verified_by":"","confidence":"high","refs":["CAP-170","FEAT-001","ADR-0026","NFR-10","NFR-14","dc2fb38f","6b382481","edfdfd29","95f0794b","09543520"],"supersedes":null}
+{"id":"20261219T101750Z-qe-e2e-observation-4ef30679","kind":"observation","by":"qe-e2e","at":"2026-12-19T10:17:50.774Z","verified_by":"","confidence":"high","refs":["CAP-170","6b382481","3e69d042"],"supersedes":null}
