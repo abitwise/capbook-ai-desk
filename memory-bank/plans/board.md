@@ -162,7 +162,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 0/6)
 
 ## In Development (WIP 2/3)
-- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (CAP-041 F1 follow-up)  (owner: Software Engineer (mid), since: 2026-12-19)
+- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: Software Engineer (mid), since: 2026-12-19)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
 
 ## In Review (WIP 3/3)
@@ -175,7 +175,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for UAT (WIP 3/15)
 - [CAP-041] Adapter writer and adapter generate command  (owner: Human owner, since: 2026-12-19)
 - [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: Human owner, since: 2026-12-19)
-- [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms; CI-mode check to owner  (owner: Human owner, since: 2026-12-19)
+- [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms (owner: Human owner, since: 2026-12-19)
 
 ## In UAT (WIP 0/4)
 
