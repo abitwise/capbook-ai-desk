@@ -5,4 +5,4 @@
 | --- | --- | --- | --- | --- |
 | cap046-review | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T09:18:56.202Z |
 | cap046-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-19T09:18:56.235Z |
-| cap172-review | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T09:18:56.269Z |
+| cap050-dev | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T09:21:21.144Z |

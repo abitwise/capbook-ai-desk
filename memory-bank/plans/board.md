@@ -160,10 +160,10 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## In Design (WIP 1/2)
 - [CAP-165] Owner decision before M0 exit: which invisible and blank characters the output escape set covers (ADR-0002)  (owner: Architect, since: 2026-12-16)
 
-## Ready for Dev (WIP 1/6)
-- [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
+## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 1/3)
+## In Development (WIP 2/3)
+- [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
 - [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1)  (owner: Engineer (mid), since: 2026-12-18)
 
 ## In Review (WIP 2/3)

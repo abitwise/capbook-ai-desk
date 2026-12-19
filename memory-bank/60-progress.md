@@ -68,7 +68,7 @@ _Updated: <date>_
 
 **Batch 54 has landed** (CAP-160, CAP-152, CAP-041): T2 PASS at a68f202e (run 3, 10958/10958), local `main` fast-forwarded and pushed 2026-12-19T01:26Z. Next for it: hosted CI on both legs, then the timeout survey, then ask the owner to accept the three by name (CAP-041 with E-041-1 to E-041-4 and risks A-1 to A-4). ADR-0035 stays uncommitted until the owner approves §2.4. The /tmp user quota (about 12 GB) failed run 2: check `df -m /tmp` before a gate and remove landed worktrees.
 
-**Now:** CAP-046 and CAP-172 are In Review (cap046-review, cap046-qe, cap172-review; then cap172-qe). As slots free: cap050-dev (cut /tmp/capdesk-cap050 from `main`, `npm ci`), CAP-170 to In Review, CAP-168 (plan ad053cdd, mid), the core half of CAP-051. Batch 55 = CAP-046, CAP-172 and CAP-170.
+**Now:** CAP-046 and CAP-172 are In Review (cap046-review, cap046-qe, cap050-dev; the CAP-172 code review passed). As slots free: cap172-qe, cap172-sec, CAP-170 to In Review, CAP-168 (plan ad053cdd, mid), the core half of CAP-051. Batch 55 = CAP-046, CAP-172 and CAP-170.
 
 **Pace.** The owner asked at 2026-12-18T23:05Z for extra effort and speed for 3 h 40 min (until 2026-12-19T02:45Z). Keep every slot filled within `queue.wip_limit`; no gate, review or approval changes. CAP-046 is built (below).
 
