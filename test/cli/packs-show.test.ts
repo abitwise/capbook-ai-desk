@@ -137,6 +137,15 @@ describe("ADR-0032: show gives a skipped section's own bytes", () => {
     expect(gone.body.errors.map((e) => e.code)).toEqual(["REF_NOT_FOUND"]);
   });
 
+  it("a record resolves only under its own name, whatever its hash", async () => {
+    const root = fullBook();
+    const { records } = await bothPacks(root, "desk-lead");
+    const record = String(records.get("strategy-digest"));
+    expect((await show(root, record)).code).toBe(0);
+    const r = await show(root, record.replace("2026-11-27-0001", "none"));
+    expect(r.body.errors.map((e) => e.code)).toEqual(["REF_NOT_FOUND"]);
+  });
+
   it.each([
     ["a fixed line whose text has since been stored", "digest", "none"],
     ["a report the book never stored", "digest", "2026-01-01-0001"],
@@ -155,16 +164,23 @@ describe("ADR-0032: show gives a skipped section's own bytes", () => {
 describe("criterion 9: a kind takes only its own arguments", () => {
   it.each(NAMES)("%s", async (kind) => {
     const root = makeBook();
+    const own = KINDS[kind];
     const others = NAMES.filter((k) => k !== kind).map(
       (k) => `${k}/${KINDS[k]}`,
     );
     // Its own form is valid: the refusal then is about the book, not the form.
-    const own = await show(
+    const valid = await show(
       root,
       `${kind}:${kind}/${KINDS[kind]}@${"0".repeat(16)}`,
     );
-    expect(own.body.errors.map((e) => e.code)).toEqual(["REF_NOT_FOUND"]);
-    for (const arg of [".git/config", ".capdesk/state.yaml", ...others]) {
+    expect(valid.body.errors.map((e) => e.code)).toEqual(["REF_NOT_FOUND"]);
+    for (const arg of [
+      ".git/config",
+      ".capdesk/state.yaml",
+      ...others,
+      own,
+      `${"x".repeat(kind.length)}/${own}`,
+    ]) {
       const record = `${kind}:${arg}@0123456789abcdef`;
       const { result, calls } = await recorded(() => show(root, record));
       expect(result.code).toBe(2);
