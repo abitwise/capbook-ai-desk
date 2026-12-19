@@ -144,6 +144,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-171] A write never commits a ledger that capdesk could not compare with git HEAD (CAP-041 Security O-1, design first)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-174] A kill while the book lock is being made does not block later writes (CAP-041 QE gap 3)  (owner: BA/PM, since: 2026-12-19)
 - [CAP-175] The package file list test passes with npm 11 and npm 12  (owner: BA/PM, since: 2026-12-19)
+- [CAP-176] After an init that stopped halfway, the hints lead to a working book (CAP-168 A1, design first)  (owner: BA/PM, since: 2026-12-19)
+- [CAP-177] A failed ledger append reports its first error, also when the close fails (CAP-168 G1)  (owner: BA/PM, since: 2026-12-19)
+- [CAP-178] A ledger file replaced during a write: report it or accept the limit (CAP-168 G2, design first)  (owner: BA/PM, since: 2026-12-19)
 
 ## Ready (WIP 5/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
