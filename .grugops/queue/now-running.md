@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap173-dev2 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T13:42:22.551Z |
 | cap181-dev | grugops-software-engineer-mid | grugops-software-engineer-mid | mid | 2026-12-19T14:11:22.268Z |
+| cap173-elines | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-19T14:18:54.270Z |
