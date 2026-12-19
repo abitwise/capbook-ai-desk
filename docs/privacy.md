@@ -20,7 +20,7 @@ capdesk stores some files once and never changes or deletes them. They are conte
 - `runs/<run>/proposals/`: every proposal a run made.
 - `runs/<run>/packs/`: every context pack a run stored.
 
-A stored context pack is a copy of the parts of the book a role needed. It can hold positions, account ids, policy, strategy, profile and report text. Removing a version or an import file does not remove the copies in packs.
+A stored context pack is a copy of the parts of the book a role needed. It can hold positions, account ids, policy, strategy, strategy digest, profile, open unknowns and report text. Removing a version or an import file does not remove the copies in packs.
 
 The ledger (`.capdesk/ledger.jsonl`) is append-only. Each approved write adds one entry, and that entry holds the approval text exactly as you gave it (`--approval` or `--approval-file`). That text is permanent too.
 

@@ -3,6 +3,7 @@
 // file. A test assertion and a Compliance input, not a doctor check (M0). CAP-037
 // runs it after a scripted setup.
 import type { LedgerEntry, LedgerFile } from "../../src/core/book/ledger.js";
+import type { Manifest } from "../../src/core/run/manifest.js";
 
 // ADR-0006 (gf-arch37): only `strategy` is a root file; a strategy-digest or
 // profile artifact is stored as reports/<kind>/<as-of>-<NNNN>.md.
@@ -66,5 +67,32 @@ export function unapprovedEntries(
         !items.includes(JSON.stringify([name.kind, name.id]))
       );
     });
+  });
+}
+
+const hashOfId = (id: string) => id.slice(id.lastIndexOf("@") + 1);
+
+/**
+ * The entries with an approval and a run id that name an item with no PASS on its
+ * kind and content hash in that run's manifest (CAP-051, NFR-03). `ledger adopt`
+ * records `run: null`, so it is never listed. `manifests` is keyed by run id; a run
+ * with no manifest covers nothing. The order is not checked: a PASS that a FAIL
+ * revoked before the write still counts (the writer's tests cover that).
+ */
+export function ungatedEntries(
+  entries: readonly LedgerEntry[],
+  manifests: ReadonlyMap<string, Pick<Manifest, "verdicts">>,
+): LedgerEntry[] {
+  return entries.filter((entry) => {
+    if (entry.approval === undefined || entry.run === null) return false;
+    const passed = (manifests.get(entry.run)?.verdicts ?? [])
+      .filter((v) => v.verdict === "PASS")
+      .flatMap((v) => v.items);
+    return entry.approval.items.some(
+      (item) =>
+        !passed.some(
+          (p) => p.kind === item.kind && hashOfId(p.id) === hashOfId(item.id),
+        ),
+    );
   });
 }

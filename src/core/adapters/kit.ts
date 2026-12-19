@@ -158,12 +158,12 @@ function tokenProblem(
   return null;
 }
 
-/** Every ADR-0028 rule on one role file; the first broken rule, or the role. */
+/** Every ADR-0028 rule on one role file; the first broken rule, or the role and its budget. */
 function readRole(
   file: string,
   stem: string,
   text: string,
-): { ok: true; role: Role } | KitRefusal {
+): { ok: true; role: Role; budget: number } | KitRefusal {
   const refuse = (key: string | null, reason: string): KitRefusal => ({
     ok: false,
     file,
@@ -229,7 +229,7 @@ function readRole(
       return refuse("core_commands", `the body never uses capdesk ${c}`);
     }
   }
-  return { ok: true, role: { name, job } };
+  return { ok: true, role: { name, job }, budget };
 }
 
 /**
@@ -248,4 +248,18 @@ export function readRoles(
     roles.push(read.role);
   }
   return { ok: true, roles };
+}
+
+/** The `pack_budget_bytes` of `roles/<role>.md`, checked under every ADR-0028 rule. */
+export function roleBudget(
+  kit: KitFiles,
+  role: string,
+): { ok: true; budget: number } | KitRefusal {
+  const file = `roles/${role}.md`;
+  const text = kit.get(file);
+  if (text === undefined) {
+    return { ok: false, file, key: null, reason: "missing file" };
+  }
+  const read = readRole(file, role, text);
+  return read.ok ? { ok: true, budget: read.budget } : read;
 }
