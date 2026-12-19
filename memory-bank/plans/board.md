@@ -165,19 +165,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 3/3)
+## In Development (WIP 1/3)
 - [CAP-173] Pack builder for Portfolio Analyst (owner: Software Engineer (senior), since: 2026-12-19)
-- [CAP-028] Pack builders for Desk Lead and Strategist (owner: Software Engineer (senior), since: 2026-12-19)
-- [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: Software Engineer (senior), since: 2026-12-19)
 
-## In Review (WIP 3/3)
-- [CAP-050] Gated dry runs record proposals in the open run (owner: QE/E2E, since: 2026-12-19)
-- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: QE/E2E, since: 2026-12-19)
-- [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1)  (owner: Engineer (mid), since: 2026-12-18)
+## In Review (WIP 2/3)
+- [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: QE/E2E, since: 2026-12-19)
+- [CAP-028] Pack builders for Desk Lead and Strategist (owner: QE/E2E, since: 2026-12-19)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 5/15)
+## Ready for UAT (WIP 8/15)
+- [CAP-050] Gated dry runs record proposals in the open run (owner: Human owner, since: 2026-12-19)
+- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: Human owner, since: 2026-12-19)
+- [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1) (owner: Human owner, since: 2026-12-19)
 - [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3) (owner: Human owner, since: 2026-12-19)
 - [CAP-046] render the changes, stale and inbox blocks (owner: Human owner, since: 2026-12-19)
 - [CAP-041] Adapter writer and adapter generate command  (owner: Human owner, since: 2026-12-19)
