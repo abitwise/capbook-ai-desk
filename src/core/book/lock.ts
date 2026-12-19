@@ -10,13 +10,14 @@
 // the book read cannot list the root or .capdesk (unreadable), it reads its lock
 // once more with no listing and removes it only on exactly our bytes (ADR-0004
 // step 6, gf-arch55; CAP-090).
-import { closeSync, openSync, unlinkSync, writeSync } from "node:fs";
+import { closeSync, openSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import type { WarningCode } from "../codes.js";
 import { canonicalJson } from "../model/canonical.js";
 import type { Errors, Problem } from "../result.js";
 import { BREAK_FILE, LOCK_FILE } from "./paths.js";
 import { readBookFile, readUnlistedFile } from "./read.js";
+import { writeAll } from "./write-all.js";
 
 export interface Lock {
   root: string;
@@ -51,7 +52,11 @@ const BROKEN: Problem<WarningCode> = {
   file: LOCK_FILE,
 };
 
-/** Creates the lock file; false when it already exists. */
+/**
+ * Creates the lock file; false when it already exists. A file this call made and
+ * could not write whole is removed, and the first error is thrown; the file of an
+ * EEXIST is someone else's and is never touched.
+ */
 function create(file: string, content: string): boolean {
   let fd: number;
   try {
@@ -61,9 +66,20 @@ function create(file: string, content: string): boolean {
     throw err;
   }
   try {
-    writeSync(fd, content);
-  } finally {
+    writeAll(fd, Buffer.from(content));
     closeSync(fd);
+  } catch (err) {
+    try {
+      closeSync(fd);
+    } catch {
+      // closed already, or the first error is the one that counts
+    }
+    try {
+      unlinkSync(file);
+    } catch {
+      // the first error is the one thrown
+    }
+    throw err;
   }
   return true;
 }
