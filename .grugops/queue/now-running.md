@@ -3,6 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap051-dev2 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T11:48:26.429Z |
 | arch176 | grugops-architect-design | grugops-architect-design |  | 2026-12-19T11:58:22.018Z |
 | render-heap-tl | grugops-tech-lead | grugops-tech-lead |  | 2026-12-19T12:19:53.868Z |
