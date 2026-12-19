@@ -1,1 +1,2 @@
 {"id":"20261219T102120Z-orchestrator-decision-2190c440","kind":"decision","by":"orchestrator","at":"2026-12-19T10:21:20.094Z","verified_by":"","confidence":"high","refs":["CAP-051","47bef408"],"supersedes":null}
+{"id":"20261219T103436Z-software-engineer-observation-9c22f19e","kind":"observation","by":"software-engineer","at":"2026-12-19T10:34:36.506Z","verified_by":"","confidence":"high","refs":["CAP-051","47bef408","2190c440","ADR-0021","ADR-0026","NFR-03","NFR-10"],"supersedes":null}
