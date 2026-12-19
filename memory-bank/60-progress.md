@@ -66,7 +66,7 @@ _Updated: <date>_
 
 **State.** The kit is back at 3.1.0. Planning commits are on `grugops/planning` and local `main`; nothing has been pushed since 13b3a034. The timeout survey of run 50344829077 is done (note 9383e4ba). The owner answered all six open questions (note 923afe36, context owner-decisions).
 
-**Batch 54 gate.** The first T2 at 72ec771a failed 1 of 10809: raw U+2028 and U+2029 in `gate-tier-160.test.ts:510`. cap160-fix6 fixes it, cap160-review3 reviews the line. **Then recut batch 54 from `main` with CAP-160 (new tip), CAP-152 ea8050cf and CAP-041 182aa503**, add the AGENTS.md text, and run `.orchestrator-local/gate5.sh` (start it with `bash`). Keep test-running agents off core 0 during it: the first run took 4081 s, against 2363 s for batch 53.
+**Batch 54 gate.** The first T2 at 72ec771a failed 1 of 10809 (raw U+2028 in a CAP-160 test; fixed at bacb7dda, note 80f647cd). **Recut:** branch `grugops/batch-54r2`, worktree /tmp/capdesk-batch54, head a68f202e = `main` 48873a47 + CAP-160 bacb7dda + CAP-152 ea8050cf + CAP-041 182aa503 + the AGENTS.md text. Its T2 started about 00:33Z, label `batch54r2` (/tmp/capdesk-gate/gate-batch54r2.out). Until it lands, do not fast-forward `main`, and keep test-running agents off core 0. To land: T2 pass and cap160-review3 pass; then merge into `grugops/planning` (the AGENTS.md edit in the main checkout is the same text: restore the file first), fast-forward `main`, push, watch hosted CI.
 
 **When batch 54 lands:** move CAP-160 and CAP-152 on, then CAP-046 and CAP-172 to In Review (CAP-046 first, it leads the M0 chain). Their routing is in `pending/`: cap046-review, cap046-qe, cap172-review, cap172-qe. CAP-170 follows.
 
