@@ -4,5 +4,5 @@
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
 | cap050-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-19T11:34:18.294Z |
-| cap168-sec | grugops-security-nfr | grugops-security-nfr |  | 2026-12-19T11:34:18.321Z |
 | cap168-qe | grugops-qe-e2e | grugops-qe-e2e |  | 2026-12-19T11:37:51.345Z |
+| cap050-sec | grugops-security-nfr | grugops-security-nfr |  | 2026-12-19T11:38:52.846Z |
