@@ -191,3 +191,102 @@ describe("CAP-170 c5: git cannot list the refs or the worktrees", () => {
       expect(r.stdout + r.stderr).not.toContain(s);
   });
 });
+
+// QE (cap170-qe): cases for mutants of hasHistory that the cases above let live.
+describe("CAP-170 QE: which HEAD lines count", () => {
+  /** Adds a worktree at `at`, detached at `commit`. */
+  const detached = (dir: string, at: string, commit: string): void => {
+    git(dir, "worktree", "add", "-q", "--detach", at, commit);
+  };
+
+  it("q1: a commit in the middle of the listing counts (git sorts worktrees by full path)", async () => {
+    const { dir, wt, commit } = g1();
+    const parent = path.dirname(wt);
+    for (const name of ["aa", "zz"]) {
+      detached(dir, path.join(parent, name), commit);
+      git(path.join(parent, name), "symbolic-ref", "HEAD", "refs/heads/none");
+    }
+    const heads = git(dir, "worktree", "list", "--porcelain")
+      .split("\n")
+      .filter((line) => line.startsWith("HEAD "));
+    const zeros = `HEAD ${"0".repeat(commit.length)}`;
+    expect(heads).toEqual([zeros, zeros, `HEAD ${commit}`, zeros]);
+
+    await refusedInit(dir, commit, wt);
+  });
+
+  it("q2: a commit id that starts with zeros counts", async () => {
+    const dir = tempDir();
+    git(dir, "init", "-q", "--object-format=sha1");
+    const tree = git(dir, "write-tree").trim();
+    const text = path.join(tempDir(), "commit");
+    const who = "t <t@t.invalid> 1767225600 +0000";
+    writeFileSync(
+      text,
+      `tree ${tree}\nauthor ${who}\ncommitter ${who}\n\nC16\n`,
+    );
+    const commit = git(dir, "hash-object", "-w", "-t", "commit", text).trim();
+    expect(commit).toBe("00008f6cb61137dd9e18c4b5e0ac47065cea59f7");
+    const wt = path.join(tempDir(), "wt");
+    detached(dir, wt, commit);
+
+    await refusedInit(dir, commit, wt);
+  });
+
+  it("q3: a commit in a SHA-256 repository counts", async () => {
+    const dir = tempDir();
+    git(dir, "init", "-q", "--object-format=sha256");
+    git(dir, "symbolic-ref", "HEAD", "refs/heads/main");
+    git(dir, ...ID, "commit", "-q", "--allow-empty", "-m", "C");
+    const commit = git(dir, "rev-parse", "HEAD").trim();
+    expect(commit).toHaveLength(64);
+    const wt = path.join(tempDir(), "wt");
+    detached(dir, wt, commit);
+    git(dir, "update-ref", "-d", "refs/heads/main");
+
+    await refusedInit(dir, commit, wt);
+  });
+
+  it("q4: a locked worktree whose directory is gone counts, also after git worktree prune", async () => {
+    const { dir, wt, commit } = g1();
+    git(dir, "worktree", "lock", "--reason", "q4-reason", wt);
+    rmSync(wt, { recursive: true });
+    git(dir, "worktree", "prune");
+
+    await refusedInit(dir, commit, wt, "q4-reason");
+  });
+
+  it("q5: a directory named like a HEAD line is not history", async () => {
+    const dir = path.join(tempDir(), "HEAD abc123");
+    mkdirSync(dir);
+    git(dir, "init", "-q");
+
+    expect(hasHistory(dir)).toBe(false);
+    await okInit(dir);
+  });
+});
+
+describe("CAP-170 QE: the repository's own HEAD and a worktree as the target", () => {
+  it("q6: the target's own detached HEAD counts with no ref, also with core.bare set", async () => {
+    const { dir, wt, commit } = g1();
+    git(dir, "worktree", "remove", wt);
+    writeFileSync(path.join(dir, ".git", "HEAD"), `${commit}\n`);
+
+    await refusedInit(dir, commit);
+
+    // With core.bare the listing says `bare` and gives no HEAD line for it.
+    git(dir, "config", "core.bare", "true");
+    expect(git(dir, "worktree", "list", "--porcelain")).not.toContain("HEAD ");
+    await refusedInit(dir, commit);
+  });
+
+  it("q7: a linked worktree with no commit is refused when another worktree has C", async () => {
+    const { dir, wt, commit } = g1();
+    const target = unbornWorktree(dir, "target", commit);
+    const before = snapshot(path.join(dir, ".git"));
+
+    await refusedInit(target, commit, wt);
+
+    expect(snapshot(path.join(dir, ".git"))).toBe(before);
+  });
+});
