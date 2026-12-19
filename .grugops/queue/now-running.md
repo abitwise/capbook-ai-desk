@@ -3,5 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap051-tl | grugops-tech-lead | grugops-tech-lead |  | 2026-12-19T00:26:02.943Z |
 | cap027-arch | grugops-architect-design | grugops-architect-design |  | 2026-12-19T00:26:31.168Z |
