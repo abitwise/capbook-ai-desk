@@ -3,4 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| npm12-ba | grugops-ba-pm | grugops-ba-pm |  | 2026-12-19T10:16:40.026Z |
+| cap050-review | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T11:05:25.595Z |
+| cap168-review | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T11:05:25.628Z |

@@ -1,1 +1,2 @@
 {"id":"20261219T101639Z-orchestrator-decision-041a4278","kind":"decision","by":"orchestrator","at":"2026-12-19T10:16:39.987Z","verified_by":"","confidence":"high","refs":["63a6aeec"],"supersedes":null}
+{"id":"20261219T110519Z-ba-pm-decision-b85f1480","kind":"decision","by":"ba-pm","at":"2026-12-19T11:05:19.110Z","verified_by":"","confidence":"high","refs":["CAP-175","CAP-053","EPIC-008","NFR-08","041a4278","63a6aeec"],"supersedes":null}

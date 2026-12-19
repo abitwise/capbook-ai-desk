@@ -143,6 +143,7 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-169] An upgrade works when a kit path changes between a file and a folder (CAP-041 F6 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-171] A write never commits a ledger that capdesk could not compare with git HEAD (CAP-041 Security O-1, design first)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-174] A kill while the book lock is being made does not block later writes (CAP-041 QE gap 3)  (owner: BA/PM, since: 2026-12-19)
+- [CAP-175] The package file list test passes with npm 11 and npm 12  (owner: BA/PM, since: 2026-12-19)
 
 ## Ready (WIP 7/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
@@ -160,19 +161,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 3/3)
+## In Development (WIP 1/3)
 - [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: Software Engineer (senior), since: 2026-12-19)
-- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: Software Engineer (mid), since: 2026-12-19)
-- [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
 
 ## In Review (WIP 3/3)
+- [CAP-050] Gated dry runs record proposals in the open run (owner: QE/E2E, since: 2026-12-19)
+- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: QE/E2E, since: 2026-12-19)
 - [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1)  (owner: Engineer (mid), since: 2026-12-18)
-- [CAP-046] render the changes, stale and inbox blocks  (owner: QE/E2E, since: 2026-12-19)
-- [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3)  (owner: QE/E2E, since: 2026-12-19)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 3/15)
+## Ready for UAT (WIP 5/15)
+- [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3) (owner: Human owner, since: 2026-12-19)
+- [CAP-046] render the changes, stale and inbox blocks (owner: Human owner, since: 2026-12-19)
 - [CAP-041] Adapter writer and adapter generate command  (owner: Human owner, since: 2026-12-19)
 - [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: Human owner, since: 2026-12-19)
 - [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms (owner: Human owner, since: 2026-12-19)
