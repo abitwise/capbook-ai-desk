@@ -1,2 +1,3 @@
 {"id":"20261219T113751Z-orchestrator-decision-0cdd51d4","kind":"decision","by":"orchestrator","at":"2026-12-19T11:37:51.304Z","verified_by":"","confidence":"high","refs":["CAP-028","563cb765"],"supersedes":null}
 {"id":"20261219T131711Z-orchestrator-decision-ce69f7cf","kind":"decision","by":"orchestrator","at":"2026-12-19T13:17:11.688Z","verified_by":"","confidence":"high","refs":["CAP-028","b08acf5c"],"supersedes":null}
+{"id":"20261219T134223Z-security-nfr-decision-b17350c0","kind":"decision","by":"security-nfr","at":"2026-12-19T13:42:23.880Z","verified_by":"","confidence":"high","refs":["CAP-028","5dba5379d59359d2683922429033c6d7b447145f","563cb765","b08acf5c","cd250c6c","ADR-0032","ADR-0008","NFR-01","NFR-07","NFR-14","NFR-15","CAP-033"],"supersedes":null}

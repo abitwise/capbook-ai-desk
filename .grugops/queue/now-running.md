@@ -3,5 +3,5 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap028-sec | grugops-security-nfr | grugops-security-nfr |  | 2026-12-19T13:17:11.775Z |
 | cap173-dev2 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T13:42:22.551Z |
+| cap028-merge2 | grugops-software-engineer-senior | grugops-software-engineer-senior | senior | 2026-12-19T13:42:34.974Z |
