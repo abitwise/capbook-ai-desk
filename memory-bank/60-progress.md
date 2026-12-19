@@ -70,7 +70,7 @@ _Updated: <date>_
 
 **Batch 55 has landed** (CAP-046, CAP-172): T2 PASS at 768486d0 (11061/11061), pushed 2026-12-19 about 10:51Z. Open: hosted CI on both legs, the timeout survey, then the owner's acceptance (CAP-046 with E-046-1 to E-046-8 and risks R1, R2; CAP-172 with E-172-1 and E-172-2). `render-heap` takes 768 s here (162 s before), so expect the hosted legs 15 to 20 min longer (38 and 43 min in batch 54, job limit 75): the Tech Lead then plans the saving before more heavy cases are added.
 
-**Now:** CAP-170 is ready for batch 56 at 6b382481. CAP-050 (67b70c49) and CAP-168 (a71d5ab4, without criterion 8) are In Review: cap050-review and cap168-review run; then cap050-qe, cap168-sec and cap168-qe (routed). The CAP-051 core half is built at 239d631c on CAP-168; its command half starts after the CAP-050 code review. npm12-ba writes a ticket (`package-files.test.ts` fails with npm 12). CAP-031 waits for the owner's decision 2; CAP-028 can be built now that CAP-041, CAP-046 and CAP-172 are on `main` (plan 7d9f059c, e85d92a5).
+**Now:** CAP-170 is ready for batch 56 at 6b382481. CAP-050 (67b70c49) and CAP-168 (a71d5ab4, without criterion 8) are In Review: cap050-review and cap168-review run; then cap050-qe, cap168-sec and cap168-qe (routed). The CAP-051 core half is built at 239d631c on CAP-168; its command half starts after the CAP-050 code review. CAP-175 (npm 12, XS, P2) is in Backlog. cap028-dev builds CAP-028. CAP-031 waits for the owner's decision 2.
 
 **Pace.** The window the owner asked for (2026-12-18T23:05Z to 2026-12-19T02:45Z) is over. Normal pace: the started work goes on within `queue.wip_limit`.
 
