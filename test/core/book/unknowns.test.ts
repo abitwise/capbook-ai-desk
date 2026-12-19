@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readLedger } from "../../../src/core/book/ledger.js";
 import { readUnknowns, unknownId } from "../../../src/core/book/unknowns.js";
 import { setInstruments } from "../../../src/core/instruments/set.js";
+import { abandonRun } from "../../../src/core/run/commands.js";
 import {
   PARSE_WORK_MAX,
   parseWork,
@@ -28,6 +29,14 @@ import {
   recordHandEdit,
   snapshot,
 } from "../../helpers/book.js";
+import {
+  add,
+  ctx,
+  hashOf,
+  ID,
+  openBook,
+  verdictOn,
+} from "../../helpers/cap025.js";
 import {
   AS_OF,
   gapFree,
@@ -143,10 +152,20 @@ describe("T3: the entries instruments set writes", () => {
     expect(snapshot(root)).toEqual(before);
   });
 
-  it("criterion 21: the unknowns.yaml bytes are the same with the entry's run null and with a run id, and hold no run id", () => {
-    const run = "run-2026-11-28-0001";
-    const bytes = (r: string | null) => {
-      const root = makeBook();
+  it("criterion 21: the unknowns.yaml bytes are the same with the entry's run null and with a run id, and hold no run id", async () => {
+    const run = ID;
+    // CAP-051 (E-051-1): a gated apply is checked against the run. Each book has a
+    // run started and one more entry, so both reach the same `seq`: the null book
+    // abandons its run, the other records a PASS on the bytes the null book stored.
+    const bytes = async (r: string | null, reviewed = "") => {
+      const root = await openBook();
+      if (r === null) {
+        const ended = abandonRun(root, AS_OF, ctx("run abandon"), ID, null);
+        expect(ended.ok).toBe(true);
+      } else {
+        const item = { kind: "instruments", id: reviewed };
+        add(root, r, "verdicts", verdictOn(null, "PASS", [], [item]));
+      }
       const { put } = inputDir();
       const f = put("i.yaml", JSON.stringify([minimal("A")]));
       const result = setInstruments(
@@ -155,7 +174,6 @@ describe("T3: the entries instruments set writes", () => {
         {
           command: "instruments set",
           profile: "interactive",
-          // The writer's `run` is `string | null` since CAP-024 (ADR-0030 d9); `--run` on a gated apply stays CAP-051's.
           run: r,
           now: NOW,
           pid: process.pid,
@@ -168,10 +186,12 @@ describe("T3: the entries instruments set writes", () => {
       );
       expect(result.ok).toBe(true);
       expect(readLedger(root).at(-1)?.run).toBe(r);
-      return read(root);
+      const master = readFileSync(path.join(root, "instruments.yaml"), "utf8");
+      return { unknowns: read(root), master: hashOf(master) };
     };
-    const withRun = bytes(run);
-    expect(bytes(null)).toBe(withRun);
+    const noRun = await bytes(null);
+    const { unknowns: withRun } = await bytes(run, noRun.master);
+    expect(noRun.unknowns).toBe(withRun);
     expect(withRun).not.toContain(run);
   });
 
