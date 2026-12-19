@@ -54,6 +54,7 @@ import {
   type Errors,
   type Problem,
 } from "../result.js";
+import { builtBytes, dryRun } from "../run/proposals.js";
 import {
   INSTRUMENTS_FILE,
   instrumentEntry,
@@ -720,8 +721,9 @@ function diffData(diff: Diff, dryRun: boolean): Record<string, unknown> {
 
 /**
  * `instruments set <file>`. The dry run builds and checks with no lock and no
- * writer. The apply passes the approval to the writer on every call, also when
- * none was given, so the writer refuses with APPROVAL_REQUIRED (Security/NFR R-a).
+ * writer; with `run` it records its proposal in that run, a write (CAP-050). The
+ * apply passes the approval to the writer on every call, also when none was given,
+ * so the writer refuses with APPROVAL_REQUIRED (Security/NFR R-a).
  */
 export function setInstruments(
   root: string,
@@ -730,22 +732,41 @@ export function setInstruments(
   approval: ApprovalInput | undefined,
   given: string,
   absPath: string,
-  /** `maxBytes` and `parseWorkBudget` are for tests only (Limits). */
-  opts: { dryRun: boolean } & Partial<Limits>,
+  /**
+   * `maxBytes` and `parseWorkBudget` are for tests only (Limits). `run` is the dry
+   * run's `--run <id>` as given.
+   */
+  opts: { dryRun: boolean; run?: string } & Partial<Limits>,
 ): CliResult {
   const limits: Limits = {
     maxBytes: opts.maxBytes ?? VERSION_FILE_MAX_BYTES,
     parseWorkBudget: opts.parseWorkBudget ?? PARSE_WORK_MAX,
   };
   if (opts.dryRun) {
-    const p = plan(root, given, absPath, limits);
-    if (p.kind === "refused") return fail(COMMAND, asOf, p.errors, p.data);
-    return succeed(
-      COMMAND,
-      asOf,
-      diffData(p.diff, true),
-      p.kind === "unchanged" ? [{ ...NO_CHANGE }] : p.warnings,
+    const r = dryRun(
+      root,
+      ctx,
+      opts.run,
+      () => plan(root, given, absPath, limits),
+      // The master only: unknowns.yaml follows it and is not an approved item.
+      (p) =>
+        p.kind === "write"
+          ? [
+              {
+                kind: "instruments",
+                bytes: builtBytes(p.changes, INSTRUMENTS_FILE),
+              },
+            ]
+          : [],
     );
+    if (!r.ok) {
+      return { ...fail(COMMAND, asOf, r.errors, r.data), warnings: r.warnings };
+    }
+    const p = r.plan;
+    return succeed(COMMAND, asOf, { ...diffData(p.diff, true), ...r.data }, [
+      ...r.warnings,
+      ...(p.kind === "unchanged" ? [{ ...NO_CHANGE }] : p.warnings),
+    ]);
   }
   let last: Plan | undefined;
   const result = applyChangesOrUnchanged(

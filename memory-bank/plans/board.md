@@ -144,15 +144,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-171] A write never commits a ledger that capdesk could not compare with git HEAD (CAP-041 Security O-1, design first)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-174] A kill while the book lock is being made does not block later writes (CAP-041 QE gap 3)  (owner: BA/PM, since: 2026-12-19)
 - [CAP-175] The package file list test passes with npm 11 and npm 12  (owner: BA/PM, since: 2026-12-19)
+- [CAP-176] After an init that stopped halfway, the hints lead to a working book (CAP-168 A1, design first)  (owner: BA/PM, since: 2026-12-19)
+- [CAP-177] A failed ledger append reports its first error, also when the close fails (CAP-168 G1)  (owner: BA/PM, since: 2026-12-19)
+- [CAP-178] A ledger file replaced during a write: report it or accept the limit (CAP-168 G2, design first)  (owner: BA/PM, since: 2026-12-19)
+- [CAP-180] render-heap takes its fixtures from the fixture cache (after CAP-155, test only)  (owner: BA/PM, since: 2026-12-19)
+- [CAP-181] Three slow light test files build the same book once, not in every test (test only)  (owner: BA/PM, since: 2026-12-19)
 
-## Ready (WIP 7/8)
+## Ready (WIP 6/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-150] Faster heavy test files on one core, keeping NFR-15, the heavy-child harness and parse-work calibration  (owner: BA/PM, since: 2026-12-14)
 - [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-12-18)
-- [CAP-028] Pack builders for Desk Lead and Strategist  (owner: BA/PM, since: 2026-12-18)
-- [CAP-173] Pack builder for Portfolio Analyst  (owner: BA/PM, since: 2026-12-18)
+- [CAP-179] render-heap builds each fixture once, in a plain child (test only)  (owner: BA/PM, since: 2026-12-19)
 
 ## In Analysis (WIP 0/2)
 
@@ -162,16 +166,18 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 0/6)
 
 ## In Development (WIP 1/3)
-- [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: Software Engineer (senior), since: 2026-12-19)
+- [CAP-173] Pack builder for Portfolio Analyst (owner: Software Engineer (senior), since: 2026-12-19)
 
-## In Review (WIP 3/3)
-- [CAP-050] Gated dry runs record proposals in the open run (owner: QE/E2E, since: 2026-12-19)
-- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: QE/E2E, since: 2026-12-19)
-- [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1)  (owner: Engineer (mid), since: 2026-12-18)
+## In Review (WIP 2/3)
+- [CAP-051] Pre-gate verdict check on gated writes inside a run (owner: QE/E2E, since: 2026-12-19)
+- [CAP-028] Pack builders for Desk Lead and Strategist (owner: QE/E2E, since: 2026-12-19)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 5/15)
+## Ready for UAT (WIP 8/15)
+- [CAP-050] Gated dry runs record proposals in the open run (owner: Human owner, since: 2026-12-19)
+- [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: Human owner, since: 2026-12-19)
+- [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1) (owner: Human owner, since: 2026-12-19)
 - [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3) (owner: Human owner, since: 2026-12-19)
 - [CAP-046] render the changes, stale and inbox blocks (owner: Human owner, since: 2026-12-19)
 - [CAP-041] Adapter writer and adapter generate command  (owner: Human owner, since: 2026-12-19)

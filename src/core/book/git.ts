@@ -94,7 +94,9 @@ export function gitInit(
 
 /**
  * Whether the book's .git is a repository with history (ADR-0026 gf-arch21,
- * QE gap 7): any ref, or a HEAD that resolves. Read-only; a .git that is not a
+ * QE gap 7): any ref, a HEAD that resolves, or a commit checked out in a linked
+ * worktree with a detached HEAD (CAP-170), also when git still lists the
+ * worktree but its directory is gone. Read-only; a .git that is not a
  * repository has no history. A ref counts when git can name it, even if its
  * object is missing: the listing reads names only, no object (CAP-148).
  */
@@ -110,7 +112,17 @@ export function hasHistory(root: string): boolean {
     // a .git that git rejects has no history; any other falls to HEAD.
     if (!succeeds(root, ["rev-parse", "--git-dir"])) return false;
   }
-  return succeeds(root, ["rev-parse", "--verify", "-q", "HEAD"]);
+  if (succeeds(root, ["rev-parse", "--verify", "-q", "HEAD"])) return true;
+  // CAP-170: a detached worktree HEAD is no ref. Any HEAD line that is not all
+  // zeros names a commit (the main worktree shows zeros when unborn; SHA-256
+  // shows 64). A failed listing names none, so it is not history.
+  try {
+    return /^HEAD (?!0+$)[0-9a-f]+$/m.test(
+      git(root, ["worktree", "list", "--porcelain"]),
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Like git(), but stdout as bytes, with an output limit of `maxBuffer` bytes. */
