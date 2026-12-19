@@ -52,8 +52,13 @@ const version = (accounts, nRows, parent, source) => {
     accounts: used.map((a) => ({ account: a, as_of: "2026-11-02" })),
     positions: [], cash };
 };
-const count = (accounts, n, parent) => parseWork(new TextDecoder().decode(
-  serializeVersion(version(accounts, n, parent, "x")).bytes), Number.POSITIVE_INFINITY);
+const memo = new Map();
+const count = (accounts, n, parent) => {
+  const key = accounts[0] + "|" + parent + "|" + n;
+  if (!memo.has(key)) memo.set(key, parseWork(new TextDecoder().decode(
+    serializeVersion(version(accounts, n, parent, "x")).bytes), Number.POSITIVE_INFINITY));
+  return memo.get(key);
+};
 // The largest version the writer accepts (CAP-094): the most rows whose parse work
 // is at most PARSE_WORK_MAX. count(A, N) = c11 + (A-1)*acct + (N-1)*row, measured
 // on small versions, then checked on the full text (N fits, N + 1 does not).
@@ -69,7 +74,7 @@ function largest(accounts, parent) {
   while (count(accounts, n + 1, parent) <= PARSE_WORK_MAX) n++;
   if (Math.ceil(n / per) > accounts.length) throw new Error("too few accounts");
   const out = serializeVersion(version(accounts, n, parent, "x"));
-  const work = parseWork(new TextDecoder().decode(out.bytes));
+  const work = count(accounts, n, parent);
   const workNext = count(accounts, n + 1, parent);
   return { ...out, rows: n, accounts: Math.ceil(n / per), work, workNext };
 }

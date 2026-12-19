@@ -22,7 +22,7 @@ export function context(
 ): CliResult {
   const build = () =>
     buildPack(
-      { ...req, heads: () => headsOf(root), kitVersion: bookKitVersion() },
+      { ...req, heads: () => headsOf(root), kitVersion: bookKitVersion(root) },
       builders.map((b) => b(root)),
     );
   if (run !== undefined) {

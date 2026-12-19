@@ -332,8 +332,12 @@ function walkTree(root: string): Tree {
   return tree;
 }
 
-/** Files whose bytes may hold the destination path: git object and index bytes. */
+/**
+ * Files whose bytes may hold the destination or checkout path: git object and
+ * index bytes. objects/info/alternates is plain text that git follows, so it is scanned.
+ */
 function leakExempt(rel: string): boolean {
+  if (/(^|\/)\.git\/objects\/info\/alternates$/.test(rel)) return false;
   return /(^|\/)\.git\/objects\//.test(rel) || /(^|\/)\.git\/index$/.test(rel);
 }
 

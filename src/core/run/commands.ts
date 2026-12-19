@@ -212,7 +212,7 @@ export function startRun(
         harness: input.harness,
         model: null,
         core_version: input.coreVersion,
-        kit_version: bookKitVersion(),
+        kit_version: bookKitVersion(root),
         policy: heads.policy,
         positions: heads.positions,
         prices,

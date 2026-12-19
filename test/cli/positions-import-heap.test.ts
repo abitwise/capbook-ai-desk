@@ -468,7 +468,8 @@ describe("criterion 2, and criterion 1 P4 case: the import at the largest versio
       // parse-work budget, as the writer writes them (CAP-011), at most 16 MiB.
       const entries = mostEntriesWithin(masterText, count, PARSE_WORK_MAX);
       const master = masterText(entries);
-      expect(count(master)).toBeLessThanOrEqual(PARSE_WORK_MAX);
+      const masterCount = count(master);
+      expect(masterCount).toBeLessThanOrEqual(PARSE_WORK_MAX);
       expect(count(masterText(entries + 1))).toBeGreaterThan(PARSE_WORK_MAX);
       expect(bytes(master)).toBeLessThanOrEqual(LIMIT);
 
@@ -494,7 +495,7 @@ describe("criterion 2, and criterion 1 P4 case: the import at the largest versio
       };
       writeFileSync(path.join(root, "instruments.yaml"), master);
       recordHandEdit(root, "instruments.yaml");
-      const fixture = `fixture: head ${built.head.cash} cash rows in ${built.head.accounts} accounts, ${built.head.bytes} bytes, count ${built.head.work}; master ${entries} entries, ${bytes(master)} bytes, count ${count(master)}; (a) ${built.importRows.a} rows, csv ${built.csvBytes.a} bytes, built ${built.a.bytes} bytes, count ${built.a.work}; (b) ${built.importRows.b} rows, built ${built.b.bytes} bytes, count ${built.b.work}; PARSE_WORK_MAX ${PARSE_WORK_MAX}; builder ${wallMs} ms`;
+      const fixture = `fixture: head ${built.head.cash} cash rows in ${built.head.accounts} accounts, ${built.head.bytes} bytes, count ${built.head.work}; master ${entries} entries, ${bytes(master)} bytes, count ${masterCount}; (a) ${built.importRows.a} rows, csv ${built.csvBytes.a} bytes, built ${built.a.bytes} bytes, count ${built.a.work}; (b) ${built.importRows.b} rows, built ${built.b.bytes} bytes, count ${built.b.work}; PARSE_WORK_MAX ${PARSE_WORK_MAX}; builder ${wallMs} ms`;
       console.log(`CAP-123 ${fixture}`);
       void annotate(fixture);
       // (a) is the largest the writer accepts, (b) is one import row more; both inside the byte bound.

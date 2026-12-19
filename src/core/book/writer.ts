@@ -3,6 +3,9 @@
 // checks; a successful write adds exactly one ledger entry (NFR-03, NFR-10).
 import {
   closeSync,
+  fchmodSync,
+  fchownSync,
+  fstatSync,
   fsyncSync,
   lstatSync,
   mkdirSync,
@@ -10,7 +13,9 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeSync,
+  type Stats,
 } from "node:fs";
 import path from "node:path";
 import type { ErrorCode, WarningCode } from "../codes.js";
@@ -28,6 +33,7 @@ import { replay } from "./chain.js";
 import { readConfig, type Config } from "./config.js";
 import { outOfBandScan } from "./doctor.js";
 import { commitBook } from "./git.js";
+import { INSTALL_FILE } from "./install.js";
 import {
   appendEntry,
   bareSha256,
@@ -188,15 +194,81 @@ function checkChanges(root: string, changes: ChangeSet): Problem<ErrorCode>[] {
   return problems.sort((a, b) => byCodeUnit(a.file ?? "", b.file ?? ""));
 }
 
-/** Step 4: temp file in the same dir, fsync, rename. */
-function writeFile(file: string, temp: string, bytes: Uint8Array): void {
+/**
+ * Step 4: temp file in the same dir, fsync, rename; null deletes the file. With
+ * `keepMode` a file that is present keeps its permissions.
+ */
+function writeFile(
+  root: string,
+  p: string,
+  bytes: Uint8Array | null,
+  pid: number,
+  keepMode = false,
+): void {
+  const file = path.join(root, p);
+  if (bytes === null) {
+    rmSync(file, { force: true });
+    return;
+  }
+  const temp = path.join(
+    path.dirname(file),
+    `.${path.basename(file)}.${String(pid)}.capdesk-tmp`,
+  );
+  try {
+    const old = keepMode
+      ? statSync(file, { throwIfNoEntry: false })
+      : undefined;
+    replaceFile(file, temp, bytes, old);
+  } catch (err) {
+    // Best effort: drop our temp file; the rest is doctor's (ADR-0004).
+    rmSync(temp, { force: true });
+    throw err;
+  }
+}
+
+/**
+ * Gives the temp file the permissions of `old`, and its group, since the group
+ * bits speak of that group. When the group cannot be given, they are dropped.
+ * Set-user-ID, set-group-ID and sticky bits are never copied: the new file can
+ * belong to another user than the old one did.
+ */
+function copyMode(fd: number, old: Stats): void {
+  let mode = old.mode & 0o777;
+  if (fstatSync(fd).gid !== old.gid) {
+    try {
+      fchownSync(fd, -1, old.gid);
+    } catch {
+      mode &= ~0o070;
+    }
+  }
+  fchmodSync(fd, mode);
+}
+
+/** Writes every byte, or throws: one writeSync may write only a part. */
+function writeAll(fd: number, bytes: Uint8Array): void {
+  let at = 0;
+  while (at < bytes.length) {
+    const count = writeSync(fd, bytes, at);
+    if (count === 0) throw new Error("writeAll: the disk took no more bytes");
+    at += count;
+  }
+}
+
+function replaceFile(
+  file: string,
+  temp: string,
+  bytes: Uint8Array,
+  old: Stats | undefined,
+): void {
   mkdirSync(path.dirname(file), { recursive: true });
   // A leftover temp file with our name: we hold the lock, so no live writer
   // owns it. `wx` still refuses to follow a symlink planted after this.
   rmSync(temp, { force: true });
-  const fd = openSync(temp, "wx");
+  // Private from the start when it replaces a file that may be private.
+  const fd = openSync(temp, "wx", old === undefined ? 0o666 : 0o600);
   try {
-    writeSync(fd, bytes);
+    if (old !== undefined) copyMode(fd, old);
+    writeAll(fd, bytes);
     fsyncSync(fd);
   } finally {
     closeSync(fd);
@@ -259,26 +331,8 @@ export function writeChangeSet(
     ...order.filter(immutable),
     ...order.filter((p) => !immutable(p)),
   ];
-  let temp: string | undefined;
-  try {
-    for (const p of writes) {
-      const bytes = changes.get(p) ?? null;
-      const file = path.join(root, p);
-      if (bytes === null) {
-        rmSync(file, { force: true });
-      } else {
-        temp = path.join(
-          path.dirname(file),
-          `.${path.basename(file)}.${String(ctx.pid)}.capdesk-tmp`,
-        );
-        writeFile(file, temp, bytes);
-        temp = undefined;
-      }
-    }
-  } catch (err) {
-    // Best effort: drop our temp file; the rest is doctor's (ADR-0004).
-    if (temp !== undefined) rmSync(temp, { force: true });
-    throw err;
+  for (const p of writes) {
+    writeFile(root, p, changes.get(p) ?? null, ctx.pid);
   }
   appendEntry(root, entry, line);
   if (autocommit) {
@@ -333,11 +387,11 @@ interface Locked {
   config: Config;
   warnings: Problem<WarningCode>[];
   instruction: string | undefined;
-  /** The step 2a scan's findings (adopt mode: every finding, chain intact). */
+  /** The step 2a scan's findings (adopt and install modes: every finding, chain intact). */
   findings: Finding[];
   /** The bytes the config check read and validated. */
   configBytes: Uint8Array;
-  /** Adopt mode: each ledgered path's bare-hex sha256 from the intact chain. */
+  /** Adopt and install modes: each ledgered path's bare-hex sha256, from the intact chain. */
   recorded: Map<string, string>;
 }
 
@@ -345,12 +399,15 @@ interface Locked {
  * onLockedBook's body. "write" refuses on any blocking finding at step 2a.
  * "adopt" (ADR-0011 gf-arch52 Q3, ADR-0026 order) skips that refusal, refuses
  * on CHAIN_BROKEN alone with no OUT_OF_BAND_PENDING, always runs the approval
- * check (adopt is always gated), and hands the step every finding.
+ * check (adopt is always gated), and hands the step every finding. "install"
+ * (`adapter generate`, the ADR-0011 exemption) refuses on CHAIN_BROKEN alone in
+ * the same form (D-041-1): it commits the ledger, and a changed ledger in HEAD
+ * would leave rule f nothing to compare with.
  */
 function onLocked<R>(
   root: string,
   ctx: WriteContext,
-  mode: "write" | "adopt",
+  mode: "write" | "adopt" | "install",
   step: (locked: Locked) => R,
 ): R | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
   const notBook = notABook(root);
@@ -362,12 +419,12 @@ function onLocked<R>(
   const { warnings } = locked;
   try {
     // Step 2a (ADR-0011 gf-arch24, gf-arch52 Q1): the doctor scan. Any blocking
-    // finding refuses the write, in doctor's order with no cap; a git failure
+    // finding refuses a "write", in doctor's order with no cap; a git failure
     // never refuses (rule f is skipped).
     const { findings, chain } = outOfBandScan(root);
     const [pending, ...more] = findings
       .filter((f) =>
-        mode === "adopt" ? f.code === "CHAIN_BROKEN" : f.blocking,
+        mode === "write" ? f.blocking : f.code === "CHAIN_BROKEN",
       )
       .map(stripFinding);
     if (pending !== undefined) {
@@ -375,7 +432,7 @@ function onLocked<R>(
         ok: false,
         errors: [pending, ...more],
         warnings:
-          mode === "adopt" ? warnings : [...warnings, OUT_OF_BAND_PENDING],
+          mode === "write" ? [...warnings, OUT_OF_BAND_PENDING] : warnings,
       };
     }
     const read = readConfig(root);
@@ -400,7 +457,7 @@ function onLocked<R>(
       findings,
       configBytes: read.bytes ?? new Uint8Array(),
       recorded:
-        mode === "adopt" ? recordedHashes(chain) : new Map<string, string>(),
+        mode === "write" ? new Map<string, string>() : recordedHashes(chain),
     });
   } finally {
     releaseLock(locked.lock);
@@ -520,5 +577,58 @@ export function adoptPaths(
       locked.instruction,
       checked.changes,
     );
+  });
+}
+
+/** What `adapter generate` writes: the install record, and the files it lists. */
+export interface Install {
+  /** The bytes of `.capdesk/install.json`, the one ledgered path. */
+  record: Uint8Array;
+  /** The adapter files, not ledgered; null removes one. Already checked. */
+  files: ChangeSet;
+  /** The present paths of `files` to remove before the record is written. */
+  clear: string[];
+}
+
+/**
+ * `adapter generate` (ADR-0036 decision 5): onLocked in install mode, then the
+ * build, which makes every check (pathProblems included) against the ledger's
+ * recorded hashes. `install: null` means nothing differs, so nothing is written.
+ * The order: the clear (each file to be removed or rewritten, but never a marker
+ * file), the record with its ledger entry, the adapter files, the commit. So after
+ * a crash at any point each path but a marker file is absent or holds the bytes
+ * the record lists, and the next run finishes the work.
+ */
+export function applyInstall(
+  root: string,
+  ctx: WriteContext,
+  build: (recorded: ReadonlyMap<string, string>) => {
+    warnings: Problem<WarningCode>[];
+  } & ({ install: Install | null } | { errors: Errors }),
+):
+  | { ok: true; warnings: Problem<WarningCode>[] }
+  | { ok: false; errors: Errors; warnings: Problem<WarningCode>[] } {
+  return onLocked(root, ctx, "install", (locked) => {
+    const built = build(locked.recorded);
+    const warnings = [...locked.warnings, ...built.warnings];
+    if ("errors" in built) return { ok: false, errors: built.errors, warnings };
+    const { install } = built;
+    if (install === null) return { ok: true, warnings };
+    for (const p of [...install.clear].sort(byCodeUnit)) {
+      writeFile(root, p, null, ctx.pid);
+    }
+    const record = new Map([[INSTALL_FILE, install.record]]);
+    const written = writeChangeSet(root, ctx, record, false);
+    if (!written.ok) return { ...written, warnings };
+    for (const p of [...install.files.keys()].sort(byCodeUnit)) {
+      const bytes = install.files.get(p) ?? null;
+      // Only a marker file can still be present here: the owner's, mode kept.
+      if (bytes !== null) writeFile(root, p, bytes, ctx.pid, true);
+    }
+    if (locked.config.git.autocommit) {
+      const committed = commitBook(root, ctx.command, readLedger(root));
+      if (!committed.ok) return { ...committed, warnings };
+    }
+    return { ok: true, warnings };
   });
 }
