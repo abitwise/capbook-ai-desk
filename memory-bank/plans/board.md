@@ -144,8 +144,9 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-168] A ledger line or lock file that is only partly written is never taken as written (CAP-041 F1 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-169] An upgrade works when a kit path changes between a file and a folder (CAP-041 F6 follow-up)  (owner: BA/PM, since: 2026-12-18)
 - [CAP-171] A write never commits a ledger that capdesk could not compare with git HEAD (CAP-041 Security O-1, design first)  (owner: BA/PM, since: 2026-12-18)
+- [CAP-174] A kill while the book lock is being made does not block later writes (CAP-041 QE gap 3)  (owner: BA/PM, since: 2026-12-19)
 
-## Ready (WIP 8/8)
+## Ready (WIP 7/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
 - [CAP-132] FIFO-open tests fail by name within a spawn timeout when O_NONBLOCK is dropped, not at the CI kill bound (G-1)  (owner: BA/PM, since: 2026-12-13)
 - [CAP-085] Measure the minimum heap of positions diff's NFR-15 T7 cases and record the margin (R62-4)  (owner: BA/PM, since: 2026-12-13)
@@ -153,14 +154,14 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-031] verify artifact front matter and computed blocks  (owner: BA/PM, since: 2026-12-18)
 - [CAP-028] Pack builders for Desk Lead and Strategist  (owner: BA/PM, since: 2026-12-18)
 - [CAP-173] Pack builder for Portfolio Analyst  (owner: BA/PM, since: 2026-12-18)
-- [CAP-050] Gated dry runs record proposals in the open run  (owner: BA/PM, since: 2026-12-19)
 
 ## In Analysis (WIP 0/2)
 
 ## In Design (WIP 1/2)
 - [CAP-165] Owner decision before M0 exit: which invisible and blank characters the output escape set covers (ADR-0002)  (owner: Architect, since: 2026-12-16)
 
-## Ready for Dev (WIP 0/6)
+## Ready for Dev (WIP 1/6)
+- [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
 
 ## In Development (WIP 3/3)
 - [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3)  (owner: Engineer (mid), since: 2026-12-19)
