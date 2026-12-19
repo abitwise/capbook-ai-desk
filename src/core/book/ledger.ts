@@ -6,9 +6,9 @@ import {
   constants,
   fstatSync,
   fsyncSync,
+  ftruncateSync,
   openSync,
   readFileSync,
-  writeSync,
 } from "node:fs";
 import path from "node:path";
 import { canonicalJson } from "../model/canonical.js";
@@ -16,6 +16,7 @@ import { sha256 } from "../model/hash.js";
 import { byCodeUnit } from "../model/order.js";
 import type { Approval } from "./approval.js";
 import { LEDGER_FILE } from "./paths.js";
+import { writeAll } from "./write-all.js";
 
 export const GENESIS_PREV = "0".repeat(64);
 
@@ -167,9 +168,28 @@ export function readLedger(root: string): LedgerEntry[] {
 }
 
 /**
+ * Cuts this call's own unfinished bytes off the ledger (D-168-1), only when the
+ * size shows that nothing but `written` bytes was added since `old`. A fault here
+ * is swallowed: the caller throws the first error, and a line left cut is
+ * CHAIN_BROKEN for doctor, as before.
+ */
+function cutBack(fd: number, old: number, written: number): void {
+  if (written === 0) return;
+  try {
+    if (fstatSync(fd).size !== old + written) return;
+    ftruncateSync(fd, old);
+    fsyncSync(fd);
+  } catch {
+    // nothing more is changed
+  }
+}
+
+/**
  * Appends one entry (O_APPEND, never through a symlink) and fsyncs it. `line`
  * is written verbatim and not checked: writeChangeSet passes the line it has
- * already read back, so canonicalJson runs once for it.
+ * already read back, so canonicalJson runs once for it. Every byte is written, or
+ * the part written is cut back and the first error is thrown. A fault in the
+ * fsync alone leaves the whole line, which is never cut.
  */
 export function appendEntry(
   root: string,
@@ -179,7 +199,14 @@ export function appendEntry(
   const fd = openSync(path.join(root, LEDGER_FILE), APPEND_FLAGS, 0o666);
   try {
     mustBeRegular(fd);
-    writeSync(fd, line);
+    const old = fstatSync(fd).size;
+    const done = { written: 0 };
+    try {
+      writeAll(fd, Buffer.from(line), done);
+    } catch (err) {
+      cutBack(fd, old, done.written);
+      throw err;
+    }
     fsyncSync(fd);
   } finally {
     closeSync(fd);

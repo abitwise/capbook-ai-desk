@@ -14,7 +14,6 @@ import {
   renameSync,
   rmSync,
   statSync,
-  writeSync,
   type Stats,
 } from "node:fs";
 import path from "node:path";
@@ -48,6 +47,7 @@ import { releaseLock, takeLock } from "./lock.js";
 import { notABook } from "./open.js";
 import { pathProblems } from "./paths.js";
 import { stripFinding, type Finding } from "./scan.js";
+import { writeAll } from "./write-all.js";
 
 /** M0 profiles; M2 adds `monitor` and the design 10.4 path table. */
 export type Profile = "interactive" | "readonly";
@@ -242,16 +242,6 @@ function copyMode(fd: number, old: Stats): void {
     }
   }
   fchmodSync(fd, mode);
-}
-
-/** Writes every byte, or throws: one writeSync may write only a part. */
-function writeAll(fd: number, bytes: Uint8Array): void {
-  let at = 0;
-  while (at < bytes.length) {
-    const count = writeSync(fd, bytes, at);
-    if (count === 0) throw new Error("writeAll: the disk took no more bytes");
-    at += count;
-  }
 }
 
 function replaceFile(
