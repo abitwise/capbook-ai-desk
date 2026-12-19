@@ -1,2 +1,3 @@
 {"id":"20261219T131948Z-orchestrator-decision-607b6b6f","kind":"decision","by":"orchestrator","at":"2026-12-19T13:19:48.315Z","verified_by":"","confidence":"high","refs":["CAP-028","1fe0c0a3"],"supersedes":null}
 {"id":"20261219T134234Z-orchestrator-decision-1f190511","kind":"decision","by":"orchestrator","at":"2026-12-19T13:42:34.925Z","verified_by":"","confidence":"high","refs":["CAP-028","7881bebb"],"supersedes":null}
+{"id":"20261219T134246Z-orchestrator-decision-e97ec4d9","kind":"decision","by":"orchestrator","at":"2026-12-19T13:42:46.439Z","verified_by":"","confidence":"high","refs":["CAP-028","b17350c0"],"supersedes":null}
