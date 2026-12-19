@@ -123,11 +123,10 @@ const RAW = new RegExp(
 );
 const LAYERS: readonly string[] = ["standing", "situation", "memory", "task"];
 const FENCE_OPEN = /^(`{3,})[a-z]+$/;
-// `| `, or at most one `- ` and then a character that is no ASCII white space or
-// punctuation and does not start an ordered-list marker. The other C0 controls
-// and DEL never reach it: RAW refuses them first.
-const LINE =
-  /^(?:\| |(?:- )?(?!\d{1,9}[.)](?:\s|$))[^\t\n\v\f\r !-/:-@[-`{-~])/;
+// `| `, or at most one `- ` and then an ASCII letter or digit that does not start
+// an ordered-list marker. No other character leads a line: a blank such as U+00A0
+// would hide a `## ` after it (S166-3).
+const LINE = /^(?:\| |(?:- )?(?!\d{1,9}[.)](?:\s|$))[A-Za-z0-9])/;
 
 /**
  * Whether `line` closes a fence of `n` backticks: 0 to 3 spaces, at least `n`

@@ -138,7 +138,7 @@ describe("criterion 2: the budget fill and the Omitted list", () => {
     const root = makeBook();
     const big1 = opt("big-1", [part("x".repeat(3000))]);
     const small = opt("small", [part("fits")]);
-    const big2 = opt("big-2", [part("é".repeat(2000))]);
+    const big2 = opt("big-2", [part(`x${"é".repeat(2000)}`)]);
     const pack = packOf(
       root,
       builderOf({
@@ -153,7 +153,7 @@ describe("criterion 2: the budget fill and the Omitted list", () => {
       return `- ${s.id} (${bytes(text)} bytes): \`capdesk show 'part:${s.id}@${sha256(text).slice(7, 23)}' --as-of ${AS_OF}\`\n`;
     };
     expect(omittedText(pack)).toBe(
-      `## Omitted\n\n${line(big1, `${"x".repeat(3000)}\n`)}${line(big2, `${"é".repeat(2000)}\n`)}`,
+      `## Omitted\n\n${line(big1, `${"x".repeat(3000)}\n`)}${line(big2, `x${"é".repeat(2000)}\n`)}`,
     );
     // Required first, then what fits, each section whole.
     expect(pack.text).toContain(

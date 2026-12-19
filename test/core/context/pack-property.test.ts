@@ -17,7 +17,7 @@ it("criterion 5: no pack is over its budget and nothing is lost", () => {
   const seen = { packs: 0, refused: 0, omitted: 0 };
   const section = fc.record({
     required: fc.boolean(),
-    unit: fc.constantFrom("x", "é", "漢", "word\n"),
+    unit: fc.constantFrom("x", "xé", "x漢", "word\n"),
     length: fc.integer({ min: 0, max: 6000 }),
   });
   fc.assert(
