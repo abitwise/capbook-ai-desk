@@ -148,7 +148,6 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 - [CAP-177] A failed ledger append reports its first error, also when the close fails (CAP-168 G1)  (owner: BA/PM, since: 2026-12-19)
 - [CAP-178] A ledger file replaced during a write: report it or accept the limit (CAP-168 G2, design first)  (owner: BA/PM, since: 2026-12-19)
 - [CAP-180] render-heap takes its fixtures from the fixture cache (after CAP-155, test only)  (owner: BA/PM, since: 2026-12-19)
-- [CAP-181] Three slow light test files build the same book once, not in every test (test only)  (owner: BA/PM, since: 2026-12-19)
 
 ## Ready (WIP 6/8)
 - [CAP-003] Spike on agents copying computed blocks verbatim  (owner: Human owner, since: 2026-11-30)
@@ -165,7 +164,8 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 
 ## Ready for Dev (WIP 0/6)
 
-## In Development (WIP 2/3)
+## In Development (WIP 3/3)
+- [CAP-181] Three slow light test files build the same book once, not in every test (test only) (owner: Software Engineer (mid), since: 2026-12-19)
 - [CAP-168] A ledger line or lock file that is only partly written is never taken as written (owner: Software Engineer (senior), since: 2026-12-19)
 - [CAP-173] Pack builder for Portfolio Analyst (owner: Software Engineer (senior), since: 2026-12-19)
 
