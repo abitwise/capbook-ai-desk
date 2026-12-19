@@ -163,19 +163,19 @@ WIP limits come from config (`wip_limits`); the numbers above are the lean defau
 ## Ready for Dev (WIP 1/6)
 - [CAP-050] Gated dry runs record proposals in the open run  (owner: Engineer (senior), since: 2026-12-19)
 
-## In Development (WIP 3/3)
-- [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3)  (owner: Engineer (mid), since: 2026-12-19)
+## In Development (WIP 1/3)
 - [CAP-170] init refuses a repository whose only history is a linked worktree's detached HEAD (CAP-148 G1)  (owner: Engineer (mid), since: 2026-12-18)
-- [CAP-046] render the changes, stale and inbox blocks  (owner: Engineer (senior), since: 2026-12-18)
 
-## In Review (WIP 3/3)
-- [CAP-041] Adapter writer and adapter generate command  (owner: Engineer (senior), since: 2026-12-18)
-- [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: QE, since: 2026-12-18)
-- [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms; CI-mode check to owner  (owner: QE, since: 2026-12-18)
+## In Review (WIP 2/3)
+- [CAP-046] render the changes, stale and inbox blocks  (owner: QE/E2E, since: 2026-12-19)
+- [CAP-172] A pack line outside a fence starts with an ASCII letter or digit (S166-3)  (owner: QE/E2E, since: 2026-12-19)
 
 ## In Security/NFR (WIP 0/2)
 
-## Ready for UAT (WIP 0/15)
+## Ready for UAT (WIP 3/15)
+- [CAP-041] Adapter writer and adapter generate command  (owner: Human owner, since: 2026-12-19)
+- [CAP-152] CAP-150 Part B: four NFR-15 command heap files count once and build in a plain child  (owner: Human owner, since: 2026-12-19)
+- [CAP-160] CAP-150 hardening: selector and fixture-cache guard fail closed on QE/Architect forms; CI-mode check to owner  (owner: Human owner, since: 2026-12-19)
 
 ## In UAT (WIP 0/4)
 
