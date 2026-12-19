@@ -1,1 +1,2 @@
 {"id":"20261219T003111Z-orchestrator-decision-421bb933","kind":"decision","by":"orchestrator","at":"2026-12-19T00:31:11.275Z","verified_by":"","confidence":"high","refs":["CAP-160","7ba7f2e7","cda6f298"],"supersedes":null}
+{"id":"20261219T003148Z-software-engineer-observation-80f647cd","kind":"observation","by":"software-engineer","at":"2026-12-19T00:31:48.310Z","verified_by":"","confidence":"high","refs":["CAP-160","421bb933","bacb7dda","test/build/gate-tier-160.test.ts"],"supersedes":null}
