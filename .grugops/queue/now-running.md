@@ -3,4 +3,4 @@
 
 | task | by | agent | level | since |
 | --- | --- | --- | --- | --- |
-| cap027-ba | grugops-ba-pm | grugops-ba-pm |  | 2026-12-19T00:31:44.909Z |
+| arch-m0gaps | grugops-architect-design | grugops-architect-design |  | 2026-12-19T00:36:59.486Z |
